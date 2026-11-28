@@ -176,6 +176,57 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         DataRequestDeadlineNotifier.AlertsFor(row, row.CompleteDueAt.AddHours(-2), 24).Should().NotBeEmpty();
     }
 
+    /// <summary>Dòng "access" Staff tạo cho một khách, đã gắn với một gói xuất của khách đó; trả (id dòng, khách, id gói).</summary>
+    private async Task<(Guid RowId, LoanTestApi Customer, Guid ExportId, DataRequestTestKit.Account Staff)> LinkedAccessRowAsync()
+    {
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var (created, _) = await _kit.ExpectAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("access", customer.UserId, DateTimeOffset.UtcNow.AddHours(-1)), HttpStatusCode.Created);
+        var exportId = await customer.RequestExportAsync(_factory);
+        return (created.GetProperty("request").GetProperty("id").GetGuid(), customer, exportId, staff);
+    }
+
+    [Fact]
+    public async Task AnAccessRowWhoseExportFailed_CanBeRejectedAsWithdrawnOrDuplicate_ButNotCompleted()
+    {
+        // Review PR #43, sửa tiếp #6: gói Failed là trạng thái cuối; không để dòng mở mãi và nhắc quá hạn mãi.
+        var (id, customer, exportId, staff) = await LinkedAccessRowAsync();
+        await customer.SetStatusAsync(exportId, PersonalDataExportStatus.Failed, FinMate.Application.Common.Exceptions.DataExportFailureCodes.InternalError, counts: false);
+
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/complete", staff.Token, null, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked, "access chỉ đóng tự động");
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "unverifiable" }, HttpStatusCode.Conflict))
+            .Should().Be(DataRequestErrorCodes.Linked, "chỉ khách rút hoặc trùng");
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/type", staff.Token, new { type = "other" }, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.OK);
+
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
+        row.Status.Should().Be(DataSubjectRequestStatus.Withdrawn);
+        row.Outcome.Should().Be(DataSubjectRequestOutcome.CustomerWithdrew);
+        DataRequestDeadlineNotifier.AlertsFor(row, row.CompleteDueAt.AddDays(1), 24).Should().BeEmpty("dòng đã đóng thì hết nhắc hạn");
+    }
+
+    [Fact]
+    public async Task AnAccessRowWhoseExportFailed_CanBeRejectedAsDuplicate()
+    {
+        var (id, customer, exportId, staff) = await LinkedAccessRowAsync();
+        await customer.SetStatusAsync(exportId, PersonalDataExportStatus.Failed, FinMate.Application.Common.Exceptions.DataExportFailureCodes.InternalError, counts: false);
+
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "duplicate" }, HttpStatusCode.OK);
+
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.Status).SingleAsync())).Should().Be(DataSubjectRequestStatus.Rejected);
+    }
+
+    [Fact]
+    public async Task AnAccessRowWhoseExportIsRunning_CannotBeRejected()
+    {
+        var (id, customer, exportId, staff) = await LinkedAccessRowAsync();
+        await customer.SetStatusAsync(exportId, PersonalDataExportStatus.Running);
+
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.Conflict))
+            .Should().Be(DataRequestErrorCodes.Linked);
+    }
+
     [Fact]
     public async Task ATypeChange_RecomputesTheDeadline_BeforeAcknowledgement()
     {

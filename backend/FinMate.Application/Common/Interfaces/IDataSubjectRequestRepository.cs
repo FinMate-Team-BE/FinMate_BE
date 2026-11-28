@@ -64,8 +64,8 @@ public interface IDataSubjectRequestRepository
     /// <summary>Gồm tài khoản đang chờ xoá; null nếu không tồn tại hoặc không phải tài khoản khách.</summary>
     Task<DataRequestCustomer?> FindCustomerAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Review PR #43 (6): dòng đang gắn với việc chưa xong của khách — yêu cầu xoá còn <c>pending</c> hoặc gói xuất chưa <c>Ready</c>.</summary>
-    Task<bool> HasUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct = default);
+    /// <summary>Review PR #43 (6): trạng thái việc của khách mà dòng đang gắn (yêu cầu xoá / gói xuất).</summary>
+    Task<DataRequestLinkState> GetLinkStateAsync(DataSubjectRequest request, CancellationToken ct = default);
 
     /// <summary>Lịch xoá cứng của yêu cầu xoá gắn với dòng (để hiện ở chi tiết).</summary>
     Task<DateTimeOffset?> GetScheduledHardDeleteAtAsync(Guid deletionRequestId, CancellationToken ct = default);
@@ -92,6 +92,18 @@ public sealed record DataSubjectRequestRow(
     string? AssigneeName,
     string? CustomerEmail,
     bool CustomerDeletionPending);
+
+public enum DataRequestLinkState
+{
+    /// <summary>Không gắn gì, hoặc việc gắn kèm đã xong (dòng khi đó thường đã tự đóng).</summary>
+    None,
+
+    /// <summary>Yêu cầu xoá còn <c>pending</c>, hoặc gói xuất đang <c>Pending</c> / <c>Running</c>: dòng sẽ tự đóng, không đóng tay.</summary>
+    InProgress,
+
+    /// <summary>Gói xuất đã ở trạng thái cuối mà không thành (<c>Failed</c>, hoặc <c>Expired</c> chưa từng <c>Ready</c>).</summary>
+    ExportFailed,
+}
 
 public enum DataRequestAlertSlot
 {

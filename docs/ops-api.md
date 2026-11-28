@@ -359,7 +359,7 @@ Sổ `data_subject_requests` gom: yêu cầu xoá tài khoản, yêu cầu gói 
 | `POST /ops/data-requests/lookup-customer` | Email khớp chính xác, gồm tài khoản đang chờ xoá; audit chỉ `targetUserId` khi thấy; 20 lần / giờ mỗi nhân viên (`dataRequests.customerLookupsPerHour`), vượt → 429 | `HandleDataRequests` |
 | `POST /ops/data-requests/{id}/claim` | Đã có người → 409 | `HandleDataRequests` |
 | `POST /ops/data-requests/{id}/assign` | Chỉ cho nhân viên có `HandleDataRequests`, không phải chính khách | `ViewDataRequestCompliance` |
-| `POST /ops/data-requests/{id}/acknowledge`, `/type`, `/complete`, `/reject` | Người phụ trách. `complete` chỉ loại `other`; `access`/`erasure` tự đóng; dòng đã gắn yêu cầu xoá / gói xuất không đổi loại được và không đóng tay được khi việc đó chưa xong (409 `DATA_REQUEST_LINKED`); yêu cầu xoá đang chờ chỉ dừng qua đề xuất `CancelDeletion` | `HandleDataRequests` |
+| `POST /ops/data-requests/{id}/acknowledge`, `/type`, `/complete`, `/reject` | Người phụ trách. `complete` chỉ loại `other`; `access`/`erasure` tự đóng; dòng đã gắn yêu cầu xoá / gói xuất không đổi loại và không `complete` được, chỉ `reject` được khi gói đã hỏng hẳn và kết quả là `customer_withdrew` hoặc `duplicate` (còn lại 409 `DATA_REQUEST_LINKED`); yêu cầu xoá đang chờ chỉ dừng qua đề xuất `CancelDeletion` | `HandleDataRequests` |
 
 Nhân viên không làm thay việc của khách: không tạo hay tải gói, không xoá sớm, không huỷ yêu cầu xoá ngoài đường duyệt hai người. Hàng chờ chỉ-Admin `/admin/data-deletion-requests` giữ nguyên làm đường khẩn cấp.
 

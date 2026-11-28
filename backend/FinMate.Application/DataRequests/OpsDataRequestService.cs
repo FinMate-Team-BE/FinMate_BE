@@ -214,7 +214,11 @@ public sealed class OpsDataRequestService(
     public async Task<OpsDataRequestDetailDto> CompleteAsync(Guid actorId, Guid id, string? ip, CancellationToken ct = default)
     {
         var (actor, request) = await AssignedOpenRequestAsync(actorId, id, ct);
-        await EnsureNoUnfinishedLinkAsync(request, ct);
+        if (request.DeletionRequestId is not null || request.ExportId is not null)
+        {
+            throw Linked();   // dòng gắn yêu cầu xoá / gói xuất chỉ đóng tự động (hoặc bị từ chối khi gói hỏng)
+        }
+
         if (request.Type != DataSubjectRequestType.Other)
         {
             throw new BusinessRuleException(DataRequestErrorCodes.ClosedAutomatically,
@@ -235,8 +239,7 @@ public sealed class OpsDataRequestService(
             throw new BusinessRuleException(DataRequestErrorCodes.InvalidInput, "Kết quả từ chối không hợp lệ.");
         }
 
-        // Yêu cầu xoá đang chờ chỉ dừng được qua huỷ yêu cầu xoá (duyệt hai người); gói chưa Ready thì chờ gói.
-        await EnsureNoUnfinishedLinkAsync(request, ct);
+        await EnsureRejectableLinkAsync(request, parsed, ct);
 
         var status = parsed == DataSubjectRequestOutcome.CustomerWithdrew ? DataSubjectRequestStatus.Withdrawn : DataSubjectRequestStatus.Rejected;
         await CloseAsync(actor.Id, request, status, parsed, ct);
@@ -244,10 +247,15 @@ public sealed class OpsDataRequestService(
         return await DetailAsync(id, ct);
     }
 
-    /// <summary>Dòng gắn với yêu cầu xoá còn pending hoặc gói xuất chưa Ready không đóng tay được, dù loại hiện tại là gì.</summary>
-    private async Task EnsureNoUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct)
+    /// <summary>
+    /// Yêu cầu xoá còn pending (chỉ dừng qua đề xuất huỷ, duyệt hai người) hoặc gói đang chạy: không từ chối được. Gói đã hỏng hẳn (Failed, hoặc Expired
+    /// chưa từng Ready): chỉ cho từ chối vì khách rút hoặc trùng, để dòng không mở mãi và nhắc quá hạn mãi khi khách không xuất lại.
+    /// </summary>
+    private async Task EnsureRejectableLinkAsync(DataSubjectRequest request, DataSubjectRequestOutcome outcome, CancellationToken ct)
     {
-        if (await requests.HasUnfinishedLinkAsync(request, ct))
+        var state = await requests.GetLinkStateAsync(request, ct);
+        if (state == DataRequestLinkState.InProgress
+            || (state == DataRequestLinkState.ExportFailed && outcome is not (DataSubjectRequestOutcome.CustomerWithdrew or DataSubjectRequestOutcome.Duplicate)))
         {
             throw Linked();
         }

@@ -135,16 +135,27 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
     public Task<DataRequestCustomer?> FindCustomerAsync(Guid userId, CancellationToken ct = default)
         => AsCustomers(Customers().Where(u => u.Id == userId)).FirstOrDefaultAsync(ct);
 
-    public async Task<bool> HasUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct = default)
+    public async Task<DataRequestLinkState> GetLinkStateAsync(DataSubjectRequest request, CancellationToken ct = default)
     {
         if (request.DeletionRequestId is { } deletionId
             && await db.DataDeletionRequests.AsNoTracking().AnyAsync(d => d.Id == deletionId && d.Status == DataDeletionStatus.Pending, ct))
         {
-            return true;
+            return DataRequestLinkState.InProgress;
         }
 
-        return request.ExportId is { } exportId
-            && await db.PersonalDataExports.AsNoTracking().AnyAsync(e => e.Id == exportId && e.Status != PersonalDataExportStatus.Ready, ct);
+        if (request.ExportId is not { } exportId
+            || await db.PersonalDataExports.AsNoTracking().Where(e => e.Id == exportId).Select(e => new { e.Status, e.ReadyAt }).FirstOrDefaultAsync(ct) is not { } export)
+        {
+            return DataRequestLinkState.None;
+        }
+
+        return export.Status switch
+        {
+            PersonalDataExportStatus.Pending or PersonalDataExportStatus.Running => DataRequestLinkState.InProgress,
+            PersonalDataExportStatus.Failed => DataRequestLinkState.ExportFailed,
+            PersonalDataExportStatus.Expired when export.ReadyAt is null => DataRequestLinkState.ExportFailed,
+            _ => DataRequestLinkState.None,
+        };
     }
 
     public Task<DateTimeOffset?> GetScheduledHardDeleteAtAsync(Guid deletionRequestId, CancellationToken ct = default)
