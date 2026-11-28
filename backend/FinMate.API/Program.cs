@@ -912,7 +912,7 @@ public class Program
             }
 
             // Phase 98 (D8, S8): vào sổ các yêu cầu xoá đang chờ và đổi lịch theo (iii). Lỗi không chặn khởi động.
-            FinMate.Infrastructure.Persistence.Seed.DataRequestBackfillRunner.RunAsync(scope.ServiceProvider, app.Logger).GetAwaiter().GetResult();
+            FinMate.Infrastructure.Persistence.Seed.DataRequestBackfillRunner.RunAsync(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Logger).GetAwaiter().GetResult();
         }
 
         // TRƯỚC mọi middleware đọc IP hay scheme — nó viết lại chính hai thứ đó.

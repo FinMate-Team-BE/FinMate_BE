@@ -105,18 +105,23 @@ public static class DataRequestBackfill
         => new() { Id = Guid.NewGuid(), RequestId = requestId, Kind = kind, At = at, Detail = JsonSerializer.Serialize(detail) };
 }
 
-/// <summary>S8: gọi <see cref="DataRequestBackfill"/> lúc khởi động. Lỗi không chặn app: log Error (chỉ loại lỗi) và mở sự cố High.</summary>
+/// <summary>
+/// S8: gọi <see cref="DataRequestBackfill"/> lúc khởi động. Lỗi không chặn app: log Error (chỉ loại lỗi) và mở sự cố High.
+/// Backfill và sự cố dùng hai scope DI khác nhau: scope backfill hỏng còn giữ các thay đổi lỗi trong change tracker, ghi sự cố qua nó thì EF lưu lại
+/// cả những thay đổi đó và lỗi tiếp (review PR #43).
+/// </summary>
 public static class DataRequestBackfillRunner
 {
     public const string IncidentFingerprint = "data_requests:backfill";
 
-    public static async Task RunAsync(IServiceProvider services, ILogger logger, CancellationToken ct = default)
+    public static async Task RunAsync(IServiceScopeFactory scopes, ILogger logger, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
         try
         {
-            var db = services.GetRequiredService<FinMateDbContext>();
-            var config = services.GetRequiredService<ISystemConfigProvider>();
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            var config = scope.ServiceProvider.GetRequiredService<ISystemConfigProvider>();
             var snapshot = await config.GetAsync(ct);
             config.Invalidate();
             var result = await DataRequestBackfill.RunAsync(db, snapshot.Document.DataRequests, snapshot.Version, now, ct);
@@ -126,17 +131,18 @@ public static class DataRequestBackfillRunner
         catch (Exception ex)
         {
             logger.LogError("DSAR backfill failed: {ExceptionType}", ex.GetType().Name);
-            await RaiseIncidentAsync(services, logger, now, ct);
+            await RaiseIncidentAsync(scopes, logger, now, ct);
         }
     }
 
-    private static async Task RaiseIncidentAsync(IServiceProvider services, ILogger logger, DateTimeOffset now, CancellationToken ct)
+    /// <summary>Scope mới, sạch. Ghi sự cố cũng lỗi thì chỉ log Error; vẫn không chặn khởi động.</summary>
+    private static async Task RaiseIncidentAsync(IServiceScopeFactory scopes, ILogger logger, DateTimeOffset now, CancellationToken ct)
     {
         try
         {
-            var incidents = services.GetRequiredService<IIncidentService>();
-            await incidents.RaiseAsync(new IncidentSignal(IncidentFingerprint, IncidentSource.Job, MonitoredServices.DataRequests.Key, IncidentSeverity.High,
-                "Chưa vào sổ được các yêu cầu xoá đang chờ", null), 1, now, ct);
+            using var scope = scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IIncidentService>().RaiseAsync(new IncidentSignal(IncidentFingerprint, IncidentSource.Job,
+                MonitoredServices.DataRequests.Key, IncidentSeverity.High, "Chưa vào sổ được các yêu cầu xoá đang chờ", null), 1, now, ct);
         }
         catch (Exception ex)
         {

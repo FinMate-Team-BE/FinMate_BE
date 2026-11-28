@@ -98,6 +98,36 @@ public class DataRequestBackfillAndExportTests : IClassFixture<DataExportApiFact
     }
 
     [Fact]
+    public async Task ABackfillThatKeepsFailing_StillRaisesTheIncident_CreatesNoRows_AndDoesNotThrow()
+    {
+        // Review PR #43 (2): sự cố phải được lưu ở scope khác, không cùng scope đang giữ các thay đổi lỗi.
+        var deletion = await LegacyPendingAsync(DateTimeOffset.UtcNow.AddDays(-3));
+        var trigger = $"dsar_fail_bf_{Guid.NewGuid():N}";
+        await _kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            "CREATE FUNCTION {0}() RETURNS trigger AS $$ BEGIN IF NEW.user_id = '{1}' THEN RAISE EXCEPTION 'simulated backfill failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql; "
+            + "CREATE TRIGGER {0} BEFORE INSERT ON data_subject_requests FOR EACH ROW EXECUTE FUNCTION {0}();", trigger, deletion.UserId)));
+        try
+        {
+            var run = () => RunBackfillRunnerAsync();
+            await run.Should().NotThrowAsync("lỗi backfill không chặn khởi động");
+        }
+        finally
+        {
+            await _kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "DROP TRIGGER {0} ON data_subject_requests; DROP FUNCTION {0}();", trigger)));
+        }
+
+        var incident = await _kit.InDbAsync(db => db.OpsIncidents.AsNoTracking()
+            .SingleOrDefaultAsync(i => i.Fingerprint == DataRequestBackfillRunner.IncidentFingerprint && i.ResolvedAt == null));
+        incident.Should().NotBeNull("sự cố phải được lưu dù scope backfill đang hỏng");
+        incident!.Severity.Should().Be(IncidentSeverity.High);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.AnyAsync(r => r.DeletionRequestId == deletion.Id))).Should().BeFalse();
+    }
+
+    private Task RunBackfillRunnerAsync()
+        => DataRequestBackfillRunner.RunAsync(_factory.Services.GetRequiredService<IServiceScopeFactory>(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+
+    [Fact]
     public async Task AFullExport_OpensAnAccessRow_ThatClosesWhenThePackageIsReady_ButTheCsvDoesNot()
     {
         var api = await new LoanTestApi(_factory, _client).SignUpAsync();
