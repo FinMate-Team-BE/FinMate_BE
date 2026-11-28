@@ -3,6 +3,7 @@ using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 
@@ -21,7 +22,8 @@ public sealed class PersonalDataExportService(
     ISystemConfigProvider config,
     IAuditLogService audit,
     IPersonalDataExportQueue queue,
-    TimeProvider clock)
+    TimeProvider clock,
+    IDataSubjectRequestLedger ledger)
 {
     private static readonly TimeSpan LimitWindow = TimeSpan.FromHours(24);
 
@@ -61,6 +63,8 @@ public sealed class PersonalDataExportService(
             FormatVersion = TransactionCsvFormat.FormatVersion,
             RequestedAt = clock.GetUtcNow(),
         };
+        // Phase 98 (S5, D9): chỉ gói đầy đủ vào sổ; dòng được lưu cùng lần lưu của TryAddAsync. Lưu thất bại thì request kết thúc bằng lỗi ngay dưới, scope bị bỏ.
+        await ledger.RecordExportAsync(export, ct);
         if (!await exports.TryAddAsync(export, ct))
         {
             throw ActiveRequest();

@@ -36,7 +36,7 @@ public class PersonalDataExportServiceTests
         var config = new Mock<ISystemConfigProvider>();
         config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new SystemConfigSnapshot(1, _document, null));
         return new PersonalDataExportService(_exports.Object, users.Object, _otp.Object, _email.Object, _protector.Object, config.Object,
-            Mock.Of<IAuditLogService>(), _queue.Object, new ManualClock(DateTimeOffset.UtcNow));
+            Mock.Of<IAuditLogService>(), _queue.Object, new ManualClock(DateTimeOffset.UtcNow), Mock.Of<FinMate.Application.DataRequests.IDataSubjectRequestLedger>());
     }
 
     [Fact]

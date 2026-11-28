@@ -70,9 +70,38 @@ public sealed class PersonalDataExportRepository(FinMateDbContext db) : IPersona
         }
 
         db.PersonalDataExportArchives.Add(new PersonalDataExportArchive { ExportId = id, Data = ciphertext, Nonce = nonce, CreatedAt = readyAt });
+        await CloseLedgerRowAsync(id, readyAt, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return true;
+    }
+
+    /// <summary>Phase 98 (D9): gói sẵn sàng là dữ liệu đã được cung cấp; dòng sổ gắn với gói này đóng trong cùng transaction.</summary>
+    private async Task CloseLedgerRowAsync(Guid exportId, DateTimeOffset readyAt, CancellationToken ct)
+    {
+        var requestId = await db.DataSubjectRequests
+            .Where(r => r.ExportId == exportId && r.Status == DataSubjectRequestStatus.Open)
+            .Select(r => (Guid?)r.Id)
+            .FirstOrDefaultAsync(ct);
+        if (requestId is null)
+        {
+            return;
+        }
+
+        await db.DataSubjectRequests.Where(r => r.Id == requestId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, DataSubjectRequestStatus.Completed)
+                .SetProperty(r => r.Outcome, (DataSubjectRequestOutcome?)DataSubjectRequestOutcome.Fulfilled)
+                .SetProperty(r => r.CompletedAt, readyAt)
+                .SetProperty(r => r.UpdatedAt, readyAt), ct);
+        db.DataSubjectRequestEvents.Add(new DataSubjectRequestEvent
+        {
+            Id = Guid.NewGuid(),
+            RequestId = requestId.Value,
+            Kind = DataSubjectRequestEventKind.Completed,
+            At = readyAt,
+            Detail = "{\"outcome\":\"fulfilled\"}",
+        });
     }
 
     public async Task<bool> MarkFailedAsync(Guid id, string failureCode, bool countsTowardLimit, DateTimeOffset now, CancellationToken ct = default)
