@@ -32,7 +32,7 @@ public class DataDeletionJobTests
         var training = new Mock<ITrainingSampleService>();
         training.Setup(t => t.EraseAsync(request.UserId, It.IsAny<CancellationToken>())).Callback(() => order.Add("erase")).ReturnsAsync(true);
 
-        await new DataDeletionJob(Due(request).Object, hardDeleter.Object, training.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(Due(request).Object, hardDeleter.Object, training.Object).RunAsync();
 
         Assert.Equal(["erase", "hard-delete"], order);
     }
@@ -45,7 +45,7 @@ public class DataDeletionJobTests
         var training = new Mock<ITrainingSampleService>();
         training.Setup(t => t.EraseAsync(request.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
-        await new DataDeletionJob(Due(request).Object, hardDeleter.Object, training.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(Due(request).Object, hardDeleter.Object, training.Object).RunAsync();
 
         // xóa cứng xong thì không còn cách nào tìm ra dữ liệu của họ ở ai-service
         hardDeleter.Verify(h => h.ProcessDeletionAsync(It.IsAny<DataDeletionRequest>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -59,7 +59,7 @@ public class DataDeletionJobTests
         hardDeleter.Setup(h => h.ProcessDeletionAsync(request, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         var audit = new Mock<IAuditLogService>();
 
-        await new DataDeletionJob(Due(request).Object, hardDeleter.Object, audit: audit.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(Due(request).Object, hardDeleter.Object, audit: audit.Object).RunAsync();
 
         hardDeleter.Verify(h => h.ProcessDeletionAsync(request, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         audit.Verify(a => a.LogAsync(AuditEvents.DataDeletionProcessed, request.UserId, null, It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -73,7 +73,7 @@ public class DataDeletionJobTests
         hardDeleter.Setup(h => h.ProcessDeletionAsync(request, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         var audit = new Mock<IAuditLogService>();
 
-        await new DataDeletionJob(Due(request).Object, hardDeleter.Object, audit: audit.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(Due(request).Object, hardDeleter.Object, audit: audit.Object).RunAsync();
 
         audit.Verify(a => a.LogAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -88,7 +88,7 @@ public class DataDeletionJobTests
         var training = new Mock<ITrainingSampleService>();
         var itemMemory = new Mock<IItemMemoryService>();
 
-        await new DataDeletionJob(requests.Object, hardDeleter.Object, training.Object, itemMemory: itemMemory.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(requests.Object, hardDeleter.Object, training.Object, itemMemory: itemMemory.Object).RunAsync();
 
         training.Verify(t => t.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         itemMemory.Verify(m => m.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -104,7 +104,7 @@ public class DataDeletionJobTests
         hardDeleter.Setup(h => h.ProcessDeletionAsync(failing, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("fk"));
         hardDeleter.Setup(h => h.ProcessDeletionAsync(next, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        await new DataDeletionJob(Due(failing, next).Object, hardDeleter.Object).RunAsync();
+        await DataDeletionJobFactory.JobOf(Due(failing, next).Object, hardDeleter.Object).RunAsync();
 
         hardDeleter.Verify(h => h.ProcessDeletionAsync(next, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
     }

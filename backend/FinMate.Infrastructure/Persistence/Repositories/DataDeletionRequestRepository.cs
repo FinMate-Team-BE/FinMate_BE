@@ -20,6 +20,7 @@ public class DataDeletionRequestRepository : IDataDeletionRequestRepository
     public Task<List<DataDeletionRequest>> GetDueAsync(DateTimeOffset asOf, CancellationToken ct = default)
         => _context.DataDeletionRequests
             .Where(d => d.Status == DataDeletionStatus.Pending && d.ScheduledHardDeleteAt <= asOf)
+            .OrderBy(d => d.ScheduledHardDeleteAt).ThenBy(d => d.Id)   // hạn sớm nhất trước; thứ tự xác định
             .ToListAsync(ct);
 
     public Task<bool> IsPendingAsync(Guid id, CancellationToken ct = default)

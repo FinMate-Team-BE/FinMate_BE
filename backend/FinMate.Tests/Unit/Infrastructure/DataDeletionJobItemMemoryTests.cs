@@ -30,7 +30,7 @@ public class DataDeletionJobItemMemoryTests
         _itemMemory.Setup(m => m.EraseAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("item-memory")).ReturnsAsync(true);
     }
 
-    private DataDeletionJob Job() => new(_requests.Object, _hardDeleter.Object, _training.Object, itemMemory: _itemMemory.Object);
+    private DataDeletionJob Job() => DataDeletionJobFactory.JobOf(_requests.Object, _hardDeleter.Object, _training.Object, itemMemory: _itemMemory.Object);
 
     [Fact]
     public async Task DeletionJob_ErasesItemMemoryBeforeHardDelete()

@@ -242,6 +242,46 @@ public class DataRequestDeletionLedgerTests : IClassFixture<DataExportApiFactory
         await NothingChangedAsync(api.UserId, deletion.Id);
     }
 
+    [Fact]
+    public async Task AFailedHardDelete_LeavesNoTrace_AndDoesNotSpillIntoTheNextPersonsSave()
+    {
+        // Review PR #43 (1): lượt xoá của người thứ nhất lỗi ở bước lưu event "completed"; người thứ hai trong cùng lượt job phải đóng bình thường.
+        var first = await RequestDeletionAsync();
+        var second = await RequestDeletionAsync();
+        var firstDeletion = await _kit.DeletionOfAsync(first.UserId);
+        var secondDeletion = await _kit.DeletionOfAsync(second.UserId);
+        var firstRow = await _kit.LedgerForDeletionAsync(firstDeletion.Id);
+        await _kit.InDbAsync(db => db.DataDeletionRequests.Where(d => d.Id == firstDeletion.Id || d.Id == secondDeletion.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ScheduledHardDeleteAt, d => d.Id == firstDeletion.Id
+                ? DateTimeOffset.UtcNow.AddMinutes(-2) : DateTimeOffset.UtcNow.AddMinutes(-1))));
+
+        await using (await FailEventInsertsAsync(firstRow.Id))
+        {
+            await RunDeletionJobAsync();
+        }
+
+        (await _kit.InDbAsync(db => db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == first.UserId))).Should().BeTrue();
+        (await _kit.DeletionOfAsync(first.UserId)).Status.Should().Be(DataDeletionStatus.Pending);
+        (await _kit.LedgerForDeletionAsync(firstDeletion.Id)).Status.Should().Be(DataSubjectRequestStatus.Open);
+        (await _kit.InDbAsync(db => db.DataSubjectRequestEvents.AnyAsync(e => e.RequestId == firstRow.Id && e.Kind == DataSubjectRequestEventKind.Completed))).Should().BeFalse();
+        (await _kit.InDbAsync(db => db.AuditLogs.AnyAsync(a => a.EventType == AuditEvents.DataDeletionProcessed && a.UserId == first.UserId))).Should().BeFalse();
+
+        (await _kit.InDbAsync(db => db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == second.UserId))).Should().BeFalse("người thứ hai không bị kéo theo lỗi của người thứ nhất");
+        (await _kit.LedgerForDeletionAsync(secondDeletion.Id)).Status.Should().Be(DataSubjectRequestStatus.Completed);
+        (await _kit.InDbAsync(db => db.AuditLogs.CountAsync(a => a.EventType == AuditEvents.DataDeletionProcessed && a.UserId == second.UserId))).Should().Be(1);
+    }
+
+    /// <summary>Trigger tạm làm hỏng việc ghi event của một dòng sổ.</summary>
+    private async Task<IAsyncDisposable> FailEventInsertsAsync(Guid requestId)
+    {
+        var name = $"dsar_fail_evt_{Guid.NewGuid():N}";
+        var create = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            "CREATE FUNCTION {0}() RETURNS trigger AS $$ BEGIN IF NEW.request_id = '{1}' THEN RAISE EXCEPTION 'simulated event failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql; "
+            + "CREATE TRIGGER {0} BEFORE INSERT ON data_subject_request_events FOR EACH ROW EXECUTE FUNCTION {0}();", name, requestId);
+        await _kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(create));
+        return new DropTrigger(_kit, name, "data_subject_request_events");
+    }
+
     private async Task NothingChangedAsync(Guid userId, Guid deletionId)
     {
         (await _kit.DeletionOfAsync(userId)).Status.Should().Be(DataDeletionStatus.Pending);
@@ -259,14 +299,14 @@ public class DataRequestDeletionLedgerTests : IClassFixture<DataExportApiFactory
             "CREATE FUNCTION {0}() RETURNS trigger AS $$ BEGIN IF NEW.user_id = '{1}' THEN RAISE EXCEPTION 'simulated ledger failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql; "
             + "CREATE TRIGGER {0} BEFORE {2} ON data_subject_requests FOR EACH ROW EXECUTE FUNCTION {0}();", name, userId, operation);
         await _kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(create));
-        return new DropTrigger(_kit, name);
+        return new DropTrigger(_kit, name, "data_subject_requests");
     }
 
-    private sealed class DropTrigger(DataRequestTestKit kit, string name) : IAsyncDisposable
+    private sealed class DropTrigger(DataRequestTestKit kit, string name, string table) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {
-            var drop = string.Format(System.Globalization.CultureInfo.InvariantCulture, "DROP TRIGGER {0} ON data_subject_requests; DROP FUNCTION {0}();", name);
+            var drop = string.Format(System.Globalization.CultureInfo.InvariantCulture, "DROP TRIGGER {0} ON {1}; DROP FUNCTION {0}();", name, table);
             await kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(drop));
         }
     }
