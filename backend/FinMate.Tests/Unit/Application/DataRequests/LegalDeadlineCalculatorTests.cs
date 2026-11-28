@@ -28,6 +28,16 @@ public class LegalDeadlineCalculatorTests
     }
 
     [Fact]
+    public void AReceiptAt2330Vietnam_Is1630Utc_AndStillCountsAsTheSameVietnameseDay()
+    {
+        var receivedAt = Vn(2026, 12, 1, 23, 30);
+        receivedAt.UtcDateTime.Should().Be(new DateTime(2026, 12, 1, 16, 30, 0, DateTimeKind.Utc));
+
+        LegalDeadlineCalculator.Due(receivedAt, TwentyCalendar, NoHolidays, NoExtra).Should().Be(EndOfVnDay(2026, 12, 21));
+        LegalDeadlineCalculator.Due(receivedAt.AddMinutes(31), TwentyCalendar, NoHolidays, NoExtra).Should().Be(EndOfVnDay(2026, 12, 22), "00:01 VN là ngày hôm sau");
+    }
+
+    [Fact]
     public void CalendarDays_IgnoreWeekendsAndHolidays()
     {
         DataRequestHoliday[] tet = [new() { Name = "Tết", Start = new DateOnly(2027, 2, 5), End = new DateOnly(2027, 2, 11) }];

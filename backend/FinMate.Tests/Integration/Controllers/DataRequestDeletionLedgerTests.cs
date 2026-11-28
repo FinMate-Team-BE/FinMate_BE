@@ -172,6 +172,105 @@ public class DataRequestDeletionLedgerTests : IClassFixture<DataExportApiFactory
         await closedWithoutOutcome.Should().ThrowAsync<DbUpdateException>();
     }
 
+    // Lưu lỗi giả lập (S3): một trigger tạm làm hỏng việc ghi dòng sổ của đúng khách này; mọi thứ khác trong cùng lần lưu phải đứng yên.
+
+    [Fact]
+    public async Task SaveFailure_OnCreate_LeavesNoDeletionRequest_AndTheAccountActive()
+    {
+        var api = await new LoanTestApi(_factory, _client).SignUpAsync();
+
+        await using (await FailLedgerWritesAsync(api.UserId, "INSERT"))
+        {
+            (await api.SendAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" })).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        }
+
+        (await _kit.InDbAsync(db => db.DataDeletionRequests.AnyAsync(d => d.UserId == api.UserId))).Should().BeFalse();
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.AnyAsync(r => r.UserId == api.UserId))).Should().BeFalse();
+        (await _kit.InDbAsync(db => db.Users.IgnoreQueryFilters().Where(u => u.Id == api.UserId).Select(u => u.DeletedAt).SingleAsync())).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SaveFailure_OnAdminCancel_LeavesTheRequestPending_AndTheAccountDeleted()
+    {
+        var api = await RequestDeletionAsync();
+        var deletion = await _kit.DeletionOfAsync(api.UserId);
+        var admin = await _kit.AdminAsync();
+
+        await using (await FailLedgerWritesAsync(api.UserId, "UPDATE"))
+        {
+            (await _kit.SendAsync(HttpMethod.Post, $"/api/v1/admin/data-deletion-requests/{deletion.Id}/cancel", admin.Token, new { reason = "đổi ý" }))
+                .StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        }
+
+        await NothingChangedAsync(api.UserId, deletion.Id);
+    }
+
+    [Fact]
+    public async Task SaveFailure_OnApprovedCancelDeletion_LeavesTheRequestPending_AndTheAccountDeleted()
+    {
+        var api = await RequestDeletionAsync();
+        var deletion = await _kit.DeletionOfAsync(api.UserId);
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var manager = await _kit.AccountAsync(UserRole.OpsManager);
+        var (proposal, _) = await _kit.ExpectAsync(HttpMethod.Post, "/api/v1/ops/approvals", staff.Token,
+            new OpsProposeApprovalRequest(OpsApprovalType.CancelDeletion, api.UserId, null, null, "Khách đổi ý"), HttpStatusCode.OK);
+
+        await using (await FailLedgerWritesAsync(api.UserId, "UPDATE"))
+        {
+            (await _kit.SendAsync(HttpMethod.Post, $"/api/v1/ops/approvals/{proposal.GetProperty("id").GetGuid()}/approve", manager.Token, new OpsApprovalDecisionRequest(null)))
+                .IsSuccessStatusCode.Should().BeFalse();
+        }
+
+        await NothingChangedAsync(api.UserId, deletion.Id);
+        (await _kit.InDbAsync(db => db.OpsApprovalRequests.Where(a => a.Id == proposal.GetProperty("id").GetGuid()).Select(a => a.Status).SingleAsync()))
+            .Should().Be(OpsApprovalStatus.Failed, "hồ sơ không ghi 'đã duyệt' cho việc chưa xảy ra");
+    }
+
+    [Fact]
+    public async Task SaveFailure_OnHardDelete_KeepsTheUser_TheRequestPending_AndTheRowOpen()
+    {
+        var api = await RequestDeletionAsync();
+        var deletion = await _kit.DeletionOfAsync(api.UserId);
+        await DueNowAsync(deletion.Id);
+
+        await using (await FailLedgerWritesAsync(api.UserId, "UPDATE"))
+        {
+            await RunDeletionJobAsync();   // job nuốt lỗi của từng người và thử lại đêm sau
+        }
+
+        (await _kit.InDbAsync(db => db.Users.IgnoreQueryFilters().AnyAsync(u => u.Id == api.UserId))).Should().BeTrue();
+        await NothingChangedAsync(api.UserId, deletion.Id);
+    }
+
+    private async Task NothingChangedAsync(Guid userId, Guid deletionId)
+    {
+        (await _kit.DeletionOfAsync(userId)).Status.Should().Be(DataDeletionStatus.Pending);
+        (await _kit.InDbAsync(db => db.Users.IgnoreQueryFilters().Where(u => u.Id == userId).Select(u => u.DeletedAt).SingleAsync())).Should().NotBeNull();
+        var row = await _kit.LedgerForDeletionAsync(deletionId);
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        row.CompletedAt.Should().BeNull();
+    }
+
+    /// <summary>Trigger tạm (BEFORE INSERT/UPDATE) ném lỗi cho dòng sổ của <paramref name="userId"/>; bị gỡ khi dispose. Bộ test tích hợp chạy tuần tự.</summary>
+    private async Task<IAsyncDisposable> FailLedgerWritesAsync(Guid userId, string operation)
+    {
+        var name = $"dsar_fail_{Guid.NewGuid():N}";
+        var create = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            "CREATE FUNCTION {0}() RETURNS trigger AS $$ BEGIN IF NEW.user_id = '{1}' THEN RAISE EXCEPTION 'simulated ledger failure'; END IF; RETURN NEW; END $$ LANGUAGE plpgsql; "
+            + "CREATE TRIGGER {0} BEFORE {2} ON data_subject_requests FOR EACH ROW EXECUTE FUNCTION {0}();", name, userId, operation);
+        await _kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(create));
+        return new DropTrigger(_kit, name);
+    }
+
+    private sealed class DropTrigger(DataRequestTestKit kit, string name) : IAsyncDisposable
+    {
+        public async ValueTask DisposeAsync()
+        {
+            var drop = string.Format(System.Globalization.CultureInfo.InvariantCulture, "DROP TRIGGER {0} ON data_subject_requests; DROP FUNCTION {0}();", name);
+            await kit.InDbAsync(db => db.Database.ExecuteSqlRawAsync(drop));
+        }
+    }
+
     private Task DueNowAsync(Guid deletionId)
         => _kit.InDbAsync(async db =>
         {

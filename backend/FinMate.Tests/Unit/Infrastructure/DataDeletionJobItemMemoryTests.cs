@@ -24,6 +24,7 @@ public class DataDeletionJobItemMemoryTests
     {
         _request = new DataDeletionRequest { Id = Guid.NewGuid(), UserId = _userId };
         _requests.Setup(r => r.GetDueAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync([_request]);
+        _requests.Setup(r => r.IsPendingAsync(_request.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _hardDeleter.Setup(h => h.ProcessDeletionAsync(_request, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).Callback(() => _order.Add("hard-delete")).ReturnsAsync(true);
         _training.Setup(t => t.EraseAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("training")).ReturnsAsync(true);
         _itemMemory.Setup(m => m.EraseAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("item-memory")).ReturnsAsync(true);

@@ -22,6 +22,9 @@ public class DataDeletionRequestRepository : IDataDeletionRequestRepository
             .Where(d => d.Status == DataDeletionStatus.Pending && d.ScheduledHardDeleteAt <= asOf)
             .ToListAsync(ct);
 
+    public Task<bool> IsPendingAsync(Guid id, CancellationToken ct = default)
+        => _context.DataDeletionRequests.AsNoTracking().AnyAsync(d => d.Id == id && d.Status == DataDeletionStatus.Pending, ct);
+
     public async Task<(int Count, DateTimeOffset? Earliest)> CountPendingScheduledBeforeAsync(DateTimeOffset before, CancellationToken ct = default)
     {
         var stuck = _context.DataDeletionRequests.Where(d => d.Status == DataDeletionStatus.Pending && d.ScheduledHardDeleteAt < before);

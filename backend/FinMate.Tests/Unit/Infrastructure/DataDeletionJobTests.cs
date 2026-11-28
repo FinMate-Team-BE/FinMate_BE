@@ -18,6 +18,7 @@ public class DataDeletionJobTests
     {
         var mock = new Mock<IDataDeletionRequestRepository>();
         mock.Setup(r => r.GetDueAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(requests.ToList());
+        mock.Setup(r => r.IsPendingAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         return mock;
     }
 
@@ -75,6 +76,23 @@ public class DataDeletionJobTests
         await new DataDeletionJob(Due(request).Object, hardDeleter.Object, audit: audit.Object).RunAsync();
 
         audit.Verify(a => a.LogAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ARequestCancelledAfterTheListWasRead_IsSkippedBeforeCallingTheAiService()
+    {
+        var request = new DataDeletionRequest { Id = Guid.NewGuid(), UserId = Guid.NewGuid() };
+        var requests = Due(request);
+        requests.Setup(r => r.IsPendingAsync(request.Id, It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        var hardDeleter = new Mock<IUserHardDeleter>();
+        var training = new Mock<ITrainingSampleService>();
+        var itemMemory = new Mock<IItemMemoryService>();
+
+        await new DataDeletionJob(requests.Object, hardDeleter.Object, training.Object, itemMemory: itemMemory.Object).RunAsync();
+
+        training.Verify(t => t.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        itemMemory.Verify(m => m.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        hardDeleter.Verify(h => h.ProcessDeletionAsync(It.IsAny<DataDeletionRequest>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

@@ -18,6 +18,7 @@ public class DataDeletionJob
     private readonly ILogger<DataDeletionJob>? _logger;
     private readonly IItemMemoryService? _itemMemory;  // null: không có dịch vụ bộ nhớ món (test cũ) thì bỏ qua
     private readonly IAuditLogService? _audit;
+    private readonly TimeProvider _clock;
 
     public DataDeletionJob(
         IDataDeletionRequestRepository dataDeletionRequestRepository,
@@ -25,9 +26,11 @@ public class DataDeletionJob
         ITrainingSampleService? trainingSamples = null,
         ILogger<DataDeletionJob>? logger = null,
         IItemMemoryService? itemMemory = null,
-        IAuditLogService? audit = null)
+        IAuditLogService? audit = null,
+        TimeProvider? clock = null)
     {
         _audit = audit;
+        _clock = clock ?? TimeProvider.System;
         _itemMemory = itemMemory;
         _dataDeletionRequestRepository = dataDeletionRequestRepository;
         _userHardDeleter = userHardDeleter;
@@ -37,7 +40,7 @@ public class DataDeletionJob
 
     public async Task RunAsync(CancellationToken ct = default)
     {
-        var due = await _dataDeletionRequestRepository.GetDueAsync(DateTimeOffset.UtcNow, ct);
+        var due = await _dataDeletionRequestRepository.GetDueAsync(_clock.GetUtcNow(), ct);
 
         foreach (var request in due)
         {
@@ -55,6 +58,13 @@ public class DataDeletionJob
 
     private async Task ProcessAsync(DataDeletionRequest request, CancellationToken ct)
     {
+        // Phase 98: danh sách được đọc từ đầu lượt; yêu cầu có thể đã bị huỷ khi tới lượt người này. Đọc lại trước khi xoá gì ở ai-service.
+        // Khe hở còn lại: huỷ đúng lúc đang gọi ai-service thì dữ liệu ở ai-service vẫn mất, còn người dùng được giữ (ProcessDeletionAsync kiểm lại pending).
+        if (!await _dataDeletionRequestRepository.IsPendingAsync(request.Id, ct))
+        {
+            return;
+        }
+
         // Mẫu huấn luyện ở ai-service chỉ tìm được qua người dùng này: xóa TRƯỚC khi xóa tài khoản.
         // Chưa xóa được thì giữ nguyên người dùng và yêu cầu: đêm sau job chạy lại (xóa cứng xong là không còn cách tìm dữ liệu của họ)
         if (_trainingSamples is not null && !await _trainingSamples.EraseAsync(request.UserId, ct))
@@ -70,7 +80,7 @@ public class DataDeletionJob
         }
 
         // D7: đánh dấu đã xử lý và đóng dòng sổ nằm trong cùng transaction với việc xoá.
-        if (!await _userHardDeleter.ProcessDeletionAsync(request, DateTimeOffset.UtcNow, ct))
+        if (!await _userHardDeleter.ProcessDeletionAsync(request, _clock.GetUtcNow(), ct))
         {
             return;
         }
