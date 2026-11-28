@@ -62,6 +62,11 @@ public class UsersController : ControllerBase
         return Ok(ApiResponse<UserProfileDto>.Ok(profile));
     }
 
+    /// <summary>Phase 98 (D17): trạng thái các yêu cầu dữ liệu cá nhân của chính mình (cung cấp, xoá, yêu cầu khác).</summary>
+    [HttpGet("me/data-requests")]
+    public async Task<IActionResult> MyDataRequests([FromServices] FinMate.Application.DataRequests.CustomerDataRequestService service, CancellationToken ct)
+        => Ok(ApiResponse<IReadOnlyList<FinMate.Application.DataRequests.CustomerDataRequestDto>>.Ok(await service.ListAsync(CurrentUserId, ct)));
+
     [HttpPatch("me/notification-prefs")]
     public async Task<IActionResult> UpdateNotificationPrefs(
         [FromBody] UpdateNotificationPrefsRequest request, CancellationToken ct)

@@ -50,6 +50,9 @@ public sealed record DataRequestHoliday
 /// </summary>
 public sealed record DataRequestSettings
 {
+    /// <summary>Thay cho nhóm này trong <c>GET /app-config</c>: không lộ ngày nghỉ hay giới hạn nội bộ. App đọc <c>accountDeletion</c> thay vì nhóm này.</summary>
+    public static readonly DataRequestSettings HiddenFromPublic = new();
+
     public DataRequestDeadlines Deadlines { get; init; } = new();
 
     /// <summary>S1: lịch xoá cứng sớm hơn hạn hoàn thành chừng này ngày, để job còn vài đêm thử lại trước hạn. 0 thì chỉ còn lần chạy sau hạn.</summary>

@@ -34,7 +34,7 @@ public class DataRequestDeletionLedgerTests : IClassFixture<DataExportApiFactory
     private async Task<LoanTestApi> RequestDeletionAsync()
     {
         var api = await new LoanTestApi(_factory, _client).SignUpAsync();
-        await api.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.NoContent);
+        await api.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.OK);
         return api;
     }
 

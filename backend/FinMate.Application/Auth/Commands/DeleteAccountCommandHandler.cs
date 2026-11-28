@@ -1,6 +1,7 @@
 using FinMate.Application.Groups;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common;
+using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
@@ -18,6 +19,8 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
     private readonly IGroupOwnershipHandover? _groupHandover;
     private readonly ISupportRepository? _support;
     private readonly IPersonalDataExportRepository? _exports;
+    private readonly IOtpService? _otp;
+    private readonly IEmailSender? _email;
 
     public DeleteAccountCommandHandler(
         IUserRepository userRepository,
@@ -28,8 +31,12 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         IDataSubjectRequestLedger ledger,
         IGroupOwnershipHandover? groupHandover = null,
         ISupportRepository? support = null,
-        IPersonalDataExportRepository? exports = null)
+        IPersonalDataExportRepository? exports = null,
+        IOtpService? otp = null,
+        IEmailSender? email = null)
     {
+        _otp = otp;
+        _email = email;
         _support = support;
         _exports = exports;
         _userRepository = userRepository;
@@ -41,21 +48,12 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         _groupHandover = groupHandover;
     }
 
-    public async Task HandleAsync(DeleteAccountCommand command, CancellationToken ct = default)
+    public async Task<DeleteAccountResult> HandleAsync(DeleteAccountCommand command, CancellationToken ct = default)
     {
         var user = await _userRepository.GetByIdAsync(command.UserId, ct)
             ?? throw new NotFoundException("User", command.UserId);
 
-        if (user.PasswordHash is null)
-        {
-            throw new AuthenticationException(
-                AuthErrorCodes.InvalidCredentials, "Tài khoản này chưa có mật khẩu (đăng nhập qua Google).");
-        }
-
-        if (!_passwordHasher.Verify(command.Password, user.PasswordHash))
-        {
-            throw new AuthenticationException(AuthErrorCodes.InvalidCredentials, "Mật khẩu không đúng.");
-        }
+        await VerifyIdentityAsync(user, command, ct);
 
         // Phase 91 (S5): gói dữ liệu đang dựng sẽ không tải được sau khi xin xoá (không đăng nhập được nữa), nên chờ nó xong trước.
         if (_exports is not null && await _exports.HasActiveAsync(user.Id, ct))
@@ -74,7 +72,7 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
 
         // Phase 98 (S1, S3): lịch xoá cứng theo cấu hình dataRequests; yêu cầu, dòng sổ và deleted_at vào DB trong một lần lưu (UpdateAsync).
         var deletion = new DataDeletionRequest { Id = Guid.NewGuid(), UserId = user.Id, RequestedAt = now };
-        await _ledger.RecordErasureAsync(deletion, now, ct);
+        var completeDueAt = await _ledger.RecordErasureAsync(deletion, now, ct);
         _dataDeletionRequestRepository.Add(deletion);
 
         user.DeletedAt = now;
@@ -90,5 +88,40 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         }
 
         await _auditLogService.LogAsync(AuditEvents.AccountDeletionRequested, user.Id, ct: ct);
+        await SendReceiptAsync(user.Email, deletion.ScheduledHardDeleteAt, completeDueAt, ct);
+        return new DeleteAccountResult(deletion.ScheduledHardDeleteAt, completeDueAt);
+    }
+
+    /// <summary>Có mật khẩu → bắt buộc mật khẩu. Không có (chỉ Google) → bắt buộc OTP email mục đích <see cref="OtpPurpose.AccountDeletion"/> (D17).</summary>
+    private async Task VerifyIdentityAsync(User user, DeleteAccountCommand command, CancellationToken ct)
+    {
+        if (user.PasswordHash is not null)
+        {
+            if (string.IsNullOrEmpty(command.Password) || !_passwordHasher.Verify(command.Password, user.PasswordHash))
+            {
+                throw new AuthenticationException(AuthErrorCodes.InvalidCredentials, "Mật khẩu không đúng.");
+            }
+
+            return;
+        }
+
+        if (_otp is null || string.IsNullOrWhiteSpace(command.Otp)
+            || await _otp.VerifyAsync(user.Email, OtpPurpose.AccountDeletion, command.Otp.Trim(), ct) != OtpVerifyResult.Valid)
+        {
+            throw new AuthenticationException(AuthErrorCodes.InvalidCredentials, "Mã xác nhận không đúng hoặc đã hết hạn.");
+        }
+    }
+
+    /// <summary>Họ không vào app được nữa nên email là nơi duy nhất thấy ngày xoá. Gửi hỏng không làm hỏng yêu cầu đã lưu.</summary>
+    private async Task SendReceiptAsync(string email, DateTimeOffset scheduledHardDeleteAt, DateTimeOffset completeDueAt, CancellationToken ct)
+    {
+        if (_email is null)
+        {
+            return;
+        }
+
+        // Kết quả gửi bị bỏ qua có chủ ý: yêu cầu đã lưu, lịch nằm trong DB và hàng chờ; IEmailSender trả false thay vì ném lỗi.
+        var (subject, body) = OtpMessages.AccountDeletionReceived(scheduledHardDeleteAt, completeDueAt);
+        await _email.SendAsync(email, subject, body, ct);
     }
 }

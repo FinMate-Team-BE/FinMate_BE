@@ -38,6 +38,9 @@ public interface IDataSubjectRequestRepository
     /// <summary>Tài khoản nội bộ đang hoạt động (không khoá, không chờ xoá) có một trong các vai trò.</summary>
     Task<IReadOnlyList<DataRequestStaffRecipient>> ListStaffRecipientsAsync(IReadOnlyCollection<UserRole> roles, CancellationToken ct = default);
 
+    /// <summary>D17: yêu cầu của chính khách, mới nhất trước.</summary>
+    Task<IReadOnlyList<DataSubjectRequest>> ListForCustomerAsync(Guid userId, CancellationToken ct = default);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 
     // Hàng chờ của đội vận hành (D13).

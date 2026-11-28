@@ -13,7 +13,8 @@ public interface IDataSubjectRequestLedger
     /// Vào sổ một yêu cầu xoá vừa tạo và đặt <see cref="DataDeletionRequest.ScheduledHardDeleteAt"/> theo cấu hình (S1).
     /// <paramref name="deletion"/> phải đã có <c>Id</c>. Có dòng <c>erasure</c> đang mở do nhân viên tạo thì gắn vào đó.
     /// </summary>
-    Task RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default);
+    /// <returns>Hạn hoàn thành của dòng sổ (S4: trả về cho app).</returns>
+    Task<DateTimeOffset> RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default);
 
     /// <summary>Yêu cầu xoá bị huỷ → dòng <c>withdrawn</c>. Không có dòng (yêu cầu trước Phase 98 chưa qua backfill) thì bỏ qua.</summary>
     Task WithdrawErasureAsync(Guid deletionRequestId, Guid? actorId, DateTimeOffset now, CancellationToken ct = default);
@@ -36,7 +37,7 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
     /// <summary>Gắn yêu cầu xoá vào dòng nhân viên tạo từ trước: không xoá cứng sớm hơn chừng này sau lúc khách bấm xoá.</summary>
     private static readonly TimeSpan MinimumNoticeWhenLinking = TimeSpan.FromDays(1);
 
-    public async Task RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<DateTimeOffset> RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default)
     {
         var snapshot = await config.GetAsync(ct);
         var settings = snapshot.Document.DataRequests;
@@ -48,7 +49,7 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
             existing.UpdatedAt = now;
             deletion.ScheduledHardDeleteAt = Max(DataRequestSchedule.HardDeleteAt(existing.CompleteDueAt, settings), now + MinimumNoticeWhenLinking);
             requests.AddEvent(Event(existing.Id, DataSubjectRequestEventKind.Linked, null, now, new { deletionRequestId = deletion.Id }));
-            return;
+            return existing.CompleteDueAt;
         }
 
         var request = NewRequest(deletion.UserId, DataSubjectRequestType.Erasure, DataSubjectRequestSource.AppDeletion, now, settings.Deadlines.Erasure, snapshot);
@@ -56,6 +57,7 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         deletion.ScheduledHardDeleteAt = DataRequestSchedule.HardDeleteAt(request.CompleteDueAt, settings);
         requests.Add(request);
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, now, new { deletionRequestId = deletion.Id }));
+        return request.CompleteDueAt;
     }
 
     public async Task WithdrawErasureAsync(Guid deletionRequestId, Guid? actorId, DateTimeOffset now, CancellationToken ct = default)

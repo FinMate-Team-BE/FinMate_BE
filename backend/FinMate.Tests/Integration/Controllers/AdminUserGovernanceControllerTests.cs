@@ -198,7 +198,7 @@ public class AdminUserGovernanceControllerTests : IClassFixture<AuthApiFactory>
         var delete = await _client.SendAsync(Request(
             HttpMethod.Delete, "/api/v1/auth/account", user.AccessToken,
             new DeleteAccountRequest(user.Password)));
-        delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        delete.StatusCode.Should().Be(HttpStatusCode.OK, "Phase 98 (S4): trả lịch xoá cứng và hạn hoàn thành");
 
         // Người dùng đã soft delete nên không tự huỷ được — đây chính là lý do phải có admin.
         var blocked = await _client.PostAsJsonAsync(

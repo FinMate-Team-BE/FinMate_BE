@@ -127,7 +127,7 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
             .Should().Be(DataRequestErrorCodes.NotTracked, "hệ thống tạo thì đã đạt mốc tiếp nhận");
 
         var deleting = await new LoanTestApi(_factory, _client).SignUpAsync();
-        await deleting.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.NoContent);
+        await deleting.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.OK);
         var erasureId = (await _kit.LedgerForDeletionAsync((await _kit.DeletionOfAsync(deleting.UserId)).Id)).Id;
         await _kit.ExpectAsync(HttpMethod.Post, $"{Queue}/{erasureId}/claim", staff.Token, null, HttpStatusCode.OK);
         (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{erasureId}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.UnprocessableEntity))

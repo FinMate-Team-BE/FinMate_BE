@@ -754,6 +754,8 @@ public class Program
         builder.Services.AddScoped<ILogoutAllDevicesCommandHandler, LogoutAllDevicesCommandHandler>();
         builder.Services.AddScoped<IChangePasswordCommandHandler, ChangePasswordCommandHandler>();
         builder.Services.AddScoped<IDeleteAccountCommandHandler, DeleteAccountCommandHandler>();
+        builder.Services.AddScoped<FinMate.Application.Auth.AccountDeletionOtpService>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.CustomerDataRequestService>();
         builder.Services.AddScoped<IGetUserProfileQueryHandler, GetUserProfileQueryHandler>();
         builder.Services.AddScoped<IUpdateUserProfileCommandHandler, UpdateUserProfileCommandHandler>();
         builder.Services.AddScoped<IUpdateNotificationPrefsCommandHandler, UpdateNotificationPrefsCommandHandler>();

@@ -16,4 +16,7 @@ public enum OtpPurpose
 
     /// <summary>Xác thực lại trước khi tạo gói dữ liệu cá nhân (Phase 91, BR-EXP-06).</summary>
     DataExport,
+
+    /// <summary>Phase 98 (D17): xác thực lại khi tài khoản chỉ đăng nhập Google (không có mật khẩu) xin xoá tài khoản.</summary>
+    AccountDeletion,
 }

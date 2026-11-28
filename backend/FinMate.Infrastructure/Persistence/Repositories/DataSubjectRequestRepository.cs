@@ -71,6 +71,9 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
             .Select(u => new DataRequestStaffRecipient(u.Id, u.Email, u.RoleAssignment!.RoleId))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<DataSubjectRequest>> ListForCustomerAsync(Guid userId, CancellationToken ct = default)
+        => await db.DataSubjectRequests.AsNoTracking().Where(r => r.UserId == userId).OrderByDescending(r => r.ReceivedAt).ThenByDescending(r => r.Id).ToListAsync(ct);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
     public async Task<IReadOnlyList<DataSubjectRequestRow>> ListAsync(DataSubjectRequestListFilter filter, CancellationToken ct = default)
