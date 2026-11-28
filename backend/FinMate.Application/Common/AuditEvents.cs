@@ -184,4 +184,18 @@ public static class AuditEvents
 
     /// <summary>D16: tải file CSV giao dịch. Không ghi bộ lọc hay số dòng.</summary>
     public const string DataExportTransactionsCsv = "DataExport.TransactionsCsv";
+
+    // Yêu cầu dữ liệu cá nhân (Phase 98, D18). Metadata chỉ có id, loại, mã kết quả: không email, tên hay nội dung của khách.
+    public const string DataDeletionProcessed = "DataDeletion.Processed";
+    public const string DataRequestBackfilled = "DataRequest.Backfilled";
+    public const string OpsDataRequestCreated = "Ops.DataRequest.Created";
+    public const string OpsDataRequestClaimed = "Ops.DataRequest.Claimed";
+    public const string OpsDataRequestAssigned = "Ops.DataRequest.Assigned";
+    public const string OpsDataRequestAcknowledged = "Ops.DataRequest.Acknowledged";
+    public const string OpsDataRequestTypeChanged = "Ops.DataRequest.TypeChanged";
+    public const string OpsDataRequestCompleted = "Ops.DataRequest.Completed";
+    public const string OpsDataRequestRejected = "Ops.DataRequest.Rejected";
+
+    /// <summary>S7: có <c>targetUserId</c> khi tìm thấy; không ghi gì về email khi không thấy.</summary>
+    public const string OpsDataRequestCustomerLookup = "Ops.DataRequest.CustomerLookup";
 }

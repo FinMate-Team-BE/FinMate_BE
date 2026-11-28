@@ -22,7 +22,64 @@ public class UserHardDeleter : IUserHardDeleter
     public async Task HardDeleteAsync(Guid userId, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        await DeleteUserAsync(userId, ct);
+        await transaction.CommitAsync(ct);
+    }
 
+    public async Task<bool> ProcessDeletionAsync(DataDeletionRequest request, DateTimeOffset now, CancellationToken ct = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+
+        // Điều kiện status = pending nằm trong cùng transaction: yêu cầu vừa bị huỷ sau khi job đọc danh sách thì không xoá ai.
+        var claimed = await _context.DataDeletionRequests
+            .Where(d => d.Id == request.Id && d.Status == DataDeletionStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.Status, DataDeletionStatus.Processed).SetProperty(d => d.ProcessedAt, now), ct);
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync(ct);
+            return false;
+        }
+
+        await DeleteUserAsync(request.UserId, ct);
+        await CloseLedgerRowAsync(request.Id, now, ct);
+        await transaction.CommitAsync(ct);
+
+        request.Status = DataDeletionStatus.Processed;
+        request.ProcessedAt = now;
+        return true;
+    }
+
+    /// <summary>Phase 98 (S3): dòng sổ của yêu cầu xoá đóng cùng transaction với việc xoá. Yêu cầu chưa có dòng (không thể sau backfill) thì bỏ qua.</summary>
+    private async Task CloseLedgerRowAsync(Guid deletionRequestId, DateTimeOffset now, CancellationToken ct)
+    {
+        var requestId = await _context.DataSubjectRequests
+            .Where(r => r.DeletionRequestId == deletionRequestId && r.Status == DataSubjectRequestStatus.Open)
+            .Select(r => (Guid?)r.Id)
+            .FirstOrDefaultAsync(ct);
+        if (requestId is null)
+        {
+            return;
+        }
+
+        await _context.DataSubjectRequests.Where(r => r.Id == requestId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, DataSubjectRequestStatus.Completed)
+                .SetProperty(r => r.Outcome, (DataSubjectRequestOutcome?)DataSubjectRequestOutcome.Fulfilled)
+                .SetProperty(r => r.CompletedAt, now)
+                .SetProperty(r => r.UpdatedAt, now), ct);
+        _context.DataSubjectRequestEvents.Add(new DataSubjectRequestEvent
+        {
+            Id = Guid.NewGuid(),
+            RequestId = requestId.Value,
+            Kind = DataSubjectRequestEventKind.Completed,
+            At = now,
+            Detail = "{\"outcome\":\"fulfilled\"}",
+        });
+        await _context.SaveChangesAsync(ct);
+    }
+
+    private async Task DeleteUserAsync(Guid userId, CancellationToken ct)
+    {
         var periods = await FindAffectedPeriodsAsync(userId, ct);
         var goalIds = await FindGroupGoalsContributedToAsync(userId, ct);
         var groupIds = await FindGroupsAsync(userId, ct);
@@ -47,8 +104,6 @@ public class UserHardDeleter : IUserHardDeleter
         {
             await SettleGroupAsync(groupId, ct);
         }
-
-        await transaction.CommitAsync(ct);
     }
 
     private sealed record AffectedPeriod(Guid PeriodId, Guid GroupId, Guid? CategoryId, Guid? GroupCategoryId, DateTimeOffset Start, DateTimeOffset End);

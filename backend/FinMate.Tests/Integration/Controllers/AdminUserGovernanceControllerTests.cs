@@ -210,7 +210,7 @@ public class AdminUserGovernanceControllerTests : IClassFixture<AuthApiFactory>
         var items = (await list.Content.ReadFromJsonAsync<DeletionRequestListBody>(JsonOptions))!.Data;
         var mine = items.Should().ContainSingle(r => r.UserId == user.Id).Subject;
         mine.Email.Should().Be(user.Email, "không có email thì danh sách chỉ là một đống GUID");
-        mine.DaysUntilHardDelete.Should().BeInRange(29, 30);
+        mine.DaysUntilHardDelete.Should().BeInRange(17, 18, "Phase 98: hạn 20 ngày lịch (cuối ngày VN) trừ 3 ngày dự phòng");
 
         var cancel = await _client.SendAsync(Request(
             HttpMethod.Post, $"/api/v1/admin/data-deletion-requests/{mine.Id}/cancel", adminToken,

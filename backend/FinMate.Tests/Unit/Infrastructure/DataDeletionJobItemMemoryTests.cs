@@ -24,7 +24,7 @@ public class DataDeletionJobItemMemoryTests
     {
         _request = new DataDeletionRequest { Id = Guid.NewGuid(), UserId = _userId };
         _requests.Setup(r => r.GetDueAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync([_request]);
-        _hardDeleter.Setup(h => h.HardDeleteAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("hard-delete")).Returns(Task.CompletedTask);
+        _hardDeleter.Setup(h => h.ProcessDeletionAsync(_request, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).Callback(() => _order.Add("hard-delete")).ReturnsAsync(true);
         _training.Setup(t => t.EraseAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("training")).ReturnsAsync(true);
         _itemMemory.Setup(m => m.EraseAsync(_userId, It.IsAny<CancellationToken>())).Callback(() => _order.Add("item-memory")).ReturnsAsync(true);
     }
@@ -37,7 +37,6 @@ public class DataDeletionJobItemMemoryTests
         await Job().RunAsync();
 
         Assert.Equal(["training", "item-memory", "hard-delete"], _order);
-        _requests.Verify(r => r.MarkProcessedAsync(_request, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -47,8 +46,7 @@ public class DataDeletionJobItemMemoryTests
 
         await Job().RunAsync();
 
-        _hardDeleter.Verify(h => h.HardDeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-        _requests.Verify(r => r.MarkProcessedAsync(It.IsAny<DataDeletionRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        _hardDeleter.Verify(h => h.ProcessDeletionAsync(It.IsAny<DataDeletionRequest>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

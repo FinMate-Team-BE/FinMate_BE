@@ -1,3 +1,4 @@
+using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Transactions;
 using FinMate.Domain.Entities;
@@ -6,8 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace FinMate.Infrastructure.BackgroundJobs;
 
 /// <summary>
-/// Hard-deletes users whose 30-day retention window (set by DeleteAccountCommand) has passed.
-/// This is the one explicit hard-delete case permitted by AGENTS.md §3.3.
+/// Xoá cứng người dùng đã tới lịch xoá (<c>scheduled_hard_delete_at</c>, Phase 98: hạn hoàn thành theo cấu hình trừ số ngày dự phòng).
+/// Đây là trường hợp xoá cứng duy nhất AGENTS.md §3.3 cho phép.
 /// </summary>
 public class DataDeletionJob
 {
@@ -16,14 +17,17 @@ public class DataDeletionJob
     private readonly ITrainingSampleService? _trainingSamples;
     private readonly ILogger<DataDeletionJob>? _logger;
     private readonly IItemMemoryService? _itemMemory;  // null: không có dịch vụ bộ nhớ món (test cũ) thì bỏ qua
+    private readonly IAuditLogService? _audit;
 
     public DataDeletionJob(
         IDataDeletionRequestRepository dataDeletionRequestRepository,
         IUserHardDeleter userHardDeleter,
         ITrainingSampleService? trainingSamples = null,
         ILogger<DataDeletionJob>? logger = null,
-        IItemMemoryService? itemMemory = null)
+        IItemMemoryService? itemMemory = null,
+        IAuditLogService? audit = null)
     {
+        _audit = audit;
         _itemMemory = itemMemory;
         _dataDeletionRequestRepository = dataDeletionRequestRepository;
         _userHardDeleter = userHardDeleter;
@@ -65,7 +69,15 @@ public class DataDeletionJob
             return;
         }
 
-        await _userHardDeleter.HardDeleteAsync(request.UserId, ct);
-        await _dataDeletionRequestRepository.MarkProcessedAsync(request, ct);
+        // D7: đánh dấu đã xử lý và đóng dòng sổ nằm trong cùng transaction với việc xoá.
+        if (!await _userHardDeleter.ProcessDeletionAsync(request, DateTimeOffset.UtcNow, ct))
+        {
+            return;
+        }
+
+        if (_audit is not null)
+        {
+            await _audit.LogAsync(AuditEvents.DataDeletionProcessed, request.UserId, metadata: new { requestId = request.Id }, ct: ct);
+        }
     }
 }

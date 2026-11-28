@@ -2,6 +2,7 @@ using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Enums;
 using FluentValidation;
 
@@ -20,13 +21,16 @@ public class CancelDataDeletionRequestCommandHandler : ICancelDataDeletionReques
     private readonly IUserRepository _userRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<CancelDataDeletionRequestCommand> _validator;
+    private readonly IDataSubjectRequestLedger _ledger;
 
     public CancelDataDeletionRequestCommandHandler(
         IDataDeletionRequestRepository requestRepository,
         IUserRepository userRepository,
         IAuditLogService auditLogService,
-        IValidator<CancelDataDeletionRequestCommand> validator)
+        IValidator<CancelDataDeletionRequestCommand> validator,
+        IDataSubjectRequestLedger ledger)
     {
+        _ledger = ledger;
         _requestRepository = requestRepository;
         _userRepository = userRepository;
         _auditLogService = auditLogService;
@@ -70,6 +74,9 @@ public class CancelDataDeletionRequestCommandHandler : ICancelDataDeletionReques
         // vẫn bị soft delete, tức là vẫn không đăng nhập được — huỷ mà không cứu được ai.
         user.DeletedAt = null;
         user.UpdatedAt = now;
+
+        // Phase 98 (S3): dòng sổ thành withdrawn trong cùng lần lưu, dù huỷ qua Admin hay qua duyệt hai người (cả hai đi qua đây).
+        await _ledger.WithdrawErasureAsync(request.Id, command.AdminId, now, ct);
 
         // request và user cùng một scoped DbContext nên một lần lưu là atomic: không có trạng
         // thái lỡ dở kiểu "đã huỷ yêu cầu nhưng chưa khôi phục tài khoản".

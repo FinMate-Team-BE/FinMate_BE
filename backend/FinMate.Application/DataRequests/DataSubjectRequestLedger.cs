@@ -1,0 +1,145 @@
+using System.Text.Json;
+using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Common.Interfaces;
+using FinMate.Domain.Entities;
+using FinMate.Domain.Enums;
+
+namespace FinMate.Application.DataRequests;
+
+/// <summary>Nơi duy nhất tạo và đóng dòng sổ từ các đường của khách (xoá tài khoản, xuất gói). Không tự lưu: người gọi lưu một lần (S3, D7).</summary>
+public interface IDataSubjectRequestLedger
+{
+    /// <summary>
+    /// Vào sổ một yêu cầu xoá vừa tạo và đặt <see cref="DataDeletionRequest.ScheduledHardDeleteAt"/> theo cấu hình (S1).
+    /// <paramref name="deletion"/> phải đã có <c>Id</c>. Có dòng <c>erasure</c> đang mở do nhân viên tạo thì gắn vào đó.
+    /// </summary>
+    Task RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>Yêu cầu xoá bị huỷ → dòng <c>withdrawn</c>. Không có dòng (yêu cầu trước Phase 98 chưa qua backfill) thì bỏ qua.</summary>
+    Task WithdrawErasureAsync(Guid deletionRequestId, Guid? actorId, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>S5, D9: yêu cầu gói đầy đủ. Có dòng <c>access</c> đang mở thì gắn gói mới vào; chưa có thì tạo. <paramref name="export"/> phải đã có <c>Id</c>.</summary>
+    Task RecordExportAsync(PersonalDataExport export, CancellationToken ct = default);
+}
+
+public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository requests, ISystemConfigProvider config) : IDataSubjectRequestLedger
+{
+    /// <summary>Gắn yêu cầu xoá vào dòng nhân viên tạo từ trước: không xoá cứng sớm hơn chừng này sau lúc khách bấm xoá.</summary>
+    private static readonly TimeSpan MinimumNoticeWhenLinking = TimeSpan.FromDays(1);
+
+    public async Task RecordErasureAsync(DataDeletionRequest deletion, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var snapshot = await config.GetAsync(ct);
+        var settings = snapshot.Document.DataRequests;
+        var existing = await requests.FindOpenAsync(deletion.UserId, DataSubjectRequestType.Erasure, ct);
+
+        if (existing is not null && existing.DeletionRequestId is null)
+        {
+            existing.DeletionRequestId = deletion.Id;
+            existing.UpdatedAt = now;
+            deletion.ScheduledHardDeleteAt = Max(DataRequestSchedule.HardDeleteAt(existing.CompleteDueAt, settings), now + MinimumNoticeWhenLinking);
+            requests.AddEvent(Event(existing.Id, DataSubjectRequestEventKind.Linked, null, now, new { deletionRequestId = deletion.Id }));
+            return;
+        }
+
+        var request = NewRequest(deletion.UserId, DataSubjectRequestType.Erasure, DataSubjectRequestSource.AppDeletion, now, settings.Deadlines.Erasure, snapshot);
+        request.DeletionRequestId = deletion.Id;
+        deletion.ScheduledHardDeleteAt = DataRequestSchedule.HardDeleteAt(request.CompleteDueAt, settings);
+        requests.Add(request);
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, now, new { deletionRequestId = deletion.Id }));
+    }
+
+    public async Task WithdrawErasureAsync(Guid deletionRequestId, Guid? actorId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var request = await requests.GetByDeletionRequestAsync(deletionRequestId, ct);
+        if (request is null || request.Status != DataSubjectRequestStatus.Open)
+        {
+            return;
+        }
+
+        request.Status = DataSubjectRequestStatus.Withdrawn;
+        request.Outcome = DataSubjectRequestOutcome.DeletionCancelled;
+        request.CompletedAt = now;
+        request.UpdatedAt = now;
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Withdrawn, actorId, now, new { outcome = "deletion_cancelled" }));
+    }
+
+    public async Task RecordExportAsync(PersonalDataExport export, CancellationToken ct = default)
+    {
+        var existing = await requests.FindOpenAsync(export.UserId, DataSubjectRequestType.Access, ct);
+        if (existing is not null)
+        {
+            existing.ExportId = export.Id;
+            existing.UpdatedAt = export.RequestedAt;
+            requests.AddEvent(Event(existing.Id, DataSubjectRequestEventKind.Linked, null, export.RequestedAt, new { exportId = export.Id }));
+            return;
+        }
+
+        var snapshot = await config.GetAsync(ct);
+        var request = NewRequest(export.UserId, DataSubjectRequestType.Access, DataSubjectRequestSource.AppExport, export.RequestedAt,
+            snapshot.Document.DataRequests.Deadlines.Access, snapshot);
+        request.ExportId = export.Id;
+        requests.Add(request);
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, export.RequestedAt, new { exportId = export.Id }));
+    }
+
+    /// <summary>Yêu cầu do hệ thống tạo: mốc tiếp nhận đạt ngay lúc nhận và không theo dõi (mục 7).</summary>
+    private static DataSubjectRequest NewRequest(Guid userId, DataSubjectRequestType type, DataSubjectRequestSource source, DateTimeOffset receivedAt,
+        DeadlineRule rule, SystemConfigSnapshot snapshot)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Type = type,
+            Source = source,
+            Status = DataSubjectRequestStatus.Open,
+            ReceivedAt = receivedAt,
+            AcknowledgedAt = receivedAt,
+            CompleteDueAt = LegalDeadlineCalculator.Due(receivedAt, rule, snapshot.Document.DataRequests),
+            RuleSnapshot = DataRequestSchedule.Snapshot(type, rule, null, snapshot.Version),
+            CreatedAt = receivedAt,
+            UpdatedAt = receivedAt,
+        };
+
+    internal static DataSubjectRequestEvent Event(Guid requestId, DataSubjectRequestEventKind kind, Guid? actorId, DateTimeOffset at, object? detail)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            RequestId = requestId,
+            Kind = kind,
+            ActorUserId = actorId,
+            At = at,
+            Detail = detail is null ? null : JsonSerializer.Serialize(detail),
+        };
+
+    private static DateTimeOffset Max(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
+}
+
+/// <summary>Các phép tính lịch dùng chung giữa sổ, backfill và test (hàm thuần).</summary>
+public static class DataRequestSchedule
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>S1: lịch xoá cứng = hạn hoàn thành − số ngày dự phòng.</summary>
+    public static DateTimeOffset HardDeleteAt(DateTimeOffset completeDueAt, DataRequestSettings settings)
+        => completeDueAt - TimeSpan.FromDays(settings.ErasureSafetyDays);
+
+    /// <summary>D3: quy tắc đã dùng lúc nhận.</summary>
+    public static string Snapshot(DataSubjectRequestType type, DeadlineRule rule, DeadlineRule? acknowledge, int configVersion)
+        => JsonSerializer.Serialize(new
+        {
+            type = type.ToString().ToLowerInvariant(),
+            days = rule.Days,
+            unit = rule.Unit,
+            ackDays = acknowledge?.Days,
+            ackUnit = acknowledge?.Unit,
+            configVersion,
+        }, Json);
+
+    public static DeadlineRule RuleFor(DataSubjectRequestType type, DataRequestDeadlines deadlines) => type switch
+    {
+        DataSubjectRequestType.Access => deadlines.Access,
+        DataSubjectRequestType.Erasure => deadlines.Erasure,
+        _ => deadlines.Other,
+    };
+}

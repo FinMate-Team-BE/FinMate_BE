@@ -2,19 +2,19 @@ using FinMate.Application.Groups;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 
 namespace FinMate.Application.Auth.Commands;
 
 public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
 {
-    private const int RetentionDays = 30;
-
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IDataDeletionRequestRepository _dataDeletionRequestRepository;
     private readonly IAuditLogService _auditLogService;
+    private readonly IDataSubjectRequestLedger _ledger;
     private readonly IGroupOwnershipHandover? _groupHandover;
     private readonly ISupportRepository? _support;
     private readonly IPersonalDataExportRepository? _exports;
@@ -25,6 +25,7 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         IRefreshTokenRepository refreshTokenRepository,
         IDataDeletionRequestRepository dataDeletionRequestRepository,
         IAuditLogService auditLogService,
+        IDataSubjectRequestLedger ledger,
         IGroupOwnershipHandover? groupHandover = null,
         ISupportRepository? support = null,
         IPersonalDataExportRepository? exports = null)
@@ -36,6 +37,7 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         _refreshTokenRepository = refreshTokenRepository;
         _dataDeletionRequestRepository = dataDeletionRequestRepository;
         _auditLogService = auditLogService;
+        _ledger = ledger;
         _groupHandover = groupHandover;
     }
 
@@ -70,12 +72,10 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
 
         var now = DateTimeOffset.UtcNow;
 
-        await _dataDeletionRequestRepository.AddAsync(new DataDeletionRequest
-        {
-            UserId = user.Id,
-            RequestedAt = now,
-            ScheduledHardDeleteAt = now.AddDays(RetentionDays),
-        }, ct);
+        // Phase 98 (S1, S3): lịch xoá cứng theo cấu hình dataRequests; yêu cầu, dòng sổ và deleted_at vào DB trong một lần lưu (UpdateAsync).
+        var deletion = new DataDeletionRequest { Id = Guid.NewGuid(), UserId = user.Id, RequestedAt = now };
+        await _ledger.RecordErasureAsync(deletion, now, ct);
+        _dataDeletionRequestRepository.Add(deletion);
 
         user.DeletedAt = now;
         user.UpdatedAt = now;
