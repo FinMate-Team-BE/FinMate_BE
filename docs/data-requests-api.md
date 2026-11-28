@@ -109,10 +109,10 @@ Metadata chỉ có id, loại, mã: `DataDeletion.Processed`, `DataRequest.Backf
 | `DELETE /auth/account` | `{ password }`, hoặc `{ otp }` khi tài khoản chỉ có Google. **200** `{ scheduledHardDeleteAt, completeDueAt }` (trước Phase 98 là 204); gửi email "Đã nhận yêu cầu xoá tài khoản" kèm hai ngày, không link. Sai mật khẩu / mã → 401 `INVALID_CREDENTIALS` |
 | `POST /auth/account/deletion-otp` | Gửi mã mục đích `AccountDeletion` (10 phút, một lần, 5 lần sai) cho tài khoản không có mật khẩu; tài khoản có mật khẩu → 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`; gửi email lỗi → 422 `ACCOUNT_DELETION_OTP_EMAIL_FAILED` |
 | `GET /users/me/data-requests` | Yêu cầu của chính mình, mới nhất trước: `id`, `type`, `status`, `outcome`, `receivedAt`, `completeDueAt`, `completedAt`. Không người phụ trách, không lịch sử nội bộ. Không phụ thuộc `features.support` |
-| `GET /app-config` | `accountDeletion: { days, unit }` = `dataRequests.deadlines.erasure`; nhóm `dataRequests` không công khai (trả mặc định) |
+| `GET /app-config` | `accountDeletion: { days, unit }` = `dataRequests.deadlines.erasure`. Nhóm `config.dataRequests` **vẫn xuất hiện trong JSON nhưng chỉ là giá trị mặc định** (cùng cách với `monitoring`, `kpi`), không phản ánh cấu hình thật: **app không được đọc nhóm này, chỉ đọc `accountDeletion`** |
 
 ## 7. Cảnh báo hạn
 
 Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần (cột `*_notified_at`, đánh dấu bằng UPDATE có điều kiện trước khi gửi, trả lại khi gửi lỗi để giờ sau thử). Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
 
-Sự cố thêm: `data_requests:holidays:{năm}` (Normal) — mọi năm giao với [hôm nay VN, hôm nay + 90 ngày] phải có ít nhất một khoảng nghỉ; chỉ kiểm khi có mốc tính theo ngày làm việc.
+Sự cố thêm: `data_requests:holidays:{năm}` (Normal) — chỉ kiểm năm của (hôm nay VN + 90 ngày); năm đó chưa có khoảng nghỉ nào thì mở, có rồi thì tự đóng; chỉ kiểm khi có mốc tính theo ngày làm việc.

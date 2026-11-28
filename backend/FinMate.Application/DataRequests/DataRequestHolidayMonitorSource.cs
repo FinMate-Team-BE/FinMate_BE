@@ -7,8 +7,8 @@ using FinMate.Domain.Enums;
 namespace FinMate.Application.DataRequests;
 
 /// <summary>
-/// Phase 98 (D16, S9): mọi năm giao với [hôm nay VN, hôm nay + 90 ngày] phải có ít nhất một khoảng nghỉ trong <c>dataRequests.holidays</c>;
-/// thiếu → sự cố Normal <c>data_requests:holidays:{năm}</c>, có rồi → tự đóng. Chỉ kiểm khi có mốc tính theo ngày làm việc.
+/// Phase 98 (D16, S9 sửa 2026-11-29): chỉ kiểm <b>năm của (hôm nay VN + 90 ngày)</b>; năm đó chưa có khoảng nghỉ nào trong <c>dataRequests.holidays</c>
+/// → sự cố Normal <c>data_requests:holidays:{năm}</c>, có rồi → tự đóng. Chỉ kiểm khi có mốc tính theo ngày làm việc.
 /// Thiếu ngày nghỉ làm hạn ra sớm hơn (an toàn), nên đây là nhắc việc, không phải sự cố nặng.
 /// </summary>
 public sealed class DataRequestHolidayMonitorSource(ISystemConfigProvider config, IIncidentService incidents) : IMonitorSource
@@ -22,7 +22,7 @@ public sealed class DataRequestHolidayMonitorSource(ISystemConfigProvider config
         var today = VietnamTime.DateOf(now);
         var missing = UsesWorkingDays(dataRequests.Deadlines) ? YearsMissingHolidays(today, dataRequests.Holidays) : [];
 
-        // Năm trước cũng được đóng: sự cố của năm đã trôi khỏi cửa sổ không được treo mãi.
+        // Đóng cả năm trước và năm nay: sự cố của năm đã qua mốc kiểm không được treo mãi.
         for (var year = today.Year - 1; year <= today.AddDays(LookaheadDays).Year; year++)
         {
             if (missing.Contains(year))
@@ -37,19 +37,11 @@ public sealed class DataRequestHolidayMonitorSource(ISystemConfigProvider config
         }
     }
 
-    /// <summary>Các năm giao với [<paramref name="today"/>, +90 ngày] mà không có khoảng nghỉ nào chạm vào năm đó. Hàm thuần.</summary>
+    /// <summary>Năm của (<paramref name="today"/> + 90 ngày) nếu năm đó chưa có khoảng nghỉ nào chạm vào; rỗng nếu đã có. Hàm thuần.</summary>
     public static IReadOnlyList<int> YearsMissingHolidays(DateOnly today, IReadOnlyList<DataRequestHoliday> holidays)
     {
-        var missing = new List<int>();
-        for (var year = today.Year; year <= today.AddDays(LookaheadDays).Year; year++)
-        {
-            if (!holidays.Any(h => h.Start.Year <= year && h.End.Year >= year))
-            {
-                missing.Add(year);
-            }
-        }
-
-        return missing;
+        var year = today.AddDays(LookaheadDays).Year;
+        return holidays.Any(h => h.Start.Year <= year && h.End.Year >= year) ? [] : [year];
     }
 
     private static bool UsesWorkingDays(DataRequestDeadlines d)

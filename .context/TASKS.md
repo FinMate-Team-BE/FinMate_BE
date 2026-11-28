@@ -1877,7 +1877,7 @@ Nhánh `feat/dsar` từ `main` @ `fa935ad`. Kế hoạch (kiểm kê, D1–D20, 
   - ba loại sự cố mới (`data_deletion:stuck`, `data_requests:holidays:{năm}`, `data_requests:backfill`) và dịch vụ giám sát `data_requests`;
   - `/admin/data-deletion-requests`: `daysUntilHardDelete` giờ theo cấu hình (mặc định khoảng 17 ngày, không còn 30).
 - [ ] **Báo nhóm Flutter:**
-  - bỏ chữ "30 ngày" cứng ở `delete_account_screen.dart` (hai câu) và comment `auth_repository.dart`; trước khi xoá đọc `accountDeletion { days, unit }` từ `/app-config` ("chậm nhất N ngày");
+  - bỏ chữ "30 ngày" cứng ở `delete_account_screen.dart` (hai câu) và comment `auth_repository.dart`; trước khi xoá đọc `accountDeletion { days, unit }` từ `/app-config` ("chậm nhất N ngày"). **Không đọc `config.dataRequests`**: nhóm này chỉ là giá trị mặc định, không phải cấu hình thật;
   - `DELETE /auth/account` giờ trả **200** có body `{ scheduledHardDeleteAt, completeDueAt }` (trước 204). Đã kiểm repo: không có chỗ nào so `statusCode == 204`, `ApiClient` coi 200 có body là thành công; chỉ cần đọc body để hiện ngày cụ thể;
   - tài khoản chỉ đăng nhập Google: `POST /auth/account/deletion-otp` rồi `DELETE /auth/account` với `{ otp }` thay cho `{ password }` (tài khoản có mật khẩu gọi endpoint OTP sẽ nhận 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`);
   - màn "Yêu cầu dữ liệu của tôi" từ `GET /users/me/data-requests` (loại, trạng thái, lúc nhận, hạn, lúc xong).

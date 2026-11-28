@@ -365,7 +365,7 @@ Nhân viên không làm thay việc của khách: không tạo hay tải gói, k
 
 **Email hạn** (job `data-request-deadlines`, mỗi giờ phút 10): sắp hạn (còn `dueSoonHours`, mặc định 24 giờ) → người phụ trách, chưa ai nhận → người có `ViewDataRequestCompliance`; quá hạn → người phụ trách và người có `ViewDataRequestCompliance`. Mỗi mốc mỗi loại một lần. Email chỉ có 8 ký tự đầu của id, loại, mốc, hạn giờ VN.
 
-**Sự cố:** `data_deletion:stuck` (High) khi yêu cầu xoá đã tới lịch mà lần chạy `data-deletion` gần nhất chưa xoá được; `data_requests:holidays:{năm}` (Normal) khi một năm trong 90 ngày tới chưa có ngày nghỉ trong `dataRequests.holidays`; `data_requests:backfill` (High) khi vào sổ lúc khởi động lỗi.
+**Sự cố:** `data_deletion:stuck` (High) khi yêu cầu xoá đã tới lịch mà lần chạy `data-deletion` gần nhất chưa xoá được; `data_requests:holidays:{năm}` (Normal) khi năm của (hôm nay VN + 90 ngày) chưa có khoảng nghỉ nào trong `dataRequests.holidays`; `data_requests:backfill` (High) khi vào sổ lúc khởi động lỗi.
 
 Audit: `Ops.DataRequest.Created`, `.Claimed`, `.Assigned`, `.Acknowledged`, `.TypeChanged`, `.Completed`, `.Rejected`, `.CustomerLookup` (kênh Ops, thấy ở `/ops/audit-logs`); `DataDeletion.Processed`, `DataRequest.Backfilled` (hệ thống). Không email, tên hay nội dung của khách.
 
