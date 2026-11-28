@@ -58,7 +58,8 @@ public sealed class DsarScenarioFactory : DataExportApiFactory
 
 /// <summary>
 /// Phase 98, Task 12. (a) theo S6: ai-service lỗi đêm 18 → sự cố mở sáng ngày 18 → đêm 19 thành công → sự cố tự đóng, xoá trước hạn,
-/// không email sắp hạn nào sau khi dòng đã đóng. (h): yêu cầu bị huỷ giữa lúc job chạy → không xoá ai.
+/// không email sắp hạn nào sau khi dòng đã đóng. (c): Staff tạo tay từ email, ngày lễ chen giữa, sắp hạn tới người phụ trách, quá hạn tới
+/// người phụ trách và OpsManager, không lộ email hay tên khách. (h): yêu cầu bị huỷ giữa lúc job chạy → không xoá ai.
 /// </summary>
 [Collection("Integration")]
 public class DsarScenarioTests : IClassFixture<DsarScenarioFactory>
@@ -212,5 +213,61 @@ public class DsarScenarioTests : IClassFixture<DsarScenarioFactory>
         _factory.TrainingErased.Should().NotContain(second.UserId, "người sau được đọc lại trạng thái trước khi gọi ai-service");
         (await _kit.LedgerForDeletionAsync(firstDeletion.Id)).Status.Should().Be(DataSubjectRequestStatus.Withdrawn);
         (await _kit.LedgerForDeletionAsync(secondDeletion.Id)).Status.Should().Be(DataSubjectRequestStatus.Withdrawn);
+    }
+
+    [Fact]
+    public async Task C_StaffCreatesFromEmail_AHolidayInBetween_DueSoonToTheAssignee_OverdueToAssigneeAndManager_NoCustomerData()
+    {
+        // Thứ Sáu gần nhất đã qua (theo ngày VN) lúc 17:00, và thứ Hai ngay sau đó là ngày nghỉ.
+        var today = FinMate.Application.Common.VietnamTime.DateOf(DateTimeOffset.UtcNow);
+        var friday = today.AddDays(-1);
+        while (friday.DayOfWeek != DayOfWeek.Friday)
+        {
+            friday = friday.AddDays(-1);
+        }
+
+        var monday = friday.AddDays(3);
+        await _kit.SaveConfigAsync(new { dataRequests = new { holidays = new[] { new { name = "Ngày nghỉ thử", start = monday.ToString("yyyy-MM-dd"), end = monday.ToString("yyyy-MM-dd") } } } });
+        var started = DateTimeOffset.UtcNow;
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var manager = await _kit.AccountAsync(UserRole.OpsManager);
+        var customer = await _kit.AccountAsync(UserRole.User, u => u.DisplayName = "Khách Bí Mật Phase98");
+        var receivedAt = VnTime(friday, 17);
+
+        // Staff tra khách bằng email rồi tạo yêu cầu "other" với lúc khách gửi.
+        var (lookup, lookupRaw) = await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/lookup-customer", staff.Token, new { email = customer.Email }, HttpStatusCode.OK);
+        var (created, createdRaw) = await _kit.ExpectAsync(HttpMethod.Post, DataRequestTestKit.Queue, staff.Token,
+            new { type = "other", channel = "email", receivedAt, customerUserId = lookup.GetProperty("userId").GetGuid() }, HttpStatusCode.Created);
+        var request = created.GetProperty("request");
+        var id = request.GetProperty("id").GetGuid();
+        var shortId = id.ToString("N")[..8];
+        var wednesday = friday.AddDays(5);
+        request.GetProperty("ackDueAt").GetDateTimeOffset().Should().Be(LegalDeadlineCalculator.EndOfDay(wednesday),
+            "thứ Bảy, Chủ nhật và thứ Hai nghỉ: ngày làm việc 1 là thứ Ba, 2 là thứ Tư");
+
+        try
+        {
+            // Thứ Tư 12:00 VN, chưa ai tiếp nhận: sắp hạn → chỉ người phụ trách.
+            await NotifyAsync(VnTime(wednesday, 12));
+            _factory.StaffEmail.To(staff.Email).Should().ContainSingle(m => m.Body.Contains(shortId)).Which.Subject.Should().Contain("sắp tới hạn");
+            _factory.StaffEmail.To(manager.Email).Should().NotContain(m => m.Body.Contains(shortId));
+
+            // Thứ Năm 09:00 VN: quá hạn → người phụ trách và OpsManager.
+            await NotifyAsync(VnTime(wednesday.AddDays(1), 9));
+            _factory.StaffEmail.To(staff.Email).Should().Contain(m => m.Body.Contains(shortId) && m.Subject.Contains("quá hạn"));
+            _factory.StaffEmail.To(manager.Email).Should().ContainSingle(m => m.Body.Contains(shortId)).Which.Subject.Should().Contain("quá hạn");
+
+            var (detail, detailRaw) = await _kit.ExpectAsync(HttpMethod.Get, $"{DataRequestTestKit.Queue}/{id}", manager.Token, null, HttpStatusCode.OK);
+            detail.GetProperty("request").GetProperty("customer").GetProperty("userId").GetGuid().Should().Be(customer.Id);
+
+            // Không đâu có email hay tên khách: JSON, email, audit.
+            var audits = (await _kit.InDbAsync(db => db.AuditLogs.AsNoTracking().Where(a => a.CreatedAt >= started && a.Metadata != null).Select(a => a.Metadata).ToListAsync())).Select(m => m!).ToList();
+            var everything = new[] { lookupRaw, createdRaw, detailRaw }.Concat(_factory.StaffEmail.Sent.Select(m => m.Subject + m.Body)).Concat(audits).ToList();
+            everything.Should().OnlyContain(text => !text.Contains(customer.Email, StringComparison.OrdinalIgnoreCase) && !text.Contains("Khách Bí Mật Phase98"));
+        }
+        finally
+        {
+            _factory.Clock.Shift = TimeSpan.Zero;
+        }
     }
 }
