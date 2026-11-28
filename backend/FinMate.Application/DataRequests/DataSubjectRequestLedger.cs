@@ -20,6 +20,15 @@ public interface IDataSubjectRequestLedger
 
     /// <summary>S5, D9: yêu cầu gói đầy đủ. Có dòng <c>access</c> đang mở thì gắn gói mới vào; chưa có thì tạo. <paramref name="export"/> phải đã có <c>Id</c>.</summary>
     Task RecordExportAsync(PersonalDataExport export, CancellationToken ct = default);
+
+    /// <summary>
+    /// D10 (a): ticket loại <c>PersonalDataRequest</c> vào sổ là dòng <c>other</c>, nguồn <c>ticket</c>, nhận lúc tạo ticket. Ngoại lệ có chủ ý:
+    /// mốc tiếp nhận <b>được theo dõi</b> vì ticket cần người trả lời. Loại khác thì không làm gì.
+    /// </summary>
+    Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default);
+
+    /// <summary>S10: một tin nhân viên gửi khách (không phải ghi chú nội bộ) trên ticket làm đạt mốc tiếp nhận của dòng sổ gắn với ticket đó.</summary>
+    Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default);
 }
 
 public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository requests, ISystemConfigProvider config) : IDataSubjectRequestLedger
@@ -81,6 +90,34 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         request.ExportId = export.Id;
         requests.Add(request);
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, export.RequestedAt, new { exportId = export.Id }));
+    }
+
+    public async Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default)
+    {
+        if (ticket.Category != SupportTicketCategory.PersonalDataRequest)
+        {
+            return;
+        }
+
+        var snapshot = await config.GetAsync(ct);
+        var settings = snapshot.Document.DataRequests;
+        var request = NewRequest(ticket.RequesterUserId, DataSubjectRequestType.Other, DataSubjectRequestSource.Ticket, ticket.CreatedAt, settings.Deadlines.Other, snapshot);
+        request.AcknowledgedAt = null;
+        request.AckDueAt = LegalDeadlineCalculator.Due(ticket.CreatedAt, settings.Deadlines.Acknowledge, settings);
+        request.RuleSnapshot = DataRequestSchedule.Snapshot(DataSubjectRequestType.Other, settings.Deadlines.Other, settings.Deadlines.Acknowledge, snapshot.Version);
+        request.TicketId = ticket.Id;
+        requests.Add(request);
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+    }
+
+    public async Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default)
+    {
+        foreach (var request in await requests.ListAwaitingAcknowledgementForTicketAsync(ticketId, ct))
+        {
+            request.AcknowledgedAt = at;
+            request.UpdatedAt = at;
+            requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Acknowledged, actorId, at, new { ticketId }));
+        }
     }
 
     /// <summary>Yêu cầu do hệ thống tạo: mốc tiếp nhận đạt ngay lúc nhận và không theo dõi (mục 7).</summary>

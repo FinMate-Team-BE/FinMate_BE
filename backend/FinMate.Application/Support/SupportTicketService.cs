@@ -1,6 +1,7 @@
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 
@@ -27,8 +28,11 @@ public sealed class SupportTicketService : ISupportTicketService
     private readonly ISystemConfigProvider _config;
     private readonly IAttachmentProtector _protector;
 
-    public SupportTicketService(ISupportRepository support, ISystemConfigProvider config, IAttachmentProtector protector)
+    private readonly IDataSubjectRequestLedger? _ledger;
+
+    public SupportTicketService(ISupportRepository support, ISystemConfigProvider config, IAttachmentProtector protector, IDataSubjectRequestLedger? ledger = null)
     {
+        _ledger = ledger;
         _support = support;
         _config = config;
         _protector = protector;
@@ -88,6 +92,13 @@ public sealed class SupportTicketService : ISupportTicketService
             Body = cleanBody,
             CreatedAt = now,
         });
+
+        // Phase 98 (D10): ticket yêu cầu dữ liệu cá nhân vào sổ trong cùng lần lưu.
+        if (_ledger is not null)
+        {
+            await _ledger.RecordTicketAsync(ticket, ct);
+        }
+
         await _support.SaveChangesAsync(ct);
 
         return await DetailAsync(ticket, ct);

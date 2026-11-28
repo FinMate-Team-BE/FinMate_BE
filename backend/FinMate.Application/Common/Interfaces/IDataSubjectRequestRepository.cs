@@ -21,6 +21,9 @@ public interface IDataSubjectRequestRepository
     /// <summary>Có theo dõi thay đổi.</summary>
     Task<DataSubjectRequest?> GetAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>S10: dòng đang mở gắn với ticket, mốc tiếp nhận được theo dõi và chưa đạt. Có theo dõi thay đổi.</summary>
+    Task<IReadOnlyList<DataSubjectRequest>> ListAwaitingAcknowledgementForTicketAsync(Guid ticketId, CancellationToken ct = default);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 
     // Hàng chờ của đội vận hành (D13).

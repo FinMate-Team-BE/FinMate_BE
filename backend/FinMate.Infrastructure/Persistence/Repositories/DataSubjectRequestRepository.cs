@@ -23,6 +23,11 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
     public Task<DataSubjectRequest?> GetAsync(Guid id, CancellationToken ct = default)
         => db.DataSubjectRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
 
+    public async Task<IReadOnlyList<DataSubjectRequest>> ListAwaitingAcknowledgementForTicketAsync(Guid ticketId, CancellationToken ct = default)
+        => await db.DataSubjectRequests
+            .Where(r => r.TicketId == ticketId && r.Status == DataSubjectRequestStatus.Open && r.AckDueAt != null && r.AcknowledgedAt == null)
+            .ToListAsync(ct);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
     public async Task<IReadOnlyList<DataSubjectRequestRow>> ListAsync(DataSubjectRequestListFilter filter, CancellationToken ct = default)

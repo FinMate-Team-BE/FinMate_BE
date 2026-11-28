@@ -81,4 +81,13 @@ internal sealed class DataRequestTestKit(AuthApiFactory factory, HttpClient clie
 
     public Task<DataDeletionRequest> DeletionOfAsync(Guid userId)
         => InDbAsync(db => db.DataDeletionRequests.AsNoTracking().Where(d => d.UserId == userId).OrderByDescending(d => d.RequestedAt).FirstAsync());
+
+    /// <summary>Ghi một phần cấu hình hệ thống qua API của Admin (gộp vào bản đang chạy).</summary>
+    public async Task SaveConfigAsync(object content)
+    {
+        var admin = await AdminAsync();
+        const string config = "/api/v1/admin/system-config";
+        var version = (await ExpectAsync(HttpMethod.Get, config, admin.Token, null, HttpStatusCode.OK)).Data.GetProperty("version").GetInt32();
+        await ExpectAsync(HttpMethod.Put, config, admin.Token, new { expectedVersion = version, content, note = "kiem thu" }, HttpStatusCode.OK);
+    }
 }

@@ -3,6 +3,7 @@ using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Application.Ops;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
@@ -61,6 +62,7 @@ public sealed class OpsTicketService : IOpsTicketService
     private readonly IAttachmentProtector _protector;
     private readonly IPushNotificationService _push;
     private readonly IAuditLogService _audit;
+    private readonly IDataSubjectRequestLedger? _ledger;
 
     public OpsTicketService(
         ISupportRepository support,
@@ -69,8 +71,10 @@ public sealed class OpsTicketService : IOpsTicketService
         ISystemConfigProvider config,
         IAttachmentProtector protector,
         IPushNotificationService push,
-        IAuditLogService audit)
+        IAuditLogService audit,
+        IDataSubjectRequestLedger? ledger = null)
     {
+        _ledger = ledger;
         _support = support;
         _access = access;
         _users = users;
@@ -175,6 +179,12 @@ public sealed class OpsTicketService : IOpsTicketService
         {
             ticket.FirstRespondedAt ??= now;
             ApplyReplyStatus(ticket);
+
+            // Phase 98 (S10): chỉ tin gửi khách làm đạt mốc tiếp nhận; ghi chú nội bộ không tính. Không dựa vào FirstRespondedAt (chỉ đặt một lần).
+            if (_ledger is not null)
+            {
+                await _ledger.AcknowledgeByTicketReplyAsync(ticket.Id, actor.Id, now, ct);
+            }
         }
 
         await _support.SaveChangesAsync(ct);
@@ -429,6 +439,11 @@ public sealed class OpsTicketService : IOpsTicketService
                 CreatedAt = now,
             });
             ticket.FirstRespondedAt ??= now;
+            if (_ledger is not null)
+            {
+                await _ledger.AcknowledgeByTicketReplyAsync(ticket.Id, actor.Id, now, ct);
+            }
+
             if (resolve)
             {
                 ticket.Status = SupportTicketStatus.Resolved;
