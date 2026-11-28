@@ -568,6 +568,7 @@ public class Program
         builder.Services.AddScoped<IMonitorSource, ProviderMonitorSource>();
         builder.Services.AddScoped<IMonitorSource, SubscriptionReviewMonitorSource>();
         builder.Services.AddScoped<IMonitorSource, FinMate.Application.DataRequests.DataDeletionMonitorSource>();
+        builder.Services.AddScoped<IMonitorSource, FinMate.Application.DataRequests.DataRequestHolidayMonitorSource>();
         builder.Services.AddSingleton<IProviderFailureTracker, ProviderFailureTracker>();
         builder.Services.AddSingleton(new ProviderStatusEndpoints(ocrServiceUrl, builder.Configuration["OCR_SERVICE_API_KEY"], aiServiceUrl, aiServiceApiKey));
         builder.Services.AddScoped<IProviderStatusClient, ProviderStatusClient>();
