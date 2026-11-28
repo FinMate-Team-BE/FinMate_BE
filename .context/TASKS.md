@@ -1847,3 +1847,37 @@ Nhánh `feat/forecast-model-fixes` (rebase lên `main` @ `e9664f7`). Kế hoạc
   - dashboard độ chính xác hiện `method` của báo cáo (giờ là `mean_dow_income_sumband_v3`);
   - có thể thêm bộ chọn `?method=` với `mean_dow_income_v2` (tầng 1) và `median_p25p75` (trước Phase 97);
   - số độ chính xác ngay sau khi deploy sẽ ít mẫu, vì báo cáo chỉ gộp bản chụp của phương pháp mới. Xem `docs/ops-api.md`.
+
+## Phase 98 — Yêu cầu dữ liệu cá nhân đúng hạn luật định (DSAR), phạm vi A+ (2026-11-28, xong trên nhánh, chưa push; chờ duyệt push/PR)
+
+Nhánh `feat/dsar` từ `main` @ `fa935ad`. Kế hoạch (kiểm kê, D1–D20, S1–S10, kết quả tầng 1 mục 14): `docs/superpowers/plans/2026-11-28-dsar.md`. API: `docs/data-requests-api.md`, `docs/ops-api.md` mục "Yêu cầu dữ liệu cá nhân". **Mọi mốc hạn là giá trị giữ chỗ trong cấu hình `dataRequests`, cần người phụ trách pháp lý xác nhận** (REQUIREMENTS §13.4).
+
+- [x] Task 0: mốc test toàn bộ backend trên `fa935ad`: **4519/4521** (2 đỏ có sẵn).
+- [x] Task 1: cấu hình `dataRequests` (mốc S2, `erasureSafetyDays`, `dueSoonHours`, `customerLookupsPerHour`, ngày nghỉ, ngày làm bù) + validator.
+- [x] Task 2: `LegalDeadlineCalculator`.
+- [x] Task 3: bảng `data_subject_requests`, `data_subject_request_events`; quyền `HandleDataRequests` (1<<23), `ViewDataRequestCompliance` (1<<24); migration `AddDataSubjectRequests` cộng bit vào `role_permissions`.
+- [x] Task 4: xin xoá, huỷ qua Admin, huỷ qua duyệt `CancelDeletion`, xoá cứng cập nhật sổ trong cùng lần lưu (test lưu lỗi giả lập cho cả bốn đường); lịch xoá = hạn − 3 ngày, bỏ hằng số 30; xoá cứng chỉ khi còn `pending` trong transaction; job đọc lại `pending` trước khi gọi AI Service.
+- [x] Task 5: vào sổ yêu cầu xoá đang chờ lúc khởi động, (iii) với N = 7, khoá advisory, lỗi mở sự cố.
+- [x] Task 6: gói đầy đủ mở dòng `access`, đóng khi `Ready`; CSV không vào sổ.
+- [x] Task 7: hàng chờ `/ops/data-requests` (D12, D13, S7).
+- [x] D15: sự cố `data_deletion:stuck` sau lần chạy thất bại đầu tiên (S6).
+- [x] D10 + S10: ticket `PersonalDataRequest` vào sổ; chỉ tin gửi khách làm đạt mốc tiếp nhận.
+- [x] D14: job `data-request-deadlines` (email sắp hạn / quá hạn).
+- [x] D16 + S9: sự cố `data_requests:holidays:{năm}`.
+- [x] D17: `DELETE /auth/account` trả 200 `{ scheduledHardDeleteAt, completeDueAt }` + email; OTP xoá cho tài khoản chỉ có Google; `GET /users/me/data-requests`; `/app-config` `accountDeletion`.
+- [x] Task 12: kịch bản (a) theo S6 và (h) huỷ giữa lúc job chạy (`DsarScenarioTests`).
+- [x] Task 13: REQUIREMENTS (6.15 FR-DSAR-01…10; FR-AUTH-13, FR-ADM-07, FR-EXP-12, FR-OPS-09, NFR-SEC-25; 13.1, 13.4, 13.6), `docs/ops-api.md`, `docs/ops-runbook.md`, `docs/data-requests-api.md`, ARCHITECTURE §2.19 + bảng job, CLAUDE.md. Toàn bộ test backend sau tầng 2: **4616/4618** (+97 so với mốc; vẫn đúng 2 đỏ có sẵn).
+- [ ] **Ngoài phạm vi (chờ quyết định):** xử lý tự động cho chỉnh sửa và phản đối / hạn chế xử lý (hiện là loại `other`, đóng tay); gia hạn; báo cáo tuân thủ cho OpsManager; xoá phần còn lại ở AI DB theo `user_id_hash` (đổi contract Backend ↔ AI Service); tách bằng chứng đồng ý khỏi `users` (NFR-SEC-29); job dọn sổ sau xoá cứng (thời gian giữ chờ pháp lý).
+- [ ] **Pháp lý:** xác nhận các mốc và đơn vị trong `dataRequests.deadlines`; thời gian giữ sổ; Admin nhập ngày nghỉ năm 2027 trước khi bật dùng thật (sự cố sẽ nhắc).
+- [ ] **Báo nhóm web admin:**
+  - màn hàng chờ `/ops/data-requests`: lọc (mặc định đang mở; theo loại, người phụ trách, quá hạn / sắp hạn), chi tiết với lịch sử, nhận, phân công (OpsManager), tiếp nhận, đổi loại, hoàn thành (`other`), từ chối (mã kết quả cố định), tạo tay từ email/ticket với "thời điểm khách gửi";
+  - tra khách bằng email (`lookup-customer`, khớp chính xác, 429 khi tra quá nhiều);
+  - menu theo hai quyền mới `HandleDataRequests`, `ViewDataRequestCompliance` (cả trong màn chỉnh quyền của Admin);
+  - `/admin/system-config` nhóm `dataRequests`: mốc (số ngày + đơn vị), số ngày dự phòng trước hạn xoá, giờ cảnh báo sắp hạn, giới hạn tra khách, ngày nghỉ (tên, từ ngày, đến ngày), ngày làm bù; ghi rõ "giá trị giữ chỗ, cần pháp lý xác nhận";
+  - ba loại sự cố mới (`data_deletion:stuck`, `data_requests:holidays:{năm}`, `data_requests:backfill`) và dịch vụ giám sát `data_requests`;
+  - `/admin/data-deletion-requests`: `daysUntilHardDelete` giờ theo cấu hình (mặc định khoảng 17 ngày, không còn 30).
+- [ ] **Báo nhóm Flutter:**
+  - bỏ chữ "30 ngày" cứng ở `delete_account_screen.dart` (hai câu) và comment `auth_repository.dart`; trước khi xoá đọc `accountDeletion { days, unit }` từ `/app-config` ("chậm nhất N ngày");
+  - `DELETE /auth/account` giờ trả **200** có body `{ scheduledHardDeleteAt, completeDueAt }` (trước 204). Đã kiểm repo: không có chỗ nào so `statusCode == 204`, `ApiClient` coi 200 có body là thành công; chỉ cần đọc body để hiện ngày cụ thể;
+  - tài khoản chỉ đăng nhập Google: `POST /auth/account/deletion-otp` rồi `DELETE /auth/account` với `{ otp }` thay cho `{ password }` (tài khoản có mật khẩu gọi endpoint OTP sẽ nhận 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`);
+  - màn "Yêu cầu dữ liệu của tôi" từ `GET /users/me/data-requests` (loại, trạng thái, lúc nhận, hạn, lúc xong).

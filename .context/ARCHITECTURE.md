@@ -581,6 +581,18 @@ Nhóm API phục vụ màn chi tiết giao dịch, bản nháp và khung chat �
 - Production chỉ được thêm ctor `internal` nhận đồng hồ cho service cần chạy ở mốc quá khứ (tầng 1 không cần thêm cái nào; tầng 2–3 sẽ thêm cho `AnomalyService`, `ForecastAlertService`, `CategoryForecastService`).
 - **Phase 97 (sửa mô hình theo backtest):** `--diagnose` có thêm C6 (so cách ước lượng mức theo ngày) và C7 (so cách dựng dải); mỗi lựa chọn được áp tiêu chí bằng code và commit riêng trước khi đổi production. `--compare-runs ROOT [--notes FILE] --out FILE` (`Comparison/`) chỉ đọc CSV của bốn lượt chạy `{dev,test}-{before,after}`, chép số nguyên văn và báo lỗi khi thiếu dòng; báo cáo `docs/evaluation/forecast-model-fixes.md` sinh bằng nó. Tập phát triển (hạt 20261127) dùng để chọn; tập kiểm tra (hạt 20261128) chỉ chạy một lần mỗi mô hình. Phần chẩn đoán gọi thẳng code production (`NetFlowBand`, `RecurringPaymentFilter`) để không có bản sao của mô hình trong harness.
 
+### 2.19 Yêu cầu dữ liệu cá nhân (thêm 2026-11-28, Phase 98, duyệt D20)
+
+**Quyết định: một sổ theo dõi hạn riêng, không dựa vào ticket; `data_deletion_requests` vẫn là nguồn để job chạy.** API: `docs/data-requests-api.md`, `docs/ops-api.md`; kế hoạch, D1–D20, S1–S10: `docs/superpowers/plans/2026-11-28-dsar.md`. Code ở `Application/DataRequests/`.
+
+- `data_subject_requests` không có khoá ngoại tới `users` (như `data_deletion_requests`, `audit_logs`) để còn lại sau xoá cứng; chỉ id, loại, mốc, trạng thái, mã kết quả. Lịch sử ở `data_subject_request_events` (chỉ mã và id).
+- `IDataSubjectRequestLedger` là chỗ duy nhất các đường của khách tạo / đóng dòng sổ; nó chỉ thêm vào DbContext, người gọi lưu một lần cùng thay đổi của mình (xin xoá, huỷ, ticket, xuất gói). Xoá cứng (`UserHardDeleter.ProcessDeletionAsync`) và gói sẵn sàng (`MarkReadyAsync`) đóng dòng bằng `ExecuteUpdate` trong transaction của chính chúng. Đường mới tạo hay huỷ yêu cầu xoá / xuất gói phải đi qua sổ.
+- `LegalDeadlineCalculator` (hàm thuần): giờ VN cố định, ngày nhận không tính, hạn là cuối ngày thứ N; ngày làm việc bỏ cuối tuần và `dataRequests.holidays`, cộng `extraWorkingDays`. Hạn chụp vào dòng lúc nhận (`rule_snapshot`); đổi cấu hình không đổi dòng đã có.
+- Xoá cứng: lịch = hạn hoàn thành − `erasureSafetyDays`. Job đọc lại `pending` trước khi gọi AI Service; `ProcessDeletionAsync` nhận yêu cầu bằng `UPDATE … WHERE status = 'pending'` đầu transaction. Khe hở đã biết: huỷ đúng lúc đang gọi AI Service thì dữ liệu ở AI Service vẫn mất, tài khoản được giữ.
+- Yêu cầu xoá có từ trước Phase 98 được vào sổ lúc khởi động (`DataRequestBackfill`, khoá advisory, chỉ yêu cầu chưa có dòng, lỗi không chặn khởi động).
+- Cảnh báo hạn: `DataRequestDeadlineNotifier` đánh dấu từng ô (`*_notified_at`) bằng UPDATE có điều kiện trước khi gửi, trả lại khi gửi lỗi. Giám sát: `DataDeletionMonitorSource` (mốc lần chạy gần nhất 03:30 VN), `DataRequestHolidayMonitorSource`.
+- Quyền `HandleDataRequests`, `ViewDataRequestCompliance` đọc từ DB; hàng chờ không đụng dịch vụ xuất dữ liệu (test kiến trúc Phase 91 giữ nguyên).
+
 ## 3. AI Service — Pipeline Architecture
 
 ### 3.1 Cấu trúc thư mục AI Service
@@ -1382,7 +1394,8 @@ Hai điểm dễ đọc nhầm thành vi phạm quy tắc:
 | `InsightGeneratorJob` | 02:00 mỗi ngày | Insight so với tháng trước. Khoản định kỳ chuyển sang `RecurringDetectionJob`, chi tiêu bất thường sang quét bất thường của §2.6 đợt 3 |
 | `DailySummaryJob` | 00:05 mỗi ngày | Tổng hợp daily_summaries của ngày hôm trước |
 | `GoalDeadlineCheckJob` | 08:00 mỗi ngày | Nhắc mục tiêu tiết kiệm sắp/quá hạn |
-| `DataDeletionJob` | 03:00 mỗi ngày | Xóa cứng tài khoản đã yêu cầu xóa quá 30 ngày (kèm mẫu huấn luyện ở AI Service) |
+| `DataDeletionJob` | 03:00 mỗi ngày | Xóa cứng tài khoản đã tới lịch xoá (Phase 98: hạn hoàn thành theo `dataRequests` trừ số ngày dự phòng, không còn 30 ngày cố định), kèm mẫu huấn luyện và bộ nhớ món ở AI Service. Đọc lại `pending` trước khi gọi AI Service; xoá + `processed` + đóng dòng sổ trong một transaction |
+| `DataRequestDeadlineJob` (`data-request-deadlines`) | Phút 10 mỗi giờ | Phase 98: email sắp hạn / quá hạn của yêu cầu dữ liệu cá nhân cho người phụ trách và người có `ViewDataRequestCompliance` |
 | `NotificationBodyPurgeJob` | 03:15 mỗi ngày | Đặt `notification_logs.notification_body = NULL` cho log ghi quá 90 ngày (NFR-SEC-23, §7.3). Tiêu đề, `content_hash`, trạng thái, kết quả AI và giao dịch giữ nguyên |
 | `PersonalDataExportJob` | Khi có yêu cầu tải dữ liệu | Dựng, mã hoá và lưu gói dữ liệu cá nhân; push + email khi xong (§2.17) |
 | `PersonalDataExportSweepJob` (`data-export-sweep`) | Mỗi 5 phút | Chạy lại yêu cầu bị mất khi enqueue hoặc job chết quá hạn thuê; hết 3 lượt thì `Failed` |

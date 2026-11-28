@@ -1,6 +1,6 @@
 # Yêu cầu dữ liệu cá nhân (DSAR) — Phase 98
 
-Kế hoạch, quyết định D1–D20 và S1–S10: `docs/superpowers/plans/2026-11-28-dsar.md`. Mục này mô tả **tầng 1** (đã làm). Tầng 2 (ticket tự vào sổ, email nhắc hạn, sự cố thiếu ngày nghỉ, OTP xoá cho tài khoản Google, `/users/me/data-requests`, `accountDeletion` trong `/app-config`) ghi ở cuối.
+Kế hoạch, quyết định D1–D20 và S1–S10: `docs/superpowers/plans/2026-11-28-dsar.md`. Tầng 1 và tầng 2 đều đã làm.
 
 > **Mốc hạn là giá trị giữ chỗ.** Các số mặc định dưới đây là cách nhóm hiểu Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, **chưa đối chiếu điều khoản cụ thể và cần người phụ trách pháp lý xác nhận** (REQUIREMENTS §13.4). Mọi mốc nằm trong cấu hình, không có trong code.
 
@@ -15,7 +15,7 @@ Bảng `data_subject_requests`: một dòng mỗi yêu cầu, **không có khoá
 | `status` | `open`, `completed`, `rejected`, `withdrawn` |
 | `outcome` | Khi đóng: `fulfilled`, `unverifiable`, `not_a_request`, `duplicate`, `customer_withdrew`, `deletion_cancelled` |
 | `receivedAt` | Lúc khách gửi yêu cầu |
-| `ackDueAt` / `acknowledgedAt` | Mốc tiếp nhận. **Chỉ theo dõi với yêu cầu nhân viên tạo** (và ticket, tầng 2). Yêu cầu do hệ thống tạo có `acknowledgedAt = receivedAt`, `ackDueAt = null` |
+| `ackDueAt` / `acknowledgedAt` | Mốc tiếp nhận. **Chỉ theo dõi với yêu cầu nhân viên tạo và ticket** (ticket: tin nhắn đầu tiên nhân viên gửi khách làm đạt, ghi chú nội bộ không tính). Yêu cầu do hệ thống tạo khác có `acknowledgedAt = receivedAt`, `ackDueAt = null` |
 | `completeDueAt` / `completedAt` | Hạn hoàn thành và lúc đóng (theo hướng nào thì xem `status`) |
 | `ruleSnapshot` | Quy tắc đã dùng lúc nhận (`type`, `days`, `unit`, `ackDays`, `ackUnit`, `configVersion`). Đổi cấu hình sau đó **không** đổi hạn đã chụp |
 
@@ -27,11 +27,12 @@ Một khách có tối đa một dòng `open` cho mỗi loại `access` và `era
 |---|---|
 | `DELETE /auth/account` | Dòng `erasure`, `app_deletion`, cùng lần lưu với `data_deletion_requests` và `users.deleted_at`. Đã có dòng `erasure` mở do nhân viên tạo thì gắn vào đó |
 | Huỷ yêu cầu xoá (`POST /admin/data-deletion-requests/{id}/cancel` **hoặc** duyệt đề xuất `CancelDeletion`) | `withdrawn`, `deletion_cancelled`, cùng lần lưu với việc huỷ |
-| Xoá cứng (`DataDeletionJob`) | `completed`, `fulfilled`, trong cùng DB transaction với việc xoá và `status = processed`. Yêu cầu vừa bị huỷ sau khi job đọc danh sách thì không xoá ai |
+| Xoá cứng (`DataDeletionJob`) | `completed`, `fulfilled`, trong cùng DB transaction với việc xoá và `status = processed`. Job đọc lại `pending` trước khi gọi AI Service và kiểm lại trong transaction: yêu cầu vừa bị huỷ thì không xoá ai. **Khe hở đã biết:** huỷ đúng lúc job đang gọi AI Service thì dữ liệu ở AI Service vẫn mất, tài khoản được giữ |
 | `POST /exports/personal-data` (gói đầy đủ) | Dòng `access`, `app_export`. Đã có dòng `access` mở thì gắn gói mới vào (hạn vẫn tính từ lần đầu) |
 | Gói `Ready` | Dòng gắn với gói đóng `completed`, `completedAt = readyAt`, cùng transaction |
 | Gói `Failed` / `Expired` | Dòng vẫn mở, vẫn theo hạn |
 | CSV giao dịch | Không vào sổ |
+| Ticket `PersonalDataRequest` (khi `features.support` bật) | Dòng `other`, `ticket`, nhận lúc tạo ticket, mốc tiếp nhận được theo dõi. Đổi mức ưu tiên ticket không đổi hạn |
 
 ## 2. Hạn
 
@@ -73,7 +74,7 @@ Quyền đọc từ DB mỗi lần (`IOpsAccessService`), cần 2FA nội bộ n
 | Quyền | Mặc định | Cho phép |
 |---|---|---|
 | `HandleDataRequests` (`1 << 23`) | Staff, OpsManager, Admin | Xem hàng chờ, tạo tay, tra khách, nhận, tiếp nhận, đổi loại, đóng `other`, từ chối |
-| `ViewDataRequestCompliance` (`1 << 24`) | OpsManager, Admin | Phân công lại (tầng 2: nhận email quá hạn) |
+| `ViewDataRequestCompliance` (`1 << 24`) | OpsManager, Admin | Phân công lại; nhận email sắp hạn khi chưa ai nhận và email quá hạn |
 
 | Endpoint | Quyền | Ghi chú |
 |---|---|---|
@@ -101,6 +102,17 @@ Không có endpoint xoá dòng, sửa hạn, xoá sớm, hay tạo/tải gói th
 
 Metadata chỉ có id, loại, mã: `DataDeletion.Processed`, `DataRequest.Backfilled`, `Ops.DataRequest.Created`, `.Claimed`, `.Assigned`, `.Acknowledged`, `.TypeChanged`, `.Completed`, `.Rejected`, `.CustomerLookup`.
 
-## 6. Tầng 2 (chưa làm)
+## 6. Phía khách
 
-Ticket `PersonalDataRequest` tự vào sổ (D10, S10), email sắp hạn / quá hạn (D14), sự cố thiếu ngày nghỉ (D16, S9), OTP xoá cho tài khoản chỉ có Google, `DELETE /auth/account` trả 200 `{ scheduledHardDeleteAt, completeDueAt }`, `accountDeletion` trong `/app-config`, `GET /users/me/data-requests`, email tiếp nhận xoá (D17).
+| Endpoint | Ghi chú |
+|---|---|
+| `DELETE /auth/account` | `{ password }`, hoặc `{ otp }` khi tài khoản chỉ có Google. **200** `{ scheduledHardDeleteAt, completeDueAt }` (trước Phase 98 là 204); gửi email "Đã nhận yêu cầu xoá tài khoản" kèm hai ngày, không link. Sai mật khẩu / mã → 401 `INVALID_CREDENTIALS` |
+| `POST /auth/account/deletion-otp` | Gửi mã mục đích `AccountDeletion` (10 phút, một lần, 5 lần sai) cho tài khoản không có mật khẩu; tài khoản có mật khẩu → 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`; gửi email lỗi → 422 `ACCOUNT_DELETION_OTP_EMAIL_FAILED` |
+| `GET /users/me/data-requests` | Yêu cầu của chính mình, mới nhất trước: `id`, `type`, `status`, `outcome`, `receivedAt`, `completeDueAt`, `completedAt`. Không người phụ trách, không lịch sử nội bộ. Không phụ thuộc `features.support` |
+| `GET /app-config` | `accountDeletion: { days, unit }` = `dataRequests.deadlines.erasure`; nhóm `dataRequests` không công khai (trả mặc định) |
+
+## 7. Cảnh báo hạn
+
+Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần (cột `*_notified_at`, đánh dấu bằng UPDATE có điều kiện trước khi gửi, trả lại khi gửi lỗi để giờ sau thử). Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
+
+Sự cố thêm: `data_requests:holidays:{năm}` (Normal) — mọi năm giao với [hôm nay VN, hôm nay + 90 ngày] phải có ít nhất một khoảng nghỉ; chỉ kiểm khi có mốc tính theo ngày làm việc.
