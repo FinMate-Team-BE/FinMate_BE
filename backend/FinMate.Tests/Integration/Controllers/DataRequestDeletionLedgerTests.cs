@@ -146,6 +146,23 @@ public class DataRequestDeletionLedgerTests : IClassFixture<DataExportApiFactory
         (manager & 25_165_824).Should().Be(25_165_824);
     }
 
+    [Theory]
+    [InlineData("ck_data_subject_requests_type", typeof(DataSubjectRequestType))]
+    [InlineData("ck_data_subject_requests_source", typeof(DataSubjectRequestSource))]
+    [InlineData("ck_data_subject_requests_status", typeof(DataSubjectRequestStatus))]
+    [InlineData("ck_data_subject_requests_outcome", typeof(DataSubjectRequestOutcome))]
+    [InlineData("ck_data_subject_request_events_kind", typeof(DataSubjectRequestEventKind))]
+    public async Task EveryCheckConstraint_ListsExactlyTheEnumValues(string constraint, Type enumType)
+    {
+        // Review PR #43 (4): tên trong CHECK của migration phải khớp giá trị enum (cùng hàm đổi tên với value converter).
+        var definition = await _kit.InDbAsync(db => db.Database
+            .SqlQuery<string>($"SELECT pg_get_constraintdef(oid) AS \"Value\" FROM pg_constraint WHERE conname = {constraint}").SingleAsync());
+        var listed = System.Text.RegularExpressions.Regex.Matches(definition, "'([a-z_]+)'").Select(m => m.Groups[1].Value).ToHashSet();
+        var expected = Enum.GetNames(enumType).Select(n => System.Text.RegularExpressions.Regex.Replace(n, "(?<!^)([A-Z])", "_$1").ToLowerInvariant()).ToHashSet();
+
+        listed.Should().BeEquivalentTo(expected);
+    }
+
     [Fact]
     public async Task TheSchema_AllowsOneOpenAccessRowPerCustomer_AndChecksClosedRowsHaveAnOutcome()
     {

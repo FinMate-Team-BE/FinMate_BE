@@ -8,6 +8,11 @@ namespace FinMate.Infrastructure.Persistence.Configurations;
 /// <summary>Phase 98 (D5). <c>user_id</c> cố ý không có khoá ngoại: dòng phải sống qua xoá cứng.</summary>
 public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubjectRequest>
 {
+    // Tên trong CHECK / bộ lọc chỉ mục dựng từ enum bằng cùng hàm với value converter, nên không có chuỗi trạng thái viết tay (review PR #43).
+    private static readonly string Open = GroupColumns.SnakeCase(nameof(DataSubjectRequestStatus.Open));
+    private static readonly string Access = GroupColumns.SnakeCase(nameof(DataSubjectRequestType.Access));
+    private static readonly string Erasure = GroupColumns.SnakeCase(nameof(DataSubjectRequestType.Erasure));
+
     public void Configure(EntityTypeBuilder<DataSubjectRequest> builder)
     {
         builder.ToTable("data_subject_requests", t =>
@@ -16,8 +21,8 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
             t.HasCheckConstraint("ck_data_subject_requests_source", GroupColumns.CheckIn<DataSubjectRequestSource>("source"));
             t.HasCheckConstraint("ck_data_subject_requests_status", GroupColumns.CheckIn<DataSubjectRequestStatus>("status"));
             t.HasCheckConstraint("ck_data_subject_requests_outcome", $"outcome IS NULL OR {GroupColumns.CheckIn<DataSubjectRequestOutcome>("outcome")}");
-            t.HasCheckConstraint("ck_data_subject_requests_closed", "(status = 'open') = (completed_at IS NULL)");
-            t.HasCheckConstraint("ck_data_subject_requests_outcome_when_closed", "(status = 'open') = (outcome IS NULL)");
+            t.HasCheckConstraint("ck_data_subject_requests_closed", $"(status = '{Open}') = (completed_at IS NULL)");
+            t.HasCheckConstraint("ck_data_subject_requests_outcome_when_closed", $"(status = '{Open}') = (outcome IS NULL)");
         });
 
         builder.HasKey(r => r.Id);
@@ -61,7 +66,7 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
         builder.HasIndex(r => r.TicketId).HasFilter("ticket_id IS NOT NULL").HasDatabaseName("ix_data_subject_requests_ticket");
 
         // D5: một dòng mở mỗi loại mỗi khách cho cung cấp và xoá; xuất lại hay xin xoá lại thì gắn vào dòng đang mở.
-        builder.HasIndex(r => new { r.UserId, r.Type }).IsUnique().HasFilter("status = 'open' AND user_id IS NOT NULL AND type IN ('access','erasure')")
+        builder.HasIndex(r => new { r.UserId, r.Type }).IsUnique().HasFilter($"status = '{Open}' AND user_id IS NOT NULL AND type IN ('{Access}','{Erasure}')")
             .HasDatabaseName("ux_data_subject_requests_user_open");
         builder.HasIndex(r => new { r.Status, r.CompleteDueAt }).HasDatabaseName("ix_data_subject_requests_status_due");
         builder.HasIndex(r => new { r.UserId, r.ReceivedAt }).HasDatabaseName("ix_data_subject_requests_user_received");

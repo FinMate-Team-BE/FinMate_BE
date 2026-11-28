@@ -100,7 +100,7 @@ public sealed class PersonalDataExportRepository(FinMateDbContext db) : IPersona
             RequestId = requestId.Value,
             Kind = DataSubjectRequestEventKind.Completed,
             At = readyAt,
-            Detail = "{\"outcome\":\"fulfilled\"}",
+            Detail = FinMate.Application.DataRequests.DataRequestEventDetails.Outcome(DataSubjectRequestOutcome.Fulfilled),
         });
     }
 

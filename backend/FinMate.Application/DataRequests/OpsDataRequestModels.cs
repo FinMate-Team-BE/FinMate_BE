@@ -57,6 +57,34 @@ public sealed record CreateOpsDataRequest(string? Type, string? Channel, DateTim
 
 public sealed record DataRequestCustomerLookupDto(Guid UserId, string MaskedEmail, bool DeletionPending);
 
+/// <summary>Giá trị bộ lọc của <c>GET /ops/data-requests</c>, dùng chung cho service, repository và controller (review PR #43).</summary>
+public static class DataRequestQueryValues
+{
+    public const string StatusOpen = "open";
+    public const string StatusClosed = "closed";
+    public const string StatusAll = "all";
+    public const string DueOverdue = "overdue";
+    public const string DueSoon = "dueSoon";
+    public const string AssigneeMe = "me";
+    public const string AssigneeNone = "none";
+}
+
+/// <summary>Kênh nhận yêu cầu tạo tay; chỉ ghi vào lịch sử và audit.</summary>
+public static class DataRequestChannels
+{
+    public const string Email = "email";
+    public const string Ticket = "ticket";
+    public const string Other = "other";
+
+    public static readonly IReadOnlyList<string> All = [Email, Ticket, Other];
+}
+
+/// <summary>JSON <c>detail</c> của event dựng từ enum, để không có chuỗi kết quả viết tay ở nhiều chỗ.</summary>
+public static class DataRequestEventDetails
+{
+    public static string Outcome(DataSubjectRequestOutcome outcome) => JsonSerializer.Serialize(new { outcome = DataRequestNames.Of(outcome) });
+}
+
 /// <summary>Đổi tên enum sang dạng chữ của API (snake_case như trong DB) và ngược lại.</summary>
 public static class DataRequestNames
 {

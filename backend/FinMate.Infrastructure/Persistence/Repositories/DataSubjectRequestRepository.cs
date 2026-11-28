@@ -1,4 +1,5 @@
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -80,8 +81,8 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
         var query = db.DataSubjectRequests.AsNoTracking().AsQueryable();
         query = filter.Status switch
         {
-            "closed" => query.Where(r => r.Status != DataSubjectRequestStatus.Open),
-            "all" => query,
+            DataRequestQueryValues.StatusClosed => query.Where(r => r.Status != DataSubjectRequestStatus.Open),
+            DataRequestQueryValues.StatusAll => query,
             _ => query.Where(r => r.Status == DataSubjectRequestStatus.Open),
         };
         if (filter.Type is { } type)
@@ -92,19 +93,19 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
         query = filter.Assignee switch
         {
             null => query,
-            "me" => query.Where(r => r.AssigneeUserId == filter.ActorId),
-            "none" => query.Where(r => r.AssigneeUserId == null),
+            DataRequestQueryValues.AssigneeMe => query.Where(r => r.AssigneeUserId == filter.ActorId),
+            DataRequestQueryValues.AssigneeNone => query.Where(r => r.AssigneeUserId == null),
             var id when Guid.TryParse(id, out var assignee) => query.Where(r => r.AssigneeUserId == assignee),
             _ => query.Where(_ => false),
         };
 
         var soon = filter.Now.AddHours(filter.DueSoonHours);
-        if (filter.Due == "overdue")
+        if (filter.Due == DataRequestQueryValues.DueOverdue)
         {
             query = query.Where(r => r.Status == DataSubjectRequestStatus.Open
                 && (r.CompleteDueAt < filter.Now || (r.AckDueAt != null && r.AcknowledgedAt == null && r.AckDueAt < filter.Now)));
         }
-        else if (filter.Due == "dueSoon")
+        else if (filter.Due == DataRequestQueryValues.DueSoon)
         {
             query = query.Where(r => r.Status == DataSubjectRequestStatus.Open
                 && !(r.CompleteDueAt < filter.Now || (r.AckDueAt != null && r.AcknowledgedAt == null && r.AckDueAt < filter.Now))

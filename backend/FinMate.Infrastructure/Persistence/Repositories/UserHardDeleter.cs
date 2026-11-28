@@ -1,5 +1,6 @@
 using FinMate.Application.Budgets;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -73,7 +74,7 @@ public class UserHardDeleter : IUserHardDeleter
             RequestId = requestId.Value,
             Kind = DataSubjectRequestEventKind.Completed,
             At = now,
-            Detail = "{\"outcome\":\"fulfilled\"}",
+            Detail = DataRequestEventDetails.Outcome(DataSubjectRequestOutcome.Fulfilled),
         });
         await _context.SaveChangesAsync(ct);
     }

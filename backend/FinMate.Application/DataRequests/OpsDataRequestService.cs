@@ -53,11 +53,11 @@ public sealed class OpsDataRequestService(
         var limit = Math.Clamp(query.Limit ?? DefaultLimit, 1, MaxLimit);
         var cursor = DataRequestCursor.Decode(query.Cursor);
         var filter = new DataSubjectRequestListFilter(
-            query.Status is "closed" or "all" ? query.Status : "open",
+            query.Status is DataRequestQueryValues.StatusClosed or DataRequestQueryValues.StatusAll ? query.Status : DataRequestQueryValues.StatusOpen,
             string.IsNullOrEmpty(query.Type) ? null : DataRequestNames.Parse<DataSubjectRequestType>(query.Type, "type"),
             query.Assignee,
             actorId,
-            query.Due is "overdue" or "dueSoon" ? query.Due : null,
+            query.Due is DataRequestQueryValues.DueOverdue or DataRequestQueryValues.DueSoon ? query.Due : null,
             now,
             settings.DueSoonHours,
             cursor?.Due,
@@ -79,8 +79,8 @@ public sealed class OpsDataRequestService(
     {
         var actor = await access.RequireAsync(actorId, OpsCapability.HandleDataRequests, ct);
         var type = DataRequestNames.Parse<DataSubjectRequestType>(input.Type, "type");
-        var channel = input.Channel is "email" or "ticket" or "other"
-            ? input.Channel
+        var channel = input.Channel is { } c && DataRequestChannels.All.Contains(c)
+            ? c
             : throw new BusinessRuleException(DataRequestErrorCodes.InvalidInput, "Kênh nhận phải là email, ticket hoặc other.");
         var now = clock.GetUtcNow();
         var (receivedAt, customerId, ticketId) = await ResolveOriginAsync(input, now, ct);
@@ -215,7 +215,7 @@ public sealed class OpsDataRequestService(
         }
 
         await CloseAsync(actor.Id, request, DataSubjectRequestStatus.Completed, DataSubjectRequestOutcome.Fulfilled, ct);
-        await audit.LogAsync(AuditEvents.OpsDataRequestCompleted, actor.Id, ip, new { requestId = id, outcome = "fulfilled" }, ct);
+        await audit.LogAsync(AuditEvents.OpsDataRequestCompleted, actor.Id, ip, new { requestId = id, outcome = DataRequestNames.Of(DataSubjectRequestOutcome.Fulfilled) }, ct);
         return await DetailAsync(id, ct);
     }
 

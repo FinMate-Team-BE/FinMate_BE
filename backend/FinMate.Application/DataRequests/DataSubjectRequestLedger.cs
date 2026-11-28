@@ -72,7 +72,7 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         request.Outcome = DataSubjectRequestOutcome.DeletionCancelled;
         request.CompletedAt = now;
         request.UpdatedAt = now;
-        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Withdrawn, actorId, now, new { outcome = "deletion_cancelled" }));
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Withdrawn, actorId, now, new { outcome = DataRequestNames.Of(DataSubjectRequestOutcome.DeletionCancelled) }));
     }
 
     public async Task RecordExportAsync(PersonalDataExport export, CancellationToken ct = default)
