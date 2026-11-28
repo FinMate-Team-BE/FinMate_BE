@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FinMate.Application.Common;
 using FinMate.Application.DataExport;
+using FinMate.Application.DataRequests;
 using FinMate.Application.DataExport.Package;
 using FinMate.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -133,6 +134,20 @@ public sealed partial class PersonalDataReader(FinMateDbContext db) : IPersonalD
             .ToListAsync(ct),
         dataExports = (await db.PersonalDataExports.AsNoTracking().Where(e => e.UserId == userId).OrderBy(e => e.RequestedAt).ToListAsync(ct))
             .Select(PersonalDataExportDto.From).ToList(),
+
+        // Phase 98 (review PR #43): đúng các trường khách thấy ở GET /users/me/data-requests. Không người phụ trách / người tạo (dữ liệu nhân viên),
+        // không lịch sử bước (sổ nội bộ), không quy tắc đã chụp, cột đã báo hay id ticket / gói / yêu cầu xoá (chi tiết vận hành). Xem docs/data-export-api.md.
+        dataRequests = (await db.DataSubjectRequests.AsNoTracking().Where(r => r.UserId == userId).OrderBy(r => r.ReceivedAt).ThenBy(r => r.Id)
+                .Select(r => new { r.Type, r.Status, r.ReceivedAt, r.CompleteDueAt, r.CompletedAt, r.Outcome }).ToListAsync(ct))
+            .Select(r => new
+            {
+                type = DataRequestNames.Of(r.Type),
+                status = DataRequestNames.Of(r.Status),
+                receivedAt = r.ReceivedAt,
+                completeDueAt = r.CompleteDueAt,
+                completedAt = r.CompletedAt,
+                outcome = r.Outcome is { } outcome ? DataRequestNames.Of(outcome) : null,
+            }).ToList(),
     };
 
     private async Task<object> SecurityLogAsync(Guid userId, CancellationToken ct)
