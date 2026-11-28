@@ -42,6 +42,12 @@ public class DataSubjectRequest
     public DateTimeOffset? CompleteDueSoonNotifiedAt { get; set; }
     public DateTimeOffset? CompleteOverdueNotifiedAt { get; set; }
 
+    /// <summary>
+    /// Khoá có hạn của lượt gửi email hạn đang xử lý dòng này. Các cột <c>*NotifiedAt</c> chỉ được ghi SAU khi gửi được; lượt chạy chết giữa chừng
+    /// thì khoá tự hết hạn và lượt sau gửi lại (có thể trùng, không bao giờ sót).
+    /// </summary>
+    public DateTimeOffset? AlertLeaseUntil { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }

@@ -29,11 +29,20 @@ public interface IDataSubjectRequestRepository
     /// <summary>Dòng đang mở có ít nhất một mốc tới hạn trước <paramref name="dueSoonUntil"/> mà chưa báo đủ. Không theo dõi thay đổi.</summary>
     Task<IReadOnlyList<DataSubjectRequest>> ListNeedingAlertsAsync(DateTimeOffset dueSoonUntil, CancellationToken ct = default);
 
-    /// <summary>Đánh dấu đã báo một ô (một UPDATE có điều kiện cột còn null). False nếu đã có người báo hoặc dòng không còn mở. Báo quá hạn điền luôn ô sắp hạn.</summary>
-    Task<bool> TryClaimAlertAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default);
+    /// <summary>
+    /// Giữ dòng cho một lượt gửi email hạn tới <paramref name="until"/> (một UPDATE có điều kiện: dòng còn mở và chưa có khoá còn hạn lúc <paramref name="now"/>).
+    /// False nếu lượt khác đang giữ. Khoá tự hết hạn nên lượt chạy chết giữa chừng không làm mất email.
+    /// </summary>
+    Task<bool> TryLeaseAlertsAsync(Guid requestId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct = default);
 
-    /// <summary>Gửi email lỗi: trả ô về null để lần chạy sau thử lại.</summary>
-    Task ReleaseAlertAsync(Guid requestId, DataRequestAlertSlot slot, CancellationToken ct = default);
+    /// <summary>Đọc lại dòng sau khi giữ khoá (không theo dõi thay đổi), để không gửi theo bản đọc cũ.</summary>
+    Task<DataSubjectRequest?> GetUntrackedAsync(Guid requestId, CancellationToken ct = default);
+
+    /// <summary>Ghi đã báo một ô, CHỈ sau khi email đã gửi được. Báo quá hạn điền luôn ô sắp hạn nếu còn trống.</summary>
+    Task MarkAlertSentAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>Bỏ khoá khi lượt chạy xong (thành công hay lỗi).</summary>
+    Task ReleaseAlertLeaseAsync(Guid requestId, CancellationToken ct = default);
 
     /// <summary>Tài khoản nội bộ đang hoạt động (không khoá, không chờ xoá) có một trong các vai trò.</summary>
     Task<IReadOnlyList<DataRequestStaffRecipient>> ListStaffRecipientsAsync(IReadOnlyCollection<UserRole> roles, CancellationToken ct = default);

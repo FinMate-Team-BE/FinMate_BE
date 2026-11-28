@@ -100,4 +100,47 @@ public class DataRequestDeadlineAlertTests : IClassFixture<DataExportApiFactory>
         var shortId = id.ToString("N")[..8];
         _email.To(staff.Email).Should().Contain(m => m.Body.Contains(shortId));
     }
+
+    [Fact]
+    public async Task AnInterruptedRun_MarksNothingItDidNotSend_AndTheNextRunSends()
+    {
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await _kit.AccountAsync(UserRole.User);
+        var id = await StaffRequestAsync(staff, customer.Id, DateTimeOffset.UtcNow.AddHours(-1));
+        var ackDue = await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckDueAt!.Value).SingleAsync());
+        var shortId = id.ToString("N")[..8];
+
+        _email.StopOnNextSend = true;
+        var interrupted = () => RunAsync(ackDue.AddHours(-2));
+        await interrupted.Should().ThrowAsync<OperationCanceledException>();
+
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
+        row.AckDueSoonNotifiedAt.Should().BeNull("chưa gửi được thì không ghi đã báo");
+        row.AlertLeaseUntil.Should().BeNull("lượt bị ngắt vẫn bỏ khoá");
+
+        await RunAsync(ackDue.AddHours(-1));
+        _email.To(staff.Email).Should().ContainSingle(m => m.Body.Contains(shortId));
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckDueSoonNotifiedAt).SingleAsync())).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task ALeaseLeftByAKilledWorker_BlocksOtherRuns_UntilItExpires()
+    {
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await _kit.AccountAsync(UserRole.User);
+        var id = await StaffRequestAsync(staff, customer.Id, DateTimeOffset.UtcNow.AddHours(-1));
+        var ackDue = await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckDueAt!.Value).SingleAsync());
+        var shortId = id.ToString("N")[..8];
+        var killedAt = ackDue.AddHours(-3);
+
+        // Worker bị giết sau khi giữ khoá: khoá còn trong DB, không ô "đã báo" nào được ghi.
+        await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.AlertLeaseUntil, killedAt + DataRequestDeadlineNotifier.LeaseDuration)));
+
+        await RunAsync(killedAt.AddMinutes(5));
+        _email.To(staff.Email).Should().NotContain(m => m.Body.Contains(shortId), "khoá còn hạn: một lượt khác có thể đang gửi");
+
+        await RunAsync(killedAt + DataRequestDeadlineNotifier.LeaseDuration + TimeSpan.FromMinutes(1));
+        _email.To(staff.Email).Should().ContainSingle(m => m.Body.Contains(shortId), "khoá hết hạn: email không bị mất");
+    }
 }

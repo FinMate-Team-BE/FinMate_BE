@@ -590,7 +590,7 @@ Nhóm API phục vụ màn chi tiết giao dịch, bản nháp và khung chat �
 - `LegalDeadlineCalculator` (hàm thuần): giờ VN cố định, ngày nhận không tính, hạn là cuối ngày thứ N; ngày làm việc bỏ cuối tuần và `dataRequests.holidays`, cộng `extraWorkingDays`. Hạn chụp vào dòng lúc nhận (`rule_snapshot`); đổi cấu hình không đổi dòng đã có.
 - Xoá cứng: lịch = hạn hoàn thành − `erasureSafetyDays`. Job đọc lại `pending` trước khi gọi AI Service; `ProcessDeletionAsync` nhận yêu cầu bằng `UPDATE … WHERE status = 'pending'` đầu transaction. Khe hở đã biết: huỷ đúng lúc đang gọi AI Service thì dữ liệu ở AI Service vẫn mất, tài khoản được giữ.
 - Yêu cầu xoá có từ trước Phase 98 được vào sổ lúc khởi động (`DataRequestBackfill`, khoá advisory, chỉ yêu cầu chưa có dòng, lỗi không chặn khởi động).
-- Cảnh báo hạn: `DataRequestDeadlineNotifier` đánh dấu từng ô (`*_notified_at`) bằng UPDATE có điều kiện trước khi gửi, trả lại khi gửi lỗi. Giám sát: `DataDeletionMonitorSource` (mốc lần chạy gần nhất 03:30 VN), `DataRequestHolidayMonitorSource`.
+- Cảnh báo hạn: `DataRequestDeadlineNotifier` giữ dòng bằng khoá có hạn (`alert_lease_until`, 15 phút), gửi, rồi mới ghi `*_notified_at`; không bao giờ ghi "đã báo" trước khi gửi, để lượt chạy chết giữa chừng không làm mất email. Giám sát: `DataDeletionMonitorSource` (mốc lần chạy gần nhất 03:30 VN), `DataRequestHolidayMonitorSource`.
 - Quyền `HandleDataRequests`, `ViewDataRequestCompliance` đọc từ DB; hàng chờ không đụng dịch vụ xuất dữ liệu (test kiến trúc Phase 91 giữ nguyên).
 
 ## 3. AI Service — Pipeline Architecture

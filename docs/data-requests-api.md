@@ -113,6 +113,6 @@ Metadata chỉ có id, loại, mã: `DataDeletion.Processed`, `DataRequest.Backf
 
 ## 7. Cảnh báo hạn
 
-Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần (cột `*_notified_at`, đánh dấu bằng UPDATE có điều kiện trước khi gửi, trả lại khi gửi lỗi để giờ sau thử). Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
+Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần. Mỗi lượt giữ dòng bằng khoá có hạn 15 phút (`alert_lease_until`), đọc lại dòng, gửi, rồi **mới** ghi `*_notified_at` cho mốc mà mọi email chứa nó đều đi được; cuối lượt bỏ khoá. Lượt bị ngắt giữa chừng không ghi "đã báo" cho mốc chưa gửi; khoá tự hết hạn và lượt sau gửi lại (có thể trùng, không sót). Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
 
 Sự cố thêm: `data_requests:holidays:{năm}` (Normal) — chỉ kiểm năm của (hôm nay VN + 90 ngày); năm đó chưa có khoảng nghỉ nào thì mở, có rồi thì tự đóng; chỉ kiểm khi có mốc tính theo ngày làm việc.

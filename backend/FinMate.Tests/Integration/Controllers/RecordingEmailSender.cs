@@ -10,8 +10,17 @@ public sealed class RecordingEmailSender : IEmailSender
 
     public bool Fail { get; set; }
 
+    /// <summary>Giả lập worker bị dừng giữa lượt: lần gửi kế tiếp ném <see cref="OperationCanceledException"/> (không bị nuốt như lỗi gửi thường).</summary>
+    public bool StopOnNextSend { get; set; }
+
     public Task<bool> SendAsync(string toEmail, string subject, string body, CancellationToken ct = default)
     {
+        if (StopOnNextSend)
+        {
+            StopOnNextSend = false;
+            throw new OperationCanceledException("worker stopped");
+        }
+
         if (Fail)
         {
             return Task.FromResult(false);

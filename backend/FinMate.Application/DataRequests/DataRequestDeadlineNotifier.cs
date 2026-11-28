@@ -35,8 +35,10 @@ public sealed record DataRequestAlert(Guid RequestId, DataSubjectRequestType Typ
 
 /// <summary>
 /// Phase 98 (D14): email "sắp hạn" và "quá hạn" cho yêu cầu dữ liệu cá nhân. Sắp hạn → người phụ trách (chưa ai nhận → người có
-/// <c>ViewDataRequestCompliance</c>); quá hạn → người phụ trách và người có <c>ViewDataRequestCompliance</c>. Mỗi mốc mỗi loại báo một lần
-/// (đánh dấu trước khi gửi; gửi lỗi thì trả lại để lần sau thử). Một email gộp mỗi người nhận mỗi lần chạy. Dòng đã đóng không bao giờ được báo.
+/// <c>ViewDataRequestCompliance</c>); quá hạn → người phụ trách và người có <c>ViewDataRequestCompliance</c>. Mỗi mốc mỗi loại báo một lần.
+/// Thứ tự: giữ dòng bằng khoá có hạn (<see cref="LeaseDuration"/>), đọc lại, gửi, rồi MỚI ghi "đã báo" cho mốc mà mọi email chứa nó đều gửi được;
+/// cuối lượt bỏ khoá. Lượt chạy chết giữa chừng (hay một bước ném lỗi) không ghi "đã báo" nào chưa gửi; khoá hết hạn và lượt sau gửi lại.
+/// Đổi lại có thể nhận trùng (thà trùng còn hơn sót). Một email gộp mỗi người nhận mỗi lần chạy. Dòng đã đóng không bao giờ được báo.
 /// </summary>
 public sealed class DataRequestDeadlineNotifier(
     IDataSubjectRequestRepository requests,
@@ -46,6 +48,9 @@ public sealed class DataRequestDeadlineNotifier(
     ILogger<DataRequestDeadlineNotifier> logger)
 {
     private static readonly UserRole[] InternalRoles = [UserRole.Staff, UserRole.OpsManager, UserRole.Admin];
+
+    /// <summary>Lâu hơn hẳn một lượt chạy, ngắn hơn khoảng cách giữa hai lượt (mỗi giờ).</summary>
+    public static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(15);
 
     public async Task<int> RunAsync(DateTimeOffset now, CancellationToken ct = default)
     {
@@ -60,14 +65,61 @@ public sealed class DataRequestDeadlineNotifier(
         var compliance = await HoldersAsync(staff, OpsCapability.ViewDataRequestCompliance, ct);
         var handlers = (await HoldersAsync(staff, OpsCapability.HandleDataRequests, ct)).ToDictionary(r => r.UserId);
 
-        var outbox = new Dictionary<Guid, (DataRequestStaffRecipient To, List<DataRequestAlert> Alerts)>();
-        foreach (var alert in candidates.SelectMany(r => AlertsFor(r, now, settings.DueSoonHours)))
+        var leased = new List<Guid>();
+        try
         {
-            if (!await requests.TryClaimAlertAsync(alert.RequestId, alert.Slot, now, ct))
+            var alerts = await LeaseAndCollectAsync(candidates, now, settings.DueSoonHours, leased, ct);
+            var outbox = BuildOutbox(alerts, handlers, compliance);
+            var failed = new HashSet<(Guid, DataRequestAlertSlot)>();
+            foreach (var (to, items) in outbox.Values)
             {
-                continue;
+                if (!await SendAsync(to, items, ct))
+                {
+                    failed.UnionWith(items.Select(a => (a.RequestId, a.Slot)));
+                }
             }
 
+            // Chỉ ghi "đã báo" cho mốc mà mọi email chứa nó đều đi được; mốc có email lỗi để lượt sau gửi lại.
+            foreach (var alert in alerts.Where(a => !failed.Contains((a.RequestId, a.Slot))))
+            {
+                await requests.MarkAlertSentAsync(alert.RequestId, alert.Slot, now, ct);
+            }
+
+            return outbox.Count;
+        }
+        finally
+        {
+            await ReleaseLeasesAsync(leased);
+        }
+    }
+
+    private async Task<List<DataRequestAlert>> LeaseAndCollectAsync(IReadOnlyList<DataSubjectRequest> candidates, DateTimeOffset now, int dueSoonHours,
+        List<Guid> leased, CancellationToken ct)
+    {
+        var alerts = new List<DataRequestAlert>();
+        foreach (var candidate in candidates)
+        {
+            if (!await requests.TryLeaseAlertsAsync(candidate.Id, now, now + LeaseDuration, ct))
+            {
+                continue;   // lượt khác đang giữ
+            }
+
+            leased.Add(candidate.Id);
+            if (await requests.GetUntrackedAsync(candidate.Id, ct) is { } fresh)
+            {
+                alerts.AddRange(AlertsFor(fresh, now, dueSoonHours));
+            }
+        }
+
+        return alerts;
+    }
+
+    private static Dictionary<Guid, (DataRequestStaffRecipient To, List<DataRequestAlert> Alerts)> BuildOutbox(IEnumerable<DataRequestAlert> alerts,
+        IReadOnlyDictionary<Guid, DataRequestStaffRecipient> handlers, IReadOnlyList<DataRequestStaffRecipient> compliance)
+    {
+        var outbox = new Dictionary<Guid, (DataRequestStaffRecipient To, List<DataRequestAlert> Alerts)>();
+        foreach (var alert in alerts)
+        {
             foreach (var recipient in RecipientsFor(alert, handlers, compliance))
             {
                 if (!outbox.TryGetValue(recipient.UserId, out var entry))
@@ -80,12 +132,23 @@ public sealed class DataRequestDeadlineNotifier(
             }
         }
 
-        foreach (var (to, alerts) in outbox.Values)
-        {
-            await SendAsync(to, alerts, ct);
-        }
+        return outbox;
+    }
 
-        return outbox.Count;
+    /// <summary>Bỏ khoá kể cả khi lượt bị huỷ hay lỗi. Bỏ không được thì khoá tự hết hạn sau <see cref="LeaseDuration"/>.</summary>
+    private async Task ReleaseLeasesAsync(IEnumerable<Guid> leased)
+    {
+        foreach (var id in leased)
+        {
+            try
+            {
+                await requests.ReleaseAlertLeaseAsync(id, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning("Could not release a data request alert lease: {ExceptionType}", ex.GetType().Name);
+            }
+        }
     }
 
     /// <summary>Các mốc cần báo của một dòng lúc <paramref name="now"/>. Quá hạn thay cho sắp hạn. Hàm thuần.</summary>
@@ -144,29 +207,18 @@ public sealed class DataRequestDeadlineNotifier(
         return holders;
     }
 
-    private async Task SendAsync(DataRequestStaffRecipient to, IReadOnlyList<DataRequestAlert> alerts, CancellationToken ct)
+    /// <summary>True nếu gửi được. Lỗi gửi không ném ra ngoài: mốc trong email này chỉ không được ghi "đã báo", lượt sau gửi lại.</summary>
+    private async Task<bool> SendAsync(DataRequestStaffRecipient to, IReadOnlyList<DataRequestAlert> alerts, CancellationToken ct)
     {
         var (subject, body) = DataRequestDeadlineEmail.Build(alerts);
-        bool sent;
         try
         {
-            sent = await email.SendAsync(to.Email, subject, body, ct);
+            return await email.SendAsync(to.Email, subject, body, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning("Data request deadline email failed: {ExceptionType}", ex.GetType().Name);
-            sent = false;
-        }
-
-        if (sent)
-        {
-            return;
-        }
-
-        // Trả lại để giờ sau thử; người nhận khác của cùng mốc có thể nhận lại một lần nữa (chấp nhận: thà trùng còn hơn sót).
-        foreach (var alert in alerts)
-        {
-            await requests.ReleaseAlertAsync(alert.RequestId, alert.Slot, ct);
+            return false;
         }
     }
 }

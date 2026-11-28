@@ -42,6 +42,7 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
         builder.Property(r => r.AckOverdueNotifiedAt).HasColumnName("ack_overdue_notified_at");
         builder.Property(r => r.CompleteDueSoonNotifiedAt).HasColumnName("complete_due_soon_notified_at");
         builder.Property(r => r.CompleteOverdueNotifiedAt).HasColumnName("complete_overdue_notified_at");
+        builder.Property(r => r.AlertLeaseUntil).HasColumnName("alert_lease_until");
         builder.Property(r => r.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.Property(r => r.UpdatedAt).HasColumnName("updated_at").IsRequired();
 

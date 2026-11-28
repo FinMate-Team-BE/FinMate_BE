@@ -36,34 +36,33 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
             .OrderBy(r => r.CompleteDueAt)
             .ToListAsync(ct);
 
-    public async Task<bool> TryClaimAlertAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default)
-    {
-        var open = db.DataSubjectRequests.Where(r => r.Id == requestId && r.Status == DataSubjectRequestStatus.Open);
-        var updated = slot switch
-        {
-            DataRequestAlertSlot.AckDueSoon => await open.Where(r => r.AckDueSoonNotifiedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckDueSoonNotifiedAt, now), ct),
-            DataRequestAlertSlot.AckOverdue => await open.Where(r => r.AckOverdueNotifiedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckOverdueNotifiedAt, now).SetProperty(r => r.AckDueSoonNotifiedAt, r => r.AckDueSoonNotifiedAt ?? now), ct),
-            DataRequestAlertSlot.CompleteDueSoon => await open.Where(r => r.CompleteDueSoonNotifiedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteDueSoonNotifiedAt, now), ct),
-            _ => await open.Where(r => r.CompleteOverdueNotifiedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteOverdueNotifiedAt, now).SetProperty(r => r.CompleteDueSoonNotifiedAt, r => r.CompleteDueSoonNotifiedAt ?? now), ct),
-        };
-        return updated > 0;
-    }
+    public async Task<bool> TryLeaseAlertsAsync(Guid requestId, DateTimeOffset now, DateTimeOffset until, CancellationToken ct = default)
+        => await db.DataSubjectRequests
+            .Where(r => r.Id == requestId && r.Status == DataSubjectRequestStatus.Open && (r.AlertLeaseUntil == null || r.AlertLeaseUntil < now))
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.AlertLeaseUntil, until), ct) > 0;
 
-    public Task ReleaseAlertAsync(Guid requestId, DataRequestAlertSlot slot, CancellationToken ct = default)
+    public Task<DataSubjectRequest?> GetUntrackedAsync(Guid requestId, CancellationToken ct = default)
+        => db.DataSubjectRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId, ct);
+
+    public Task MarkAlertSentAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default)
     {
         var row = db.DataSubjectRequests.Where(r => r.Id == requestId);
         return slot switch
         {
-            DataRequestAlertSlot.AckDueSoon => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.AckDueSoonNotifiedAt, (DateTimeOffset?)null), ct),
-            DataRequestAlertSlot.AckOverdue => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.AckOverdueNotifiedAt, (DateTimeOffset?)null), ct),
-            DataRequestAlertSlot.CompleteDueSoon => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteDueSoonNotifiedAt, (DateTimeOffset?)null), ct),
-            _ => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteOverdueNotifiedAt, (DateTimeOffset?)null), ct),
+            DataRequestAlertSlot.AckDueSoon => row.Where(r => r.AckDueSoonNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckDueSoonNotifiedAt, now), ct),
+            DataRequestAlertSlot.AckOverdue => row.Where(r => r.AckOverdueNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckOverdueNotifiedAt, now).SetProperty(r => r.AckDueSoonNotifiedAt, r => r.AckDueSoonNotifiedAt ?? now), ct),
+            DataRequestAlertSlot.CompleteDueSoon => row.Where(r => r.CompleteDueSoonNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteDueSoonNotifiedAt, now), ct),
+            _ => row.Where(r => r.CompleteOverdueNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteOverdueNotifiedAt, now).SetProperty(r => r.CompleteDueSoonNotifiedAt, r => r.CompleteDueSoonNotifiedAt ?? now), ct),
         };
     }
+
+    public Task ReleaseAlertLeaseAsync(Guid requestId, CancellationToken ct = default)
+        => db.DataSubjectRequests.Where(r => r.Id == requestId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.AlertLeaseUntil, (DateTimeOffset?)null), ct);
 
     public async Task<IReadOnlyList<DataRequestStaffRecipient>> ListStaffRecipientsAsync(IReadOnlyCollection<UserRole> roles, CancellationToken ct = default)
         => await db.Users.AsNoTracking()
