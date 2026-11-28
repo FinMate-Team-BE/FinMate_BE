@@ -64,6 +64,9 @@ public interface IDataSubjectRequestRepository
     /// <summary>Gồm tài khoản đang chờ xoá; null nếu không tồn tại hoặc không phải tài khoản khách.</summary>
     Task<DataRequestCustomer?> FindCustomerAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>Review PR #43 (6): dòng đang gắn với việc chưa xong của khách — yêu cầu xoá còn <c>pending</c> hoặc gói xuất chưa <c>Ready</c>.</summary>
+    Task<bool> HasUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct = default);
+
     /// <summary>Lịch xoá cứng của yêu cầu xoá gắn với dòng (để hiện ở chi tiết).</summary>
     Task<DateTimeOffset?> GetScheduledHardDeleteAtAsync(Guid deletionRequestId, CancellationToken ct = default);
 }

@@ -121,8 +121,8 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         var staff = await _kit.AccountAsync(UserRole.Staff);
         await _kit.ExpectAsync(HttpMethod.Post, $"{Queue}/{accessId}/claim", staff.Token, null, HttpStatusCode.OK);
 
-        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{accessId}/complete", staff.Token, null, HttpStatusCode.UnprocessableEntity))
-            .Should().Be(DataRequestErrorCodes.ClosedAutomatically);
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{accessId}/complete", staff.Token, null, HttpStatusCode.Conflict))
+            .Should().Be(DataRequestErrorCodes.Linked, "review PR #43 (6): gắn với gói chưa Ready");
         (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{accessId}/acknowledge", staff.Token, null, HttpStatusCode.UnprocessableEntity))
             .Should().Be(DataRequestErrorCodes.NotTracked, "hệ thống tạo thì đã đạt mốc tiếp nhận");
 
@@ -130,10 +130,50 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         await deleting.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.OK);
         var erasureId = (await _kit.LedgerForDeletionAsync((await _kit.DeletionOfAsync(deleting.UserId)).Id)).Id;
         await _kit.ExpectAsync(HttpMethod.Post, $"{Queue}/{erasureId}/claim", staff.Token, null, HttpStatusCode.OK);
-        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{erasureId}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.UnprocessableEntity))
-            .Should().Be(DataRequestErrorCodes.ClosedAutomatically, "dừng yêu cầu xoá chỉ qua duyệt hai người");
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{erasureId}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.Conflict))
+            .Should().Be(DataRequestErrorCodes.Linked, "dừng yêu cầu xoá chỉ qua duyệt hai người");
         (await _kit.ErrorCodeAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("erasure", deleting.UserId, DateTimeOffset.UtcNow.AddHours(-1)), HttpStatusCode.Conflict))
             .Should().Be(DataRequestErrorCodes.AlreadyOpen);
+    }
+
+    [Fact]
+    public async Task AStaffErasureRowLinkedToTheCustomersDeletion_CannotBeRetypedOrClosedByHand()
+    {
+        // Review PR #43 (6): đổi loại sang "other" rồi "complete" từng đóng tay được một yêu cầu xoá chưa xong.
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var (created, _) = await _kit.ExpectAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("erasure", customer.UserId, DateTimeOffset.UtcNow.AddHours(-1)), HttpStatusCode.Created);
+        var id = created.GetProperty("request").GetProperty("id").GetGuid();
+        await customer.ExpectAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" }, HttpStatusCode.OK);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.DeletionRequestId).SingleAsync())).Should().NotBeNull("yêu cầu xoá gắn vào dòng Staff tạo");
+
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/type", staff.Token, new { type = "other" }, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/complete", staff.Token, null, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "duplicate" }, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        row.Type.Should().Be(DataSubjectRequestType.Erasure);
+        DataRequestDeadlineNotifier.AlertsFor(row, row.CompleteDueAt.AddHours(-2), 24).Should().NotBeEmpty("dòng vẫn mở nên vẫn được nhắc hạn");
+    }
+
+    [Fact]
+    public async Task AStaffAccessRowLinkedToAnUnfinishedExport_CannotBeRetypedOrClosedByHand()
+    {
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var (created, _) = await _kit.ExpectAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("access", customer.UserId, DateTimeOffset.UtcNow.AddHours(-1)), HttpStatusCode.Created);
+        var id = created.GetProperty("request").GetProperty("id").GetGuid();
+        var exportId = await customer.RequestExportAsync(_factory);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.ExportId).SingleAsync())).Should().Be(exportId);
+
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/type", staff.Token, new { type = "other" }, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/complete", staff.Token, null, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+        (await _kit.ErrorCodeAsync(HttpMethod.Post, $"{Queue}/{id}/reject", staff.Token, new { outcome = "duplicate" }, HttpStatusCode.Conflict)).Should().Be(DataRequestErrorCodes.Linked);
+
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        DataRequestDeadlineNotifier.AlertsFor(row, row.CompleteDueAt.AddHours(-2), 24).Should().NotBeEmpty();
     }
 
     [Fact]

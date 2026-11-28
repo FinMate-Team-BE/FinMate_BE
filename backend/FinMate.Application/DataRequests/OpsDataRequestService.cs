@@ -182,6 +182,12 @@ public sealed class OpsDataRequestService(
     {
         var (actor, request) = await AssignedOpenRequestAsync(actorId, id, ct);
         var newType = DataRequestNames.Parse<DataSubjectRequestType>(type, "type");
+        if (request.DeletionRequestId is not null || request.ExportId is not null)
+        {
+            // Review PR #43 (6): đổi loại một dòng đã gắn yêu cầu xoá / gói xuất rồi "complete" từng đóng tay được một yêu cầu xoá chưa xong.
+            throw Linked();
+        }
+
         if (request.Source is not (DataSubjectRequestSource.Ticket or DataSubjectRequestSource.Staff) || request.AcknowledgedAt is not null || newType == request.Type)
         {
             throw new BusinessRuleException(DataRequestErrorCodes.TypeLocked, "Chỉ đổi loại được với yêu cầu tạo tay hoặc từ ticket, chưa tiếp nhận.");
@@ -208,6 +214,7 @@ public sealed class OpsDataRequestService(
     public async Task<OpsDataRequestDetailDto> CompleteAsync(Guid actorId, Guid id, string? ip, CancellationToken ct = default)
     {
         var (actor, request) = await AssignedOpenRequestAsync(actorId, id, ct);
+        await EnsureNoUnfinishedLinkAsync(request, ct);
         if (request.Type != DataSubjectRequestType.Other)
         {
             throw new BusinessRuleException(DataRequestErrorCodes.ClosedAutomatically,
@@ -228,17 +235,26 @@ public sealed class OpsDataRequestService(
             throw new BusinessRuleException(DataRequestErrorCodes.InvalidInput, "Kết quả từ chối không hợp lệ.");
         }
 
-        if (request.DeletionRequestId is not null)
-        {
-            // Yêu cầu xoá đang chờ chỉ dừng được qua huỷ yêu cầu xoá (duyệt hai người), không qua hàng chờ.
-            throw new BusinessRuleException(DataRequestErrorCodes.ClosedAutomatically, "Yêu cầu xoá đang chờ chỉ huỷ được qua đề xuất huỷ yêu cầu xoá.");
-        }
+        // Yêu cầu xoá đang chờ chỉ dừng được qua huỷ yêu cầu xoá (duyệt hai người); gói chưa Ready thì chờ gói.
+        await EnsureNoUnfinishedLinkAsync(request, ct);
 
         var status = parsed == DataSubjectRequestOutcome.CustomerWithdrew ? DataSubjectRequestStatus.Withdrawn : DataSubjectRequestStatus.Rejected;
         await CloseAsync(actor.Id, request, status, parsed, ct);
         await audit.LogAsync(AuditEvents.OpsDataRequestRejected, actor.Id, ip, new { requestId = id, outcome = DataRequestNames.Of(parsed) }, ct);
         return await DetailAsync(id, ct);
     }
+
+    /// <summary>Dòng gắn với yêu cầu xoá còn pending hoặc gói xuất chưa Ready không đóng tay được, dù loại hiện tại là gì.</summary>
+    private async Task EnsureNoUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct)
+    {
+        if (await requests.HasUnfinishedLinkAsync(request, ct))
+        {
+            throw Linked();
+        }
+    }
+
+    private static ConflictException Linked()
+        => new(DataRequestErrorCodes.Linked, "Yêu cầu này đang gắn với yêu cầu xoá hoặc gói dữ liệu chưa xong; nó tự đóng khi việc đó xong, hoặc dừng qua đề xuất huỷ yêu cầu xoá.");
 
     private async Task CloseAsync(Guid actorId, DataSubjectRequest request, DataSubjectRequestStatus status, DataSubjectRequestOutcome outcome, CancellationToken ct)
     {

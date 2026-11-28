@@ -89,7 +89,7 @@ Quyền đọc từ DB mỗi lần (`IOpsAccessService`), cần 2FA nội bộ n
 | `POST /ops/data-requests/{id}/complete` | người phụ trách | Chỉ loại `other` → `completed`/`fulfilled`. `access`/`erasure` đóng tự động (422 `DATA_REQUEST_CLOSED_AUTOMATICALLY`) |
 | `POST /ops/data-requests/{id}/reject` `{ outcome }` | người phụ trách | `unverifiable`, `not_a_request`, `duplicate` → `rejected`; `customer_withdrew` → `withdrawn`. Yêu cầu xoá đang chờ chỉ dừng qua đề xuất `CancelDeletion` (hai người duyệt) → 422 |
 
-Không người phụ trách → 422 `DATA_REQUEST_NOT_ASSIGNEE` cho các thao tác của người phụ trách; dòng đã đóng → 422 `DATA_REQUEST_NOT_OPEN`.
+Không người phụ trách → 422 `DATA_REQUEST_NOT_ASSIGNEE` cho các thao tác của người phụ trách; dòng đã đóng → 422 `DATA_REQUEST_NOT_OPEN`. Dòng đã gắn với yêu cầu xoá hoặc gói xuất: `type` luôn trả **409 `DATA_REQUEST_LINKED`**; `complete` và `reject` trả 409 `DATA_REQUEST_LINKED` khi yêu cầu xoá còn `pending` hoặc gói chưa `Ready`, dù loại hiện tại là gì (dòng tự đóng khi việc đó xong; yêu cầu xoá chỉ dừng qua đề xuất `CancelDeletion`).
 
 Không có endpoint xoá dòng, sửa hạn, xoá sớm, hay tạo/tải gói thay khách (test kiến trúc Phase 91 giữ nguyên). Hàng chờ xoá chỉ-Admin `/admin/data-deletion-requests` giữ nguyên.
 

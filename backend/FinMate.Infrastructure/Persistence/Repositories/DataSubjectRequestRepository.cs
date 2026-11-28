@@ -135,6 +135,18 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
     public Task<DataRequestCustomer?> FindCustomerAsync(Guid userId, CancellationToken ct = default)
         => AsCustomers(Customers().Where(u => u.Id == userId)).FirstOrDefaultAsync(ct);
 
+    public async Task<bool> HasUnfinishedLinkAsync(DataSubjectRequest request, CancellationToken ct = default)
+    {
+        if (request.DeletionRequestId is { } deletionId
+            && await db.DataDeletionRequests.AsNoTracking().AnyAsync(d => d.Id == deletionId && d.Status == DataDeletionStatus.Pending, ct))
+        {
+            return true;
+        }
+
+        return request.ExportId is { } exportId
+            && await db.PersonalDataExports.AsNoTracking().AnyAsync(e => e.Id == exportId && e.Status != PersonalDataExportStatus.Ready, ct);
+    }
+
     public Task<DateTimeOffset?> GetScheduledHardDeleteAtAsync(Guid deletionRequestId, CancellationToken ct = default)
         => db.DataDeletionRequests.AsNoTracking().Where(d => d.Id == deletionRequestId).Select(d => (DateTimeOffset?)d.ScheduledHardDeleteAt).FirstOrDefaultAsync(ct);
 
