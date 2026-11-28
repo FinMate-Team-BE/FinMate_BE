@@ -416,6 +416,37 @@ public sealed class OpsTicketService : IOpsTicketService
         return await DetailAsync(ticketId, ct);
     }
 
+    /// <summary>Một ca trong lô trả lời hàng loạt: tin nhắn gửi khách, mốc tiếp nhận của sổ yêu cầu dữ liệu (S10), trạng thái. Chưa lưu.</summary>
+    private async Task AddBroadcastReplyAsync(SupportTicket ticket, Guid actorId, string body, bool resolve, DateTimeOffset now, CancellationToken ct)
+    {
+        _support.AddMessage(new SupportTicketMessage
+        {
+            Id = Guid.NewGuid(),
+            TicketId = ticket.Id,
+            AuthorUserId = actorId,
+            Kind = SupportMessageKind.Staff,
+            Body = body,
+            CreatedAt = now,
+        });
+        ticket.FirstRespondedAt ??= now;
+        if (_ledger is not null)
+        {
+            await _ledger.AcknowledgeByTicketReplyAsync(ticket.Id, actorId, now, ct);
+        }
+
+        if (resolve)
+        {
+            ticket.Status = SupportTicketStatus.Resolved;
+            ticket.ResolvedAt = now;
+        }
+        else
+        {
+            ApplyReplyStatus(ticket);
+        }
+
+        ticket.UpdatedAt = now;
+    }
+
     public async Task<int> BroadcastAsync(Guid actorId, Guid parentTicketId, string? body, bool resolve, string? ip, CancellationToken ct = default)
     {
         var actor = await _access.RequireAsync(actorId, OpsCapability.ManageTickets, ct);
@@ -429,32 +460,7 @@ public sealed class OpsTicketService : IOpsTicketService
         var now = DateTimeOffset.UtcNow;
         foreach (var ticket in targets)
         {
-            _support.AddMessage(new SupportTicketMessage
-            {
-                Id = Guid.NewGuid(),
-                TicketId = ticket.Id,
-                AuthorUserId = actor.Id,
-                Kind = SupportMessageKind.Staff,
-                Body = cleanBody,
-                CreatedAt = now,
-            });
-            ticket.FirstRespondedAt ??= now;
-            if (_ledger is not null)
-            {
-                await _ledger.AcknowledgeByTicketReplyAsync(ticket.Id, actor.Id, now, ct);
-            }
-
-            if (resolve)
-            {
-                ticket.Status = SupportTicketStatus.Resolved;
-                ticket.ResolvedAt = now;
-            }
-            else
-            {
-                ApplyReplyStatus(ticket);
-            }
-
-            ticket.UpdatedAt = now;
+            await AddBroadcastReplyAsync(ticket, actor.Id, cleanBody, resolve, now, ct);
         }
 
         await _support.SaveChangesAsync(ct);

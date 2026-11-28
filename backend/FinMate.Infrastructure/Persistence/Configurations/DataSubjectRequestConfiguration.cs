@@ -15,16 +15,13 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
 
     public void Configure(EntityTypeBuilder<DataSubjectRequest> builder)
     {
-        builder.ToTable("data_subject_requests", t =>
-        {
-            t.HasCheckConstraint("ck_data_subject_requests_type", GroupColumns.CheckIn<DataSubjectRequestType>("type"));
-            t.HasCheckConstraint("ck_data_subject_requests_source", GroupColumns.CheckIn<DataSubjectRequestSource>("source"));
-            t.HasCheckConstraint("ck_data_subject_requests_status", GroupColumns.CheckIn<DataSubjectRequestStatus>("status"));
-            t.HasCheckConstraint("ck_data_subject_requests_outcome", $"outcome IS NULL OR {GroupColumns.CheckIn<DataSubjectRequestOutcome>("outcome")}");
-            t.HasCheckConstraint("ck_data_subject_requests_closed", $"(status = '{Open}') = (completed_at IS NULL)");
-            t.HasCheckConstraint("ck_data_subject_requests_outcome_when_closed", $"(status = '{Open}') = (outcome IS NULL)");
-        });
+        ConfigureIndexesAndChecks(builder);
+        ConfigureColumns(builder);
+        ConfigureRelationships(builder);
+    }
 
+    private static void ConfigureColumns(EntityTypeBuilder<DataSubjectRequest> builder)
+    {
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
         builder.Property(r => r.UserId).HasColumnName("user_id");
@@ -53,12 +50,28 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
 
         // Hai nhân viên nhận cùng một yêu cầu: người sau nhận 409.
         builder.Property<uint>("xmin").IsRowVersion();
+    }
 
+    private static void ConfigureRelationships(EntityTypeBuilder<DataSubjectRequest> builder)
+    {
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.AssigneeUserId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<User>().WithMany().HasForeignKey(r => r.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<SupportTicket>().WithMany().HasForeignKey(r => r.TicketId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<DataDeletionRequest>().WithMany().HasForeignKey(r => r.DeletionRequestId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PersonalDataExport>().WithMany().HasForeignKey(r => r.ExportId).OnDelete(DeleteBehavior.SetNull);
+    }
+
+    private static void ConfigureIndexesAndChecks(EntityTypeBuilder<DataSubjectRequest> builder)
+    {
+        builder.ToTable("data_subject_requests", t =>
+        {
+            t.HasCheckConstraint("ck_data_subject_requests_type", GroupColumns.CheckIn<DataSubjectRequestType>("type"));
+            t.HasCheckConstraint("ck_data_subject_requests_source", GroupColumns.CheckIn<DataSubjectRequestSource>("source"));
+            t.HasCheckConstraint("ck_data_subject_requests_status", GroupColumns.CheckIn<DataSubjectRequestStatus>("status"));
+            t.HasCheckConstraint("ck_data_subject_requests_outcome", $"outcome IS NULL OR {GroupColumns.CheckIn<DataSubjectRequestOutcome>("outcome")}");
+            t.HasCheckConstraint("ck_data_subject_requests_closed", $"(status = '{Open}') = (completed_at IS NULL)");
+            t.HasCheckConstraint("ck_data_subject_requests_outcome_when_closed", $"(status = '{Open}') = (outcome IS NULL)");
+        });
 
         builder.HasIndex(r => r.DeletionRequestId).IsUnique().HasFilter("deletion_request_id IS NOT NULL")
             .HasDatabaseName("ux_data_subject_requests_deletion_request");

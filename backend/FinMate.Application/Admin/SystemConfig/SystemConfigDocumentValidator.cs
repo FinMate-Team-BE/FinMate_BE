@@ -58,6 +58,12 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         RuleFor(x => x.Snapshots).NotNull().SetValidator(new SnapshotValidator());
         RuleFor(x => x.ListenerHealth).NotNull().SetValidator(new ListenerHealthValidator());
         RuleFor(x => x.Loans).NotNull().SetValidator(new LoanValidator());
+        AddPrivacyAndReportingRules();
+    }
+
+    /// <summary>Xuất dữ liệu, KPI và yêu cầu dữ liệu cá nhân (tách ra để constructor không quá 50 dòng).</summary>
+    private void AddPrivacyAndReportingRules()
+    {
         RuleFor(x => x.DataExport).NotNull().SetValidator(new DataExportValidator());
         RuleFor(x => x.Kpi).NotNull().SetValidator(new KpiValidator());
         RuleFor(x => x.DataRequests).NotNull().SetValidator(new DataRequestValidator());

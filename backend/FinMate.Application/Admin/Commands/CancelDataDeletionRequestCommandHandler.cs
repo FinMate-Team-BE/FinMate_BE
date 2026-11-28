@@ -65,6 +65,21 @@ public class CancelDataDeletionRequestCommandHandler : ICancelDataDeletionReques
             return ToDto(request, user.Email, user.DisplayName);
         }
 
+        await CancelAndRestoreAsync(request, user, command.AdminId, ct);
+
+        await _auditLogService.LogAsync(
+            AuditEvents.AdminDataDeletionCancelled,
+            command.AdminId,
+            command.IpAddress,
+            new { requestId = request.Id, targetUserId = user.Id, reason = command.Reason?.Trim() },
+            ct);
+
+        return ToDto(request, user.Email, user.DisplayName);
+    }
+
+    /// <summary>Huỷ yêu cầu, khôi phục tài khoản và rút dòng sổ, rồi lưu một lần.</summary>
+    private async Task CancelAndRestoreAsync(Domain.Entities.DataDeletionRequest request, Domain.Entities.User user, Guid actorId, CancellationToken ct)
+    {
         var now = DateTimeOffset.UtcNow;
 
         request.Status = DataDeletionStatus.Cancelled;
@@ -76,20 +91,11 @@ public class CancelDataDeletionRequestCommandHandler : ICancelDataDeletionReques
         user.UpdatedAt = now;
 
         // Phase 98 (S3): dòng sổ thành withdrawn trong cùng lần lưu, dù huỷ qua Admin hay qua duyệt hai người (cả hai đi qua đây).
-        await _ledger.WithdrawErasureAsync(request.Id, command.AdminId, now, ct);
+        await _ledger.WithdrawErasureAsync(request.Id, actorId, now, ct);
 
         // request và user cùng một scoped DbContext nên một lần lưu là atomic: không có trạng
         // thái lỡ dở kiểu "đã huỷ yêu cầu nhưng chưa khôi phục tài khoản".
         await _requestRepository.SaveChangesAsync(ct);
-
-        await _auditLogService.LogAsync(
-            AuditEvents.AdminDataDeletionCancelled,
-            command.AdminId,
-            command.IpAddress,
-            new { requestId = request.Id, targetUserId = user.Id, reason = command.Reason?.Trim() },
-            ct);
-
-        return ToDto(request, user.Email, user.DisplayName);
     }
 
     private static DataDeletionRequestDto ToDto(
