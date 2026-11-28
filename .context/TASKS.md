@@ -1866,7 +1866,7 @@ Nhánh `feat/dsar` từ `main` @ `fa935ad`. Kế hoạch (kiểm kê, D1–D20, 
 - [x] D16 + S9: sự cố `data_requests:holidays:{năm}`.
 - [x] D17: `DELETE /auth/account` trả 200 `{ scheduledHardDeleteAt, completeDueAt }` + email; OTP xoá cho tài khoản chỉ có Google; `GET /users/me/data-requests`; `/app-config` `accountDeletion`.
 - [x] Task 12: kịch bản (a) theo S6 và (h) huỷ giữa lúc job chạy (`DsarScenarioTests`).
-- [x] Task 13: REQUIREMENTS (6.15 FR-DSAR-01…10; FR-AUTH-13, FR-ADM-07, FR-EXP-12, FR-OPS-09, NFR-SEC-25; 13.1, 13.4, 13.6), `docs/ops-api.md`, `docs/ops-runbook.md`, `docs/data-requests-api.md`, ARCHITECTURE §2.19 + bảng job, CLAUDE.md. Toàn bộ test backend sau tầng 2: **4616/4618**; sau sửa S9 và kịch bản (c): **4617/4619** (+98 so với mốc; vẫn đúng 2 đỏ có sẵn).
+- [x] Task 13: REQUIREMENTS (6.15 FR-DSAR-01…10; FR-AUTH-13, FR-ADM-07, FR-EXP-12, FR-OPS-09, NFR-SEC-25; 13.1, 13.4, 13.6), `docs/ops-api.md`, `docs/ops-runbook.md`, `docs/data-requests-api.md`, ARCHITECTURE §2.19 + bảng job, CLAUDE.md. Toàn bộ test backend sau tầng 2: **4616/4618**; sau sửa S9 và kịch bản (c): **4617/4619**; sau sửa review PR #43: **4633/4635** (+114 so với mốc; vẫn đúng 2 đỏ có sẵn).
 - [ ] **Ngoài phạm vi (chờ quyết định):** xử lý tự động cho chỉnh sửa và phản đối / hạn chế xử lý (hiện là loại `other`, đóng tay); gia hạn; báo cáo tuân thủ cho OpsManager; xoá phần còn lại ở AI DB theo `user_id_hash` (đổi contract Backend ↔ AI Service); tách bằng chứng đồng ý khỏi `users` (NFR-SEC-29); job dọn sổ sau xoá cứng (thời gian giữ chờ pháp lý).
 - [ ] **Pháp lý:** xác nhận các mốc và đơn vị trong `dataRequests.deadlines`; thời gian giữ sổ; Admin nhập ngày nghỉ năm 2027 trước khi bật dùng thật (sự cố sẽ nhắc).
 - [ ] **Báo nhóm web admin:**
