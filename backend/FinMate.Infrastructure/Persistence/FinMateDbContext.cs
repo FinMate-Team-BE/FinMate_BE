@@ -42,6 +42,8 @@ public class FinMateDbContext : DbContext
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<LoanRepayment> LoanRepayments => Set<LoanRepayment>();
     public DbSet<PersonalDataExport> PersonalDataExports => Set<PersonalDataExport>();
+    public DbSet<DataSubjectRequest> DataSubjectRequests => Set<DataSubjectRequest>();
+    public DbSet<DataSubjectRequestEvent> DataSubjectRequestEvents => Set<DataSubjectRequestEvent>();
     public DbSet<PersonalDataExportArchive> PersonalDataExportArchives => Set<PersonalDataExportArchive>();
     public DbSet<GoalContribution> GoalContributions => Set<GoalContribution>();
     public DbSet<Budget> Budgets => Set<Budget>();

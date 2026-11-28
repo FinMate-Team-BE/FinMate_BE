@@ -50,6 +50,12 @@ public class OpsPermissionsTests
     [InlineData(UserRole.OpsManager, OpsCapability.ApproveAgentContent, true)]
     [InlineData(UserRole.Admin, OpsCapability.ApproveForecastConfig, true)]
     [InlineData(UserRole.Admin, OpsCapability.ApproveAgentContent, true)]
+    [InlineData(UserRole.Staff, OpsCapability.HandleDataRequests, true)]
+    [InlineData(UserRole.Staff, OpsCapability.ViewDataRequestCompliance, false)]
+    [InlineData(UserRole.OpsManager, OpsCapability.HandleDataRequests, true)]
+    [InlineData(UserRole.OpsManager, OpsCapability.ViewDataRequestCompliance, true)]
+    [InlineData(UserRole.Admin, OpsCapability.HandleDataRequests, true)]
+    [InlineData(UserRole.Admin, OpsCapability.ViewDataRequestCompliance, true)]
     public void MatrixMatchesTheOperatingModel(UserRole role, OpsCapability capability, bool expected)
         => OpsPermissions.For(role).HasFlag(capability).Should().Be(expected);
 
@@ -69,4 +75,15 @@ public class OpsPermissionsTests
     [InlineData(UserRole.Staff, UserRole.User)]
     public void RankDescendsWithPrivilege(UserRole higher, UserRole lower)
         => higher.Rank().Should().BeGreaterThan(lower.Rank());
+
+    [Fact]
+    public void EveryCapabilityIsItsOwnSingleBit_AndNoTwoShareOne()
+    {
+        var values = Enum.GetValues<OpsCapability>().Where(c => c != OpsCapability.None).Select(c => (long)c).ToList();
+
+        values.Should().OnlyContain(v => v > 0 && (v & (v - 1)) == 0, "mỗi quyền là đúng một bit");
+        values.Should().OnlyHaveUniqueItems();
+        ((long)OpsCapability.HandleDataRequests).Should().Be(8_388_608);
+        ((long)OpsCapability.ViewDataRequestCompliance).Should().Be(16_777_216);
+    }
 }
