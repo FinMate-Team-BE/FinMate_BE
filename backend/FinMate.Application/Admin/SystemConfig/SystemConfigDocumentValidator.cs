@@ -60,6 +60,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         RuleFor(x => x.Loans).NotNull().SetValidator(new LoanValidator());
         RuleFor(x => x.DataExport).NotNull().SetValidator(new DataExportValidator());
         RuleFor(x => x.Kpi).NotNull().SetValidator(new KpiValidator());
+        RuleFor(x => x.DataRequests).NotNull().SetValidator(new DataRequestValidator());
     }
 
     private sealed class AssistantValidator : AbstractValidator<AssistantSettings>
@@ -407,6 +408,64 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
             RuleFor(x => x.MaxArchiveMb).InclusiveBetween(1, 200).WithMessage("Kích thước gói tối đa phải từ 1 đến 200 MB.");
             RuleFor(x => x.DownloadLinkMinutes).InclusiveBetween(1, 60).WithMessage("Thời gian sống của link tải phải từ 1 đến 60 phút.");
             RuleFor(x => x.RequestHistoryDays).InclusiveBetween(30, 3650).WithMessage("Thời gian giữ lịch sử yêu cầu phải từ 30 đến 3650 ngày.");
+        }
+    }
+
+    private sealed class DataRequestValidator : AbstractValidator<DataRequestSettings>
+    {
+        private const int MaxHolidays = 40;
+        private const int MaxHolidayLengthDays = 15;
+        private const int MaxExtraWorkingDays = 20;
+
+        public DataRequestValidator()
+        {
+            RuleFor(x => x.Deadlines).NotNull().ChildRules(d =>
+            {
+                d.RuleFor(x => x.Acknowledge).NotNull().SetValidator(new DeadlineRuleValidator("tiếp nhận"));
+                d.RuleFor(x => x.Access).NotNull().SetValidator(new DeadlineRuleValidator("cung cấp dữ liệu"));
+                d.RuleFor(x => x.Erasure).NotNull().SetValidator(new DeadlineRuleValidator("xoá dữ liệu"));
+                d.RuleFor(x => x.Other).NotNull().SetValidator(new DeadlineRuleValidator("yêu cầu khác"));
+            });
+            RuleFor(x => x).Must(x => x.ErasureSafetyDays >= 0 && x.ErasureSafetyDays <= 30 && x.ErasureSafetyDays < x.Deadlines!.Erasure!.Days)
+                .When(x => x.Deadlines?.Erasure is not null)
+                .WithName(nameof(DataRequestSettings.ErasureSafetyDays))
+                .WithMessage("Số ngày dự phòng trước hạn xoá phải từ 0 đến 30 và nhỏ hơn số ngày của mốc xoá.");
+            RuleFor(x => x.DueSoonHours).InclusiveBetween(1, 168).WithMessage("Cảnh báo sắp hạn phải từ 1 đến 168 giờ.");
+            RuleFor(x => x.CustomerLookupsPerHour).InclusiveBetween(1, 200).WithMessage("Số lần tra khách mỗi giờ phải từ 1 đến 200.");
+            RuleFor(x => x.Holidays).NotNull().Must(h => h.Count <= MaxHolidays).WithMessage($"Tối đa {MaxHolidays} khoảng ngày nghỉ.");
+            RuleForEach(x => x.Holidays).ChildRules(h =>
+            {
+                h.RuleFor(x => x.Name).NotEmpty().MaximumLength(60).WithMessage("Tên ngày nghỉ không được trống và tối đa 60 ký tự.");
+                h.RuleFor(x => x).Must(x => x.Start <= x.End && x.End.DayNumber - x.Start.DayNumber < MaxHolidayLengthDays)
+                    .WithName(nameof(DataRequestHoliday.Start))
+                    .WithMessage($"Ngày nghỉ phải có ngày bắt đầu không sau ngày kết thúc và dài tối đa {MaxHolidayLengthDays} ngày.");
+            });
+            RuleFor(x => x.Holidays).Must(NotOverlap).When(x => x.Holidays is not null).WithMessage("Các khoảng ngày nghỉ không được chồng nhau.");
+            RuleFor(x => x.ExtraWorkingDays).NotNull().Must(d => d.Count <= MaxExtraWorkingDays && d.Distinct().Count() == d.Count)
+                .WithMessage($"Tối đa {MaxExtraWorkingDays} ngày làm bù, không trùng nhau.");
+            RuleFor(x => x).Must(ExtraWorkingDaysAreWeekendsOutsideHolidays).When(x => x.ExtraWorkingDays is not null && x.Holidays is not null)
+                .WithName(nameof(DataRequestSettings.ExtraWorkingDays))
+                .WithMessage("Ngày làm bù phải là thứ Bảy hoặc Chủ nhật và không nằm trong khoảng ngày nghỉ.");
+        }
+
+        private static bool NotOverlap(IReadOnlyList<DataRequestHoliday> holidays)
+        {
+            var sorted = holidays.OrderBy(h => h.Start).ToList();
+            return sorted.Zip(sorted.Skip(1)).All(p => p.First.End < p.Second.Start);
+        }
+
+        private static bool ExtraWorkingDaysAreWeekendsOutsideHolidays(DataRequestSettings settings)
+            => settings.ExtraWorkingDays.All(d =>
+                d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday
+                && !settings.Holidays.Any(h => d >= h.Start && d <= h.End));
+    }
+
+    private sealed class DeadlineRuleValidator : AbstractValidator<DeadlineRule>
+    {
+        public DeadlineRuleValidator(string label)
+        {
+            RuleFor(x => x.Days).InclusiveBetween(1, 60).WithMessage($"Số ngày của mốc {label} phải từ 1 đến 60.");
+            RuleFor(x => x.Unit).Must(DeadlineUnits.IsKnown).WithMessage($"Đơn vị của mốc {label} phải là workingDays hoặc calendarDays.");
         }
     }
 
