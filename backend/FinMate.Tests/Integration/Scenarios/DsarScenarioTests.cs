@@ -176,8 +176,10 @@ public class DsarScenarioTests : IClassFixture<DsarScenarioFactory>
         var second = await RequestDeletionAsync();
         var firstDeletion = await _kit.DeletionOfAsync(first.UserId);
         var secondDeletion = await _kit.DeletionOfAsync(second.UserId);
+        // Người thứ nhất có lịch sớm hơn: job xử lý theo lịch (rồi theo id), nên thứ tự là chắc chắn.
         await _kit.InDbAsync(db => db.DataDeletionRequests.Where(d => d.Id == firstDeletion.Id || d.Id == secondDeletion.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ScheduledHardDeleteAt, DateTimeOffset.UtcNow.AddMinutes(-1))));
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ScheduledHardDeleteAt, d => d.Id == firstDeletion.Id
+                ? DateTimeOffset.UtcNow.AddMinutes(-2) : DateTimeOffset.UtcNow.AddMinutes(-1))));
         var admin = await _kit.AdminAsync();
 
         // Trong lúc job đang gọi ai-service cho người thứ nhất, Admin huỷ yêu cầu của CẢ HAI.
