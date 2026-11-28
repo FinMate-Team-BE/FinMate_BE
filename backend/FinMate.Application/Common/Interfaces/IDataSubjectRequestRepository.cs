@@ -24,6 +24,20 @@ public interface IDataSubjectRequestRepository
     /// <summary>S10: dòng đang mở gắn với ticket, mốc tiếp nhận được theo dõi và chưa đạt. Có theo dõi thay đổi.</summary>
     Task<IReadOnlyList<DataSubjectRequest>> ListAwaitingAcknowledgementForTicketAsync(Guid ticketId, CancellationToken ct = default);
 
+    // Cảnh báo hạn (D14).
+
+    /// <summary>Dòng đang mở có ít nhất một mốc tới hạn trước <paramref name="dueSoonUntil"/> mà chưa báo đủ. Không theo dõi thay đổi.</summary>
+    Task<IReadOnlyList<DataSubjectRequest>> ListNeedingAlertsAsync(DateTimeOffset dueSoonUntil, CancellationToken ct = default);
+
+    /// <summary>Đánh dấu đã báo một ô (một UPDATE có điều kiện cột còn null). False nếu đã có người báo hoặc dòng không còn mở. Báo quá hạn điền luôn ô sắp hạn.</summary>
+    Task<bool> TryClaimAlertAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default);
+
+    /// <summary>Gửi email lỗi: trả ô về null để lần chạy sau thử lại.</summary>
+    Task ReleaseAlertAsync(Guid requestId, DataRequestAlertSlot slot, CancellationToken ct = default);
+
+    /// <summary>Tài khoản nội bộ đang hoạt động (không khoá, không chờ xoá) có một trong các vai trò.</summary>
+    Task<IReadOnlyList<DataRequestStaffRecipient>> ListStaffRecipientsAsync(IReadOnlyCollection<UserRole> roles, CancellationToken ct = default);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 
     // Hàng chờ của đội vận hành (D13).
@@ -63,5 +77,15 @@ public sealed record DataSubjectRequestRow(
     string? AssigneeName,
     string? CustomerEmail,
     bool CustomerDeletionPending);
+
+public enum DataRequestAlertSlot
+{
+    AckDueSoon,
+    AckOverdue,
+    CompleteDueSoon,
+    CompleteOverdue,
+}
+
+public sealed record DataRequestStaffRecipient(Guid UserId, string Email, UserRole Role);
 
 public sealed record DataRequestCustomer(Guid UserId, string Email, bool DeletionPending);

@@ -28,6 +28,49 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
             .Where(r => r.TicketId == ticketId && r.Status == DataSubjectRequestStatus.Open && r.AckDueAt != null && r.AcknowledgedAt == null)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<DataSubjectRequest>> ListNeedingAlertsAsync(DateTimeOffset dueSoonUntil, CancellationToken ct = default)
+        => await db.DataSubjectRequests.AsNoTracking()
+            .Where(r => r.Status == DataSubjectRequestStatus.Open
+                && ((r.CompleteDueAt <= dueSoonUntil && r.CompleteOverdueNotifiedAt == null)
+                    || (r.AckDueAt != null && r.AcknowledgedAt == null && r.AckDueAt <= dueSoonUntil && r.AckOverdueNotifiedAt == null)))
+            .OrderBy(r => r.CompleteDueAt)
+            .ToListAsync(ct);
+
+    public async Task<bool> TryClaimAlertAsync(Guid requestId, DataRequestAlertSlot slot, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var open = db.DataSubjectRequests.Where(r => r.Id == requestId && r.Status == DataSubjectRequestStatus.Open);
+        var updated = slot switch
+        {
+            DataRequestAlertSlot.AckDueSoon => await open.Where(r => r.AckDueSoonNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckDueSoonNotifiedAt, now), ct),
+            DataRequestAlertSlot.AckOverdue => await open.Where(r => r.AckOverdueNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.AckOverdueNotifiedAt, now).SetProperty(r => r.AckDueSoonNotifiedAt, r => r.AckDueSoonNotifiedAt ?? now), ct),
+            DataRequestAlertSlot.CompleteDueSoon => await open.Where(r => r.CompleteDueSoonNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteDueSoonNotifiedAt, now), ct),
+            _ => await open.Where(r => r.CompleteOverdueNotifiedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteOverdueNotifiedAt, now).SetProperty(r => r.CompleteDueSoonNotifiedAt, r => r.CompleteDueSoonNotifiedAt ?? now), ct),
+        };
+        return updated > 0;
+    }
+
+    public Task ReleaseAlertAsync(Guid requestId, DataRequestAlertSlot slot, CancellationToken ct = default)
+    {
+        var row = db.DataSubjectRequests.Where(r => r.Id == requestId);
+        return slot switch
+        {
+            DataRequestAlertSlot.AckDueSoon => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.AckDueSoonNotifiedAt, (DateTimeOffset?)null), ct),
+            DataRequestAlertSlot.AckOverdue => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.AckOverdueNotifiedAt, (DateTimeOffset?)null), ct),
+            DataRequestAlertSlot.CompleteDueSoon => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteDueSoonNotifiedAt, (DateTimeOffset?)null), ct),
+            _ => row.ExecuteUpdateAsync(s => s.SetProperty(r => r.CompleteOverdueNotifiedAt, (DateTimeOffset?)null), ct),
+        };
+    }
+
+    public async Task<IReadOnlyList<DataRequestStaffRecipient>> ListStaffRecipientsAsync(IReadOnlyCollection<UserRole> roles, CancellationToken ct = default)
+        => await db.Users.AsNoTracking()
+            .Where(u => !u.IsLocked && u.RoleAssignment != null && roles.Contains(u.RoleAssignment.RoleId))
+            .Select(u => new DataRequestStaffRecipient(u.Id, u.Email, u.RoleAssignment!.RoleId))
+            .ToListAsync(ct);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 
     public async Task<IReadOnlyList<DataSubjectRequestRow>> ListAsync(DataSubjectRequestListFilter filter, CancellationToken ct = default)

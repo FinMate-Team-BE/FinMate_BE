@@ -1,0 +1,216 @@
+using System.Globalization;
+using System.Text;
+using FinMate.Application.Common;
+using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Ops;
+using FinMate.Domain.Entities;
+using FinMate.Domain.Enums;
+using Microsoft.Extensions.Logging;
+
+namespace FinMate.Application.DataRequests;
+
+public enum DataRequestAlertKind
+{
+    DueSoon,
+    Overdue,
+}
+
+public enum DataRequestMilestone
+{
+    Acknowledge,
+    Complete,
+}
+
+/// <summary>Một mốc cần báo của một yêu cầu. Chỉ id, loại, mốc và hạn: không có gì về khách.</summary>
+public sealed record DataRequestAlert(Guid RequestId, DataSubjectRequestType Type, DataRequestMilestone Milestone, DataRequestAlertKind Kind, DateTimeOffset DueAt, Guid? AssigneeUserId)
+{
+    public DataRequestAlertSlot Slot => (Milestone, Kind) switch
+    {
+        (DataRequestMilestone.Acknowledge, DataRequestAlertKind.DueSoon) => DataRequestAlertSlot.AckDueSoon,
+        (DataRequestMilestone.Acknowledge, _) => DataRequestAlertSlot.AckOverdue,
+        (_, DataRequestAlertKind.DueSoon) => DataRequestAlertSlot.CompleteDueSoon,
+        _ => DataRequestAlertSlot.CompleteOverdue,
+    };
+}
+
+/// <summary>
+/// Phase 98 (D14): email "sắp hạn" và "quá hạn" cho yêu cầu dữ liệu cá nhân. Sắp hạn → người phụ trách (chưa ai nhận → người có
+/// <c>ViewDataRequestCompliance</c>); quá hạn → người phụ trách và người có <c>ViewDataRequestCompliance</c>. Mỗi mốc mỗi loại báo một lần
+/// (đánh dấu trước khi gửi; gửi lỗi thì trả lại để lần sau thử). Một email gộp mỗi người nhận mỗi lần chạy. Dòng đã đóng không bao giờ được báo.
+/// </summary>
+public sealed class DataRequestDeadlineNotifier(
+    IDataSubjectRequestRepository requests,
+    IOpsAccessService access,
+    ISystemConfigProvider config,
+    IEmailSender email,
+    ILogger<DataRequestDeadlineNotifier> logger)
+{
+    private static readonly UserRole[] InternalRoles = [UserRole.Staff, UserRole.OpsManager, UserRole.Admin];
+
+    public async Task<int> RunAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        var settings = (await config.GetAsync(ct)).Document.DataRequests;
+        var candidates = await requests.ListNeedingAlertsAsync(now.AddHours(settings.DueSoonHours), ct);
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        var staff = await requests.ListStaffRecipientsAsync(InternalRoles, ct);
+        var compliance = await HoldersAsync(staff, OpsCapability.ViewDataRequestCompliance, ct);
+        var handlers = (await HoldersAsync(staff, OpsCapability.HandleDataRequests, ct)).ToDictionary(r => r.UserId);
+
+        var outbox = new Dictionary<Guid, (DataRequestStaffRecipient To, List<DataRequestAlert> Alerts)>();
+        foreach (var alert in candidates.SelectMany(r => AlertsFor(r, now, settings.DueSoonHours)))
+        {
+            if (!await requests.TryClaimAlertAsync(alert.RequestId, alert.Slot, now, ct))
+            {
+                continue;
+            }
+
+            foreach (var recipient in RecipientsFor(alert, handlers, compliance))
+            {
+                if (!outbox.TryGetValue(recipient.UserId, out var entry))
+                {
+                    entry = (recipient, []);
+                    outbox[recipient.UserId] = entry;
+                }
+
+                entry.Alerts.Add(alert);
+            }
+        }
+
+        foreach (var (to, alerts) in outbox.Values)
+        {
+            await SendAsync(to, alerts, ct);
+        }
+
+        return outbox.Count;
+    }
+
+    /// <summary>Các mốc cần báo của một dòng lúc <paramref name="now"/>. Quá hạn thay cho sắp hạn. Hàm thuần.</summary>
+    public static IEnumerable<DataRequestAlert> AlertsFor(DataSubjectRequest r, DateTimeOffset now, int dueSoonHours)
+    {
+        if (r.Status != DataSubjectRequestStatus.Open)
+        {
+            yield break;
+        }
+
+        if (r.AckDueAt is { } ackDue && r.AcknowledgedAt is null
+            && Kind(ackDue, now, dueSoonHours, r.AckDueSoonNotifiedAt, r.AckOverdueNotifiedAt) is { } ackKind)
+        {
+            yield return new DataRequestAlert(r.Id, r.Type, DataRequestMilestone.Acknowledge, ackKind, ackDue, r.AssigneeUserId);
+        }
+
+        if (Kind(r.CompleteDueAt, now, dueSoonHours, r.CompleteDueSoonNotifiedAt, r.CompleteOverdueNotifiedAt) is { } completeKind)
+        {
+            yield return new DataRequestAlert(r.Id, r.Type, DataRequestMilestone.Complete, completeKind, r.CompleteDueAt, r.AssigneeUserId);
+        }
+    }
+
+    private static DataRequestAlertKind? Kind(DateTimeOffset due, DateTimeOffset now, int dueSoonHours, DateTimeOffset? dueSoonSent, DateTimeOffset? overdueSent)
+    {
+        if (due < now)
+        {
+            return overdueSent is null ? DataRequestAlertKind.Overdue : null;
+        }
+
+        return due <= now.AddHours(dueSoonHours) && dueSoonSent is null ? DataRequestAlertKind.DueSoon : null;
+    }
+
+    private static IEnumerable<DataRequestStaffRecipient> RecipientsFor(DataRequestAlert alert, IReadOnlyDictionary<Guid, DataRequestStaffRecipient> handlers,
+        IReadOnlyList<DataRequestStaffRecipient> compliance)
+    {
+        var assignee = alert.AssigneeUserId is { } id && handlers.TryGetValue(id, out var found) ? found : null;
+        if (alert.Kind == DataRequestAlertKind.DueSoon)
+        {
+            return assignee is not null ? [assignee] : compliance;
+        }
+
+        return (assignee is null ? compliance : compliance.Append(assignee)).DistinctBy(r => r.UserId);
+    }
+
+    private async Task<IReadOnlyList<DataRequestStaffRecipient>> HoldersAsync(IReadOnlyList<DataRequestStaffRecipient> staff, OpsCapability capability, CancellationToken ct)
+    {
+        var holders = new List<DataRequestStaffRecipient>();
+        foreach (var role in staff.Select(s => s.Role).Distinct())
+        {
+            if (await access.HasAsync(role, capability, ct))
+            {
+                holders.AddRange(staff.Where(s => s.Role == role));
+            }
+        }
+
+        return holders;
+    }
+
+    private async Task SendAsync(DataRequestStaffRecipient to, IReadOnlyList<DataRequestAlert> alerts, CancellationToken ct)
+    {
+        var (subject, body) = DataRequestDeadlineEmail.Build(alerts);
+        bool sent;
+        try
+        {
+            sent = await email.SendAsync(to.Email, subject, body, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Data request deadline email failed: {ExceptionType}", ex.GetType().Name);
+            sent = false;
+        }
+
+        if (sent)
+        {
+            return;
+        }
+
+        // Trả lại để giờ sau thử; người nhận khác của cùng mốc có thể nhận lại một lần nữa (chấp nhận: thà trùng còn hơn sót).
+        foreach (var alert in alerts)
+        {
+            await requests.ReleaseAlertAsync(alert.RequestId, alert.Slot, ct);
+        }
+    }
+}
+
+/// <summary>Nội dung email cố định: số yêu cầu, rồi mỗi dòng 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Không email, tên hay nội dung của khách.</summary>
+public static class DataRequestDeadlineEmail
+{
+    public static (string Subject, string Body) Build(IReadOnlyList<DataRequestAlert> alerts)
+    {
+        var overdue = alerts.Where(a => a.Kind == DataRequestAlertKind.Overdue).OrderBy(a => a.DueAt).ToList();
+        var soon = alerts.Where(a => a.Kind == DataRequestAlertKind.DueSoon).OrderBy(a => a.DueAt).ToList();
+        var subject = overdue.Count > 0
+            ? $"FinMate: {overdue.Count} yêu cầu dữ liệu cá nhân đã quá hạn"
+            : $"FinMate: {soon.Count} yêu cầu dữ liệu cá nhân sắp tới hạn";
+
+        var body = new StringBuilder();
+        Section(body, "Đã quá hạn", overdue);
+        Section(body, "Sắp tới hạn", soon);
+        body.Append("Xem và xử lý ở hàng chờ yêu cầu dữ liệu cá nhân trên web vận hành.");
+        return (subject, body.ToString());
+    }
+
+    private static void Section(StringBuilder body, string title, IReadOnlyList<DataRequestAlert> alerts)
+    {
+        if (alerts.Count == 0)
+        {
+            return;
+        }
+
+        body.Append(title).Append(" (").Append(alerts.Count.ToString(CultureInfo.InvariantCulture)).Append("):\n");
+        foreach (var a in alerts)
+        {
+            body.Append("- ").Append(a.RequestId.ToString("N")[..8]).Append(" · ").Append(TypeName(a.Type)).Append(" · ")
+                .Append(a.Milestone == DataRequestMilestone.Acknowledge ? "tiếp nhận" : "hoàn thành")
+                .Append(" · hạn ").Append(VietnamTime.ToLocal(a.DueAt).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)).Append(" giờ VN\n");
+        }
+
+        body.Append('\n');
+    }
+
+    private static string TypeName(DataSubjectRequestType type) => type switch
+    {
+        DataSubjectRequestType.Access => "cung cấp dữ liệu",
+        DataSubjectRequestType.Erasure => "xoá dữ liệu",
+        _ => "yêu cầu khác",
+    };
+}

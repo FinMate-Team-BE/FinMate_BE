@@ -839,6 +839,8 @@ public class Program
         builder.Services.AddScoped<IMarkInsightReadCommandHandler, MarkInsightReadCommandHandler>();
 
         builder.Services.AddScoped<DataDeletionJob>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.DataRequestDeadlineNotifier>();
+        builder.Services.AddScoped<DataRequestDeadlineJob>();
         builder.Services.AddScoped<SystemMonitorJob>();
         builder.Services.AddScoped<MonitoringDigestJob>();
         builder.Services.AddScoped<MarketDataRefreshJob>();
@@ -976,6 +978,12 @@ public class Program
 
             app.Services.GetRequiredService<IEconomicFeedScheduler>().Apply(feeds);
         }
+
+        // Phase 98 (D14): mỗi giờ, phút 10: email sắp hạn / quá hạn của yêu cầu dữ liệu cá nhân.
+        RecurringJob.AddOrUpdate<DataRequestDeadlineJob>(
+            "data-request-deadlines",
+            job => job.RunAsync(CancellationToken.None),
+            "10 * * * *");
 
         // 03:15 giờ VN, sau data-deletion: xóa nội dung gốc thông báo ngân hàng quá 90 ngày (NFR-SEC-23).
         RecurringJob.AddOrUpdate<NotificationBodyPurgeJob>(
