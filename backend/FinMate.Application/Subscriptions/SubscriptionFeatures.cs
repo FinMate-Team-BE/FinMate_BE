@@ -36,7 +36,13 @@ public enum VoidOutcome
     Voided,
 
     /// <summary>Đơn chưa ghi nhận tiền: chuyển cho người kiểm tra, để đối soát không cấp gói cho khoản đã bị huỷ.</summary>
-    NeedsReview,
+    NeedsReviewBeforePayment,
+
+    /// <summary>Đơn đã trả nhưng không ghi được mã giao dịch: không biết thông báo có đúng khoản đó không, nên chuyển người kiểm tra, không huỷ (review G3).</summary>
+    NeedsReviewNoRecordedTransaction,
+
+    /// <summary>Thông báo không mang mã giao dịch trong khi đơn đã ghi mã: bỏ qua (review G3).</summary>
+    MissingTransactionId,
 
     /// <summary>Thông báo nói về một giao dịch khác giao dịch đã ghi nhận trên đơn: bỏ qua.</summary>
     TransactionMismatch,

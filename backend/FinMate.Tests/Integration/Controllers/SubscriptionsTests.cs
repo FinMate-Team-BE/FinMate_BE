@@ -280,6 +280,16 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         return _client.SendAsync(request);
     }
 
+    private Task<HttpResponseMessage> SendVoidAsync(string invoice, string? transactionId)
+    {
+        object payload = transactionId is null
+            ? new { notification_type = "TRANSACTION_VOID", order = new { order_invoice_number = invoice } }
+            : new { notification_type = "TRANSACTION_VOID", order = new { order_invoice_number = invoice }, transaction = new { id = transactionId } };
+        var request = Request(HttpMethod.Post, Ipn, payload: payload);
+        request.Headers.Add("X-Secret-Key", SubscriptionApiFactory.IpnKey);
+        return _client.SendAsync(request);
+    }
+
     private async Task<(Account User, PlanData Plan, CheckoutData Order)> PaidOrderAsync(string managerToken, Account? user = null, PlanData? plan = null)
     {
         user ??= await RegisterAsync();
@@ -991,7 +1001,7 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         var (_, _, second) = await PaidOrderAsync(manager.Token, user, plan);
         var firstPeriod = (await PeriodsAsync(user.Id))[0];
 
-        (await SendIpnAsync(first.InvoiceNumber, "TRANSACTION_VOID")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SendVoidAsync(first.InvoiceNumber, $"txn-{first.InvoiceNumber}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await OrderAsync(first.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Voided);
         var secondPeriod = (await PeriodsAsync(user.Id)).Single(p => p.VoidedAt == null);
@@ -1236,5 +1246,42 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         (await OrderAsync(order.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Voided);
         (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().NotBeNull();
         (await MineAsync(user.Token)).IsFree.Should().BeTrue();
+    }
+    /// <summary>Review SePay G3: đơn đã ghi mã giao dịch thì thông báo huỷ không mang mã đó (thiếu hoặc khác) bị bỏ qua; kỳ đã trả vẫn còn.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("lan-thu-khac")]
+    public async Task AVoidWithoutTheRecordedTransactionId_IsIgnored(string? transactionId)
+    {
+        var manager = await ManagerAsync();
+        var (user, _, order) = await PaidOrderAsync(manager.Token);
+
+        (await SendVoidAsync(order.InvoiceNumber, transactionId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await OrderAsync(order.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Paid);
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().BeNull();
+        (await MineAsync(user.Token)).IsFree.Should().BeFalse();
+    }
+
+    /// <summary>Review SePay G3: đơn đã trả mà không ghi được mã giao dịch thì không biết thông báo huỷ có đúng khoản đó không: chuyển người kiểm tra, không huỷ.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("bat-ky")]
+    public async Task AVoidForAPaidOrderWithNoRecordedTransaction_GoesToReview_WithoutRevoking(string? transactionId)
+    {
+        var manager = await ManagerAsync();
+        var plan = await CreatePlanAsync(manager.Token);
+        var user = await RegisterAsync();
+        var order = await CheckoutAsync(user, plan.Id);
+        _factory.SePay.Orders[order.InvoiceNumber] = new SePayOrderInfo(SePayOrderInfo.StatusCaptured, order.AmountCents, "VND", null);
+        (await SendIpnAsync(order.InvoiceNumber)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await OrderAsync(order.InvoiceNumber)).SepayTransactionId.Should().BeNull();
+
+        (await SendVoidAsync(order.InvoiceNumber, transactionId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var stored = await OrderAsync(order.InvoiceNumber);
+        stored.Status.Should().Be(SubscriptionOrderStatus.NeedsReview);
+        stored.ReviewReason.Should().Be("void_without_recorded_transaction");
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().BeNull("người kiểm tra quyết, không tự huỷ");
     }
 }

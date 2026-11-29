@@ -155,7 +155,7 @@ public class SubscriptionRepository : ISubscriptionRepository
         return PaymentOutcome.Granted;
     }
 
-    public async Task<VoidOutcome> ApplyVoidAsync(Guid orderId, string? transactionId, string reviewReason, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<VoidOutcome> ApplyVoidAsync(Guid orderId, string? transactionId, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
@@ -165,30 +165,54 @@ public class SubscriptionRepository : ISubscriptionRepository
             return VoidOutcome.Ignored;
         }
 
-        if (order.Status != SubscriptionOrderStatus.Paid)
+        var outcome = DecideVoid(order, transactionId);
+        switch (outcome)
         {
-            order.Status = SubscriptionOrderStatus.NeedsReview;
-            order.ReviewReason = reviewReason;
-            await _context.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-            return VoidOutcome.NeedsReview;
-        }
+            case VoidOutcome.NeedsReviewBeforePayment:
+                order.Status = SubscriptionOrderStatus.NeedsReview;
+                order.ReviewReason = SubscriptionSettlementService.ReasonVoidBeforePayment;
+                break;
+            case VoidOutcome.NeedsReviewNoRecordedTransaction:
+                order.Status = SubscriptionOrderStatus.NeedsReview;
+                order.ReviewReason = SubscriptionSettlementService.ReasonVoidWithoutRecordedTransaction;
+                break;
+            case VoidOutcome.Voided:
+                order.Status = SubscriptionOrderStatus.Voided;
+                order.VoidedAt = now;
+                if (order.UserId is { } userId)
+                {
+                    await VoidPeriodAsync(order.Id, userId, now, ct);
+                }
 
-        if (transactionId is not null && order.SepayTransactionId is not null && transactionId != order.SepayTransactionId)
-        {
-            return VoidOutcome.TransactionMismatch;
-        }
-
-        order.Status = SubscriptionOrderStatus.Voided;
-        order.VoidedAt = now;
-        if (order.UserId is { } userId)
-        {
-            await VoidPeriodAsync(order.Id, userId, now, ct);
+                break;
+            default:
+                return outcome; // bỏ qua: không ghi gì
         }
 
         await _context.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return VoidOutcome.Voided;
+        return outcome;
+    }
+
+    /// <summary>Review G3: đơn đã trả chỉ bị huỷ khi thông báo mang đúng mã giao dịch đã ghi; không có mã đã ghi thì không tự quyết.</summary>
+    private static VoidOutcome DecideVoid(SubscriptionOrder order, string? transactionId)
+    {
+        if (order.Status != SubscriptionOrderStatus.Paid)
+        {
+            return VoidOutcome.NeedsReviewBeforePayment;
+        }
+
+        if (order.SepayTransactionId is null)
+        {
+            return VoidOutcome.NeedsReviewNoRecordedTransaction;
+        }
+
+        if (transactionId is null)
+        {
+            return VoidOutcome.MissingTransactionId;
+        }
+
+        return transactionId == order.SepayTransactionId ? VoidOutcome.Voided : VoidOutcome.TransactionMismatch;
     }
 
     /// <summary>Huỷ kỳ của đơn và dời các kỳ sau lên đúng phần chưa dùng của nó.</summary>

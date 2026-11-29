@@ -105,6 +105,7 @@ Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUB
 - Trả trước từng kỳ, không tự trừ tiền. Hết hạn thì về gói miễn phí, dữ liệu giữ nguyên.
 - Mua thêm khi còn hạn, cùng gói hay khác gói, kỳ mới đều bắt đầu ngay khi kỳ cuối hết. Không có nâng cấp tức thì. Web phải cho khách thấy ngày bắt đầu trước khi trả, lấy từ `nextPurchaseStartsAt` của `GET /billing/web/me`.
 - Người đã mua giữ đúng giá và quyền lợi lúc tạo đơn. Manager sửa gói chỉ áp dụng cho lần mua sau.
+- Một kỳ tháng / năm tính theo lịch giờ Việt Nam: mua lúc 00:30 ngày 1/3 thì hết 00:30 ngày 1/4. Gia hạn nối tiếp theo tháng lịch nên kẹp về cuối tháng (31/1 → 28/2 → 28/3): giới hạn đã biết.
 
 ## Thông báo đẩy
 
@@ -113,4 +114,5 @@ Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUB
 ## Phía máy chủ
 
 - IPN: `POST /api/v1/webhooks/sepay/ipn`, khai báo trên SePay với kiểu xác thực `SECRET_KEY`.
+- `TRANSACTION_VOID`: quyết dưới cùng khoá dòng với lượt ghi nhận tiền. Đơn đã trả chỉ bị huỷ (kỳ của nó bị huỷ, các kỳ sau dời lên) khi thông báo mang đúng `transaction.id` đã ghi trên đơn; thiếu hoặc khác thì bỏ qua (log `void_missing_transaction_id` / `void_transaction_mismatch`). Đơn đã trả mà không ghi được mã giao dịch → `NeedsReview` (`void_without_recorded_transaction`), không tự huỷ. Đơn chưa ghi nhận tiền → `NeedsReview` (`void_before_payment`). Chưa hỏi lại SePay trước khi huỷ (để phase sau).
 - Biến môi trường: xem `backend/.env.example`. `sepay_secret_key`, `sepay_ipn_secret_key` nhập được ở trang quản trị key.
