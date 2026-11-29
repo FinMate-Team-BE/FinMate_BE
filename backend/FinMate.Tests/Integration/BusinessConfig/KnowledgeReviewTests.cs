@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Ops;
@@ -42,6 +43,12 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
 
         public Guid NextId { get; set; } = Guid.NewGuid();
 
+        /// <summary>Chạy ngay sau khi AI Service đổi trạng thái (để mô phỏng backend hỏng SAU khi AI Service đã làm).</summary>
+        public Action<AiRulesRequest>? AfterTransition { get; set; }
+
+        /// <summary>Lượt đổi trạng thái kế tiếp không tới được AI Service (mạng / timeout), tài liệu giữ nguyên.</summary>
+        public bool FailNextTransition { get; set; }
+
         private string StatusOf(Guid id) => Status.TryGetValue(id, out var status) ? status : "Draft";
 
         public Task<JsonElement?> SendAsync(AiRulesRequest request, CancellationToken ct = default)
@@ -72,6 +79,12 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
             else if (request.Method == HttpMethod.Post && segments is ["documents", var docText, var action])
             {
                 var id = Guid.Parse(docText);
+                if (FailNextTransition)
+                {
+                    FailNextTransition = false;
+                    throw new AIServiceUnavailableException("AI Service không phản hồi.");
+                }
+
                 var from = StatusOf(id);
                 var to = (action, from) switch
                 {
@@ -81,6 +94,7 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
                     _ => throw new AiRuleException(409, "AI_RULE_ERROR", "AI Service từ chối yêu cầu."),
                 };
                 Status[id] = to;
+                AfterTransition?.Invoke(request);
                 json = $$"""{"id":"{{id}}","status":"{{to}}"}""";
             }
             else
@@ -102,6 +116,16 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         public Task<DateTimeOffset?> GetTrackedSinceAsync(CancellationToken ct = default) => inner.GetTrackedSinceAsync(ct);
     }
 
+    /// <summary>Lần lưu kế tiếp hỏng khi <paramref name="fail"/> trả true: mô phỏng DB lỗi khi hoàn tất, sau khi AI Service đã đổi trạng thái.</summary>
+    private sealed class FlakyCompletionReviews(IKnowledgeReviewRepository inner, Func<bool> fail) : IKnowledgeReviewRepository
+    {
+        public Task<KnowledgeReview?> GetAsync(Guid documentId, CancellationToken ct = default) => inner.GetAsync(documentId, ct);
+        public Task<IReadOnlyDictionary<Guid, KnowledgeReview>> GetManyAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken ct = default) => inner.GetManyAsync(documentIds, ct);
+        public Task AddAsync(KnowledgeReview review, CancellationToken ct = default) => inner.AddAsync(review, ct);
+        public Task SaveChangesAsync(CancellationToken ct = default) => fail() ? throw new DbUpdateException("giả lập DB lỗi khi hoàn tất") : inner.SaveChangesAsync(ct);
+        public Task<DateTimeOffset?> GetTrackedSinceAsync(CancellationToken ct = default) => inner.GetTrackedSinceAsync(ct);
+    }
+
     private readonly AuthApiFactory _base;
     private readonly FakeAi _ai = new();
 
@@ -111,17 +135,55 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
     }
 
     private WebApplicationFactory<FinMate.API.Program> Factory(bool failingReviews = false)
+        => Factory(failingReviews ? inner => new FailingReviews(inner) : null);
+
+    private WebApplicationFactory<FinMate.API.Program> Factory(Func<IKnowledgeReviewRepository, IKnowledgeReviewRepository>? wrap)
         => _base.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IAiRulesAdminClient>();
             services.AddSingleton<IAiRulesAdminClient>(_ai);
-            if (failingReviews)
+            if (wrap is not null)
             {
                 services.AddScoped<FinMate.Infrastructure.Persistence.Repositories.KnowledgeReviewRepository>();
                 services.RemoveAll<IKnowledgeReviewRepository>();
-                services.AddScoped<IKnowledgeReviewRepository>(sp => new FailingReviews(sp.GetRequiredService<FinMate.Infrastructure.Persistence.Repositories.KnowledgeReviewRepository>()));
+                services.AddScoped<IKnowledgeReviewRepository>(sp => wrap(sp.GetRequiredService<FinMate.Infrastructure.Persistence.Repositories.KnowledgeReviewRepository>()));
             }
         }));
+
+    /// <summary>Factory mà lần lưu ngay sau khi AI Service đổi trạng thái sẽ hỏng (một lần).</summary>
+    private WebApplicationFactory<FinMate.API.Program> FactoryFailingNextCompletion()
+    {
+        var failNext = false;
+        _ai.AfterTransition = _ => failNext = true;
+        return Factory(inner => new FlakyCompletionReviews(inner, () =>
+        {
+            var fail = failNext;
+            failNext = false;
+            return fail;
+        }));
+    }
+
+    private static async Task AgeIntentAsync(WebApplicationFactory<FinMate.API.Program> factory, Guid documentId)
+    {
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().Database
+            .ExecuteSqlInterpolatedAsync($"UPDATE knowledge_reviews SET decided_at = now() - interval '1 hour' WHERE document_id = {documentId}");
+    }
+
+    private static async Task<List<AuditLog>> AuditsAsync(WebApplicationFactory<FinMate.API.Program> factory, string eventType, Guid documentId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var all = await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().AuditLogs.AsNoTracking().Where(a => a.EventType == eventType).ToListAsync();
+        return all.Where(a => a.Metadata != null && a.Metadata.Contains(documentId.ToString())).ToList();
+    }
+
+    private int CallsTo(string path)
+    {
+        lock (_ai.Calls)
+        {
+            return _ai.Calls.Count(c => c.Method == HttpMethod.Post && c.Path == path);
+        }
+    }
 
     private static async Task<(Guid Id, string Token)> AccountAsync(WebApplicationFactory<FinMate.API.Program> factory, UserRole role)
     {
@@ -335,6 +397,166 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         _ai.Status[id].Should().Be("Approved");
-        (await ReviewAsync(factory, id))!.DecisionNote.Should().BeNull();
+        var review = await ReviewAsync(factory, id);
+        review!.DecisionNote.Should().BeNull();
+        review.PendingStatus.Should().BeNull("AI Service đã từ chối hẳn: không để lại ý định chặn người sau");
+        review.DecidedBy.Should().BeNull();
+    }
+    /// <summary>S2: timeout của client AI Service và ngưỡng ý định cũ đọc cùng một cấu hình.</summary>
+    [Fact]
+    public void TheAiClientTimeoutComesFromTheSharedOptions()
+    {
+        using var scope = _base.Services.CreateScope();
+        var options = scope.ServiceProvider.GetRequiredService<AiRulesClientOptions>();
+        var http = scope.ServiceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(IAiRulesAdminClient));
+
+        http.Timeout.Should().Be(options.Timeout);
+    }
+
+    /// <summary>Greptile #44 (lỗi 4): AI Service đã duyệt mà backend ghi hỏng thì ý định còn lại; thử lại sau ngưỡng hoàn tất được thay vì bị AI Service từ chối.</summary>
+    [Fact]
+    public async Task AFailedCompletionAfterTheAiApproved_LeavesADurableIntent_AndARetryFinishesIt()
+    {
+        var factory = FactoryFailingNextCompletion();
+        try
+        {
+            var client = factory.CreateClient();
+            var staff = await AccountAsync(factory, UserRole.Staff);
+            var manager = await AccountAsync(factory, UserRole.OpsManager);
+            var second = await AccountAsync(factory, UserRole.OpsManager);
+            var id = await SubmitAsync(client, staff.Token);
+
+            var approved = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", manager.Token);
+
+            approved.StatusCode.Should().Be(HttpStatusCode.OK, "AI Service đã duyệt: quyết định đã có hiệu lực, phần ghi ở backend được hoàn tất sau");
+            var pending = await ReviewAsync(factory, id);
+            pending!.Status.Should().Be(KnowledgeReviewStatus.Draft);
+            pending.PendingStatus.Should().Be(KnowledgeReviewStatus.Approved);
+            pending.DecidedBy.Should().Be(manager.Id);
+
+            var tooSoon = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", second.Token);
+            tooSoon.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await ErrorCodeAsync(tooSoon)).Should().Be("KNOWLEDGE_DECISION_IN_PROGRESS");
+
+            await AgeIntentAsync(factory, id);
+            var retried = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", second.Token);
+
+            retried.StatusCode.Should().Be(HttpStatusCode.OK, await retried.Content.ReadAsStringAsync());
+            var done = await ReviewAsync(factory, id);
+            done!.Status.Should().Be(KnowledgeReviewStatus.Approved);
+            done.PendingStatus.Should().BeNull();
+            done.DecidedBy.Should().Be(manager.Id, "người quyết là người ghi ý định, không phải người bấm lại");
+            CallsTo($"documents/{id}/approve").Should().Be(1, "không gửi duyệt lần hai tới AI Service");
+            var audit = (await AuditsAsync(factory, "Admin.Knowledge.Approved", id)).Should().ContainSingle().Subject;
+            audit.UserId.Should().Be(manager.Id);
+            audit.Metadata.Should().Contain("system_reconcile");
+
+            var late = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", second.Token, new { note = "muộn rồi" });
+            late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await ErrorCodeAsync(late)).Should().Be("KNOWLEDGE_NOT_DRAFT");
+        }
+        finally
+        {
+            _ai.AfterTransition = null;
+        }
+    }
+
+    /// <summary>S3: đọc danh sách tự hoàn tất ý định cũ đã xong ở AI Service, và ghi audit như đường thường với người quyết của ý định.</summary>
+    [Fact]
+    public async Task TheListFinishesAStaleIntent_AndAuditsItAsTheOriginalDecider()
+    {
+        var factory = FactoryFailingNextCompletion();
+        try
+        {
+            var client = factory.CreateClient();
+            var staff = await AccountAsync(factory, UserRole.Staff);
+            var manager = await AccountAsync(factory, UserRole.OpsManager);
+            var id = await SubmitAsync(client, staff.Token);
+            _ai.CreatedAt[id] = DateTimeOffset.UtcNow;
+            (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", manager.Token, new { note = "nguồn chưa đủ tin cậy" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+            async Task<string?> ListedStatusAsync()
+            {
+                var items = JsonDocument.Parse(await (await SendAsync(client, HttpMethod.Get, $"{Base}/documents", manager.Token)).Content.ReadAsStringAsync())
+                    .RootElement.GetProperty("data").GetProperty("items");
+                return items.EnumerateArray().Single(i => i.GetProperty("id").GetString() == id.ToString()).GetProperty("review_status").GetString();
+            }
+
+            (await ListedStatusAsync()).Should().Be("draft", "ý định còn mới: có thể lượt quyết vẫn đang chạy, danh sách không chen vào");
+            await AgeIntentAsync(factory, id);
+            (await ListedStatusAsync()).Should().Be("rejected");
+
+            var done = await ReviewAsync(factory, id);
+            done!.Status.Should().Be(KnowledgeReviewStatus.Rejected);
+            done.PendingStatus.Should().BeNull();
+            done.DecisionNote.Should().Be("nguồn chưa đủ tin cậy");
+            var audit = (await AuditsAsync(factory, "Admin.Knowledge.Rejected", id)).Should().ContainSingle().Subject;
+            audit.UserId.Should().Be(manager.Id);
+            audit.Metadata.Should().Contain("system_reconcile").And.NotContain("nguồn chưa đủ tin cậy");
+        }
+        finally
+        {
+            _ai.AfterTransition = null;
+        }
+    }
+
+    /// <summary>S4: "Gỡ" khi một lượt quyết còn đang chạy thì 409 và giữ nguyên ý định; ý định đã cũ thì gỡ như thường.</summary>
+    [Fact]
+    public async Task RetiringWhileADecisionIsInFlight_IsAConflict_AndKeepsTheIntent()
+    {
+        var factory = FactoryFailingNextCompletion();
+        try
+        {
+            var client = factory.CreateClient();
+            var staff = await AccountAsync(factory, UserRole.Staff);
+            var manager = await AccountAsync(factory, UserRole.OpsManager);
+            var admin = await AccountAsync(factory, UserRole.Admin);
+            var id = await SubmitAsync(client, staff.Token);
+            (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", manager.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+            var blocked = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token);
+
+            blocked.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await ErrorCodeAsync(blocked)).Should().Be("KNOWLEDGE_DECISION_IN_PROGRESS");
+            CallsTo($"documents/{id}/retire").Should().Be(0);
+            (await ReviewAsync(factory, id))!.PendingStatus.Should().Be(KnowledgeReviewStatus.Approved);
+
+            _ai.AfterTransition = null; // chỉ lần hoàn tất đầu hỏng; lượt gỡ sau đó lưu bình thường
+            await AgeIntentAsync(factory, id);
+            (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+            var retired = await ReviewAsync(factory, id);
+            retired!.Status.Should().Be(KnowledgeReviewStatus.Retired);
+            retired.PendingStatus.Should().BeNull();
+        }
+        finally
+        {
+            _ai.AfterTransition = null;
+        }
+    }
+
+    /// <summary>Lượt quyết không tới được AI Service: ý định ở lại; sau ngưỡng, AI Service vẫn Draft nên lượt quyết mới thay ý định cũ.</summary>
+    [Fact]
+    public async Task AnIntentThatNeverReachedTheAiService_IsReplacedByTheNextDecision()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var staff = await AccountAsync(factory, UserRole.Staff);
+        var first = await AccountAsync(factory, UserRole.OpsManager);
+        var second = await AccountAsync(factory, UserRole.OpsManager);
+        var id = await SubmitAsync(client, staff.Token);
+        _ai.FailNextTransition = true;
+
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", first.Token)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await ReviewAsync(factory, id))!.PendingStatus.Should().Be(KnowledgeReviewStatus.Approved, "không biết AI Service đã làm chưa: giữ ý định để đối chiếu");
+
+        await AgeIntentAsync(factory, id);
+        var rejected = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", second.Token, new { note = "nguồn chưa đủ tin cậy" });
+
+        rejected.StatusCode.Should().Be(HttpStatusCode.OK, await rejected.Content.ReadAsStringAsync());
+        _ai.Status[id].Should().Be("Retired");
+        var review = await ReviewAsync(factory, id);
+        review!.Status.Should().Be(KnowledgeReviewStatus.Rejected);
+        review.DecidedBy.Should().Be(second.Id);
+        review.PendingStatus.Should().BeNull();
     }
 }

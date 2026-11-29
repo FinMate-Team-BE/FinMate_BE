@@ -1,6 +1,9 @@
+using FinMate.Application.Admin.Commands;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FinMate.Infrastructure.Persistence.Repositories;
 
@@ -17,10 +20,22 @@ public class KnowledgeReviewRepository(FinMateDbContext context) : IKnowledgeRev
     public async Task AddAsync(KnowledgeReview review, CancellationToken ct = default)
     {
         context.KnowledgeReviews.Add(review);
-        await context.SaveChangesAsync(ct);
+        await SaveChangesAsync(ct);
     }
 
-    public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+    /// <summary>Dòng vừa bị lượt khác đổi (xmin) hoặc lượt khác vừa thêm dòng cho cùng tài liệu: 409, không ghi đè.</summary>
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            context.ChangeTracker.Clear();
+            throw new ConflictException(KnowledgeErrorCodes.DecisionInProgress, "Tài liệu này đang được người khác duyệt hoặc từ chối. Thử lại sau ít phút.");
+        }
+    }
 
     public async Task<DateTimeOffset?> GetTrackedSinceAsync(CancellationToken ct = default)
         => (await context.KnowledgeReviewCutovers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, ct))?.TrackedSince;

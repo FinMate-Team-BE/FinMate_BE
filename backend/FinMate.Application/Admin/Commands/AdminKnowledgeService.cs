@@ -44,6 +44,7 @@ public static class KnowledgeErrorCodes
     public const string SubmitFailed = "KNOWLEDGE_SUBMIT_FAILED";
     public const string NoteRequired = "KNOWLEDGE_NOTE_REQUIRED";
     public const string NotDraft = "KNOWLEDGE_NOT_DRAFT";
+    public const string DecisionInProgress = "KNOWLEDGE_DECISION_IN_PROGRESS";
 }
 
 public sealed partial class AdminKnowledgeService(
@@ -51,9 +52,11 @@ public sealed partial class AdminKnowledgeService(
     IAuditLogService audit,
     IKnowledgeReviewRepository? reviews = null,
     IOpsAccessService? access = null,
-    ILogger<AdminKnowledgeService>? logger = null) : IAdminKnowledgeService
+    ILogger<AdminKnowledgeService>? logger = null,
+    AiRulesClientOptions? clientOptions = null) : IAdminKnowledgeService
 {
     private const string Area = AiRulesRequest.KnowledgeArea;
+
     private const int MinNoteLength = 3;
     private const int MaxNoteLength = 1000;
 
@@ -76,15 +79,10 @@ public sealed partial class AdminKnowledgeService(
         return result;
     }
 
-    public async Task<JsonElement?> ApproveAsync(Guid adminId, Guid documentId, string? ip, CancellationToken ct = default)
-    {
-        var review = await RequireDecidableAsync(adminId, documentId, ct);
-        var result = await TransitionAsync(adminId, documentId, "approve", AuditEvents.AdminKnowledgeApproved, ip, ct, review?.SubmittedBy);
-        await RecordDecisionAsync(documentId, review, KnowledgeReviewStatus.Approved, adminId, null, ct);
-        return result;
-    }
+    public Task<JsonElement?> ApproveAsync(Guid adminId, Guid documentId, string? ip, CancellationToken ct = default)
+        => DecideAsync(adminId, documentId, KnowledgeReviewStatus.Approved, null, ip, ct);
 
-    public async Task<JsonElement?> RejectAsync(Guid adminId, Guid documentId, string? note, string? ip, CancellationToken ct = default)
+    public Task<JsonElement?> RejectAsync(Guid adminId, Guid documentId, string? note, string? ip, CancellationToken ct = default)
     {
         var clean = note?.Trim();
         if (string.IsNullOrEmpty(clean) || clean.Length < MinNoteLength || clean.Length > MaxNoteLength)
@@ -92,21 +90,25 @@ public sealed partial class AdminKnowledgeService(
             throw new BusinessRuleException(KnowledgeErrorCodes.NoteRequired, $"Cần ghi chú từ chối {MinNoteLength}–{MaxNoteLength} ký tự.");
         }
 
-        var review = await RequireDecidableAsync(adminId, documentId, ct);
-        // "reject" ở AI Service chỉ nhận Draft (kiểm dưới FOR UPDATE); "retire" thì gỡ cả tài liệu đã duyệt, nên từ chối không bao giờ đi đường đó.
-        var result = await TransitionAsync(adminId, documentId, "reject", AuditEvents.AdminKnowledgeRejected, ip, ct, review?.SubmittedBy);
-        await RecordDecisionAsync(documentId, review, KnowledgeReviewStatus.Rejected, adminId, clean, ct);
-        return result;
+        return DecideAsync(adminId, documentId, KnowledgeReviewStatus.Rejected, clean, ip, ct);
     }
 
     public async Task<JsonElement?> RetireAsync(Guid adminId, Guid documentId, string? ip, CancellationToken ct = default)
     {
         await RequireApproverAsync(adminId, ct);
+        var review = reviews is null ? null : await reviews.GetAsync(documentId, ct);
+        if (review?.PendingStatus is not null && !IsStale(review))
+        {
+            // S4: một lượt duyệt / từ chối còn đang chờ AI Service; gỡ chen vào sẽ làm lượt đó hoàn tất trên một tài liệu đã gỡ.
+            throw DecisionInProgress();
+        }
+
         var result = await TransitionAsync(adminId, documentId, "retire", AuditEvents.AdminKnowledgeRetired, ip, ct);
-        if (reviews is not null && await reviews.GetAsync(documentId, ct) is { } review)
+        if (review is not null)
         {
             review.Status = KnowledgeReviewStatus.Retired;
-            await reviews.SaveChangesAsync(ct);
+            review.PendingStatus = null;
+            await reviews!.SaveChangesAsync(ct);
         }
 
         return result;
