@@ -80,6 +80,48 @@ public class ForecastServiceTests
         result.EndBalanceCents.Should().BeLessThan(10_000_000);
     }
 
+    // BR-SAFE-16: câu khảo sát hỏi TỔNG chi tháng, mà khoản định kỳ đã nằm riêng trên đường dự báo: không được trừ hai lần.
+    [Theory]
+    [InlineData(7_500_000, true)]
+    [InlineData(2_500_000, false)]
+    public async Task Cashflow_SurveySpending_LeavesOutTheRecurringCostsThatAreProjectedOnTheirOwn(long surveyTotal, bool usesSurvey)
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(50_000_000)]);
+        _items.Setup(r => r.ListAsync(_userId, RecurringStatus.Active, It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            Bill(5_000_000, RecurringCadence.Monthly),
+            Bill(6_000_000, RecurringCadence.Yearly),
+        ]);
+        var document = new SystemConfigDocument();
+        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = surveyTotal } } };
+        _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, document, null));
+        var surveys = new Mock<ISurveyRepository>();
+        surveys.Setup(r => r.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSurveyAnswer { UserId = _userId, QuestionCode = "avg_monthly_spend", OptionCode = "A" }]);
+        var now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(9, 0)), VietnamTime.Offset);
+        var service = new ForecastService(
+            _accounts.Object, _items.Object, _data.Object, _budgets.Object, _users.Object, _goals.Object, _config.Object, _cache.Object, () => now, surveys: surveys.Object);
+
+        var result = await service.GetCashflowAsync(_userId, null, null);
+
+        if (usesSurvey)
+        {
+            result.Basis.Should().Be(SpendingBaseline.BasisSurvey);
+            result.Days[1].FlexibleSpendCents.Should().Be((7_500_000 - 5_500_000) / DateTime.DaysInMonth(Today.Year, Today.Month));
+        }
+        else
+        {
+            result.Basis.Should().NotBe(SpendingBaseline.BasisSurvey);
+            result.Days.Should().OnlyContain(d => d.FlexibleSpendCents >= 0);
+        }
+    }
+
+    private RecurringItem Bill(long amount, RecurringCadence cadence) => new()
+    {
+        Id = Guid.NewGuid(), UserId = _userId, Direction = RecurringDirection.Outflow, Status = RecurringStatus.Active, Name = "Hóa đơn",
+        AmountCents = amount, Cadence = cadence, NextDueDate = Today.AddDays(10),
+    };
+
     private void SafeToday(long? safe, string? basis)
         => _goals.Setup(g => g.GetSpendableAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SpendableDto(null, null, 0, 0, null, Array.Empty<SpendableGoalDto>(), 0, safe, basis));

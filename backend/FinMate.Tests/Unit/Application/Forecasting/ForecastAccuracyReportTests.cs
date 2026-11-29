@@ -29,8 +29,8 @@ public class ForecastAccuracyReportTests
     [Fact]
     public void NewSnapshotsUseTheCurrentMethod_WhichIsNotTheOldMedianBand()
     {
-        ForecastMethods.Current.Should().Be(ForecastMethods.MeanDowIncomeSumBandSurvey).And.NotBe(ForecastMethods.MeanDowIncomeSumBand).And.NotBe(ForecastMethods.MedianBand);
-        ForecastMethods.All.Should().Contain([ForecastMethods.MedianBand, ForecastMethods.MeanDowIncome, ForecastMethods.MeanDowIncomeSumBand, ForecastMethods.MeanDowIncomeSumBandSurvey]);
+        ForecastMethods.Current.Should().Be(ForecastMethods.MeanDowIncomeSumBandSurveyNet).And.NotBe(ForecastMethods.MeanDowIncomeSumBandSurvey).And.NotBe(ForecastMethods.MeanDowIncomeSumBand).And.NotBe(ForecastMethods.MedianBand);
+        ForecastMethods.All.Should().Contain([ForecastMethods.MedianBand, ForecastMethods.MeanDowIncome, ForecastMethods.MeanDowIncomeSumBand, ForecastMethods.MeanDowIncomeSumBandSurvey, ForecastMethods.MeanDowIncomeSumBandSurveyNet]);
     }
 
     [Fact]

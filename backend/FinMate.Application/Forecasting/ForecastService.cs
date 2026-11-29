@@ -344,7 +344,7 @@ public class ForecastService : IForecastService
         }
 
         var budgetTotal = MonthlyBudgetTotal(await _budgets.GetListForUserAsync(userId, ct));
-        var surveySpend = budgetTotal > 0 ? 0 : await SurveyMonthlySpendAsync(userId, ct);
+        var surveySpend = budgetTotal > 0 ? 0 : await SurveyLivingSpendAsync(userId, today, rules, ct);
         var baseline = SpendingBaselineCalculator.Compute(transactions.Where(t => t.Date < today).ToList(), items, budgetTotal, today, rules, surveySpend);
         if (accountId is null && Cacheable(baseline))
         {
@@ -358,8 +358,11 @@ public class ForecastService : IForecastService
     private static bool Cacheable(SpendingBaseline baseline)
         => baseline.Basis is not (SpendingBaseline.BasisSurvey or SpendingBaseline.BasisNone);
 
-    /// <summary>Mức chi tháng ứng với đáp án khảo sát, theo <c>agent.surveySpendEstimate</c> (admin cấu hình; code không giữ con số nào). 0 = chưa trả lời hoặc chưa cấu hình.</summary>
-    private async Task<long> SurveyMonthlySpendAsync(Guid userId, CancellationToken ct)
+    /// <summary>
+    /// Chi sinh hoạt ước từ khảo sát, theo <c>agent.surveySpendEstimate</c> (admin cấu hình; code không giữ con số nào). Câu khảo sát hỏi TỔNG chi tháng, mà khoản định kỳ
+    /// đã được đặt riêng lên đường dự báo, nên trừ chi cố định và khoản năm quy tháng (BR-SAFE-16). 0 = chưa trả lời, chưa cấu hình, hoặc không còn lại gì.
+    /// </summary>
+    private async Task<long> SurveyLivingSpendAsync(Guid userId, DateOnly today, ForecastRules rules, CancellationToken ct)
     {
         if (_surveys is null)
         {
@@ -367,9 +370,16 @@ public class ForecastService : IForecastService
         }
 
         var settings = (await _config.GetAsync(ct)).Document.Agent;
-        return settings.SurveySpendEstimate.Count == 0
-            ? 0
-            : Agent.PreliminaryCapacityService.SurveySpend(await _surveys.GetAnswersAsync(userId, ct), settings) ?? 0;
+        if (settings.SurveySpendEstimate.Count == 0
+            || Agent.PreliminaryCapacityService.SurveySpend(await _surveys.GetAnswersAsync(userId, ct), settings) is not { } total)
+        {
+            return 0;
+        }
+
+        var costs = SafeSpend.SafeSpendComponents.MonthlyCosts(
+            [.. await _items.ListAsync(userId, RecurringStatus.Active, ct), .. await _items.ListAsync(userId, RecurringStatus.Completed, ct)],
+            [], today, rules.OverdueGraceDays);
+        return SafeSpend.SafeSpendCalculator.ExpectedLivingFromSurvey(total, costs.Fixed, costs.Irregular) ?? 0;
     }
 
     /// <summary>
