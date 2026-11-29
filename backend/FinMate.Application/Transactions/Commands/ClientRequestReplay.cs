@@ -2,6 +2,7 @@ using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
 using FinMate.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Application.Transactions.Commands;
 
@@ -10,10 +11,11 @@ namespace FinMate.Application.Transactions.Commands;
 /// giao dịch đó, không gọi STT hay AI; id của người khác coi như chưa có (repository lọc theo user, ràng buộc unique là <c>(user_id, client_request_id)</c>).
 /// Id chưa có giao dịch: một khoá ngắn (<c>SET NX</c>) cho mỗi kênh để các request song song chỉ một cái chạy, cái còn lại nhận 409.
 /// </summary>
-public sealed class ClientRequestReplay(ITransactionRepository transactions, ICacheService cache)
+public sealed class ClientRequestReplay(ITransactionRepository transactions, ICacheService cache, ILogger<ClientRequestReplay>? logger = null)
 {
     /// <summary>Đủ cho STT + AI chậm nhất (Refit tới ai-service 35 s); khoá tự hết hạn nếu tiến trình chết giữa chừng.</summary>
     private static readonly TimeSpan LeaseTtl = TimeSpan.FromMinutes(2);
+    private readonly ILogger<ClientRequestReplay>? _logger = logger;
 
     /// <summary>Câu trả lời ghi sẵn cho một lần gửi lại đã có giao dịch.</summary>
     public const string ReplayIntent = "replay";
@@ -48,14 +50,37 @@ public sealed class ClientRequestReplay(ITransactionRepository transactions, ICa
             return (finished, null);
         }
 
-        // Tra lại SAU khi có khoá (Greptile PR #47): request khác có thể đã lưu và nhả khoá giữa lần tra đầu và lúc lấy khoá.
-        if (await FindSavedAsync(userId, clientRequestId, ct) is { } savedMeanwhile)
+        // Từ đây tới lúc trao khoá cho người gọi là chỗ DUY NHẤT khoá có thể bị bỏ rơi: người gọi chỉ vào `await using (lease)` sau khi hàm này trả về.
+        // Lỗi bất kỳ ở đây, kể cả huỷ request, thì nhả khoá rồi ném lại lỗi gốc, để lần thử lại không bị 409 tới hết LeaseTtl (Greptile PR #47).
+        try
+        {
+            // Tra lại SAU khi có khoá: request khác có thể đã lưu và nhả khoá giữa lần tra đầu và lúc lấy khoá.
+            if (await FindSavedAsync(userId, clientRequestId, ct) is { } savedMeanwhile)
+            {
+                await ReleaseQuietlyAsync(lease);
+                return (savedMeanwhile, null);
+            }
+
+            return (null, lease);
+        }
+        catch
+        {
+            await ReleaseQuietlyAsync(lease);
+            throw;
+        }
+    }
+
+    /// <summary>Nhả khoá không theo token của request. Nhả hỏng thì chỉ ghi cảnh báo (không kèm khoá): khoá tự hết hạn, còn lỗi gốc của người gọi mới quan trọng.</summary>
+    private async Task ReleaseQuietlyAsync(IAsyncDisposable lease)
+    {
+        try
         {
             await lease.DisposeAsync();
-            return (savedMeanwhile, null);
         }
-
-        return (null, lease);
+        catch (Exception ex)
+        {
+            _logger?.LogWarning("Không nhả được khoá chống gửi lại ({ExceptionType}); khoá tự hết hạn sau {Minutes} phút", ex.GetType().Name, LeaseTtl.TotalMinutes);
+        }
     }
 
     /// <summary>Kết quả chat cho một lần gửi lại: đúng giao dịch đã lưu, như lần đầu trả <c>Saved</c>.</summary>
