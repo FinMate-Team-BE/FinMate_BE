@@ -52,8 +52,11 @@ public sealed record SafeToSpendDto(
     /// <summary>Phase 84 (BR-LH-08): độ phủ dữ liệu. Công thức này không có độ tin cậy nên chỉ thêm trường này (D11).</summary>
     public ListenerHealth.DataCoverageSummaryDto? DataCoverage { get; init; }
 
-    /// <summary>Căn cứ của <see cref="PerDayCents"/>, cùng giá trị với <c>safeTodayBasis</c> của <c>/me/spendable</c>: history | budget | survey | none (không đưa số).</summary>
+    /// <summary>Trạng thái của <see cref="PerDayCents"/>, cùng giá trị với <c>safeTodayBasis</c> của <c>/me/spendable</c>: plan | incomplete | shortfall | no_income.</summary>
     public string? PerDayBasis { get; init; }
+
+    /// <summary>BR-SAFE-21: chỉ khi đủ chi tiêu thật app mới được gọi <see cref="SpendableCents"/> là "có thể chi".</summary>
+    public bool EnoughHistory { get; init; }
 
     /// <summary>
     /// Phase 90 (BR-DEBT-17, D12): tổng gốc còn lại của khoản đi vay đến hạn trong kỳ (kể cả quá hạn), đã trừ trong <see cref="SpendableCents"/>.

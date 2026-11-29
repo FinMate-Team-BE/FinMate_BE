@@ -1,6 +1,7 @@
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.FinanceMethods;
+using FinMate.Application.SafeSpend;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FluentAssertions;
@@ -20,6 +21,7 @@ public class GoalPlanningServiceTests
     private readonly Mock<IBudgetRepository> _budgets = new();
     private readonly Mock<ISavingGoalRepository> _goals = new();
     private readonly Mock<IFinanceSnapshotRepository> _snapshots = new();
+    private readonly Mock<ISafeSpendService> _safeSpend = new();
     private readonly GoalPlanningService _service;
 
     private readonly Guid _userId = Guid.NewGuid();
@@ -38,8 +40,26 @@ public class GoalPlanningServiceTests
         _snapshots.Setup(s => s.GetGoalDepositsAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, long>());
 
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendOf("incomplete", null));
+
         _service = new GoalPlanningService(
-            _methods.Object, _userMethods.Object, _surveys.Object, _users.Object, _budgets.Object, _goals.Object, _snapshots.Object);
+            _methods.Object, _userMethods.Object, _surveys.Object, _users.Object, _budgets.Object, _goals.Object, _snapshots.Object,
+            _safeSpend.Object);
+    }
+
+    internal static SafeSpendDto SafeSpendOf(string status, long? today, bool enoughHistory = false) => new(
+        status, today, new Dictionary<string, string>(), [], 0, 0, 0, 0, 0, 0, 0, 0, 30, 2, 0, 2, "plan", enoughHistory, false, null, false, []);
+
+    [Theory]
+    [InlineData("plan", 566_666L)]
+    [InlineData("incomplete", null)]
+    public async Task TheSafeAmountAndItsReason_ComeFromTheOneSafeSpendCalculation(string status, long? today)
+    {
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendOf(status, today));
+
+        var result = await _service.GetSpendableAsync(_userId);
+
+        (result.SafeTodayCents, result.SafeTodayBasis, result.SafeSpend!.Status).Should().Be((today, status, status));
     }
 
     // ---- tiền khả dụng ----
@@ -73,33 +93,6 @@ public class GoalPlanningServiceTests
         _snapshots.Setup(s => s.GetDebitTotalAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(spent);
         _snapshots.Setup(s => s.GetGoalDepositsAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(deposits.ToDictionary(d => d.Goal, d => d.Amount));
-    }
-
-    [Fact]
-    public async Task SafeToday_ForANewUser_ComesFromTheirSurveyAnswer_NotFromTheWholeSalary()
-    {
-        _user.MonthlyIncomeCents = 17_000_000;
-        Month(spent: 0);
-        _surveys.Setup(s => s.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new UserSurveyAnswer { UserId = _userId, QuestionCode = "avg_monthly_spend", OptionCode = "A" }]);
-        var document = new FinMate.Application.Admin.SystemConfig.SystemConfigDocument();
-        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 2_500_000 } } };
-        var config = new Mock<ISystemConfigProvider>();
-        config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(0, document, null));
-        var data = new Mock<FinMate.Application.Common.Interfaces.IForecastDataRepository>();
-        data.Setup(d => d.GetTransactionsAsync(_userId, It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
-        var accounts = new Mock<IFinancialAccountRepository>();
-        accounts.Setup(a => a.GetListByUserAsync(_userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new FinancialAccount { Id = Guid.NewGuid(), UserId = _userId, AccountName = "Ví", BalanceCents = 28_300_000, IncludeInForecast = true }]);
-        var service = new GoalPlanningService(
-            _methods.Object, _userMethods.Object, _surveys.Object, _users.Object, _budgets.Object, _goals.Object, _snapshots.Object,
-            data.Object, accounts.Object, config.Object);
-
-        var spendable = await service.GetSpendableAsync(_userId);
-
-        var today = FinMate.Application.Common.VietnamTime.Today();
-        var daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
-        (spendable.SafeTodayCents, spendable.SafeTodayBasis).Should().Be(((long?)(2_500_000 / daysInMonth), GoalPlanningService.SafeBasisSurvey));
     }
 
     [Fact]

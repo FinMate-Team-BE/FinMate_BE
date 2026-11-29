@@ -149,12 +149,11 @@ public class ForecastService : IForecastService
 
         return computed with
         {
-            // Công thức trên không trừ chi tiêu hằng ngày, nên số "mỗi ngày" không được vượt mức chi an toàn hôm nay (cùng số với trang chủ). Chưa có căn cứ nào thì không đưa số.
-            // Tổng SpendableCents giữ nguyên để bảng cách tính vẫn khớp: nó là tiền còn lại sau khoản phải trả, mục tiêu và dự phòng.
-            PerDayCents = goals.SafeTodayBasis == FinanceMethods.GoalPlanningService.SafeBasisNone
-                ? 0
-                : goals.SafeTodayCents is { } safe ? Math.Min(computed.PerDayCents, Math.Max(0, safe)) : computed.PerDayCents,
+            // Công thức trên không trừ chi tiêu hằng ngày, nên số "mỗi ngày" không được vượt mức chi an toàn hôm nay (cùng số với trang chủ).
+            // Không có mức an toàn (BR-SAFE-10) thì không đưa số. Tổng SpendableCents giữ nguyên để bảng cách tính vẫn khớp.
+            PerDayCents = goals.SafeTodayCents is { } safe ? Math.Min(computed.PerDayCents, Math.Max(0, safe)) : 0,
             PerDayBasis = goals.SafeTodayBasis,
+            EnoughHistory = goals.SafeSpend?.EnoughHistory ?? false,
             UndatedLoans = LoanForecast.Undated(loans),
             UnlinkedLoanTransactions = await UnlinkedLoansAsync(userId, ct),
         };

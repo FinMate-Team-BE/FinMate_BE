@@ -41,6 +41,7 @@ using FinMate.Application.Groups.Funds;
 using FinMate.Application.Reports;
 using FinMate.Application.Reports.Commands;
 using FinMate.Application.Reports.Queries;
+using FinMate.Application.SafeSpend;
 using FinMate.Application.SavingGoals.Commands;
 using FinMate.Application.SavingGoals.Queries;
 using FinMate.Application.Transactions;
@@ -679,6 +680,8 @@ public class Program
         builder.Services.AddScoped<IRecurringPaymentSync, RecurringPaymentSync>();   // Phase 92 (BR-INS-03)
         builder.Services.AddScoped<IForecastSettingsService, ForecastSettingsService>();
         builder.Services.AddScoped<ICostDeclarationRepository, CostDeclarationRepository>();   // BR-SAFE-09
+        builder.Services.AddScoped<ISafeSpendService, SafeSpendService>();   // BR-SAFE: phép tính chi an toàn duy nhất
+        builder.Services.AddScoped<ICostDeclarationService, CostDeclarationService>();
         builder.Services.AddScoped<IForecastAlertRepository, ForecastAlertRepository>();
         builder.Services.AddScoped<IForecastAlertDispatcher, ForecastAlertDispatcher>();
         builder.Services.AddScoped<IForecastAlertService, ForecastAlertService>();

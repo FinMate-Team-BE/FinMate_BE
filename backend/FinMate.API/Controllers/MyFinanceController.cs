@@ -4,6 +4,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
 using FinMate.Application.FinanceMethods;
 using FinMate.Application.ListenerHealth;
+using FinMate.Application.SafeSpend;
 using FinMate.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,11 +23,13 @@ public class MyFinanceController : ControllerBase
     private readonly IJarService _jars;
     private readonly IDataCoverageService _coverage;
     private readonly IFinancialPlanService _plan;
+    private readonly ICostDeclarationService _costs;
 
     public MyFinanceController(
         IUserMethodService userMethods, IGoalPlanningService planning, IAlertThresholdSettingsService thresholds, IJarService jars, IDataCoverageService coverage,
-        IFinancialPlanService plan)
+        IFinancialPlanService plan, ICostDeclarationService costs)
     {
+        _costs = costs;
         _plan = plan;
         _coverage = coverage;
         _userMethods = userMethods;
@@ -112,6 +115,19 @@ public class MyFinanceController : ControllerBase
     [HttpGet("spendable")]
     public async Task<IActionResult> GetSpendable(CancellationToken ct)
         => Ok(ApiResponse<SpendableDto>.Ok(await _planning.GetSpendableAsync(CurrentUserId, ct)));
+
+    /// <summary>
+    /// Trạng thái bốn nhóm khoản trừ của chi an toàn (nợ, chi cố định, khoản không đều, tiết kiệm): <c>unknown</c>, <c>none</c> hoặc <c>declared</c> (BR-SAFE-09).
+    /// </summary>
+    [HttpGet("cost-declarations")]
+    public async Task<IActionResult> GetCostDeclarations(CancellationToken ct)
+        => Ok(ApiResponse<CostDeclarationDto>.Ok(await _costs.GetAsync(CurrentUserId, ct)));
+
+    /// <summary>Thay toàn bộ: những nhóm người dùng xác nhận danh sách đã đủ (khi trống nghĩa là "tôi không có"), và số muốn để dành nếu có.</summary>
+    [HttpPut("cost-declarations")]
+    public async Task<IActionResult> SetCostDeclarations([FromBody] SetCostDeclarationsRequest request, CancellationToken ct)
+        => Ok(ApiResponse<CostDeclarationDto>.Ok(
+            await _costs.SetAsync(CurrentUserId, request.Confirmed ?? [], request.SavingAmountCents, ct)));
 }
 
 /// <param name="Role"><c>primary</c> (mặc định) hoặc <c>supporting</c>.</param>
@@ -121,3 +137,5 @@ public record ChooseMethodRequest(string MethodCode, UserMethodRole? Role, Guid?
 public record UpdateMethodParamsRequest(Dictionary<string, long?>? Params);
 
 public record SetAlertThresholdsRequest(int T1Pct, int T2Pct);
+
+public record SetCostDeclarationsRequest(string[]? Confirmed, long? SavingAmountCents);

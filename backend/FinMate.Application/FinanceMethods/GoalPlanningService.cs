@@ -2,6 +2,7 @@ using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
+using FinMate.Application.SafeSpend;
 using FinMate.Application.SavingGoals;
 using FinMate.Domain.Enums;
 
@@ -16,10 +17,7 @@ public class GoalPlanningService : IGoalPlanningService
     private readonly IBudgetRepository _budgets;
     private readonly ISavingGoalRepository _goals;
     private readonly IFinanceSnapshotRepository _snapshots;
-    // null (test cũ): coi như đủ lịch sử và không chặn theo số dư.
-    private readonly IForecastDataRepository? _history;
-    private readonly IFinancialAccountRepository? _accounts;
-    private readonly ISystemConfigProvider? _config;
+    private readonly ISafeSpendService _safeSpend;
 
     public GoalPlanningService(
         IFinanceMethodRepository methods,
@@ -29,13 +27,9 @@ public class GoalPlanningService : IGoalPlanningService
         IBudgetRepository budgets,
         ISavingGoalRepository goals,
         IFinanceSnapshotRepository snapshots,
-        IForecastDataRepository? history = null,
-        IFinancialAccountRepository? accounts = null,
-        ISystemConfigProvider? config = null)
+        ISafeSpendService safeSpend)
     {
-        _history = history;
-        _accounts = accounts;
-        _config = config;
+        _safeSpend = safeSpend;
         _methods = methods;
         _userMethods = userMethods;
         _surveys = surveys;
@@ -89,31 +83,6 @@ public class GoalPlanningService : IGoalPlanningService
         return suggestions;
     }
 
-    /// <summary>
-    /// Mức chi an toàn của HÔM NAY: phần còn lại của tháng TÍNH ĐẾN ĐẦU NGÀY (thu nhập − để dành − đã chi các ngày trước) chia đều cho số ngày còn lại kể cả hôm nay.
-    /// Cố định suốt ngày (chi hôm nay không làm nó tụt), sang ngày mới thì tính lại. Âm khi tháng đã chi vượt; null khi chưa khai thu nhập.
-    /// </summary>
-    internal static long? SafeToday(long? income, long setAside, long spentBeforeToday, DateTimeOffset now, long? totalBudgetCents = null)
-    {
-        // Ngân sách tháng người dùng tự đặt là trần: lấy mức nhỏ hơn giữa thu nhập dự kiến và ngân sách tổng.
-        // Có ngân sách mà chưa khai thu nhập thì vẫn tính theo ngân sách.
-        long? monthlyCap = (income, totalBudgetCents) switch
-        {
-            (null, null) => null,
-            (null, { } budget) => budget,
-            ({ } inc, null) => inc,
-            ({ } inc, { } budget) => Math.Min(inc, budget),
-        };
-        if (monthlyCap is null)
-        {
-            return null;
-        }
-
-        var today = VietnamTime.DateOf(now);
-        var daysLeft = DateTime.DaysInMonth(today.Year, today.Month) - today.Day + 1;
-        return (monthlyCap.Value - setAside - spentBeforeToday) / daysLeft;
-    }
-
     public async Task<SpendableDto> GetSpendableAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
@@ -144,11 +113,7 @@ public class GoalPlanningService : IGoalPlanningService
         }
 
         var setAside = goals.Sum(g => g.SetAsideCents);
-        var totalBudget = (await _budgets.GetListForUserAsync(userId, ct))
-            .FirstOrDefault(b => b.CategoryId == null && b.GroupId == null && b.PeriodType == BudgetPeriodType.Monthly && b.LimitCents > 0);
-        var spentBeforeToday = spent - spentToday;
-        var (safeToday, basis) = await SafeTodayWithBasisAsync(
-            userId, SafeToday(income, setAside, spentBeforeToday, now, totalBudget?.LimitCents), totalBudget?.LimitCents ?? 0, spentBeforeToday, now, ct);
+        var safe = await _safeSpend.GetAsync(userId, ct);
         return new SpendableDto(
             mode is null ? null : FinanceMapper.GoalModeText(mode.Value),
             income,
@@ -157,73 +122,9 @@ public class GoalPlanningService : IGoalPlanningService
             income - spent - setAside,   // null khi chưa khai thu nhập: "chưa biết" không phải "bằng 0"
             goals,
             spentToday,
-            safeToday,
-            basis);
-    }
-
-    public const string SafeBasisHistory = "history";
-    public const string SafeBasisBudget = "budget";
-    public const string SafeBasisSurvey = "survey";
-    public const string SafeBasisNone = "none";
-
-    /// <summary>
-    /// Chặn mức "an toàn" bằng dữ liệu thật đang có. Chưa đủ chi tiêu thật thì KHÔNG được coi những ngày không ghi chép là không chi (nếu không, cả tháng lương dồn vào vài ngày cuối):
-    /// chia ngân sách tổng, hoặc mức chi khai trong khảo sát, cho CẢ số ngày trong tháng; không có cả hai thì không đưa số. Mọi trường hợp đều không vượt số dư ví chia số ngày còn lại.
-    /// Phần đã chi vượt vẫn ra số âm.
-    /// </summary>
-    /// <param name="planLimit">Kết quả của <see cref="SafeToday"/> (thu nhập / ngân sách trừ đã chi, chia số ngày còn lại).</param>
-    /// <param name="balance">Tổng số dư các ví được tính vào dự báo; null = không biết nên không chặn.</param>
-    internal static (long? Value, string Basis) LimitSafeToday(
-        long? planLimit, long? balance, bool enoughHistory, long totalBudget, long surveyMonthlySpend, long spentBeforeToday, DateTimeOffset now)
-    {
-        var today = VietnamTime.DateOf(now);
-        var daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
-        var daysLeft = daysInMonth - today.Day + 1;
-
-        var value = planLimit;
-        var basis = SafeBasisHistory;
-        if (!enoughHistory)
-        {
-            var monthly = totalBudget > 0 ? totalBudget : surveyMonthlySpend;
-            if (monthly <= 0)
-            {
-                return (null, SafeBasisNone);
-            }
-
-            basis = totalBudget > 0 ? SafeBasisBudget : SafeBasisSurvey;
-            var estimate = Math.Min(monthly / daysInMonth, (monthly - spentBeforeToday) / daysLeft);
-            value = planLimit is { } plan ? Math.Min(plan, estimate) : estimate;
-        }
-
-        if (value is { } v && balance is { } money)
-        {
-            value = Math.Min(v, Math.Max(0, money) / daysLeft);
-        }
-
-        return (value, basis);
-    }
-
-    private async Task<(long? Value, string Basis)> SafeTodayWithBasisAsync(
-        Guid userId, long? planLimit, long totalBudget, long spentBeforeToday, DateTimeOffset now, CancellationToken ct)
-    {
-        var today = VietnamTime.DateOf(now);
-        var document = _config is null ? null : (await _config.GetAsync(ct)).Document;
-
-        var enoughHistory = true;
-        if (_history is not null && document is not null)
-        {
-            var rows = await _history.GetTransactionsAsync(userId, today.AddDays(-document.Forecast.HistoryWindowDays), today, ct);
-            enoughHistory = rows.Where(t => t.Date < today).Select(t => t.Date).Distinct().Count() >= document.Forecast.MinHistoryDays;
-        }
-
-        long survey = 0;
-        if (!enoughHistory && totalBudget <= 0 && document is { Agent.SurveySpendEstimate.Count: > 0 })
-        {
-            survey = Agent.PreliminaryCapacityService.SurveySpend(await _surveys.GetAnswersAsync(userId, ct), document.Agent) ?? 0;
-        }
-
-        long? balance = _accounts is null ? null : (await _accounts.GetListByUserAsync(userId, ct)).Where(a => a.IncludeInForecast).Sum(a => a.BalanceCents);
-        return LimitSafeToday(planLimit, balance, enoughHistory, totalBudget, survey, spentBeforeToday, now);
+            safe.TodayCents,
+            safe.Status,
+            safe);
     }
 
     public async Task<GoalFeasibilityDto?> PreviewFeasibilityAsync(

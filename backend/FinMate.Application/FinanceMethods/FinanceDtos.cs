@@ -80,8 +80,10 @@ public record SpendableDto(
     IReadOnlyList<SpendableGoalDto> Goals,
     long SpentTodayCents = 0,
     long? SafeTodayCents = null,
-    // Căn cứ của SafeTodayCents: history (đủ chi tiêu thật) | budget | survey (chỉ để tham khảo) | none (không đưa số).
-    string? SafeTodayBasis = null);
+    // Trạng thái của SafeTodayCents (BR-SAFE): plan (có số) | incomplete | shortfall | no_income (không đưa số).
+    string? SafeTodayBasis = null,
+    // Toàn bộ cách tính, để màn hình hiện được từng khoản (BR-SAFE-20).
+    SafeSpend.SafeSpendDto? SafeSpend = null);
 
 internal static class FinanceMapper
 {

@@ -86,9 +86,9 @@ public class ForecastServiceTests
 
     // lỗi thật 29/11/2026: màn Dự báo báo "khoảng 13.725.000 ₫/ngày" trong khi trang chủ đã là 83.333 ₫
     [Theory]
-    [InlineData(83_333L, "survey", 83_333L)]
-    [InlineData(null, "none", 0L)]
-    [InlineData(-250_000L, "budget", 0L)]
+    [InlineData(566_666L, "plan", 566_666L)]
+    [InlineData(null, "incomplete", 0L)]
+    [InlineData(-250_000L, "plan", 0L)]
     public async Task Spendable_PerDayNeverExceedsTodaysSafeAmount_AndSaysWhatItRestsOn(long? safe, string basis, long expectedPerDay)
     {
         _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(28_300_000)]);
@@ -104,7 +104,7 @@ public class ForecastServiceTests
     public async Task Spendable_WithEnoughHistory_KeepsItsOwnPerDay_WhenTheSafeAmountIsHigher()
     {
         _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(3_000_000)]);
-        SafeToday(900_000_000, "history");
+        SafeToday(900_000_000, "plan");
 
         var result = await _service.GetSpendableAsync(_userId);
 
