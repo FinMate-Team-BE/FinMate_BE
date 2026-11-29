@@ -1894,3 +1894,19 @@ Greptile review lại #39 qua PR chỉ-để-review #44 và tìm ra 4 lỗi P1. 
 - **Giới hạn đã biết:** duyệt / từ chối / gỡ tài liệu tri thức gọi ai-service trước rồi mới ghi backend. Nếu backend lỗi đúng giữa hai bước thì ai-service đã đổi còn `knowledge_reviews` / audit thì chưa. Xác suất rất thấp và chỉ ở màn nội bộ; Admin đối chiếu ở trang tri thức và thao tác lại. Đã thử cơ chế ghi ý định (PR #45) nhưng bỏ, vì qua ba lượt review nó sinh thêm lỗi, trong đó có lỗi vượt duyệt hai người.
 - [ ] Sau khi merge: đóng PR #44, xoá nhánh `review/pr39-base`, `review/pr39-head`.
 - [ ] **Báo nhóm web admin:** mã 409 mới `FORECAST_CONFIG_DRAFT_CHANGED` (cả lúc rút / huỷ / từ chối), `KNOWLEDGE_NOT_DRAFT`, và `CONCURRENT_UPDATE` khi hai người cùng quyết một tài liệu tri thức → hiện "đã được xử lý, tải lại".
+
+## Phase 100 — Sửa lỗi review SePay + thuê bao (2026-11-30, nhánh `fix/sepay-review`, chưa push)
+
+Greptile review module qua PR chỉ-để-review #46. Báo cáo, đối chiếu và quyết định ở `docs/superpowers/plans/2026-11-30-sepay-review.md`. Mỗi lỗi một commit, test đỏ trước rồi mới sửa. Cờ `features.subscriptions` vẫn tắt.
+- [x] G1/G4 (`f8f98413`, P1): `ReserveAsync` kiểm gói trước nhánh gửi lại; gửi lại chỉ được miễn lượt, dấu Redis đặt bằng `SET NX`. Chat / voice gửi lại một `clientRequestId` đã có giao dịch thì trả giao dịch đó (`ClientRequestReplay`), không gọi STT hay AI. Id chưa có giao dịch thì giữ một khoá ngắn mỗi kênh; request song song thứ hai nhận 409 `TRANSACTION_REQUEST_IN_PROGRESS`. S1: hàm tra đã lọc theo user và ràng buộc unique là `(user_id, client_request_id)`; id của người khác coi như chưa có. `/transactions/parse` không nhận `clientRequestId`, nên không có đường gửi lại. `ICacheService` có thêm `SetIfNotExistsAsync`: bản Redis đi thẳng qua StackExchange.Redis (`IConnectionMultiplexer`, không thêm package), bản `InMemoryCacheService` dùng cho test.
+- [x] G6 (`5890cdbc`): `SubscriptionPeriods.EndOf` cộng tháng / năm theo lịch giờ Việt Nam rồi đổi lại UTC.
+- [x] G2 (`ce071d5d`): mã handoff đổi bằng `GETDEL` (`ICacheService.GetDeleteAsync`); hai request cùng mã chỉ được một phiên.
+- [x] G5 (`3fc46228`): `ISubscriptionRepository.ApplyVoidAsync` (thay `VoidPaymentAsync`) khoá đơn `FOR UPDATE` như lượt ghi nhận tiền rồi mới quyết, nên một void về giữa lúc settle không còn bị mất.
+- [x] G3 (`7593e0a7`): đơn đã ghi mã giao dịch chỉ bị huỷ khi IPN mang đúng mã đó; thiếu hoặc khác thì bỏ qua và log mã lý do. Đơn đã trả mà không ghi được mã → `NeedsReview` (`void_without_recorded_transaction`), không tự huỷ.
+- [x] Test backend: mốc `main` `22faac83` **4668/4671** (cùng cây với `550fa15b`, đo ở Phase 99) → sau tầng 1 **4679/4682** → sau tầng 2 **4686/4689** (+18 test mới). Cả ba lượt đều đỏ đúng 3 test có sẵn: 2 test chờ quyết định sản phẩm, và `LoanBookScenarioTests.C_` phụ thuộc ngày (đỏ vào ngày cuối tháng; chạy ngày 29–30/11).
+- **Giới hạn đã biết (không sửa):**
+  - TP1: gia hạn nối tiếp theo tháng lịch nên kẹp về cuối tháng (mua 31/1 → hết 28/2 → gia hạn hết 28/3).
+  - TP2: đổi giá / chức năng của gói đang bán chỉ cần một OpsManager có OTP. Đơn cũ giữ bản chụp và mọi thay đổi đều có audit.
+  - `InMemoryCacheService` chỉ đúng trong một tiến trình. Production luôn dùng Redis.
+- [ ] **Phase sau:** duyệt hai người cho đổi giá / chức năng gói (TP2); hỏi lại SePay trước khi huỷ (void).
+- [ ] **Báo nhóm Flutter:** chat / voice có thể trả 409 `TRANSACTION_REQUEST_IN_PROGRESS` khi gửi trùng `clientRequestId` lúc request đầu chưa xong: đợi rồi gửi lại. Gửi lại một id đã lưu thì nhận `action = saved`, `intent = replay`.
