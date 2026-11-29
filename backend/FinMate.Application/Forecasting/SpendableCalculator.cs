@@ -79,7 +79,7 @@ public static class SpendableCalculator
 
     public static SafeToSpendDto Compute(SpendableInput input)
     {
-        var (end, basis) = Period(input);
+        var (end, basis) = Period(input.Today, input.ActiveItems);
         var events = CashflowEngine.RecurringEvents(input.ActiveItems, input.RecentTransactions, input.Today, end, input.Rules);
         var incomes = events.Where(e => e.AmountCents > 0).ToList();
         if (input.IrregularIncomeCents > 0)
@@ -129,12 +129,12 @@ public static class SpendableCalculator
     }
 
     /// <summary>Kỳ tính (BR-03.1): hôm nay tới hết ngày trước lần nhận thu nhập định kỳ kế tiếp; không biết thì tới cuối tháng.</summary>
-    private static (DateOnly End, string Basis) Period(SpendableInput input)
+    internal static (DateOnly End, string Basis) Period(DateOnly today, IReadOnlyList<RecurringItemView> activeItems)
     {
-        var horizon = input.Today.AddDays(MaxIncomePeriodDays);
-        var nextIncome = input.ActiveItems
+        var horizon = today.AddDays(MaxIncomePeriodDays);
+        var nextIncome = activeItems
             .Where(i => i.Direction == RecurringDirection.Inflow)
-            .SelectMany(i => RecurringSchedule.Occurrences(i, input.Today.AddDays(1), horizon))
+            .SelectMany(i => RecurringSchedule.Occurrences(i, today.AddDays(1), horizon))
             .DefaultIfEmpty()
             .Min();
 
@@ -143,7 +143,7 @@ public static class SpendableCalculator
             return (nextIncome.AddDays(-1), SpendablePeriodBasis.NextIncome);
         }
 
-        var monthEnd = new DateOnly(input.Today.Year, input.Today.Month, DateTime.DaysInMonth(input.Today.Year, input.Today.Month));
+        var monthEnd = new DateOnly(today.Year, today.Month, DateTime.DaysInMonth(today.Year, today.Month));
         return (monthEnd, SpendablePeriodBasis.MonthEnd);
     }
 

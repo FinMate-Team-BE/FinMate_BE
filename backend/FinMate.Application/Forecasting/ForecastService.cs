@@ -197,7 +197,7 @@ public class ForecastService : IForecastService
         return estimate is null ? 0 : Math.Max(0, estimate.ConservativeMonthlyCents - estimate.ReceivedThisMonthCents);
     }
 
-    private static int IrregularLookbackDays(ForecastSettings settings) => (settings.IrregularIncomeMonths + 1) * DaysPerMonthUpperBound;
+    internal static int IrregularLookbackDays(ForecastSettings settings) => (settings.IrregularIncomeMonths + 1) * DaysPerMonthUpperBound;
 
     /// <summary>Phase 92 (D5): khoản dùng để loại giao dịch (đang theo dõi + đã hoàn thành trong cửa sổ), cùng phạm vi ví với danh sách chiếu.</summary>
     private async Task<IReadOnlyList<RecurringItemView>> ExclusionItemsAsync(
