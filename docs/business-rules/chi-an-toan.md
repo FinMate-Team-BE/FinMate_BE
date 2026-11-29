@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.0 |
+| **Phiên bản** | 1.1 |
 | **Ngày** | 29/11/2026 |
-| **Trạng thái** | Chủ dự án đã chốt 5 quyết định (mục 9). **CHƯA áp dụng vào code** |
+| **Trạng thái** | Chủ dự án đã chốt 5 quyết định (mục 9). Đã áp dụng vào code, **chưa triển khai** (mục 11) |
 | **Phạm vi** | Chi tiêu cá nhân. Không áp dụng cho quỹ và ngân sách nhóm |
 
 ## 1. Hai con số phải tách riêng
@@ -178,21 +178,33 @@ Cách đọc: **A** = người viết (trợ lý AI) đọc trực tiếp phần
 | BR-SAFE-05, 06 hệ số quy đổi tuần và năm | Phép quy đổi trung bình |
 | BR-SAFE-22 đến 25 | Quyết định của chủ dự án ngày 29/11/2026 |
 
-## 11. Hệ thống hiện tại khác luật ở đâu
+## 11. Trạng thái áp dụng (29/11/2026)
 
-Tính theo code trong thư mục làm việc ngày 29/11/2026, gồm phần sửa **chưa triển khai** của màn Dự báo.
+Đã áp dụng vào code trên nhánh `dev/tuan` (backend và app). **Chưa triển khai** lên máy chủ đang chạy. Phép tính nằm ở `backend/FinMate.Application/SafeSpend/`; kế hoạch và lý do ở `docs/superpowers/plans/2026-11-29-safe-to-spend-br.md`.
 
-| # | Hiện tại | Luật yêu cầu | BR |
-|---|---|---|---|
-| G1 | Chi an toàn khi thiếu dữ liệu lấy ngân sách tổng hoặc mức khảo sát ÷ N (đang chạy trên máy test: 83.333 ₫) | Tính từ F, không dùng khảo sát | 01 |
-| G2 | Khi đủ dữ liệu: (số nhỏ hơn giữa thu nhập và ngân sách − để dành − tổng chi đã ghi) ÷ R; trần là số dư ÷ số ngày còn lại trong tháng | A−B−C−D−E; loại lần trả định kỳ khỏi S; trần trừ khoản phải trả, tiết kiệm, dự phòng | 02, 11, 14 |
-| G3 | Chi an toàn không trừ trước B, C, D | Trừ | 04–06 |
-| G4 | Số cần góp mục tiêu chỉ tính với phương pháp `ReserveFirst` / `Envelope`; `AvailableToSpend` chỉ trừ số đã góp; còn lại là 0. Tỷ lệ phương pháp không được trừ | Mọi kiểu | 07 |
-| G5 | Không có khái niệm "chưa khai" / "không có" | Ba trạng thái; cần lưu thêm dữ liệu (dự kiến cần migration) | 09, 10 |
-| G6 | Dự báo dòng tiền và đánh giá mua lấy **tổng** chi khảo sát làm chi linh hoạt, đồng thời cộng khoản định kỳ: có thể tính chi cố định hai lần | L = khảo sát − (C + D) | 16 |
-| G7 | Chưa có dự báo tiết kiệm hằng tháng theo công thức này | Có | 17 |
-| G8 | Chưa chống trùng sổ vay và khoản định kỳ trả góp | Chỉ trừ một lần | 04 |
-| G9 | `/forecast/spendable` có công thức riêng (số dư + thu − phải trả − mục tiêu − dự phòng) | Số mỗi ngày lấy từ phép tính chung | 02, 21 |
+| Khoảng cách cũ | Đã xử lý |
+|---|---|
+| G1, G2, G3: công thức riêng, dùng khảo sát, không trừ B, C, D | Thay bằng `SafeSpendService`; công thức cũ đã xóa |
+| G4: mục tiêu chỉ tính với một số phương pháp | Tính cho mọi phương pháp, cộng tỷ lệ phương pháp và số người dùng khai |
+| G5: không có trạng thái chưa khai | Bảng `user_cost_declarations`, `GET/PUT /api/v1/me/cost-declarations` (dữ liệu sai trả 400 `VALIDATION_ERROR`) |
+| G6: chi khảo sát tính trùng chi cố định | Dự báo dùng khảo sát trừ (C + D); phương pháp `mean_dow_income_sumband_survey_v5` |
+| G7: chưa có dự báo tiết kiệm | `expectedSavingCents`, kèm cờ tham khảo |
+| G8: chưa chống trùng sổ vay và trả góp | Trừ một lần khi bằng đúng số tiền và hạn nằm trong cửa sổ trả; cảnh báo `possible_duplicate_debt` |
+| G9: `/forecast/spendable` có số mỗi ngày riêng | Không vượt số của phép tính chung; bằng 0 khi không có số |
+
+### Cách hiểu đã chọn khi viết code (luật không nói tới)
+
+- Khoản định kỳ chiều ra có tổng số kỳ là trả góp (nhóm B).
+- Mục tiêu không có hạn không đóng góp vào số cần góp mỗi tháng.
+- Giao dịch bị loại khỏi dự báo vẫn tính vào S.
+- "Thu nhập không ổn định" lấy theo lời người dùng: ghi đè trong hồ sơ, không có thì tín hiệu `income_variable` của khảo sát.
+- Dự phòng mặc định tính trên A (thu nhập thực nhận dùng cho phép tính), không phải riêng số tự khai.
+- `/me/spendable.spendableCents` giữ nghĩa cũ (thu nhập tự khai − đã chi − để dành), không phải số "an toàn".
+
+### Điểm còn mở
+
+- **BR-SAFE-14, tiền góp mục tiêu:** góp mục tiêu trong FinMate chỉ ghi sổ, không tạo giao dịch nên số dư ví không giảm. Trần đang coi phần đã góp là đã cất ra ngoài. Nếu tiền đó thật ra vẫn nằm trong ví được tính, trần cao hơn thực tế đúng bằng số đã góp trong tháng.
+- **K6:** L = khảo sát − (C + D), không trừ B. Người có trả góp có thể đã gộp nó vào câu trả lời khảo sát.
 
 ## 12. Tiêu chí nghiệm thu khi áp dụng
 
@@ -209,3 +221,4 @@ Tính theo code trong thư mục làm việc ngày 29/11/2026, gồm phần sử
 |---|---|---|
 | 0.1 | 29/11/2026 | Bản đầu: công thức, ví dụ, bằng chứng, khoảng cách so với code, 5 quyết định mở |
 | 1.0 | 29/11/2026 | Chủ dự án chốt 5 quyết định: thêm BR-SAFE-22 đến 25 và ví dụ V9 |
+| 1.1 | 29/11/2026 | Áp dụng vào code: mục 11 thành trạng thái áp dụng, ghi các cách hiểu đã chọn và điểm còn mở |
