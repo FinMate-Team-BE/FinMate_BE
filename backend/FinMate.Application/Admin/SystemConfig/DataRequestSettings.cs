@@ -67,6 +67,9 @@ public sealed record DataRequestSettings
     /// </summary>
     public int AlertRetryHours { get; init; } = 24;
 
+    /// <summary>Security review PR #43 (Issue 4): số yêu cầu một nhân viên tạo tay trong 60 phút, để một tài khoản (hay token bị lộ) không làm ngập hàng chờ.</summary>
+    public int StaffCreatesPerHour { get; init; } = 30;
+
     /// <summary>S7: số lần một nhân viên tra khách bằng email trong 60 phút.</summary>
     public int CustomerLookupsPerHour { get; init; } = 20;
 

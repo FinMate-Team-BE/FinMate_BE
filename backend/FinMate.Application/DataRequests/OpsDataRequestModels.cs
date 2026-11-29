@@ -20,6 +20,7 @@ public static class DataRequestErrorCodes
     public const string TypeLocked = "DATA_REQUEST_TYPE_LOCKED";
     public const string LookupRateLimited = "DATA_REQUEST_LOOKUP_RATE_LIMITED";
     public const string Linked = "DATA_REQUEST_LINKED";
+    public const string CreateRateLimited = "DATA_REQUEST_CREATE_RATE_LIMITED";
 }
 
 /// <param name="Deleted">Khách đã bị xoá cứng: chỉ còn id.</param>

@@ -81,6 +81,12 @@ public interface IDataSubjectRequestRepository
     /// </summary>
     Task<CountedAuditResult> TryCountedAuditAsync(Guid actorId, string auditEvent, DateTimeOffset since, int limit, Func<Task> writeAudit, CancellationToken ct = default);
 
+    /// <summary>
+    /// Security review PR #43 (Issue 4): lưu các thay đổi đang chờ (dòng nhân viên vừa tạo) chỉ khi nhân viên đó tạo chưa tới <paramref name="limit"/> dòng
+    /// từ <paramref name="since"/>. Đếm và lưu trong một transaction giữ advisory lock theo nhân viên, nên gửi song song cũng không vượt.
+    /// </summary>
+    Task<CountedAuditResult> TrySaveStaffCreatedAsync(Guid actorId, DateTimeOffset since, int limit, CancellationToken ct = default);
+
     /// <summary>S7: khớp email chính xác (không phân biệt hoa thường), gồm tài khoản đang chờ xoá; chỉ tài khoản khách (vai trò <c>User</c>).</summary>
     Task<DataRequestCustomer?> FindCustomerByEmailAsync(string email, CancellationToken ct = default);
 

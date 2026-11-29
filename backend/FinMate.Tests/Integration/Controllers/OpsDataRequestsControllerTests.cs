@@ -296,6 +296,34 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         (await _kit.InDbAsync(db => db.AuditLogs.CountAsync(a => a.UserId == staff.Id && a.EventType == AuditEvents.OpsDataRequestCustomerLookup))).Should().Be(20);
     }
 
+    [Fact]
+    public async Task ASecondOpenOtherRowForTheSameCustomer_IsAConflict()
+    {
+        // Security review PR #43 (Issue 4): dòng "other" từng không có giới hạn mỗi khách.
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var customer = await _kit.AccountAsync(UserRole.User);
+        var (first, _) = await _kit.ExpectAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("other", customer.Id, DateTimeOffset.UtcNow.AddHours(-1)), HttpStatusCode.Created);
+
+        var (error, _) = await _kit.ExpectAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("other", customer.Id, DateTimeOffset.UtcNow.AddMinutes(-30)), HttpStatusCode.Conflict);
+
+        error.GetProperty("error").GetProperty("code").GetString().Should().Be(DataRequestErrorCodes.AlreadyOpen);
+        error.GetProperty("error").GetProperty("message").GetString().Should().Contain(first.GetProperty("request").GetProperty("id").GetGuid().ToString());
+    }
+
+    [Fact]
+    public async Task OneStaffMember_CannotCreateMoreThanTheHourlyCap_EvenInParallel()
+    {
+        // Issue 4: dòng không xác định được khách thì không có giới hạn mỗi khách; giới hạn mỗi nhân viên (staffCreatesPerHour, 30) chặn việc làm ngập hàng chờ.
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 35).Select(_ =>
+            _kit.SendAsync(HttpMethod.Post, Queue, staff.Token, EmailRequest("other", null, DateTimeOffset.UtcNow.AddMinutes(-5)))));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.Created).Should().Be(30);
+        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(5);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.CountAsync(r => r.CreatedByUserId == staff.Id))).Should().Be(30);
+    }
+
     private async Task<List<Guid>> ListIdsAsync(string token, string url)
     {
         var (page, _) = await _kit.ExpectAsync(HttpMethod.Get, url, token, null, HttpStatusCode.OK);

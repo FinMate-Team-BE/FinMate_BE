@@ -93,7 +93,7 @@ public sealed class OpsDataRequestService(
         var request = await NewStaffRequestAsync(type, receivedAt, customerId, ticketId, actor.Id, now, ct);
         requests.Add(request);
         requests.AddEvent(DataSubjectRequestLedger.Event(request.Id, DataSubjectRequestEventKind.Received, actor.Id, now, new { channel, ticketId }));
-        await SaveNewStaffRequestAsync(customerId, ct);
+        await SaveNewStaffRequestAsync(request.Id, customerId, actor.Id, now, ct);
         await audit.LogAsync(AuditEvents.OpsDataRequestCreated, actor.Id, ip, new { requestId = request.Id, type = DataRequestNames.Of(type), channel }, ct);
         return await DetailAsync(request.Id, ct);
     }
@@ -309,8 +309,8 @@ public sealed class OpsDataRequestService(
 
     private async Task EnsureNoOpenDuplicateAsync(Guid? customerId, DataSubjectRequestType type, CancellationToken ct)
     {
-        if (customerId is { } id && type is DataSubjectRequestType.Access or DataSubjectRequestType.Erasure
-            && await requests.FindOpenAsync(id, type, ct) is { } open)
+        // Một dòng mở mỗi loại mỗi khách, kể cả "other" (security review PR #43, Issue 4): nhân viên xử lý nhiều việc của cùng khách trên một dòng.
+        if (customerId is { } id && await requests.FindOpenAsync(id, type, ct) is { } open)
         {
             throw new ConflictException(DataRequestErrorCodes.AlreadyOpen, $"Khách đã có yêu cầu cùng loại đang mở ({open.Id}).");
         }
@@ -329,16 +329,26 @@ public sealed class OpsDataRequestService(
     }
 
     /// <summary>Hai yêu cầu cùng lúc vẫn có thể chạm chỉ mục: đổi lỗi lưu đó thành cùng 409.</summary>
-    private async Task SaveNewStaffRequestAsync(Guid? customerId, CancellationToken ct)
+    private async Task SaveNewStaffRequestAsync(Guid requestId, Guid? customerId, Guid actorId, DateTimeOffset now, CancellationToken ct)
     {
+        var limit = (await config.GetAsync(ct)).Document.DataRequests.StaffCreatesPerHour;
+        var window = TimeSpan.FromHours(1);
+        CountedAuditResult saved;
         try
         {
-            await requests.SaveChangesAsync(ct);
+            saved = await requests.TrySaveStaffCreatedAsync(actorId, now - window, limit, ct);
         }
         catch (Exception ex) when (requests.IsDuplicateOpenTicketRow(ex))
         {
             var open = customerId is { } id ? await requests.FindOpenFromTicketAsync(id, ct) : null;
             throw OpenTicketRowExists(open?.Id);
+        }
+
+        if (!saved.Allowed)
+        {
+            requests.DiscardPending(requestId);
+            throw new TooManyRequestsException(DataRequestErrorCodes.CreateRateLimited, "Bạn đã tạo quá nhiều yêu cầu trong một giờ. Vui lòng thử lại sau.",
+                (saved.OldestCounted ?? now) + window);
         }
     }
 

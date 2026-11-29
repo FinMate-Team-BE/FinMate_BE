@@ -186,6 +186,24 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
         return new CountedAuditResult(true, null);
     }
 
+    public async Task<CountedAuditResult> TrySaveStaffCreatedAsync(Guid actorId, DateTimeOffset since, int limit, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var lockKey = $"dsar-staff-create:{actorId:N}";
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        var created = db.DataSubjectRequests.AsNoTracking().Where(r => r.CreatedByUserId == actorId && r.CreatedAt > since);
+        if (await created.CountAsync(ct) >= limit)
+        {
+            var oldest = await created.MinAsync(r => (DateTimeOffset?)r.CreatedAt, ct);
+            await transaction.RollbackAsync(ct);
+            return new CountedAuditResult(false, oldest);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new CountedAuditResult(true, null);
+    }
+
     public Task<DataRequestCustomer?> FindCustomerByEmailAsync(string email, CancellationToken ct = default)
     {
         var normalized = email.Trim().ToLowerInvariant();

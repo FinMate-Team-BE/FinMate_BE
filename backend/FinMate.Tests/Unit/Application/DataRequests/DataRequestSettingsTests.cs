@@ -23,6 +23,7 @@ public class DataRequestSettingsTests
         settings.DueSoonHours.Should().Be(24);
         settings.AlertRetryHours.Should().Be(24);
         settings.CustomerLookupsPerHour.Should().Be(20);
+        settings.StaffCreatesPerHour.Should().Be(30);
         settings.Holidays.Should().BeEmpty("hệ thống không tự khẳng định lịch nghỉ");
         settings.ExtraWorkingDays.Should().BeEmpty();
         _validator.Validate(new SystemConfigDocument()).IsValid.Should().BeTrue();
@@ -74,6 +75,8 @@ public class DataRequestSettingsTests
         new DataRequestSettings { AlertRetryHours = 0 },
         new DataRequestSettings { AlertRetryHours = 169 },
         new DataRequestSettings { CustomerLookupsPerHour = 0 },
+        new DataRequestSettings { StaffCreatesPerHour = 0 },
+        new DataRequestSettings { StaffCreatesPerHour = 501 },
         new DataRequestSettings { Holidays = [new DataRequestHoliday { Name = "Sai", Start = new DateOnly(2027, 2, 11), End = new DateOnly(2027, 2, 5) }] },
         new DataRequestSettings { Holidays = [new DataRequestHoliday { Name = "Dài", Start = new DateOnly(2027, 1, 1), End = new DateOnly(2027, 1, 20) }] },
         new DataRequestSettings { Holidays = [new DataRequestHoliday { Name = "", Start = new DateOnly(2027, 1, 1), End = new DateOnly(2027, 1, 1) }] },

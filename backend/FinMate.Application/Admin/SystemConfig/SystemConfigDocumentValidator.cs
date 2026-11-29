@@ -439,6 +439,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
             RuleFor(x => x.DueSoonHours).InclusiveBetween(1, 168).WithMessage("Cảnh báo sắp hạn phải từ 1 đến 168 giờ.");
             RuleFor(x => x.AlertRetryHours).InclusiveBetween(1, 168).WithMessage("Thời gian thử gửi lại email nhắc hạn phải từ 1 đến 168 giờ.");
             RuleFor(x => x.CustomerLookupsPerHour).InclusiveBetween(1, 200).WithMessage("Số lần tra khách mỗi giờ phải từ 1 đến 200.");
+            RuleFor(x => x.StaffCreatesPerHour).InclusiveBetween(1, 500).WithMessage("Số yêu cầu một nhân viên tạo mỗi giờ phải từ 1 đến 500.");
             RuleFor(x => x.Holidays).NotNull().Must(h => h.Count <= MaxHolidays).WithMessage($"Tối đa {MaxHolidays} khoảng ngày nghỉ.");
             RuleForEach(x => x.Holidays).ChildRules(h =>
             {

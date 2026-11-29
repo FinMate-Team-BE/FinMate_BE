@@ -51,6 +51,7 @@ Cấu hình `dataRequests` trong `/admin/system-config` (Admin). Không có tron
   "dueSoonHours": 24,
   "alertRetryHours": 24,
   "customerLookupsPerHour": 20,
+  "staffCreatesPerHour": 30,
   "holidays": [ { "name": "Tết Nguyên đán 2027", "start": "2027-02-05", "end": "2027-02-11" } ],
   "extraWorkingDays": [ "2027-02-20" ]
 }
@@ -62,7 +63,7 @@ Cấu hình `dataRequests` trong `/admin/system-config` (Admin). Không có tron
 - `calendarDays` không xét ngày nghỉ. `workingDays` đếm thứ Hai–Sáu không thuộc `holidays`, cộng `extraWorkingDays` (thứ Bảy / Chủ nhật làm bù).
 - Thiếu ngày nghỉ thì hạn ra sớm hơn thực tế (sai về phía an toàn).
 - **Xoá cứng:** `scheduled_hard_delete_at = completeDueAt − erasureSafetyDays` (S1). Mặc định: hạn 23:59 VN ngày 20, lịch 23:59 VN ngày 17, job 03:00 VN thử ở ngày 18, 19, 20.
-- Validator: `days` 1–60; đơn vị `workingDays` | `calendarDays`; `erasureSafetyDays` 0–30 và nhỏ hơn `deadlines.erasure.days`; `dueSoonHours` 1–168; `alertRetryHours` 1–168; `customerLookupsPerHour` 1–200; tối đa 40 khoảng nghỉ, mỗi khoảng ≤ 15 ngày, không chồng nhau; tối đa 20 ngày làm bù, phải là thứ Bảy / Chủ nhật ngoài khoảng nghỉ.
+- Validator: `days` 1–60; đơn vị `workingDays` | `calendarDays`; `erasureSafetyDays` 0–30 và nhỏ hơn `deadlines.erasure.days`; `dueSoonHours` 1–168; `alertRetryHours` 1–168; `customerLookupsPerHour` 1–200; `staffCreatesPerHour` 1–500; tối đa 40 khoảng nghỉ, mỗi khoảng ≤ 15 ngày, không chồng nhau; tối đa 20 ngày làm bù, phải là thứ Bảy / Chủ nhật ngoài khoảng nghỉ.
 
 ### Yêu cầu xoá có từ trước Phase 98
 
@@ -82,7 +83,7 @@ Quyền đọc từ DB mỗi lần (`IOpsAccessService`), cần 2FA nội bộ n
 |---|---|---|
 | `GET /ops/data-requests?status=open\|closed\|all&type=&assignee=me\|none\|{id}&due=overdue\|dueSoon&cursor=&limit=` | Handle | Mặc định `status=open`, sắp theo hạn hoàn thành gần nhất, `limit` ≤ 200 (mặc định 50), `nextCursor`. Mỗi dòng: id, loại, nguồn, trạng thái, kết quả, các mốc, người phụ trách, khách (`userId`, email đã che, `deletionPending`, hoặc `deleted: true` sau xoá cứng), `ticketId`, `overdue`, `dueSoon` |
 | `GET /ops/data-requests/{id}` | Handle | `{ request, ruleSnapshot, scheduledHardDeleteAt, events[] }` |
-| `POST /ops/data-requests` | Handle | `{ type, channel: email\|ticket\|other, receivedAt, ticketId?, customerUserId? }` → 201. `receivedAt` trong 30 ngày qua, không ở tương lai; có `ticketId` thì lấy lúc tạo ticket và người tạo ticket. Mốc tiếp nhận được theo dõi; người tạo là người phụ trách. Khách đã có dòng cùng loại `access`/`erasure` đang mở → 409 `DATA_REQUEST_ALREADY_OPEN`. Có `ticketId` mà khách đã có dòng mở nguồn ticket (một dòng mỗi khách) → cùng 409, thông báo kèm id dòng đó để xử lý trên dòng có sẵn |
+| `POST /ops/data-requests` | Handle | `{ type, channel: email\|ticket\|other, receivedAt, ticketId?, customerUserId? }` → 201. `receivedAt` trong 30 ngày qua, không ở tương lai; có `ticketId` thì lấy lúc tạo ticket và người tạo ticket. Mốc tiếp nhận được theo dõi; người tạo là người phụ trách. Khách đã có dòng cùng loại đang mở (`access`, `erasure` hay `other`) → 409 `DATA_REQUEST_ALREADY_OPEN` kèm id dòng đó. Mỗi nhân viên tạo tối đa `staffCreatesPerHour` (30) dòng / 60 phút, đếm nguyên tử trong DB → quá thì 429 `DATA_REQUEST_CREATE_RATE_LIMITED`. Có `ticketId` mà khách đã có dòng mở nguồn ticket (một dòng mỗi khách) → cùng 409, thông báo kèm id dòng đó để xử lý trên dòng có sẵn |
 | `POST /ops/data-requests/lookup-customer` | Handle | `{ email }` khớp chính xác (không phân biệt hoa thường), gồm tài khoản đang chờ xoá, chỉ tài khoản khách → `{ userId, maskedEmail, deletionPending }` hoặc 404. Audit `Ops.DataRequest.CustomerLookup` có `targetUserId` khi thấy, không ghi gì khi không thấy. Quá `customerLookupsPerHour` lần / 60 phút mỗi nhân viên → 429 `DATA_REQUEST_LOOKUP_RATE_LIMITED`. Đếm nguyên tử trong DB: advisory lock theo nhân viên, đếm audit `Ops.DataRequest.CustomerLookup` 60 phút qua rồi ghi audit của lượt này trong cùng transaction, nên gửi song song cũng không vượt; bị chặn thì không trả kết quả đã tra |
 | `POST /ops/data-requests/{id}/claim` | Handle | Đã có người → 409 `DATA_REQUEST_ALREADY_ASSIGNED`; hai người cùng lúc → người sau 409 |
 | `POST /ops/data-requests/{id}/assign` `{ assigneeUserId }` | Compliance | Chỉ nhân viên có `HandleDataRequests`, không phải chính khách → nếu không 422 `DATA_REQUEST_INVALID_ASSIGNEE` |
