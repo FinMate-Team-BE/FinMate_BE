@@ -3206,11 +3206,6 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("decision_note");
 
-                    b.Property<string>("PendingStatus")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("pending_status");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -3225,18 +3220,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("submitted_by");
 
-                    b.Property<uint>("xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
                     b.HasKey("DocumentId");
 
                     b.ToTable("knowledge_reviews", null, t =>
                         {
-                            t.HasCheckConstraint("chk_knowledge_reviews_pending", "pending_status IS NULL OR (pending_status IN ('approved','rejected') AND decided_by IS NOT NULL AND decided_at IS NOT NULL)");
-
                             t.HasCheckConstraint("chk_knowledge_reviews_status", "status IN ('draft','approved','rejected','retired')");
 
                             t.HasCheckConstraint("chk_knowledge_reviews_two_people", "decided_by IS NULL OR submitted_by IS NULL OR decided_by <> submitted_by");

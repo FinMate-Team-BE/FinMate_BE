@@ -23,13 +23,6 @@ public class KnowledgeReview
 
     /// <summary>Lý do từ chối. Không vào audit.</summary>
     public string? DecisionNote { get; set; }
-
-    /// <summary>
-    /// Ý định đang chờ AI Service (Approved / Rejected), ghi TRƯỚC khi gọi AI Service cùng <see cref="DecidedBy"/>, <see cref="DecidedAt"/>, <see cref="DecisionNote"/>;
-    /// <see cref="Status"/> vẫn Draft cho tới khi AI Service xác nhận. Còn giá trị nghĩa là lượt quyết đang chạy, hoặc đã xong ở AI Service mà backend chưa kịp ghi:
-    /// lượt thử lại hoặc danh sách sẽ đối chiếu với AI Service rồi hoàn tất.
-    /// </summary>
-    public KnowledgeReviewStatus? PendingStatus { get; set; }
 }
 
 /// <summary>Một dòng duy nhất: thời điểm backend bắt đầu ghi người soạn (giờ chạy migration). Tài liệu tạo ở AI Service trước mốc này mới được coi là "cũ" (S3).</summary>

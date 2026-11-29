@@ -100,6 +100,31 @@ public sealed partial class AdminKnowledgeService
         }
     }
 
+    /// <summary>Ghi quyết định; tài liệu cũ (không có dòng) được thêm một dòng không có người soạn (D16, S3).</summary>
+    private async Task RecordDecisionAsync(Guid documentId, KnowledgeReview? review, KnowledgeReviewStatus status, Guid adminId, string? note, CancellationToken ct)
+    {
+        if (reviews is null)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (review is null)
+        {
+            await reviews.AddAsync(new KnowledgeReview
+            {
+                DocumentId = documentId, SubmittedBy = null, SubmittedAt = now, Status = status, DecidedBy = adminId, DecidedAt = now, DecisionNote = note,
+            }, ct);
+            return;
+        }
+
+        review.Status = status;
+        review.DecidedBy = adminId;
+        review.DecidedAt = now;
+        review.DecisionNote = note;
+        await reviews.SaveChangesAsync(ct);
+    }
+
     /// <summary>Ghép người soạn và trạng thái duyệt vào từng tài liệu của danh sách AI Service trả về.</summary>
     private async Task<JsonElement?> EnrichAsync(JsonElement? page, CancellationToken ct)
     {
@@ -110,15 +135,7 @@ public sealed partial class AdminKnowledgeService
         }
 
         var ids = items.Select(i => Guid.TryParse(i?["id"]?.GetValue<string>(), out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
-        var found = new Dictionary<Guid, KnowledgeReview>(await reviews.GetManyAsync(ids, ct));
-        foreach (var item in items.OfType<JsonObject>())
-        {
-            if (Guid.TryParse(item["id"]?.GetValue<string>(), out var listedId) && found.GetValueOrDefault(listedId) is { PendingStatus: not null } waiting)
-            {
-                found[listedId] = await TryFinishFromListAsync(waiting, item["status"]?.GetValue<string>()) ?? waiting;
-            }
-        }
-
+        var found = await reviews.GetManyAsync(ids, ct);
         foreach (var item in items.OfType<JsonObject>())
         {
             var review = Guid.TryParse(item["id"]?.GetValue<string>(), out var id) ? found.GetValueOrDefault(id) : null;

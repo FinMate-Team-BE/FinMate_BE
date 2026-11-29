@@ -296,14 +296,11 @@ public class Program
             });
 
         // Quản trị luật phân loại của AI: chuyển tiếp nguyên văn tới /api/v1/admin/rules của AI Service (cùng khóa nội bộ).
-        // Timeout lấy từ AiRulesClientOptions, nơi AdminKnowledgeService cũng đọc để tính ngưỡng "ý định cũ": đổi một chỗ, cả hai cùng đổi.
-        var aiRulesClientOptions = new AiRulesClientOptions();
-        builder.Services.AddSingleton(aiRulesClientOptions);
         builder.Services.AddHttpClient<IAiRulesAdminClient, AiRulesAdminClient>(client =>
         {
             client.BaseAddress = new Uri(aiServiceUrl.TrimEnd('/') + "/");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", aiServiceApiKey);
-            client.Timeout = aiRulesClientOptions.Timeout;
+            client.Timeout = TimeSpan.FromSeconds(15);
         });
 
         // Chọn cách quản lý tài chính qua AI (docs/ai-finance-method-recommend-api.md). Timeout 30 giây = trần cả route của ai-service (24 giây: Gemini tối đa 14 giây rồi tới OpenRouter) cộng vài giây dư;
