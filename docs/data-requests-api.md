@@ -111,7 +111,7 @@ Metadata chỉ có id, loại, mã: `DataDeletion.Processed`, `DataRequest.Backf
 
 | Endpoint | Ghi chú |
 |---|---|
-| `DELETE /auth/account` | `{ password }`, hoặc `{ otp }` khi tài khoản chỉ có Google. **200** `{ scheduledHardDeleteAt, completeDueAt }` (trước Phase 98 là 204); gửi email "Đã nhận yêu cầu xoá tài khoản" kèm hai ngày, không link. Sai mật khẩu / mã → 401 `INVALID_CREDENTIALS` |
+| `DELETE /auth/account` | `{ password }`, hoặc `{ otp }` khi tài khoản chỉ có Google. **200** `{ scheduledHardDeleteAt, completeDueAt }` (trước Phase 98 là 204); gửi email "Đã nhận yêu cầu xoá tài khoản" kèm hai ngày, không link. Sai mật khẩu / mã → 401 `INVALID_CREDENTIALS`. Gắn giới hạn tần suất của nhóm xác thực (`AuthPolicy`, như đăng nhập) để giới hạn 5 lần sai của OTP không bị vượt bằng đoán song song |
 | `POST /auth/account/deletion-otp` | Gửi mã mục đích `AccountDeletion` (10 phút, một lần, 5 lần sai) cho tài khoản không có mật khẩu; tài khoản có mật khẩu → 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`; gửi email lỗi → 422 `ACCOUNT_DELETION_OTP_EMAIL_FAILED` |
 | `GET /users/me/data-requests` | Yêu cầu của chính mình, mới nhất trước: `id`, `type`, `status`, `outcome`, `receivedAt`, `completeDueAt`, `completedAt`. Không người phụ trách, không lịch sử nội bộ. Không phụ thuộc `features.support` |
 | `GET /app-config` | `accountDeletion: { days, unit }` = `dataRequests.deadlines.erasure`. Nhóm `config.dataRequests` **vẫn xuất hiện trong JSON nhưng chỉ là giá trị mặc định** (cùng cách với `monitoring`, `kpi`), không phản ánh cấu hình thật: **app không được đọc nhóm này, chỉ đọc `accountDeletion`** |

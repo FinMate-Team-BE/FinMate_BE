@@ -175,6 +175,7 @@ public class AuthController : ControllerBase
 
     /// <summary>Phase 98 (S4): 200 kèm <c>scheduledHardDeleteAt</c> và <c>completeDueAt</c> (trước đây 204). Tài khoản chỉ có Google gửi <c>otp</c> thay cho <c>password</c>.</summary>
     [HttpDelete("account")]
+    [EnableRateLimiting(RateLimitingMiddleware.AuthPolicy)]   // security review PR #43: giữ giới hạn 5 lần sai của OTP xoá (bộ đếm OTP không nguyên tử)
     public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest request, CancellationToken ct)
     {
         var result = await _deleteAccountHandler.HandleAsync(new DeleteAccountCommand(CurrentUserId, request.Password, request.Otp), ct);
