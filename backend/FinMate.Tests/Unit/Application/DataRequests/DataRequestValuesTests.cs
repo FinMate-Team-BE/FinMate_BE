@@ -33,7 +33,7 @@ public class DataRequestValuesTests
         Enum.GetValues<DataSubjectRequestOutcome>().Select(DataRequestNames.Of).Should()
             .Equal("fulfilled", "unverifiable", "not_a_request", "duplicate", "customer_withdrew", "deletion_cancelled");
         Enum.GetValues<DataSubjectRequestEventKind>().Select(DataRequestNames.Of).Should()
-            .Equal("received", "acknowledged", "claimed", "assigned", "type_changed", "linked", "completed", "rejected", "withdrawn", "rescheduled");
+            .Equal("received", "acknowledged", "claimed", "assigned", "type_changed", "linked", "completed", "rejected", "withdrawn", "rescheduled", "ticket_closed");
     }
 
     [Fact]

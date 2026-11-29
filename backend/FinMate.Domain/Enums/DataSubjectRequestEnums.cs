@@ -60,4 +60,7 @@ public enum DataSubjectRequestEventKind
     Rejected,
     Withdrawn,
     Rescheduled,
+
+    /// <summary>Ticket gắn với dòng vừa đóng (khách, nhân viên hay hệ thống tự đóng). Chỉ ghi lại; trạng thái và hạn của dòng không đổi (mục 3, D10).</summary>
+    TicketClosed,
 }

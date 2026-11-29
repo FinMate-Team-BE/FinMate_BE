@@ -1317,7 +1317,7 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.ToTable("data_subject_request_events", null, t =>
                         {
-                            t.HasCheckConstraint("ck_data_subject_request_events_kind", "kind IN ('received','acknowledged','claimed','assigned','type_changed','linked','completed','rejected','withdrawn','rescheduled')");
+                            t.HasCheckConstraint("ck_data_subject_request_events_kind", "kind IN ('received','acknowledged','claimed','assigned','type_changed','linked','completed','rejected','withdrawn','rescheduled','ticket_closed')");
                         });
                 });
 

@@ -6,6 +6,7 @@ using FinMate.Application.DataRequests;
 using FinMate.Domain.Enums;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -17,11 +18,15 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
     private const string Tickets = "/api/v1/support/tickets";
     private const string OpsTickets = "/api/v1/ops/tickets";
 
+    private readonly DataExportApiFactory _factory;
+    private readonly HttpClient _client;
     private readonly DataRequestTestKit _kit;
 
     public DataRequestTicketTests(DataExportApiFactory factory)
     {
-        _kit = new DataRequestTestKit(factory, factory.CreateClient());
+        _factory = factory;
+        _client = factory.CreateClient();
+        _kit = new DataRequestTestKit(factory, _client);
     }
 
     public Task InitializeAsync() => _kit.SaveConfigAsync(new { features = new { support = true } });
@@ -89,9 +94,9 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
         => _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.TicketId == ticketId));
 
     [Fact]
-    public async Task ClosingThePersonalDataTicket_WithdrawsItsRow_SoCreateAndCloseCyclesLeaveNothingOpen()
+    public async Task CreateAndCloseCycles_LeaveOneOpenRow_WithATicketClosedEventPerTicket()
     {
-        // Security review PR #43: tạo rồi đóng ticket liên tục không được để lại hàng loạt dòng "other" đang mở.
+        // Security review PR #43: chặn ngập sổ bằng giới hạn một dòng mở từ ticket mỗi khách; đóng ticket không đóng dòng (mục 3, D10).
         var customer = await _kit.AccountAsync(UserRole.User);
         for (var i = 0; i < 5; i++)
         {
@@ -100,10 +105,92 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
             await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticket.GetProperty("ticket").GetProperty("id").GetGuid()}/close", customer.Token, null, HttpStatusCode.OK);
         }
 
-        (await _kit.InDbAsync(db => db.DataSubjectRequests.CountAsync(r => r.UserId == customer.Id && r.Status == DataSubjectRequestStatus.Open))).Should().Be(0);
-        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.UserId == customer.Id).Select(r => r.Outcome).ToListAsync()))
-            .Should().OnlyContain(o => o == DataSubjectRequestOutcome.CustomerWithdrew);
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.UserId == customer.Id));
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        (await _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == row.Id && e.Kind == DataSubjectRequestEventKind.TicketClosed))).Should().Be(5);
     }
+
+    [Fact]
+    public async Task ClosingTheTicket_OfARowRetypedToAccessWithARunningExport_KeepsItOpen_AndTheReadyPackageClosesIt()
+    {
+        var customer = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var ticket = await customer.ExpectAsync(HttpMethod.Post, Tickets,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, "Bản sao", "Cho tôi bản sao dữ liệu"), HttpStatusCode.Created);
+        var ticketId = ticket.GetProperty("ticket").GetProperty("id").GetGuid();
+        var rowId = await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.TicketId == ticketId).Select(r => r.Id).SingleAsync());
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{rowId}/claim", staff.Token, null, HttpStatusCode.OK);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{rowId}/type", staff.Token, new { type = "access" }, HttpStatusCode.OK);
+        var exportId = await customer.RequestExportAsync(_factory);
+        await _kit.InDbAsync(db => db.PersonalDataExports.Where(e => e.Id == exportId).ExecuteUpdateAsync(s => s
+            .SetProperty(e => e.Status, PersonalDataExportStatus.Running).SetProperty(e => e.LeaseUntil, DateTimeOffset.UtcNow.AddMinutes(-1))));
+
+        await customer.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticketId}/close", null, HttpStatusCode.OK);
+
+        (await RowByIdAsync(rowId)).Status.Should().Be(DataSubjectRequestStatus.Open, "đóng ticket không đóng yêu cầu pháp lý");
+        var (page, _) = await _kit.ExpectAsync(HttpMethod.Get, $"{DataRequestTestKit.Queue}?assignee=me&limit=200", staff.Token, null, HttpStatusCode.OK);
+        page.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).Should().Contain(rowId);
+
+        await _factory.RunJobAsync(exportId);
+        var closed = await RowByIdAsync(rowId);
+        closed.Status.Should().Be(DataSubjectRequestStatus.Completed);
+        closed.Outcome.Should().Be(DataSubjectRequestOutcome.Fulfilled);
+    }
+
+    [Fact]
+    public async Task ClosingTicketA_KeepsTheRowOpen_RecordsTicketClosedForA_AndRemindersContinue()
+    {
+        var (customer, ticketA) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, "Ticket B", "Bổ sung"), HttpStatusCode.Created);
+
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticketA}/close", customer.Token, null, HttpStatusCode.OK);
+
+        var row = await RowAsync(ticketA);
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        var closedEvents = await _kit.InDbAsync(db => db.DataSubjectRequestEvents.AsNoTracking()
+            .Where(e => e.RequestId == row.Id && e.Kind == DataSubjectRequestEventKind.TicketClosed).Select(e => e.Detail).ToListAsync());
+        var detail = System.Text.Json.JsonDocument.Parse(closedEvents.Should().ContainSingle().Subject!).RootElement;
+        detail.EnumerateObject().Select(p => p.Name).Should().Equal("ticketId");
+        detail.GetProperty("ticketId").GetGuid().Should().Be(ticketA);
+        DataRequestDeadlineNotifier.AlertsFor(row, row.CompleteDueAt.AddHours(-2), 24).Should().NotBeEmpty("dòng vẫn mở nên vẫn được nhắc hạn");
+    }
+
+    [Fact]
+    public async Task TheSystemAutoClosingAResolvedTicket_DoesNotChangeTheRow()
+    {
+        var (_, ticketId) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        await _kit.InDbAsync(db => db.SupportTickets.Where(t => t.Id == ticketId).ExecuteUpdateAsync(s => s
+            .SetProperty(t => t.Status, SupportTicketStatus.Resolved).SetProperty(t => t.ResolvedAt, DateTimeOffset.UtcNow.AddDays(-8))));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FinMate.Application.Support.ISupportRetentionService>().RunAsync(DateTimeOffset.UtcNow);
+        }
+
+        (await _kit.InDbAsync(db => db.SupportTickets.Where(t => t.Id == ticketId).Select(t => t.Status).SingleAsync())).Should().Be(SupportTicketStatus.Closed);
+        var row = await RowAsync(ticketId);
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+        (await _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == row.Id && e.Kind == DataSubjectRequestEventKind.TicketClosed))).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task AnUnlinkedOtherRow_StaysOpenWhenTheTicketCloses_AndTheAssigneeCanRejectItAsWithdrawn()
+    {
+        var (customer, ticketId) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticketId}/close", customer.Token, null, HttpStatusCode.OK);
+        var row = await RowAsync(ticketId);
+        row.Status.Should().Be(DataSubjectRequestStatus.Open);
+
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{row.Id}/claim", staff.Token, null, HttpStatusCode.OK);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{row.Id}/reject", staff.Token, new { outcome = "customer_withdrew" }, HttpStatusCode.OK);
+
+        (await RowByIdAsync(row.Id)).Status.Should().Be(DataSubjectRequestStatus.Withdrawn);
+    }
+
+    private Task<FinMate.Domain.Entities.DataSubjectRequest> RowByIdAsync(Guid id)
+        => _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
 
     [Fact]
     public async Task ACustomerHasAtMostOneOpenTicketSourcedRow_FurtherTicketsAreLinkedToIt()

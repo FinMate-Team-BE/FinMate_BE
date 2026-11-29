@@ -33,7 +33,7 @@ Một khách có tối đa một dòng `open` cho mỗi loại `access` và `era
 | Gói `Failed` / `Expired` | Dòng vẫn mở, vẫn theo hạn |
 | CSV giao dịch | Không vào sổ |
 | Ticket `PersonalDataRequest` (khi `features.support` bật) | Dòng `other`, `ticket`, nhận lúc tạo ticket, mốc tiếp nhận được theo dõi. Đổi mức ưu tiên ticket không đổi hạn. **Tối đa một dòng mở từ ticket mỗi khách:** ticket thêm khi đã có dòng mở chỉ được ghi `linked` vào lịch sử dòng đó |
-| Khách tự đóng ticket (`POST /support/tickets/{id}/close`) | Dòng tạo từ đúng ticket đó (nếu còn mở) thành `withdrawn` / `customer_withdrew`, cùng lần lưu đóng ticket. Nhân viên đóng ticket hay ca tự đóng sau khi giải quyết thì không rút dòng |
+| Ticket đóng (khách đóng, nhân viên đóng, hoặc hệ thống tự đóng ca `Resolved`) | **Không** đổi dòng: chỉ thêm event `ticket_closed` (detail chỉ có `ticketId`) lên các dòng đang mở gắn với ticket đó (dòng có `ticketId` này, và với ticket `PersonalDataRequest` thì dòng mở từ ticket của khách), cùng lần lưu đóng ticket. Trạng thái ticket không phải trạng thái pháp lý của yêu cầu; người phụ trách tự đóng hoặc từ chối dòng |
 
 ## 2. Hạn
 

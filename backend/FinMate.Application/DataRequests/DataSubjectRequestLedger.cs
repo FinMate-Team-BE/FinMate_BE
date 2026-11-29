@@ -29,10 +29,11 @@ public interface IDataSubjectRequestLedger
     Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default);
 
     /// <summary>
-    /// Security review PR #43: khách tự đóng ticket thì dòng sổ tạo từ ticket đó thành <c>withdrawn</c> (<c>customer_withdrew</c>). Không làm gì nếu ticket
-    /// không có dòng đang mở (ví dụ ticket chỉ được ghi <c>linked</c> vào dòng của ticket khác, hoặc Staff đã đóng dòng).
+    /// Ticket vừa đóng (khách, nhân viên hay hệ thống tự đóng): ghi event <c>ticket_closed</c> (chỉ <c>ticketId</c>) lên các dòng đang mở gắn với nó —
+    /// dòng có <c>TicketId</c> này, và với ticket <c>PersonalDataRequest</c> thì dòng mở từ ticket của khách (nơi các ticket sau được ghi <c>linked</c>).
+    /// Không đổi trạng thái, hạn hay nhắc hạn: trạng thái ticket không phải trạng thái pháp lý của yêu cầu (kế hoạch mục 3, D10). Không tự lưu.
     /// </summary>
-    Task WithdrawTicketAsync(Guid ticketId, Guid customerId, DateTimeOffset now, CancellationToken ct = default);
+    Task RecordTicketClosedAsync(SupportTicket ticket, DateTimeOffset now, CancellationToken ct = default);
 
     /// <summary>S10: một tin nhân viên gửi khách (không phải ghi chú nội bộ) trên ticket làm đạt mốc tiếp nhận của dòng sổ gắn với ticket đó.</summary>
     Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default);
@@ -126,20 +127,19 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
     }
 
-    public async Task WithdrawTicketAsync(Guid ticketId, Guid customerId, DateTimeOffset now, CancellationToken ct = default)
+    public async Task RecordTicketClosedAsync(SupportTicket ticket, DateTimeOffset now, CancellationToken ct = default)
     {
-        var request = await requests.FindOpenForTicketAsync(ticketId, ct);
-        if (request is null || request.UserId != customerId)
+        var rows = (await requests.ListOpenForTicketAsync(ticket.Id, ct)).ToList();
+        if (ticket.Category == SupportTicketCategory.PersonalDataRequest
+            && await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } fromTickets && rows.All(r => r.Id != fromTickets.Id))
         {
-            return;
+            rows.Add(fromTickets);
         }
 
-        request.Status = DataSubjectRequestStatus.Withdrawn;
-        request.Outcome = DataSubjectRequestOutcome.CustomerWithdrew;
-        request.CompletedAt = now;
-        request.AcknowledgedAt ??= now;
-        request.UpdatedAt = now;
-        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Withdrawn, customerId, now, new { outcome = DataRequestNames.Of(DataSubjectRequestOutcome.CustomerWithdrew), ticketId }));
+        foreach (var row in rows)
+        {
+            requests.AddEvent(Event(row.Id, DataSubjectRequestEventKind.TicketClosed, null, now, new { ticketId = ticket.Id }));
+        }
     }
 
     public async Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default)

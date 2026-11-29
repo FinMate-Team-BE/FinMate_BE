@@ -215,15 +215,7 @@ public sealed class SupportTicketService : ISupportTicketService
         var ticket = await RequireTicketAsync(userId, ticketId, ct);
         if (ticket.Status != SupportTicketStatus.Closed)
         {
-            var now = DateTimeOffset.UtcNow;
-
-            // Phase 98 (security review PR #43): khách đóng ticket = rút yêu cầu dữ liệu tạo từ ticket đó; lưu cùng lần đóng ticket.
-            if (_ledger is not null)
-            {
-                await _ledger.WithdrawTicketAsync(ticket.Id, userId, now, ct);
-            }
-
-            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct);
+            await SupportTicketClosing.CloseAsync(_support, ticket, settings, DateTimeOffset.UtcNow, ct, _ledger);
         }
 
         return SupportMapper.ToCustomerDto(ticket);
@@ -264,9 +256,20 @@ public sealed class SupportTicketService : ISupportTicketService
     }
 }
 
-/// <summary>Đóng ca từ bất kỳ đường nào cũng phải đặt hạn xóa ảnh và chấm dứt quyền xem dữ liệu, nên gom về một chỗ.</summary>
+/// <summary>
+/// Đóng ca từ bất kỳ đường nào (khách, nhân viên, tự đóng ca đã giải quyết) cũng phải đặt hạn xóa ảnh, chấm dứt quyền xem dữ liệu và ghi
+/// <c>ticket_closed</c> lên dòng sổ yêu cầu dữ liệu đang gắn (Phase 98; không đổi trạng thái dòng), nên gom về một chỗ. Event được lưu cùng lần đóng ca.
+/// </summary>
 internal static class SupportTicketClosing
 {
-    public static Task CloseAsync(ISupportRepository support, SupportTicket ticket, SupportSettings settings, DateTimeOffset now, CancellationToken ct)
-        => support.CloseTicketAsync(ticket, now, now.AddDays(settings.AttachmentRetentionDays), ct);
+    public static async Task CloseAsync(ISupportRepository support, SupportTicket ticket, SupportSettings settings, DateTimeOffset now, CancellationToken ct,
+        IDataSubjectRequestLedger? ledger = null)
+    {
+        if (ledger is not null)
+        {
+            await ledger.RecordTicketClosedAsync(ticket, now, ct);
+        }
+
+        await support.CloseTicketAsync(ticket, now, now.AddDays(settings.AttachmentRetentionDays), ct);
+    }
 }

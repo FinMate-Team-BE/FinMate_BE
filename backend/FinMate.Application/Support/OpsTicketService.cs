@@ -231,7 +231,7 @@ public sealed class OpsTicketService : IOpsTicketService
         if (status == SupportTicketStatus.Closed)
         {
             var settings = (await _config.GetAsync(ct)).Document.Support;
-            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct);
+            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct, _ledger);
         }
         else
         {
