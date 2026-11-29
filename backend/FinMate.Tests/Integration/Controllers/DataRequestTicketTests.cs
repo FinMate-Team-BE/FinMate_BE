@@ -94,11 +94,11 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
         => _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.TicketId == ticketId));
 
     [Fact]
-    public async Task CreateAndCloseCycles_LeaveOneOpenRow_WithATicketClosedEventPerTicket()
+    public async Task TwentyCreateAndCloseCycles_LeaveExactlyOneOpenTicketRow_AndOneSetOfReminders()
     {
-        // Security review PR #43: chặn ngập sổ bằng giới hạn một dòng mở từ ticket mỗi khách; đóng ticket không đóng dòng (mục 3, D10).
+        // Issue 8 (greptile-security): chặn ngập sổ bằng gom ticket vào một dòng mở; đóng ticket không đóng dòng (mục 3, D10).
         var customer = await _kit.AccountAsync(UserRole.User);
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 20; i++)
         {
             var (ticket, _) = await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
                 new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, $"Lần {i}", "Xin dữ liệu"), HttpStatusCode.Created);
@@ -107,7 +107,59 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
 
         var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.UserId == customer.Id));
         row.Status.Should().Be(DataSubjectRequestStatus.Open);
-        (await _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == row.Id && e.Kind == DataSubjectRequestEventKind.TicketClosed))).Should().Be(5);
+        row.Source.Should().Be(DataSubjectRequestSource.Ticket);
+        (await EventCountAsync(row.Id, DataSubjectRequestEventKind.Linked)).Should().Be(19, "ticket đầu tạo dòng, 19 ticket sau được gom vào");
+        (await EventCountAsync(row.Id, DataSubjectRequestEventKind.TicketClosed)).Should().Be(20);
+
+        var email = new RecordingEmailSender();
+        await NotifyAsync(email, row.AckDueAt!.Value.AddHours(-2));
+        var shortId = row.Id.ToString("N")[..8];
+        var mentioning = email.Sent.Where(m => m.Body.Contains(shortId)).ToList();
+        mentioning.Should().NotBeEmpty();
+        mentioning.Should().OnlyContain(m => System.Text.RegularExpressions.Regex.Matches(m.Body, shortId).Count == 1, "một dòng, một lần nhắc mỗi người nhận");
+        mentioning.Select(m => m.To).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task TwoTicketsCreatedAtTheSameTime_StillLeaveOneOpenTicketRow()
+    {
+        var customer = await _kit.AccountAsync(UserRole.User);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 2).Select(i => _kit.SendAsync(HttpMethod.Post, Tickets, customer.Token,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, $"Song song {i}", "Xin dữ liệu"))));
+
+        responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.Created, "trùng dòng không làm hỏng việc tạo ticket");
+        (await _kit.InDbAsync(db => db.SupportTickets.CountAsync(t => t.RequesterUserId == customer.Id))).Should().Be(2);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.CountAsync(r => r.UserId == customer.Id && r.Status == DataSubjectRequestStatus.Open))).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task TheDatabase_RefusesASecondOpenTicketRowForTheSameCustomer()
+    {
+        var customer = await _kit.AccountAsync(UserRole.User);
+        FinMate.Domain.Entities.DataSubjectRequest Row() => new()
+        {
+            Id = Guid.NewGuid(), UserId = customer.Id, Type = DataSubjectRequestType.Other, Source = DataSubjectRequestSource.Ticket,
+            ReceivedAt = DateTimeOffset.UtcNow, CompleteDueAt = DateTimeOffset.UtcNow.AddDays(10), CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+        };
+        await _kit.InDbAsync(async db => { db.DataSubjectRequests.Add(Row()); return await db.SaveChangesAsync(); });
+
+        var second = () => _kit.InDbAsync(async db => { db.DataSubjectRequests.Add(Row()); return await db.SaveChangesAsync(); });
+
+        await second.Should().ThrowAsync<DbUpdateException>();
+    }
+
+    private Task<int> EventCountAsync(Guid requestId, DataSubjectRequestEventKind kind)
+        => _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == requestId && e.Kind == kind));
+
+    private async Task NotifyAsync(RecordingEmailSender email, DateTimeOffset now)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        await new DataRequestDeadlineNotifier(services.GetRequiredService<FinMate.Application.Common.Interfaces.IDataSubjectRequestRepository>(),
+            services.GetRequiredService<FinMate.Application.Ops.IOpsAccessService>(), services.GetRequiredService<FinMate.Application.Common.Interfaces.ISystemConfigProvider>(),
+            email, services.GetRequiredService<FinMate.Application.Monitoring.IIncidentService>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<DataRequestDeadlineNotifier>.Instance).RunAsync(now);
     }
 
     [Fact]

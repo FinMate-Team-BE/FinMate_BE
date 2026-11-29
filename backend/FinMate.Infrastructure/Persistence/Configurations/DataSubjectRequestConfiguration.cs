@@ -12,6 +12,7 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
     private static readonly string Open = GroupColumns.SnakeCase(nameof(DataSubjectRequestStatus.Open));
     private static readonly string Access = GroupColumns.SnakeCase(nameof(DataSubjectRequestType.Access));
     private static readonly string Erasure = GroupColumns.SnakeCase(nameof(DataSubjectRequestType.Erasure));
+    private static readonly string TicketSource = GroupColumns.SnakeCase(nameof(DataSubjectRequestSource.Ticket));
 
     public void Configure(EntityTypeBuilder<DataSubjectRequest> builder)
     {
@@ -81,6 +82,9 @@ public class DataSubjectRequestConfiguration : IEntityTypeConfiguration<DataSubj
         // D5: một dòng mở mỗi loại mỗi khách cho cung cấp và xoá; xuất lại hay xin xoá lại thì gắn vào dòng đang mở.
         builder.HasIndex(r => new { r.UserId, r.Type }).IsUnique().HasFilter($"status = '{Open}' AND user_id IS NOT NULL AND type IN ('{Access}','{Erasure}')")
             .HasDatabaseName("ux_data_subject_requests_user_open");
+        // Issue 8: một dòng mở nguồn ticket mỗi khách, kể cả khi hai ticket tạo cùng lúc.
+        builder.HasIndex(r => r.UserId).IsUnique().HasFilter($"status = '{Open}' AND source = '{TicketSource}' AND user_id IS NOT NULL")
+            .HasDatabaseName(Repositories.DataSubjectRequestRepository.OpenTicketRowIndex);
         builder.HasIndex(r => new { r.Status, r.CompleteDueAt }).HasDatabaseName("ix_data_subject_requests_status_due");
         builder.HasIndex(r => new { r.UserId, r.ReceivedAt }).HasDatabaseName("ix_data_subject_requests_user_received");
     }

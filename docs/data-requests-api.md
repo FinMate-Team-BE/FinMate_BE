@@ -32,7 +32,7 @@ Một khách có tối đa một dòng `open` cho mỗi loại `access` và `era
 | Gói `Ready` | Dòng gắn với gói đóng `completed`, `completedAt = readyAt`, cùng transaction |
 | Gói `Failed` / `Expired` | Dòng vẫn mở, vẫn theo hạn |
 | CSV giao dịch | Không vào sổ |
-| Ticket `PersonalDataRequest` (khi `features.support` bật) | Dòng `other`, `ticket`, nhận lúc tạo ticket, mốc tiếp nhận được theo dõi. Đổi mức ưu tiên ticket không đổi hạn. **Tối đa một dòng mở từ ticket mỗi khách:** ticket thêm khi đã có dòng mở chỉ được ghi `linked` vào lịch sử dòng đó |
+| Ticket `PersonalDataRequest` (khi `features.support` bật) | Dòng `other`, `ticket`, nhận lúc tạo ticket, mốc tiếp nhận được theo dõi. Đổi mức ưu tiên ticket không đổi hạn. **Tối đa một dòng mở từ ticket mỗi khách** (DB giữ bằng chỉ mục duy nhất một phần `ux_data_subject_requests_user_open_ticket`): ticket thêm khi đã có dòng mở chỉ được ghi `linked` vào lịch sử dòng đó; hai ticket tạo cùng lúc thì ticket thua được gom vào dòng của ticket kia, vẫn tạo ticket bình thường |
 | Ticket đóng (khách đóng, nhân viên đóng, hoặc hệ thống tự đóng ca `Resolved`) | **Không** đổi dòng: chỉ thêm event `ticket_closed` (detail chỉ có `ticketId`) lên các dòng đang mở gắn với ticket đó (dòng có `ticketId` này, và với ticket `PersonalDataRequest` thì dòng mở từ ticket của khách), cùng lần lưu đóng ticket. Trạng thái ticket không phải trạng thái pháp lý của yêu cầu; người phụ trách tự đóng hoặc từ chối dòng |
 
 ## 2. Hạn

@@ -1251,6 +1251,11 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_data_subject_requests_ticket")
                         .HasFilter("ticket_id IS NOT NULL");
 
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_data_subject_requests_user_open_ticket")
+                        .HasFilter("status = 'open' AND source = 'ticket' AND user_id IS NOT NULL");
+
                     b.HasIndex("Status", "CompleteDueAt")
                         .HasDatabaseName("ix_data_subject_requests_status_due");
 

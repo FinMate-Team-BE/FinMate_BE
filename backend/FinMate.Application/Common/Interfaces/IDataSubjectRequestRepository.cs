@@ -12,6 +12,12 @@ public interface IDataSubjectRequestRepository
     void Add(DataSubjectRequest request);
     void AddEvent(DataSubjectRequestEvent evt);
 
+    /// <summary>Issue 8: lỗi lưu là do chỉ mục "một dòng mở từ ticket mỗi khách".</summary>
+    bool IsDuplicateOpenTicketRow(Exception exception);
+
+    /// <summary>Bỏ khỏi DbContext một dòng chưa lưu được và các event chưa lưu của nó.</summary>
+    void DiscardPending(Guid requestId);
+
     /// <summary>Dòng đang mở của khách theo loại (tối đa một cho <c>access</c>/<c>erasure</c>, chỉ mục duy nhất một phần). Có theo dõi thay đổi.</summary>
     Task<DataSubjectRequest?> FindOpenAsync(Guid userId, DataSubjectRequestType type, CancellationToken ct = default);
 

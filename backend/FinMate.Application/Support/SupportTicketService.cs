@@ -93,15 +93,26 @@ public sealed class SupportTicketService : ISupportTicketService
             CreatedAt = now,
         });
 
-        // Phase 98 (D10): ticket yêu cầu dữ liệu cá nhân vào sổ trong cùng lần lưu.
-        if (_ledger is not null)
-        {
-            await _ledger.RecordTicketAsync(ticket, ct);
-        }
-
-        await _support.SaveChangesAsync(ct);
-
+        await SaveWithLedgerAsync(ticket, ct);
         return await DetailAsync(ticket, ct);
+    }
+
+    /// <summary>
+    /// Phase 98 (D10): ticket yêu cầu dữ liệu cá nhân vào sổ trong cùng lần lưu. Hai ticket tạo cùng lúc mà ticket kia vừa tạo dòng mở (chỉ mục
+    /// duy nhất, Issue 8) thì bỏ dòng mới, gom ticket này vào dòng đó và lưu lại; ticket vẫn được tạo.
+    /// </summary>
+    private async Task SaveWithLedgerAsync(SupportTicket ticket, CancellationToken ct)
+    {
+        var pending = _ledger is null ? null : await _ledger.RecordTicketAsync(ticket, ct);
+        try
+        {
+            await _support.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (pending is not null && _ledger!.IsDuplicateOpenTicketRow(ex))
+        {
+            await _ledger.LinkToOpenTicketRowAsync(ticket, pending, ct);
+            await _support.SaveChangesAsync(ct);
+        }
     }
 
     public async Task<SupportTicketListResult> ListAsync(Guid userId, string? cursor, int limit, CancellationToken ct = default)

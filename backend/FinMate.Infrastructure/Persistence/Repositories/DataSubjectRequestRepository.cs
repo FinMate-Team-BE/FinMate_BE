@@ -12,6 +12,25 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
 
     public void AddEvent(DataSubjectRequestEvent evt) => db.DataSubjectRequestEvents.Add(evt);
 
+    /// <summary>Tên chỉ mục duy nhất một phần "một dòng mở nguồn ticket mỗi khách" (Issue 8).</summary>
+    public const string OpenTicketRowIndex = "ux_data_subject_requests_user_open_ticket";
+
+    public bool IsDuplicateOpenTicketRow(Exception exception)
+        => exception is DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation, ConstraintName: OpenTicketRowIndex } };
+
+    public void DiscardPending(Guid requestId)
+    {
+        foreach (var entry in db.ChangeTracker.Entries<DataSubjectRequestEvent>().Where(e => e.Entity.RequestId == requestId && e.State == EntityState.Added).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+
+        foreach (var entry in db.ChangeTracker.Entries<DataSubjectRequest>().Where(e => e.Entity.Id == requestId && e.State == EntityState.Added).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
     public Task<DataSubjectRequest?> FindOpenAsync(Guid userId, DataSubjectRequestType type, CancellationToken ct = default)
         => db.DataSubjectRequests
             .Where(r => r.UserId == userId && r.Type == type && r.Status == DataSubjectRequestStatus.Open)

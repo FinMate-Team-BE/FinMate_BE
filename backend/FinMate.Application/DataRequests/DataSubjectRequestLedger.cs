@@ -26,7 +26,14 @@ public interface IDataSubjectRequestLedger
     /// D10 (a): ticket loại <c>PersonalDataRequest</c> vào sổ là dòng <c>other</c>, nguồn <c>ticket</c>, nhận lúc tạo ticket. Ngoại lệ có chủ ý:
     /// mốc tiếp nhận <b>được theo dõi</b> vì ticket cần người trả lời. Loại khác thì không làm gì.
     /// </summary>
-    Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default);
+    /// <returns>Dòng mới đang chờ lưu (để người gọi xử lý trùng khi hai ticket tạo cùng lúc), hoặc null nếu chỉ gom / không liên quan.</returns>
+    Task<DataSubjectRequest?> RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default);
+
+    /// <summary>Lần lưu vừa lỗi vì khách đã có dòng mở từ ticket (chỉ mục duy nhất, Issue 8): hai ticket tạo cùng lúc.</summary>
+    bool IsDuplicateOpenTicketRow(Exception exception);
+
+    /// <summary>Bỏ dòng mới đang chờ lưu, đọc lại dòng mở của khách và gom ticket vào đó (<c>linked</c>). Không tự lưu.</summary>
+    Task LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default);
 
     /// <summary>
     /// Ticket vừa đóng (khách, nhân viên hay hệ thống tự đóng): ghi event <c>ticket_closed</c> (chỉ <c>ticketId</c>) lên các dòng đang mở gắn với nó —
@@ -101,19 +108,19 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, export.RequestedAt, new { exportId = export.Id }));
     }
 
-    public async Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default)
+    public async Task<DataSubjectRequest?> RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default)
     {
         if (ticket.Category != SupportTicketCategory.PersonalDataRequest)
         {
-            return;
+            return null;
         }
 
-        // Security review PR #43: tối đa một dòng mở từ ticket mỗi khách; ticket thêm chỉ được ghi vào lịch sử của dòng đó. Cùng với việc đóng ticket
-        // rút dòng, tạo-đóng ticket liên tục không đẻ ra hàng loạt dòng mở (mỗi dòng cần nhân viên xử lý và sinh email nhắc hạn).
+        // Issue 8 (security review PR #43): tối đa một dòng mở từ ticket mỗi khách (DB giữ bằng chỉ mục duy nhất một phần); ticket thêm chỉ được ghi
+        // `linked` vào dòng đó, nên tạo-đóng ticket liên tục không đẻ ra hàng loạt dòng mở. Đóng ticket không đóng dòng (mục 3, D10).
         if (await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } open)
         {
             requests.AddEvent(Event(open.Id, DataSubjectRequestEventKind.Linked, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
-            return;
+            return null;
         }
 
         var snapshot = await config.GetAsync(ct);
@@ -125,6 +132,18 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         request.TicketId = ticket.Id;
         requests.Add(request);
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+        return request;
+    }
+
+    public bool IsDuplicateOpenTicketRow(Exception exception) => requests.IsDuplicateOpenTicketRow(exception);
+
+    public async Task LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default)
+    {
+        requests.DiscardPending(pending.Id);
+        if (await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } open)
+        {
+            requests.AddEvent(Event(open.Id, DataSubjectRequestEventKind.Linked, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+        }
     }
 
     public async Task RecordTicketClosedAsync(SupportTicket ticket, DateTimeOffset now, CancellationToken ct = default)
