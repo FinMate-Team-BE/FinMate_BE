@@ -87,4 +87,39 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
 
     private Task<FinMate.Domain.Entities.DataSubjectRequest> RowAsync(Guid ticketId)
         => _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.TicketId == ticketId));
+
+    [Fact]
+    public async Task ClosingThePersonalDataTicket_WithdrawsItsRow_SoCreateAndCloseCyclesLeaveNothingOpen()
+    {
+        // Security review PR #43: tạo rồi đóng ticket liên tục không được để lại hàng loạt dòng "other" đang mở.
+        var customer = await _kit.AccountAsync(UserRole.User);
+        for (var i = 0; i < 5; i++)
+        {
+            var (ticket, _) = await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
+                new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, $"Lần {i}", "Xin dữ liệu"), HttpStatusCode.Created);
+            await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticket.GetProperty("ticket").GetProperty("id").GetGuid()}/close", customer.Token, null, HttpStatusCode.OK);
+        }
+
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.CountAsync(r => r.UserId == customer.Id && r.Status == DataSubjectRequestStatus.Open))).Should().Be(0);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.UserId == customer.Id).Select(r => r.Outcome).ToListAsync()))
+            .Should().OnlyContain(o => o == DataSubjectRequestOutcome.CustomerWithdrew);
+    }
+
+    [Fact]
+    public async Task ACustomerHasAtMostOneOpenTicketSourcedRow_FurtherTicketsAreLinkedToIt()
+    {
+        var (customer, first) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        var (second, _) = await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, "Lần hai", "Xin dữ liệu"), HttpStatusCode.Created);
+        var secondId = second.GetProperty("ticket").GetProperty("id").GetGuid();
+
+        var rows = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().Where(r => r.UserId == customer.Id).ToListAsync());
+        rows.Should().ContainSingle().Which.TicketId.Should().Be(first);
+        (await _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == rows[0].Id && e.Kind == DataSubjectRequestEventKind.Linked)))
+            .Should().Be(1, "ticket thứ hai được ghi vào lịch sử của dòng đang mở");
+
+        // Đóng ticket thứ hai (không phải ticket của dòng) không rút dòng.
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{secondId}/close", customer.Token, null, HttpStatusCode.OK);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == rows[0].Id).Select(r => r.Status).SingleAsync())).Should().Be(DataSubjectRequestStatus.Open);
+    }
 }

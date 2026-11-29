@@ -28,6 +28,12 @@ public interface IDataSubjectRequestLedger
     /// </summary>
     Task RecordTicketAsync(SupportTicket ticket, CancellationToken ct = default);
 
+    /// <summary>
+    /// Security review PR #43: khách tự đóng ticket thì dòng sổ tạo từ ticket đó thành <c>withdrawn</c> (<c>customer_withdrew</c>). Không làm gì nếu ticket
+    /// không có dòng đang mở (ví dụ ticket chỉ được ghi <c>linked</c> vào dòng của ticket khác, hoặc Staff đã đóng dòng).
+    /// </summary>
+    Task WithdrawTicketAsync(Guid ticketId, Guid customerId, DateTimeOffset now, CancellationToken ct = default);
+
     /// <summary>S10: một tin nhân viên gửi khách (không phải ghi chú nội bộ) trên ticket làm đạt mốc tiếp nhận của dòng sổ gắn với ticket đó.</summary>
     Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default);
 }
@@ -101,6 +107,14 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
             return;
         }
 
+        // Security review PR #43: tối đa một dòng mở từ ticket mỗi khách; ticket thêm chỉ được ghi vào lịch sử của dòng đó. Cùng với việc đóng ticket
+        // rút dòng, tạo-đóng ticket liên tục không đẻ ra hàng loạt dòng mở (mỗi dòng cần nhân viên xử lý và sinh email nhắc hạn).
+        if (await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } open)
+        {
+            requests.AddEvent(Event(open.Id, DataSubjectRequestEventKind.Linked, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+            return;
+        }
+
         var snapshot = await config.GetAsync(ct);
         var settings = snapshot.Document.DataRequests;
         var request = NewRequest(ticket.RequesterUserId, DataSubjectRequestType.Other, DataSubjectRequestSource.Ticket, ticket.CreatedAt, settings.Deadlines.Other, snapshot);
@@ -110,6 +124,22 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
         request.TicketId = ticket.Id;
         requests.Add(request);
         requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Received, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+    }
+
+    public async Task WithdrawTicketAsync(Guid ticketId, Guid customerId, DateTimeOffset now, CancellationToken ct = default)
+    {
+        var request = await requests.FindOpenForTicketAsync(ticketId, ct);
+        if (request is null || request.UserId != customerId)
+        {
+            return;
+        }
+
+        request.Status = DataSubjectRequestStatus.Withdrawn;
+        request.Outcome = DataSubjectRequestOutcome.CustomerWithdrew;
+        request.CompletedAt = now;
+        request.AcknowledgedAt ??= now;
+        request.UpdatedAt = now;
+        requests.AddEvent(Event(request.Id, DataSubjectRequestEventKind.Withdrawn, customerId, now, new { outcome = DataRequestNames.Of(DataSubjectRequestOutcome.CustomerWithdrew), ticketId }));
     }
 
     public async Task AcknowledgeByTicketReplyAsync(Guid ticketId, Guid actorId, DateTimeOffset at, CancellationToken ct = default)

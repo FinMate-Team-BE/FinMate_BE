@@ -215,7 +215,15 @@ public sealed class SupportTicketService : ISupportTicketService
         var ticket = await RequireTicketAsync(userId, ticketId, ct);
         if (ticket.Status != SupportTicketStatus.Closed)
         {
-            await SupportTicketClosing.CloseAsync(_support, ticket, settings, DateTimeOffset.UtcNow, ct);
+            var now = DateTimeOffset.UtcNow;
+
+            // Phase 98 (security review PR #43): khách đóng ticket = rút yêu cầu dữ liệu tạo từ ticket đó; lưu cùng lần đóng ticket.
+            if (_ledger is not null)
+            {
+                await _ledger.WithdrawTicketAsync(ticket.Id, userId, now, ct);
+            }
+
+            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct);
         }
 
         return SupportMapper.ToCustomerDto(ticket);

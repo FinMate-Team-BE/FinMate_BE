@@ -21,6 +21,12 @@ public interface IDataSubjectRequestRepository
     /// <summary>Có theo dõi thay đổi.</summary>
     Task<DataSubjectRequest?> GetAsync(Guid id, CancellationToken ct = default);
 
+    /// <summary>Security review PR #43: dòng đang mở mà khách tạo qua ticket (tối đa một mỗi khách). Có theo dõi thay đổi.</summary>
+    Task<DataSubjectRequest?> FindOpenFromTicketAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Dòng đang mở tạo từ đúng ticket này. Có theo dõi thay đổi.</summary>
+    Task<DataSubjectRequest?> FindOpenForTicketAsync(Guid ticketId, CancellationToken ct = default);
+
     /// <summary>S10: dòng đang mở gắn với ticket, mốc tiếp nhận được theo dõi và chưa đạt. Có theo dõi thay đổi.</summary>
     Task<IReadOnlyList<DataSubjectRequest>> ListAwaitingAcknowledgementForTicketAsync(Guid ticketId, CancellationToken ct = default);
 
