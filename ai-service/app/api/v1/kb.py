@@ -96,9 +96,9 @@ async def get_document(document_id: uuid.UUID, session: Annotated[AsyncSession, 
     return {**document, "id": str(document["id"])}
 
 
-async def _transition(document_id: uuid.UUID, new_status: str, session: AsyncSession, cache: KbCache) -> dict:
+async def _transition(document_id: uuid.UUID, new_status: str, session: AsyncSession, cache: KbCache, expected_from: str | None = None) -> dict:
     try:
-        await store.set_status(session, document_id, new_status, cache)
+        await store.set_status(session, document_id, new_status, cache, expected_from=expected_from)
     except store.KbError as error:
         raise _fail(error) from error
     logger.info("kb_document_status", status=new_status)
@@ -113,6 +113,12 @@ async def approve_document(document_id: uuid.UUID, session: Annotated[AsyncSessi
 @router.post("/admin/knowledge/documents/{document_id}/retire")
 async def retire_document(document_id: uuid.UUID, session: Annotated[AsyncSession, Depends(get_db)], cache: Annotated[KbCache, Depends(get_kb_cache)]) -> dict:
     return await _transition(document_id, "Retired", session, cache)
+
+
+@router.post("/admin/knowledge/documents/{document_id}/reject")
+async def reject_document(document_id: uuid.UUID, session: Annotated[AsyncSession, Depends(get_db)], cache: Annotated[KbCache, Depends(get_kb_cache)]) -> dict:
+    """Từ chối bản nháp: Draft → Retired, và CHỈ từ Draft (409 nếu đã duyệt). "Gỡ" tài liệu đã duyệt vẫn đi ``/retire``."""
+    return await _transition(document_id, "Retired", session, cache, expected_from="Draft")
 
 
 @router.post("/kb/search")

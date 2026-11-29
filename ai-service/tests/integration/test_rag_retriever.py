@@ -243,3 +243,30 @@ async def test_terms_found_in_every_chunk_add_nothing(session):
         await add(session, f"Đoạn số {axis} nói về tiền.", axis, title=f"Tài liệu {axis}")
 
     assert await _text_branch_top(session, "tiền") == []
+
+
+async def test_a_rejection_only_moves_a_draft(session):
+    """Greptile #44: "từ chối" là Draft → Retired; một tài liệu đã duyệt không được bị gỡ bởi một lượt từ chối mở từ trang cũ."""
+    approved = await add(session, "Đã duyệt.", 1)
+    draft = await add(session, "Còn nháp.", 1, approve=False)
+
+    with pytest.raises(store.KbError) as refused:
+        await store.set_status(session, approved, "Retired", expected_from="Draft")
+    await store.set_status(session, draft, "Retired", expected_from="Draft")
+
+    assert refused.value.code == "kb_invalid_transition"
+    assert (await store.get_document(session, approved))["status"] == "Approved"
+    assert (await store.get_document(session, draft))["status"] == "Retired"
+
+
+async def test_the_reject_route_refuses_an_approved_document(kb_api, auth_headers):
+    approved = (await kb_api.post("/api/v1/admin/knowledge/documents", json=_body(), headers=auth_headers)).json()["id"]
+    assert (await kb_api.post(f"/api/v1/admin/knowledge/documents/{approved}/approve", headers=auth_headers)).status_code == 200
+    draft = (await kb_api.post("/api/v1/admin/knowledge/documents", json=_body(), headers=auth_headers)).json()["id"]
+
+    refused = await kb_api.post(f"/api/v1/admin/knowledge/documents/{approved}/reject", headers=auth_headers)
+    rejected = await kb_api.post(f"/api/v1/admin/knowledge/documents/{draft}/reject", headers=auth_headers)
+
+    assert refused.status_code == 409
+    assert rejected.status_code == 200 and rejected.json()["status"] == "Retired"
+    assert (await kb_api.get(f"/api/v1/admin/knowledge/documents/{approved}", headers=auth_headers)).json()["status"] == "Approved"
