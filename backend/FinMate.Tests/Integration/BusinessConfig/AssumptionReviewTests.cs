@@ -184,4 +184,91 @@ public class AssumptionReviewTests : IClassFixture<AuthApiFactory>, IClassFixtur
         var selfApprove = () => db.Database.ExecuteSqlInterpolatedAsync($"UPDATE economic_assumptions SET status = 'approved', approved_by = {person} WHERE id = {fresh}");
         (await selfApprove.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("23514");
     }
+    /// <summary>Kho bọc ngoài: chạy <paramref name="meanwhile"/> ngay sau khi dịch vụ đọc bản nháp, để mô phỏng người duyệt thứ hai lưu chen vào giữa.</summary>
+    private sealed class InterleavingRepository(IEconomicAssumptionRepository inner, Func<Task> meanwhile) : IEconomicAssumptionRepository
+    {
+        private bool _done;
+
+        public async Task<EconomicAssumption?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        {
+            var found = await inner.GetByIdAsync(id, ct);
+            if (!_done)
+            {
+                _done = true;
+                await meanwhile();
+            }
+
+            return found;
+        }
+
+        public Task<EconomicAssumption?> GetApprovedAsync(string key, CancellationToken ct = default) => inner.GetApprovedAsync(key, ct);
+        public Task<IReadOnlyList<string>> ListApprovedKeysAsync(CancellationToken ct = default) => inner.ListApprovedKeysAsync(ct);
+        public Task<int> GetMaxVersionAsync(string key, CancellationToken ct = default) => inner.GetMaxVersionAsync(key, ct);
+        public Task<List<EconomicAssumption>> ListAsync(string? key, CancellationToken ct = default) => inner.ListAsync(key, ct);
+        public Task AddAsync(EconomicAssumption assumption, CancellationToken ct = default) => inner.AddAsync(assumption, ct);
+        public Task SaveChangesAsync(CancellationToken ct = default) => inner.SaveChangesAsync(ct);
+    }
+
+    private static AssumptionService ServiceOn(IEconomicAssumptionRepository repository)
+    {
+        var access = new Mock<IOpsAccessService>();
+        access.Setup(a => a.RequireAsync(It.IsAny<Guid>(), It.IsAny<OpsCapability>(), It.IsAny<CancellationToken>())).ReturnsAsync(new User());
+        return new AssumptionService(repository, Mock.Of<IAuditLogService>(), access.Object);
+    }
+
+    /// <summary>Bản v1 đã duyệt và bản nháp v2 của một người soạn, trong một DB riêng.</summary>
+    private async Task<(string Connection, Guid V1, Guid V2)> ApprovedThenDraftAsync()
+    {
+        var connection = _db.ConnectionStringFor($"asmrace_{Guid.NewGuid():N}");
+        await using var setup = _db.NewContext(connection);
+        await setup.Database.MigrateAsync();
+        var service = ServiceOn(new EconomicAssumptionRepository(setup));
+        var system = AiCategorySyncService.SystemActorId;
+        var v1 = await service.CreateDraftAsync(system, "cpi_yoy", 350, "pct_per_year", "GSO", "https://gso.gov.vn", DateTimeOffset.UtcNow, null);
+        await service.ApproveAsync(v1.Id, system, null);
+        var v2 = await service.CreateDraftAsync(Guid.NewGuid(), "cpi_yoy", 380, "pct_per_year", "GSO", "https://gso.gov.vn", DateTimeOffset.UtcNow, null);
+        return (connection, v1.Id, v2.Id);
+    }
+
+    private async Task<Dictionary<Guid, AssumptionStatus>> StatusesAsync(string connection)
+    {
+        await using var check = _db.NewContext(connection);
+        return await check.EconomicAssumptions.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.Status);
+    }
+
+    /// <summary>Greptile #44: duyệt lưu trước, từ chối (đã đọc bản nháp từ trước) lưu sau thì không được đè thành Rejected, kẻo khóa này mất bản đã duyệt.</summary>
+    [Fact]
+    public async Task ARejectionThatReadTheDraftBeforeAnApprovalSaved_IsAConflict_AndTheApprovalStands()
+    {
+        var (connection, v1, v2) = await ApprovedThenDraftAsync();
+        await using var approverDb = _db.NewContext(connection);
+        await using var rejecterDb = _db.NewContext(connection);
+        var approver = ServiceOn(new EconomicAssumptionRepository(approverDb));
+        var rejecter = ServiceOn(new InterleavingRepository(new EconomicAssumptionRepository(rejecterDb), () => approver.ApproveAsync(v2, Guid.NewGuid(), null)));
+
+        var act = () => rejecter.RejectAsync(v2, Guid.NewGuid(), "nguồn đã cũ", null);
+
+        await act.Should().ThrowAsync<ConflictException>();
+        var statuses = await StatusesAsync(connection);
+        statuses[v2].Should().Be(AssumptionStatus.Approved);
+        statuses[v1].Should().Be(AssumptionStatus.Retired);
+    }
+
+    /// <summary>Greptile #44: chiều ngược lại — bản vừa bị từ chối không được publish bởi một lượt duyệt đã đọc nó từ trước.</summary>
+    [Fact]
+    public async Task AnApprovalThatReadTheDraftBeforeARejectionSaved_IsAConflict_AndNothingIsPublished()
+    {
+        var (connection, v1, v2) = await ApprovedThenDraftAsync();
+        await using var approverDb = _db.NewContext(connection);
+        await using var rejecterDb = _db.NewContext(connection);
+        var rejecter = ServiceOn(new EconomicAssumptionRepository(rejecterDb));
+        var approver = ServiceOn(new InterleavingRepository(new EconomicAssumptionRepository(approverDb), () => rejecter.RejectAsync(v2, Guid.NewGuid(), "nguồn đã cũ", null)));
+
+        var act = () => approver.ApproveAsync(v2, Guid.NewGuid(), null);
+
+        await act.Should().ThrowAsync<ConflictException>();
+        var statuses = await StatusesAsync(connection);
+        statuses[v2].Should().Be(AssumptionStatus.Rejected);
+        statuses[v1].Should().Be(AssumptionStatus.Approved, "bản đang dùng không bị gỡ bởi một lượt duyệt thất bại");
+    }
 }

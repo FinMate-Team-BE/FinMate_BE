@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Ops;
 using FinMate.Domain.Entities;
@@ -36,7 +37,12 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         /// <summary>id tài liệu → created_at mà <c>GET documents/{id}</c> trả về.</summary>
         public Dictionary<Guid, DateTimeOffset> CreatedAt { get; } = [];
 
+        /// <summary>Trạng thái từng tài liệu như AI Service giữ; tài liệu chưa biết là Draft. Chuyển trạng thái theo đúng luật của ai-service (store.TRANSITIONS).</summary>
+        public Dictionary<Guid, string> Status { get; } = [];
+
         public Guid NextId { get; set; } = Guid.NewGuid();
+
+        private string StatusOf(Guid id) => Status.TryGetValue(id, out var status) ? status : "Draft";
 
         public Task<JsonElement?> SendAsync(AiRulesRequest request, CancellationToken ct = default)
         {
@@ -46,20 +52,36 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
             }
 
             string json;
+            var segments = request.Path.Split('/');
             if (request.Method == HttpMethod.Post && request.Path == "documents")
             {
+                Status[NextId] = "Draft";
                 json = $$"""{"id":"{{NextId}}","status":"Draft","chunks":2}""";
             }
             else if (request.Method == HttpMethod.Get && request.Path == "documents")
             {
-                var items = string.Join(",", CreatedAt.Keys.Select(id => $$"""{"id":"{{id}}","title":"t","status":"Draft"}"""));
+                var items = string.Join(",", CreatedAt.Keys.Select(id => $$"""{"id":"{{id}}","title":"t","status":"{{StatusOf(id)}}"}"""));
                 json = $$"""{"total":{{CreatedAt.Count}},"items":[{{items}}]}""";
             }
-            else if (request.Method == HttpMethod.Get && request.Path.StartsWith("documents/", StringComparison.Ordinal))
+            else if (request.Method == HttpMethod.Get && segments is ["documents", var idText])
             {
-                var id = Guid.Parse(request.Path["documents/".Length..]);
+                var id = Guid.Parse(idText);
                 var created = CreatedAt.TryGetValue(id, out var at) ? $$""","created_at":"{{at:O}}" """ : string.Empty;
-                json = $$"""{"id":"{{id}}","status":"Draft"{{created}}}""";
+                json = $$"""{"id":"{{id}}","status":"{{StatusOf(id)}}"{{created}}}""";
+            }
+            else if (request.Method == HttpMethod.Post && segments is ["documents", var docText, var action])
+            {
+                var id = Guid.Parse(docText);
+                var from = StatusOf(id);
+                var to = (action, from) switch
+                {
+                    ("approve", "Draft") => "Approved",
+                    ("reject", "Draft") => "Retired",
+                    ("retire", "Draft" or "Approved") => "Retired",
+                    _ => throw new AiRuleException(409, "AI_RULE_ERROR", "AI Service từ chối yêu cầu."),
+                };
+                Status[id] = to;
+                json = $$"""{"id":"{{id}}","status":"{{to}}"}""";
             }
             else
             {
@@ -179,7 +201,7 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         rejected.StatusCode.Should().Be(HttpStatusCode.OK, await rejected.Content.ReadAsStringAsync());
         lock (_ai.Calls)
         {
-            _ai.Calls.Should().Contain(c => c.Method == HttpMethod.Post && c.Path == $"documents/{id}/retire");
+            _ai.Calls.Should().Contain(c => c.Method == HttpMethod.Post && c.Path == $"documents/{id}/reject", "từ chối dùng route chỉ nhận bản nháp");
         }
 
         var review = await ReviewAsync(factory, id);
@@ -269,5 +291,91 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         {
             await SendAsync(client, HttpMethod.Put, "/api/v1/admin/role-permissions/OpsManager", admin.Token, new { capabilities = defaults, reason = "trả lại" });
         }
+    }
+    /// <summary>Greptile #44: từ chối mở từ trang cũ sau khi người khác đã duyệt thì không được gỡ tài liệu, không đè người duyệt.</summary>
+    [Fact]
+    public async Task RejectingADocumentSomeoneAlreadyApproved_IsAConflict_AndTheApprovalStands()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var staff = await AccountAsync(factory, UserRole.Staff);
+        var approver = await AccountAsync(factory, UserRole.OpsManager);
+        var lateRejecter = await AccountAsync(factory, UserRole.OpsManager);
+        var id = await SubmitAsync(client, staff.Token);
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", approver.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var late = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", lateRejecter.Token, new { note = "nguồn chưa đủ tin cậy" });
+
+        late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ErrorCodeAsync(late)).Should().Be("KNOWLEDGE_NOT_DRAFT");
+        _ai.Status[id].Should().Be("Approved");
+        lock (_ai.Calls)
+        {
+            _ai.Calls.Should().NotContain(c => c.Path == $"documents/{id}/retire" || c.Path == $"documents/{id}/reject");
+        }
+
+        var review = await ReviewAsync(factory, id);
+        review!.Status.Should().Be(KnowledgeReviewStatus.Approved);
+        review.DecidedBy.Should().Be(approver.Id);
+        review.DecisionNote.Should().BeNull();
+    }
+
+    /// <summary>Dòng ở backend còn ghi Draft nhưng AI Service đã duyệt (vd. đua giữa hai lượt): route reject của AI Service vẫn chặn, không gỡ tài liệu.</summary>
+    [Fact]
+    public async Task RejectingWhenTheAiServiceAlreadyApproved_IsRefusedByTheAiService()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var staff = await AccountAsync(factory, UserRole.Staff);
+        var manager = await AccountAsync(factory, UserRole.OpsManager);
+        var id = await SubmitAsync(client, staff.Token);
+        _ai.Status[id] = "Approved";
+
+        var response = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", manager.Token, new { note = "nguồn chưa đủ tin cậy" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        _ai.Status[id].Should().Be("Approved");
+        (await ReviewAsync(factory, id))!.DecisionNote.Should().BeNull();
+    }
+    /// <summary>PR #45: gỡ thất bại ở AI Service với tài liệu chưa có dòng review thì không được để lại dòng nào (một dòng không tác giả sẽ mở đường tự duyệt).</summary>
+    [Fact]
+    public async Task ARetireRefusedByTheAiServiceForADocumentWithoutAReviewRow_CreatesNoRow()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var admin = await AccountAsync(factory, UserRole.Admin);
+        var id = Guid.NewGuid();
+        _ai.CreatedAt[id] = DateTimeOffset.UtcNow.AddMinutes(1);
+        _ai.Status[id] = "Retired"; // AI Service từ chối Retired → Retired
+
+        var response = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ReviewAsync(factory, id)).Should().BeNull();
+    }
+
+    /// <summary>PR #45: tài liệu mới (tạo sau mốc) không có tác giả vẫn bị chặn duyệt, kể cả sau một lượt gỡ hỏng và kể cả khi người duyệt là tác giả.</summary>
+    [Fact]
+    public async Task ANewDocumentWithoutAnAuthor_StaysBlockedFromApproval_EvenAfterAFailedRetire()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var author = await AccountAsync(factory, UserRole.OpsManager);
+        var admin = await AccountAsync(factory, UserRole.Admin);
+        var id = Guid.NewGuid();
+        _ai.CreatedAt[id] = DateTimeOffset.UtcNow.AddMinutes(1);
+        _ai.Status[id] = "Retired";
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        _ai.Status[id] = "Draft";
+
+        foreach (var token in new[] { author.Token, admin.Token })
+        {
+            var approve = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", token);
+            approve.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await ErrorCodeAsync(approve)).Should().Be("KNOWLEDGE_REVIEW_MISSING");
+        }
+
+        (await ReviewAsync(factory, id)).Should().BeNull();
+        _ai.Status[id].Should().Be("Draft");
     }
 }

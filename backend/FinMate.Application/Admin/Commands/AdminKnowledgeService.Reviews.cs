@@ -69,6 +69,11 @@ public sealed partial class AdminKnowledgeService
             throw new ForbiddenException(KnowledgeErrorCodes.OwnDraft, "Bạn không thể tự duyệt hay từ chối tài liệu do chính mình gửi.");
         }
 
+        if (review.Status != KnowledgeReviewStatus.Draft)
+        {
+            throw new ConflictException(KnowledgeErrorCodes.NotDraft, "Tài liệu này đã được xử lý. Tải lại để xem trạng thái mới nhất.");
+        }
+
         return review;
     }
 
