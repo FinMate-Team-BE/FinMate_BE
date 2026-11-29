@@ -37,8 +37,12 @@ public interface ISubscriptionRepository
     /// <summary>Trong một DB transaction, khóa đơn và người dùng, đánh dấu đã trả và thêm kỳ nối tiếp kỳ cuối của người đó.</summary>
     Task<PaymentOutcome> RecordPaymentAsync(Guid orderId, string? sepayTransactionId, DateTimeOffset now, CancellationToken ct = default);
 
-    /// <summary>Trong một DB transaction, hủy đơn đã trả và kỳ của nó, dời các kỳ sau lên. False nếu đơn không ở trạng thái đã trả.</summary>
-    Task<bool> VoidPaymentAsync(Guid orderId, DateTimeOffset now, CancellationToken ct = default);
+    /// <summary>
+    /// Áp một thông báo huỷ giao dịch trong MỘT DB transaction, khoá đơn <c>FOR UPDATE</c> như <see cref="RecordPaymentAsync"/> rồi mới đọc trạng thái, nên không
+    /// thể đọc "chưa trả" trong khi một lượt settle đang ghi "đã trả". Đơn đã trả: huỷ đơn và kỳ của nó, dời các kỳ sau lên. Chưa trả: chuyển cho người kiểm tra
+    /// với lý do <paramref name="reviewReason"/>.
+    /// </summary>
+    Task<VoidOutcome> ApplyVoidAsync(Guid orderId, string? transactionId, string reviewReason, DateTimeOffset now, CancellationToken ct = default);
 
     Task<List<UserSubscriptionPeriod>> ListCurrentAndUpcomingPeriodsAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default);
 

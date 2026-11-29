@@ -131,30 +131,27 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
     public async Task<bool> VoidOrderAsync(string invoiceNumber, string? transactionId, CancellationToken ct = default)
     {
         var order = await _repository.GetOrderByInvoiceAsync(invoiceNumber, ct);
-        if (order is null || order.Status is SubscriptionOrderStatus.Voided or SubscriptionOrderStatus.NeedsReview)
+        if (order is null)
         {
             return false;
         }
 
-        if (order.Status != SubscriptionOrderStatus.Paid)
+        // Trạng thái được đọc lại dưới khoá dòng trong repository (review SePay G5): đơn đọc ở trên chỉ để lấy id, có thể đã cũ.
+        switch (await _repository.ApplyVoidAsync(order.Id, transactionId, ReasonVoidBeforePayment, DateTimeOffset.UtcNow, ct))
         {
-            await FlagForReviewAsync(order, ReasonVoidBeforePayment, ct);
-            return false;
+            case VoidOutcome.Voided:
+                await _audit.LogAsync(AuditEvents.SubscriptionOrderVoided, order.UserId, null, new { orderId = order.Id, order.PlanCode }, ct);
+                return true;
+            case VoidOutcome.NeedsReview:
+                await _audit.LogAsync(AuditEvents.SubscriptionOrderNeedsReview, order.UserId, null, new { orderId = order.Id, reason = ReasonVoidBeforePayment }, ct);
+                _logger.LogWarning("Đơn đăng ký {OrderId} cần người kiểm tra: {Reason}", order.Id, ReasonVoidBeforePayment);
+                return false;
+            case VoidOutcome.TransactionMismatch:
+                _logger.LogWarning("Bỏ qua thông báo hủy của đơn {OrderId}: không phải giao dịch đã ghi nhận", order.Id);
+                return false;
+            default:
+                return false;
         }
-
-        if (transactionId is not null && order.SepayTransactionId is not null && transactionId != order.SepayTransactionId)
-        {
-            _logger.LogWarning("Bỏ qua thông báo hủy của đơn {OrderId}: không phải giao dịch đã ghi nhận", order.Id);
-            return false;
-        }
-
-        if (!await _repository.VoidPaymentAsync(order.Id, DateTimeOffset.UtcNow, ct))
-        {
-            return false;
-        }
-
-        await _audit.LogAsync(AuditEvents.SubscriptionOrderVoided, order.UserId, null, new { orderId = order.Id, order.PlanCode }, ct);
-        return true;
     }
 
     public async Task<int> ReconcileAsync(DateTimeOffset now, CancellationToken ct = default)

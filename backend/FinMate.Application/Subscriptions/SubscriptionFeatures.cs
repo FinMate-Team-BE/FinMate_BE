@@ -26,6 +26,22 @@ public static class SubscriptionFeatures
 /// <summary>Quyền lợi của một chức năng, cũng là dạng được chụp vào đơn và kỳ đăng ký.</summary>
 public sealed record FeatureGrant(string Key, bool Enabled, int? MonthlyLimit);
 
+/// <summary>Kết quả của một thông báo huỷ giao dịch, quyết dưới khoá dòng của đơn (review SePay G5).</summary>
+public enum VoidOutcome
+{
+    /// <summary>Đơn không có, đã huỷ, hoặc đang chờ người kiểm tra: không đổi gì.</summary>
+    Ignored,
+
+    /// <summary>Đơn đã trả: đơn và kỳ của nó bị huỷ, các kỳ sau dời lên.</summary>
+    Voided,
+
+    /// <summary>Đơn chưa ghi nhận tiền: chuyển cho người kiểm tra, để đối soát không cấp gói cho khoản đã bị huỷ.</summary>
+    NeedsReview,
+
+    /// <summary>Thông báo nói về một giao dịch khác giao dịch đã ghi nhận trên đơn: bỏ qua.</summary>
+    TransactionMismatch,
+}
+
 public enum PaymentOutcome
 {
     Granted,

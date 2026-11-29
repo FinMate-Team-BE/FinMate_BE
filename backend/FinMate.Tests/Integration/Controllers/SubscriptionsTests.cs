@@ -1177,4 +1177,64 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         var source = scope.ServiceProvider.GetServices<IMonitorSource>().OfType<SubscriptionReviewMonitorSource>().Single();
         await source.RunAsync(new FinMate.Application.Admin.SystemConfig.MonitoringSettings(), DateTimeOffset.UtcNow);
     }
+    /// <summary>Chạy <paramref name="afterFirstOrderRead"/> ngay sau lần đầu đọc đơn theo mã: mô phỏng một lượt khác chen vào giữa lúc đọc và lúc ghi.</summary>
+    public class InterleavingRepository : System.Reflection.DispatchProxy
+    {
+        private ISubscriptionRepository _inner = null!;
+        private Func<Task>? _afterFirstOrderRead;
+
+        public static ISubscriptionRepository Wrap(ISubscriptionRepository inner, Func<Task> afterFirstOrderRead)
+        {
+            var proxy = Create<ISubscriptionRepository, InterleavingRepository>();
+            var self = (InterleavingRepository)(object)proxy;
+            self._inner = inner;
+            self._afterFirstOrderRead = afterFirstOrderRead;
+            return proxy;
+        }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            var result = targetMethod!.Invoke(_inner, args);
+            if (targetMethod.Name == nameof(ISubscriptionRepository.GetOrderByInvoiceAsync) && _afterFirstOrderRead is { } hook)
+            {
+                _afterFirstOrderRead = null;
+                return ThenAsync((Task<SubscriptionOrder?>)result!, hook);
+            }
+
+            return result;
+        }
+
+        private static async Task<SubscriptionOrder?> ThenAsync(Task<SubscriptionOrder?> read, Func<Task> hook)
+        {
+            var order = await read;
+            await hook();
+            return order;
+        }
+    }
+
+    /// <summary>
+    /// Review SePay G5: TRANSACTION_VOID đọc đơn còn Pending, rồi một lượt settle ghi Paid và thêm kỳ, rồi void mới quyết. Void phải quyết dưới cùng khoá dòng
+    /// với settle và vẫn huỷ được kỳ vừa cấp, không im lặng bỏ qua.
+    /// </summary>
+    [Fact]
+    public async Task AVoidThatArrivesWhileThePaymentIsBeingRecorded_StillRevokesThePeriod()
+    {
+        var manager = await ManagerAsync();
+        var plan = await CreatePlanAsync(manager.Token);
+        var user = await RegisterAsync();
+        var order = await CheckoutAsync(user, plan.Id);
+        _factory.SePay.MarkPaid(order.InvoiceNumber, order.AmountCents);
+
+        using var voidScope = _factory.Services.CreateScope();
+        using var settleScope = _factory.Services.CreateScope();
+        var repository = InterleavingRepository.Wrap(voidScope.ServiceProvider.GetRequiredService<ISubscriptionRepository>(), async () =>
+            (await settleScope.ServiceProvider.GetRequiredService<ISubscriptionSettlementService>().SettleOrderAsync(order.InvoiceNumber)).Should().Be(SettlementResult.Granted));
+        var service = ActivatorUtilities.CreateInstance<SubscriptionSettlementService>(voidScope.ServiceProvider, repository);
+
+        (await service.VoidOrderAsync(order.InvoiceNumber, $"txn-{order.InvoiceNumber}")).Should().BeTrue();
+
+        (await OrderAsync(order.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Voided);
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().NotBeNull();
+        (await MineAsync(user.Token)).IsFree.Should().BeTrue();
+    }
 }
