@@ -26,6 +26,9 @@ public sealed record SpendingBaseline(
     public const string BasisAverage = "average";
     public const string BasisNone = "none";
 
+    /// <summary>Chưa đủ chi tiêu thật và chưa đặt ngân sách: mức chi tháng người dùng chọn trong khảo sát ban đầu (chỉ để tham khảo).</summary>
+    public const string BasisSurvey = "survey";
+
     public long ExpectedOn(DateOnly date) => Expected[(int)date.DayOfWeek];
     public long LowOn(DateOnly date) => Low[(int)date.DayOfWeek];
     public long HighOn(DateOnly date) => High[(int)date.DayOfWeek];
@@ -35,7 +38,8 @@ public sealed record SpendingBaseline(
 /// Học thói quen chi tiêu từ lịch sử. Loại khỏi dữ liệu: giao dịch user đánh dấu loại khỏi dự báo, và giao dịch khớp khoản định kỳ đang theo dõi
 /// (khoản đó đã được engine đặt riêng vào đúng ngày đến hạn — tính thêm ở đây là trừ hai lần; Phase 97: kể cả lần trả của một kỳ đã đổi giá, xem
 /// <see cref="RecurringPaymentFilter"/>). Thiếu dữ liệu thì theo đúng sơ đồ:
-/// ngân sách đã thiết lập → trung bình dữ liệu đang có → 0, và mang cờ tin cậy thấp.
+/// ngân sách đã thiết lập → mức chi người dùng khai trong khảo sát → trung bình dữ liệu đang có → 0, và mang cờ tin cậy thấp. Khảo sát đứng trên trung bình vì vài giao dịch lẻ
+/// (một ly cà phê) kéo mức chi xuống rất thấp so với thực tế.
 /// </summary>
 public static class SpendingBaselineCalculator
 {
@@ -49,7 +53,8 @@ public static class SpendingBaselineCalculator
         IReadOnlyList<RecurringItemView> activeItems,
         long monthlyBudgetCents,
         DateOnly today,
-        ForecastRules rules)
+        ForecastRules rules,
+        long surveyMonthlySpendCents = 0)
     {
         var activeDays = history.Select(t => t.Date).Distinct().Count();
         var recurring = RecurringPaymentFilter.For(history, activeItems, rules);
@@ -68,6 +73,11 @@ public static class SpendingBaselineCalculator
         {
             var perDay = monthlyBudgetCents / DateTime.DaysInMonth(today.Year, today.Month);
             return Flat(perDay, activeDays, SpendingBaseline.BasisBudget);
+        }
+
+        if (surveyMonthlySpendCents > 0)
+        {
+            return Flat(surveyMonthlySpendCents / DateTime.DaysInMonth(today.Year, today.Month), activeDays, SpendingBaseline.BasisSurvey);
         }
 
         if (history.Count > 0)

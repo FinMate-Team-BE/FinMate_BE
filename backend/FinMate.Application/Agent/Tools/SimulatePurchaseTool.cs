@@ -85,6 +85,12 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
             evidence.Add(new Evidence("earliest_safe_date", "earliest_safe_date", null, $"Ngày sớm nhất mua mà vẫn an toàn: {safe:dd/MM/yyyy}", "date", EvidenceSource.Estimated, asOf, ConfidenceCalculator.Compute(EvidenceSource.Estimated, asOf, now, 1.0)));
         }
 
+        if (ReferenceOnlyNote(check.SpendBasis) is { } note)
+        {
+            // Mã "prelim_note": app hiện thành dòng ghi chú cố định dưới thẻ, không phụ thuộc LLM có nhắc hay không.
+            evidence.Add(new Evidence("prelim_note", "purchase_preliminary", null, note, "text", EvidenceSource.Estimated, asOf, ConfidenceCalculator.Compute(EvidenceSource.Estimated, asOf, now, 1.0)));
+        }
+
         foreach (var warning in check.Warnings.Take(3))
         {
             evidence.Add(new Evidence($"warning_{warning.Code}", $"warning_{warning.Code}", null, Cap(warning.Message), "text", EvidenceSource.Estimated, asOf, ConfidenceCalculator.Compute(EvidenceSource.Estimated, asOf, now, 1.0)));
@@ -115,6 +121,13 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
 
         return ToolResult.Ok(evidence, actions);
     }
+
+    private static string? ReferenceOnlyNote(string spendBasis) => spendBasis switch
+    {
+        SpendingBaseline.BasisSurvey => "Chỉ để tham khảo: chưa đủ chi tiêu thật nên mức chi lấy theo câu trả lời khảo sát ban đầu của bạn. Ghi chép chi tiêu thật để mình đánh giá chính xác hơn.",
+        SpendingBaseline.BasisNone => "Chỉ để tham khảo: chưa có chi tiêu, ngân sách hay câu trả lời khảo sát nên chưa trừ chi tiêu hằng ngày. Ghi chép chi tiêu hoặc làm khảo sát để mình đánh giá được.",
+        _ => null,
+    };
 
     private static string Cap(string text) => text.Length <= MaxEvidenceText ? text : text[..MaxEvidenceText];
 

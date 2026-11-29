@@ -120,7 +120,7 @@ public class PurchaseCheckControllerTests : IClassFixture<AuthApiFactory>
         result.LowestBefore.Should().Be(new PointData(today.AddDays(2), 2_000_000));
         result.LowestAfter.Should().Be(new PointData(today.AddDays(2), -1_000_000));
         result.ShortfallCents.Should().Be(1_000_000);
-        result.MaxAffordableCents.Should().Be(2_000_000);
+        result.MaxAffordableCents.Should().BeNull("tài khoản mới chưa có chi tiêu thật: mức tối đa tính trên ước lượng thô dễ bị đọc là tiêu tới đó vẫn an toàn");
         result.EarliestSafeDate.Should().Be(today.AddDays(5), "ngày nhận lương là ngày sớm nhất mua không thiếu tiền");
         result.Summary.Should().Contain("Quần").And.Contain("thiếu");
     }

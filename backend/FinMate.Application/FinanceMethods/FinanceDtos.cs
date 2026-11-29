@@ -79,7 +79,9 @@ public record SpendableDto(
     long? SpendableCents,
     IReadOnlyList<SpendableGoalDto> Goals,
     long SpentTodayCents = 0,
-    long? SafeTodayCents = null);
+    long? SafeTodayCents = null,
+    // Căn cứ của SafeTodayCents: history (đủ chi tiêu thật) | budget | survey (chỉ để tham khảo) | none (không đưa số).
+    string? SafeTodayBasis = null);
 
 internal static class FinanceMapper
 {

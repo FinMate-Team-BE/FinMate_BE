@@ -76,6 +76,33 @@ public class GoalPlanningServiceTests
     }
 
     [Fact]
+    public async Task SafeToday_ForANewUser_ComesFromTheirSurveyAnswer_NotFromTheWholeSalary()
+    {
+        _user.MonthlyIncomeCents = 17_000_000;
+        Month(spent: 0);
+        _surveys.Setup(s => s.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSurveyAnswer { UserId = _userId, QuestionCode = "avg_monthly_spend", OptionCode = "A" }]);
+        var document = new FinMate.Application.Admin.SystemConfig.SystemConfigDocument();
+        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 2_500_000 } } };
+        var config = new Mock<ISystemConfigProvider>();
+        config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(0, document, null));
+        var data = new Mock<FinMate.Application.Common.Interfaces.IForecastDataRepository>();
+        data.Setup(d => d.GetTransactionsAsync(_userId, It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        var accounts = new Mock<IFinancialAccountRepository>();
+        accounts.Setup(a => a.GetListByUserAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new FinancialAccount { Id = Guid.NewGuid(), UserId = _userId, AccountName = "Ví", BalanceCents = 28_300_000, IncludeInForecast = true }]);
+        var service = new GoalPlanningService(
+            _methods.Object, _userMethods.Object, _surveys.Object, _users.Object, _budgets.Object, _goals.Object, _snapshots.Object,
+            data.Object, accounts.Object, config.Object);
+
+        var spendable = await service.GetSpendableAsync(_userId);
+
+        var today = FinMate.Application.Common.VietnamTime.Today();
+        var daysInMonth = DateTime.DaysInMonth(today.Year, today.Month);
+        (spendable.SafeTodayCents, spendable.SafeTodayBasis).Should().Be(((long?)(2_500_000 / daysInMonth), GoalPlanningService.SafeBasisSurvey));
+    }
+
+    [Fact]
     public async Task Spendable_WithoutDeclaredIncome_IsUnknownNotZero()
     {
         Month(spent: 2_000_000);

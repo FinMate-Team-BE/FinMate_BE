@@ -42,7 +42,7 @@ def _bind(cues: intent_cues.Cues) -> None:
     global _DEBT_IN, _LEND_OUT, _FEE, _WITHDRAW, _OWN_WALLET, _OWN_ACCOUNT, _TRANSFER_CUE, _TO_OTHERS, _PAY_DEBT, _GIVING_AWAY, _PAYING
     global _QUERY, _BALANCE_Q, _INCOME_Q, _SPEND_Q, _MONEY_WORD, _PRICE_Q, _DATA_OPS, _AMBIGUOUS_SEND
     global _PERCENT, _STRAY_AMOUNT, _EXPENSE_VERB, _QUESTION_PARTICLES, _ANSWER_STARTS, _REPLIES
-    global _THANKS_LEAD, _REPLY_CUES, _AGENT_PLANNING, _BUY, _PAST, AMBIGUOUS_PURCHASE_MIN
+    global _THANKS_LEAD, _REPLY_CUES, _AGENT_PLANNING, _GOAL_ASK, _BUY, _PAST, AMBIGUOUS_PURCHASE_MIN
     global _PERIOD_DAY, _PERIOD_DAY_ONLY, _PERIOD_RANGE, _PERIOD_LAST, _PERIOD_QUARTER, _PERIOD_DAY_BEFORE, _PERIOD_DAY_PART, _PERIOD_HINT
     global _PERIODS, _PERIOD_MONTH, _PERIOD_YEAR, _SELF_REFERENCE, _DETAIL_Q, _DETAIL_NOT, _REPLY_INTENTS, _DESCRIPTION_LEADING, _DESCRIPTION_TRAILING, _MERCHANT_IN, _QUESTION_LEAD
     thresholds, p = cues.thresholds, cues.patterns
@@ -50,7 +50,7 @@ def _bind(cues: intent_cues.Cues) -> None:
     UNCERTAIN_BELOW, AUTO_CONFIDENCE = thresholds["uncertain_below"], thresholds["auto_confidence"]
     _GREET, _THANKS = cues.phrases["greet"], cues.phrases["thanks"]
     _THANKS_LEAD = p["thanks_lead"]
-    _AGENT_PLANNING = p["agent_planning"]
+    _AGENT_PLANNING, _GOAL_ASK = p["agent_planning"], p["goal_ask"]
     _BUY, _PAST, AMBIGUOUS_PURCHASE_MIN = p["purchase_buy"], p["purchase_past"], thresholds["ambiguous_purchase_min"]
     _REPLY_CUES = {name: p[f"reply_cue_{name}"] for name in ("confirm", "deny", "cancel")}  # tên ý định của bộ phân loại ý định -> mẫu từ của lời đáp loại đó
     # Tiền vào có ba mức bằng chứng (xem _direction): CỤ THỂ, CHỦ ĐỀ (lương, thưởng...: đi cả hai chiều) và YẾU (anh/em gửi: người dùng hay tự xưng anh/em).
@@ -709,7 +709,9 @@ def _parse_chat(
     if intent_cues.current().patterns["agent_budget_split"].search(norm):
         return result(AGENT_INTENT)
     if (goal := parse_goal(text, now)) is not None and not is_query(norm):
-        return result("create_goal", goal=goal.draft, reply_text=goal.reply or _REPLIES["goal"])
+        if goal.draft is not None and (is_question(text, norm) or _GOAL_ASK.search(norm)):  # "để dành ... được không?" là hỏi, không phải lệnh: app tự tạo mục tiêu khả thi nên không được trả create_goal
+            return result(AGENT_INTENT)
+        return result("create_goal",goal=goal.draft, reply_text=goal.reply or _REPLIES["goal"])
     if (made := parse_item(text, now, category_from_text, item_context)) is not None and not is_query(norm):  # ngân sách / khoản định kỳ / vay nợ: bản nháp đủ thông tin thì app tạo, thiếu thì reply_text là câu hỏi lại (app nhớ và ghép với tin kế tiếp)
         return result(ITEM_INTENT, item=made.draft, reply_text=made.reply)
     if _AGENT_PLANNING.search(norm):  # trước đánh giá mua: "mua xe 600 triệu sau 2 năm" vượt tầm kiểm tra mua (tối đa 90 ngày), việc của agent

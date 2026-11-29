@@ -14,7 +14,9 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends
 
+from app.agent import gate
 from app.api.deps import verify_internal_api_key
+from app.db.session import AsyncSessionLocal
 from app.api.v1.bill import get_ai_instruction, get_bill_knowledge, get_chat_gemini_client, get_classify_stats
 from app.bill.classify_stats import ClassifyStatsRecorder
 from app.bill.gemini import LlmClient
@@ -22,7 +24,7 @@ from app.bill.item_classifier import classify_items, item_key
 from app.bill.knowledge import BillKnowledge
 from app.services.chat_ai import apply_ai_categories, apply_ai_goal, apply_ai_rewrite
 from app.services.intent_classifier import IntentClassifier, shared_classifier
-from app.services.transaction_parser import VN, ChatParse, parse_chat
+from app.services.transaction_parser import AMBIGUOUS_PURCHASE_INTENT, PURCHASE_ASK_INTENT, PURCHASE_INTENT, VN, ChatParse, parse_chat
 from app.services.vi_text import clean_text
 from app.core.category_map import INCOME_SLUG, LOAN_SLUG, SLUG_BY_LOCAL_CATEGORY
 from app.core.config import settings
@@ -53,6 +55,30 @@ def set_nlu(nlu: IntentClassifier | None) -> None:
 
 def _active_nlu() -> IntentClassifier | None:
     return _nlu_override[0] if _nlu_override else shared_classifier()
+
+
+async def _scope_rules() -> gate.GateRules:
+    """Chủ đề cấm đang dùng của cổng agent (bảng admin sửa được, nhớ 60 giây). DB lỗi thì dùng bản mặc định: chat không được chết, cổng cũng không được tắt."""
+    try:
+        async with AsyncSessionLocal() as session:
+            return await gate.load_rules(session)
+    except Exception as error:  # noqa: BLE001
+        logger.warning("chat_scope_rules_unavailable", error_type=type(error).__name__)
+        return gate.default_rules()
+
+
+async def _without_forbidden_purchase_advice(text: str, parsed: ChatParse) -> ChatParse:
+    """Thẻ "định mua" là lời đánh giá có nên mua, nên chủ đề agent từ chối (vd tư vấn đầu tư) thì chat không được dựng nó. Chặn ở đây để mọi đường của app đều kín:
+    agent lỗi / vượt hạn mức thì app hiện lại lời đáp của chat (giờ là lời từ chối), và không còn nút "Hỏi có nên mua". Khoản chi lớn vẫn ghi được."""
+    if parsed.intent not in (PURCHASE_INTENT, PURCHASE_ASK_INTENT, AMBIGUOUS_PURCHASE_INTENT):
+        return parsed
+    rules = await _scope_rules()
+    reason = (await gate.evaluate(text, rules, None)).reason_code
+    if reason not in rules.forbidden:
+        return parsed
+    if parsed.intent == AMBIGUOUS_PURCHASE_INTENT:
+        return replace(parsed, intent="add_expense", reply_text=None)
+    return replace(parsed, intent="out_of_scope", purchase=None, reply_text=gate.refusal_text(rules, reason), unclear_reason=None)
 
 
 async def _with_cached_categories(parsed: ChatParse, knowledge: BillKnowledge) -> ChatParse:
@@ -227,6 +253,7 @@ async def chat_parse(
 
     parsed = await apply_ai_rewrite(text, parsed, reparse, gemini, body.allow_ai, stats=ai_stats)  # luật không hiểu câu gõ sai: Gemini sửa chính tả rồi luật đọc lại (khi đã đồng ý AI)
     parsed = await apply_ai_goal(text, parsed, reparse, gemini, body.allow_ai, datetime.now(VN), stats=ai_stats)  # câu đặt mục tiêu mà luật không đọc ra hạn: Gemini chỉ cụm thời hạn, ngày do code tính (khi đã đồng ý AI)
+    parsed = await _without_forbidden_purchase_advice(text, parsed)
     if not body.categories:  # có danh mục riêng thì ``_apply_user_categories`` bên dưới làm thay cả hai bước (kể cả danh mục hệ thống) trong MỘT vòng Gemini: chạy cả hai làm đôi thời gian chờ và hai lần timeout liền kề mở cầu dao 30 giây
         parsed = await apply_ai_categories(parsed, knowledge, gemini, instruction, body.allow_ai, stats=ai_stats)  # AI quyết trước (khi đã đồng ý), luật dự phòng
         parsed = await _with_cached_categories(parsed, knowledge)  # phần còn chưa rõ nhóm: gợi ý từ bảng nhớ

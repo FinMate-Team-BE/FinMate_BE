@@ -38,6 +38,9 @@ public sealed record PurchaseCheckDto(
 {
     /// <summary>Phase 84 (BR-LH-08): độ phủ dữ liệu; <c>poor</c> thì không bao giờ <c>fits_plan</c>.</summary>
     public ListenerHealth.DataCoverageSummaryDto? DataCoverage { get; init; }
+
+    /// <summary>Căn cứ của mức chi hằng ngày (<see cref="SpendingBaseline"/>); khác <c>history</c> thì kết quả chỉ để tham khảo.</summary>
+    public string SpendBasis { get; init; } = SpendingBaseline.BasisHistory;
 }
 
 public interface IPurchaseCheckService
@@ -129,7 +132,7 @@ public class PurchaseCheckService : IPurchaseCheckService
 
         var input = new PurchaseVerdictInput(
             today, purchaseDate, command.AmountCents, user.LowBalanceThresholdCents ?? 0, period, days, incomeDates, horizon,
-            QualityOf(command, baseline, period, accounts, today, settings) with { PoorCoverageWarning = coverage is { IsPoor: true } ? coverage.Warning : null },
+            QualityOf(command, baseline, period, accounts, today, settings) with { PoorCoverageWarning = coverage is { IsPoor: true } ? coverage.Warning : null, SpendBasis = baseline.Basis },
             await BudgetImpactAsync(command, purchaseDate, today, ct),
             await PlanImpactAsync(command, purchaseDate, today, ct));
         var result = PurchaseVerdict.Evaluate(input);
@@ -143,6 +146,7 @@ public class PurchaseCheckService : IPurchaseCheckService
             accounts.Count == 0 ? null : accounts.Max(a => a.UpdatedAt), now)
         {
             DataCoverage = coverage,
+            SpendBasis = baseline.Basis,
         };
     }
 
@@ -268,7 +272,8 @@ public class PurchaseCheckService : IPurchaseCheckService
         var flexible = inPeriod.Sum(d => d.FlexibleSpendCents);
         if (flexible > 0)
         {
-            lines.Add(new PurchaseLineDto(null, "Chi tiêu hằng ngày (ước tính)", -flexible, PurchaseSources.Estimated));
+            var label = forecast.Basis == SpendingBaseline.BasisSurvey ? "Chi tiêu hằng ngày (theo mức bạn khai trong khảo sát)" : "Chi tiêu hằng ngày (ước tính)";
+            lines.Add(new PurchaseLineDto(null, label, -flexible, PurchaseSources.Estimated));
         }
 
         return lines;

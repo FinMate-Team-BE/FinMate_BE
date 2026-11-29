@@ -65,6 +65,25 @@ public class SpendingBaselineCalculatorTests
     }
 
     [Fact]
+    public void NewUser_UsesTheMonthlySpendTheyDeclaredInTheSurvey_InsteadOfSpendingNothing()
+    {
+        var baseline = SpendingBaselineCalculator.Compute([], [], 0, Today, Rules, 3_000_000);
+
+        (baseline.Basis, baseline.Confidence).Should().Be((SpendingBaseline.BasisSurvey, ForecastConfidence.Low));
+        baseline.ExpectedOn(Today).Should().Be(3_000_000 / DateTime.DaysInMonth(Today.Year, Today.Month));
+    }
+
+    [Fact]
+    public void SurveyBeatsAFewDaysOfData_ButNotABudgetOrEnoughHistory()
+    {
+        var fewDays = DailySpending(35_000, days: 1);
+
+        SpendingBaselineCalculator.Compute(fewDays, [], 0, Today, Rules, 3_000_000).Basis.Should().Be(SpendingBaseline.BasisSurvey, "một ly cà phê không đại diện cho mức chi");
+        SpendingBaselineCalculator.Compute(fewDays, [], 9_000_000, Today, Rules, 3_000_000).Basis.Should().Be(SpendingBaseline.BasisBudget);
+        SpendingBaselineCalculator.Compute(DailySpending(100_000), [], 0, Today, Rules, 3_000_000).Basis.Should().Be(SpendingBaseline.BasisHistory);
+    }
+
+    [Fact]
     public void NoDataAtAll_ForecastsNoFlexibleSpending()
         => SpendingBaselineCalculator.Compute([], [], 0, Today, Rules).Basis.Should().Be(SpendingBaseline.BasisNone);
 

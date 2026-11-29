@@ -185,3 +185,8 @@ async def test_the_amount_is_never_changed_by_the_ai():
 
     assert parsed.goal.target == 1_000_000_000
 
+
+def test_the_ai_step_does_not_turn_a_goal_question_back_into_a_goal():
+    # đuôi hỏi không đứng cuối câu: is_question không thấy, mẫu goal_ask thì thấy
+    text = "để dành 100 triệu trong 12 tháng được không bạn"
+    assert rules(text).intent == "ask_agent" and not needs_goal_detection(text, rules(text))

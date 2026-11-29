@@ -103,6 +103,22 @@ async def test_a_goal_sentence_without_an_amount_asks_back_with_no_draft():
     assert body["intent"] == "create_goal" and body["goal"] is None and "bao nhiêu" in body["reply_text"]
 
 
+@pytest.mark.parametrize("text", ["mua cổ phiếu 5 triệu được không", "mua co phieu 5 trieu duoc khong", "có nên mua cổ phiếu không"])
+async def test_a_purchase_question_on_a_forbidden_topic_is_refused_with_no_purchase_card(text):
+    # lỗi thật 29/11/2026: agent từ chối nhưng thẻ đánh giá mua vẫn báo "mức mua tối đa" (cả khi agent lỗi hoặc vượt hạn mức)
+    body = (await post(text)).json()
+    assert (body["intent"], body["purchase"], body["entry"]) == ("out_of_scope", None, None)
+    assert "không tư vấn đầu tư" in body["reply_text"]
+
+
+async def test_a_large_forbidden_purchase_can_still_be_logged_but_offers_no_assessment():
+    # câu mơ hồ có nút "Hỏi có nên mua" gọi thẳng đánh giá mua: chủ đề cấm thì chỉ còn thẻ ghi khoản chi
+    body = (await post("mua cổ phiếu 600 triệu")).json()
+    assert body["intent"] == "add_expense" and body["reply_text"] is None
+    assert (body["entry"]["amount_cents"], body["entry"]["auto_save_ok"]) == (600_000_000, False)
+    assert (await post("mua xe 600 triệu")).json()["intent"] == "ambiguous_purchase"  # món thường vẫn được hỏi lại như cũ
+
+
 async def test_a_purchase_question_returns_a_purchase_draft_and_no_entry():
     body = (await post("Hôm nay mua cái quần 800.000đ được không?")).json()
     assert body["intent"] == "evaluate_purchase" and body["entry"] is None and body["entries"] == [] and body["goal"] is None

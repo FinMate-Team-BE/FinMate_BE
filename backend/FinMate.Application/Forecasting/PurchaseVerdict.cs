@@ -83,7 +83,8 @@ public sealed record PurchaseQuality(
     bool HorizonChosenByUser,
     int? BalanceAgeDays,
     int StaleBalanceDays,
-    string? PoorCoverageWarning = null);
+    string? PoorCoverageWarning = null,
+    string SpendBasis = SpendingBaseline.BasisHistory);
 
 public sealed record PurchaseVerdictInput(
     DateOnly Today,
@@ -161,7 +162,8 @@ public static class PurchaseVerdict
             new PurchasePointDto(after.Date, after.AfterCents),
             conservative,
             Math.Max(0, -after.AfterCents),
-            MaxAffordable(input, buffer),
+            // Chỉ đưa "mức tối đa" khi chi hằng ngày học từ chi tiêu thật: trên ước lượng thô, con số này gần bằng cả số dư và dễ bị đọc là tiêu tới đó vẫn an toàn.
+            input.Quality.SpendBasis == SpendingBaseline.BasisHistory ? MaxAffordable(input, buffer) : null,
             needsAlternatives ? EarliestSafeDate(input, buffer) : null,
             warnings);
     }
@@ -176,9 +178,14 @@ public static class PurchaseVerdict
         }
 
         var partial = false;
-        if (quality.LowConfidence)
+        if (quality.LowConfidence || quality.SpendBasis is SpendingBaseline.BasisSurvey or SpendingBaseline.BasisNone)
         {
-            warnings.Add(new PurchaseWarningDto(PurchaseWarningCodes.LowConfidence, "Dữ liệu chi tiêu còn ít nên mức chi hằng ngày chỉ là ước tính thô."));
+            warnings.Add(new PurchaseWarningDto(PurchaseWarningCodes.LowConfidence, quality.SpendBasis switch
+            {
+                SpendingBaseline.BasisSurvey => "Chưa đủ chi tiêu thật nên chi hằng ngày tính theo mức bạn chọn trong khảo sát: kết quả chỉ để tham khảo.",
+                SpendingBaseline.BasisNone => "Chưa có chi tiêu, ngân sách hay câu trả lời khảo sát nên chưa tính chi tiêu hằng ngày: chưa đủ dữ liệu để kết luận.",
+                _ => "Dữ liệu chi tiêu còn ít nên mức chi hằng ngày chỉ là ước tính thô.",
+            }));
             partial = true;
         }
 
@@ -325,7 +332,8 @@ public static class PurchaseVerdict
         var low = result.LowestAfter;
         var lowText = $"số dư dự kiến thấp nhất trong kỳ {period} là {ForecastText.Money(low.BalanceCents)} vào {ForecastText.Day(low.Day)}";
 
-        return result.Verdict switch
+        var reference = input.Quality.SpendBasis == SpendingBaseline.BasisSurvey ? " Đây là ước tính tham khảo theo mức chi bạn khai trong khảo sát." : string.Empty;
+        var conclusion = result.Verdict switch
         {
             PurchaseVerdicts.ShortfallRisk => $"{purchase}, {lowText}: có nguy cơ thiếu {ForecastText.Money(result.ShortfallCents)}.",
             PurchaseVerdicts.Consider => $"{purchase}, {lowText}, thấp hơn vùng đệm {ForecastText.Money(input.BufferCents)} bạn đặt. Cần cân nhắc.",
@@ -333,5 +341,6 @@ public static class PurchaseVerdict
             PurchaseVerdicts.FitsPlan => $"{purchase}, {lowText}. Phù hợp với kế hoạch hiện tại theo dữ liệu đang có.",
             _ => $"{purchase}, {lowText}. Dữ liệu chưa đủ để kết luận chắc chắn.",
         };
+        return conclusion + reference;
     }
 }

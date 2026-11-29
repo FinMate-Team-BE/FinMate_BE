@@ -42,6 +42,7 @@ public class ForecastService : IForecastService
     private readonly ICacheService _cache;
     private readonly Func<DateTimeOffset> _now;
     private readonly ILoanRepository? _loans;   // null: không đưa sổ vay vào dự báo (test cũ)
+    private readonly ISurveyRepository? _surveys;   // null: không ước tính chi từ khảo sát (test cũ, backtest)
 
     public ForecastService(
         IFinancialAccountRepository accounts,
@@ -52,8 +53,9 @@ public class ForecastService : IForecastService
         IGoalPlanningService goals,
         ISystemConfigProvider config,
         ICacheService cache,
-        ILoanRepository? loans = null)
-        : this(accounts, items, data, budgets, users, goals, config, cache, () => DateTimeOffset.UtcNow, loans)
+        ILoanRepository? loans = null,
+        ISurveyRepository? surveys = null)
+        : this(accounts, items, data, budgets, users, goals, config, cache, () => DateTimeOffset.UtcNow, loans, surveys)
     {
     }
 
@@ -67,8 +69,10 @@ public class ForecastService : IForecastService
         ISystemConfigProvider config,
         ICacheService cache,
         Func<DateTimeOffset> now,
-        ILoanRepository? loans = null)
+        ILoanRepository? loans = null,
+        ISurveyRepository? surveys = null)
     {
+        _surveys = surveys;
         _loans = loans;
         _accounts = accounts;
         _items = items;
@@ -130,7 +134,7 @@ public class ForecastService : IForecastService
         var irregular = await IrregularIncomeAsync(userId, items, excluded, today, settings, rules, ct);
         var loans = await OpenLoansAsync(userId, ct);
 
-        return SpendableCalculator.Compute(new SpendableInput(
+        var computed = SpendableCalculator.Compute(new SpendableInput(
             today,
             included.Select(a => new SpendableAccount(a.Id, a.AccountName, a.BalanceCents)).ToList(),
             items,
@@ -141,8 +145,16 @@ public class ForecastService : IForecastService
             rules,
             irregular,
             loans,
-            scenario)) with
+            scenario));
+
+        return computed with
         {
+            // Công thức trên không trừ chi tiêu hằng ngày, nên số "mỗi ngày" không được vượt mức chi an toàn hôm nay (cùng số với trang chủ). Chưa có căn cứ nào thì không đưa số.
+            // Tổng SpendableCents giữ nguyên để bảng cách tính vẫn khớp: nó là tiền còn lại sau khoản phải trả, mục tiêu và dự phòng.
+            PerDayCents = goals.SafeTodayBasis == FinanceMethods.GoalPlanningService.SafeBasisNone
+                ? 0
+                : goals.SafeTodayCents is { } safe ? Math.Min(computed.PerDayCents, Math.Max(0, safe)) : computed.PerDayCents,
+            PerDayBasis = goals.SafeTodayBasis,
             UndatedLoans = LoanForecast.Undated(loans),
             UnlinkedLoanTransactions = await UnlinkedLoansAsync(userId, ct),
         };
@@ -327,19 +339,38 @@ public class ForecastService : IForecastService
         CancellationToken ct)
     {
         var key = CacheKeys.ForecastBaseline(userId, today);
-        if (accountId is null && await _cache.GetAsync<SpendingBaseline>(key, ct) is { } cached)
+        if (accountId is null && await _cache.GetAsync<SpendingBaseline>(key, ct) is { } cached && Cacheable(cached))
         {
             return cached;
         }
 
         var budgetTotal = MonthlyBudgetTotal(await _budgets.GetListForUserAsync(userId, ct));
-        var baseline = SpendingBaselineCalculator.Compute(transactions.Where(t => t.Date < today).ToList(), items, budgetTotal, today, rules);
-        if (accountId is null)
+        var surveySpend = budgetTotal > 0 ? 0 : await SurveyMonthlySpendAsync(userId, ct);
+        var baseline = SpendingBaselineCalculator.Compute(transactions.Where(t => t.Date < today).ToList(), items, budgetTotal, today, rules, surveySpend);
+        if (accountId is null && Cacheable(baseline))
         {
             await _cache.SetAsync(key, baseline, CacheKeys.ForecastBaselineTtl, ct);
         }
 
         return baseline;
+    }
+
+    /// <summary>Ước tính từ khảo sát (và "chưa có gì") không đệm: người dùng vừa làm khảo sát hay admin vừa đổi mức thì phải thấy ngay, mà tính lại cũng rẻ.</summary>
+    private static bool Cacheable(SpendingBaseline baseline)
+        => baseline.Basis is not (SpendingBaseline.BasisSurvey or SpendingBaseline.BasisNone);
+
+    /// <summary>Mức chi tháng ứng với đáp án khảo sát, theo <c>agent.surveySpendEstimate</c> (admin cấu hình; code không giữ con số nào). 0 = chưa trả lời hoặc chưa cấu hình.</summary>
+    private async Task<long> SurveyMonthlySpendAsync(Guid userId, CancellationToken ct)
+    {
+        if (_surveys is null)
+        {
+            return 0;
+        }
+
+        var settings = (await _config.GetAsync(ct)).Document.Agent;
+        return settings.SurveySpendEstimate.Count == 0
+            ? 0
+            : Agent.PreliminaryCapacityService.SurveySpend(await _surveys.GetAnswersAsync(userId, ct), settings) ?? 0;
     }
 
     /// <summary>

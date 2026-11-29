@@ -74,7 +74,7 @@ public sealed class PreliminaryCapacityService(IUserRepository users, IUserMetho
     }
 
     /// <summary>Mức chi trung bình mỗi tháng người dùng chọn trong khảo sát (theo <c>agent.surveySpendEstimate</c>); null khi chưa trả lời hoặc admin chưa nhập mức.</summary>
-    private static long? SurveySpend(IReadOnlyList<UserSurveyAnswer> answers, FinMate.Application.Admin.SystemConfig.AgentSettings settings)
+    internal static long? SurveySpend(IReadOnlyList<UserSurveyAnswer> answers, FinMate.Application.Admin.SystemConfig.AgentSettings settings)
         => answers.Select(a => settings.SurveySpendEstimate.TryGetValue($"{a.QuestionCode}:{a.OptionCode}", out var spend) ? (long?)spend : null).FirstOrDefault(v => v is not null);
 
     private static long? SurveySaving(IReadOnlyList<UserSurveyAnswer> answers, FinMate.Application.Admin.SystemConfig.AgentSettings settings)

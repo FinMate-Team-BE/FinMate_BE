@@ -18,10 +18,13 @@ public static class ForecastMethods
     /// </summary>
     public const string MeanDowIncomeSumBand = "mean_dow_income_sumband_v3";
 
-    /// <summary>Phương pháp đang chạy: ghi vào bản chụp mới và là mặc định của báo cáo độ chính xác.</summary>
-    public const string Current = MeanDowIncomeSumBand;
+    /// <summary>Như <see cref="MeanDowIncomeSumBand"/>, thêm: chưa đủ lịch sử và chưa đặt ngân sách thì chi hằng ngày lấy từ khảo sát ban đầu (trước đó là trung bình ít dữ liệu hoặc 0).</summary>
+    public const string MeanDowIncomeSumBandSurvey = "mean_dow_income_sumband_survey_v4";
 
-    public static readonly IReadOnlyList<string> All = [MedianBand, MeanDowIncome, MeanDowIncomeSumBand];
+    /// <summary>Phương pháp đang chạy: ghi vào bản chụp mới và là mặc định của báo cáo độ chính xác.</summary>
+    public const string Current = MeanDowIncomeSumBandSurvey;
+
+    public static readonly IReadOnlyList<string> All = [MedianBand, MeanDowIncome, MeanDowIncomeSumBand, MeanDowIncomeSumBandSurvey];
 }
 
 /// <summary>

@@ -61,6 +61,57 @@ public class ForecastServiceTests
     }
 
     [Fact]
+    public async Task Cashflow_ForANewUser_TakesDailySpendingFromTheirSurveyAnswer_UsingTheAdminConfiguredAmount()
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
+        var document = new SystemConfigDocument();
+        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 3_000_000 } } };
+        _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, document, null));
+        var surveys = new Mock<ISurveyRepository>();
+        surveys.Setup(r => r.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSurveyAnswer { UserId = _userId, QuestionCode = "avg_monthly_spend", OptionCode = "A" }]);
+        var now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(9, 0)), VietnamTime.Offset);
+        var service = new ForecastService(
+            _accounts.Object, _items.Object, _data.Object, _budgets.Object, _users.Object, _goals.Object, _config.Object, _cache.Object, () => now, surveys: surveys.Object);
+
+        var result = await service.GetCashflowAsync(_userId, null, null);
+
+        result.Basis.Should().Be(SpendingBaseline.BasisSurvey);
+        result.EndBalanceCents.Should().BeLessThan(10_000_000);
+    }
+
+    private void SafeToday(long? safe, string? basis)
+        => _goals.Setup(g => g.GetSpendableAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SpendableDto(null, null, 0, 0, null, Array.Empty<SpendableGoalDto>(), 0, safe, basis));
+
+    // lỗi thật 29/11/2026: màn Dự báo báo "khoảng 13.725.000 ₫/ngày" trong khi trang chủ đã là 83.333 ₫
+    [Theory]
+    [InlineData(83_333L, "survey", 83_333L)]
+    [InlineData(null, "none", 0L)]
+    [InlineData(-250_000L, "budget", 0L)]
+    public async Task Spendable_PerDayNeverExceedsTodaysSafeAmount_AndSaysWhatItRestsOn(long? safe, string basis, long expectedPerDay)
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(28_300_000)]);
+        SafeToday(safe, basis);
+
+        var result = await _service.GetSpendableAsync(_userId);
+
+        (result.PerDayCents, result.PerDayBasis).Should().Be((expectedPerDay, basis));
+        result.SpendableCents.Should().BeGreaterThan(20_000_000, "tiền còn lại sau khoản phải trả và dự phòng không đổi, để bảng cách tính vẫn khớp");
+    }
+
+    [Fact]
+    public async Task Spendable_WithEnoughHistory_KeepsItsOwnPerDay_WhenTheSafeAmountIsHigher()
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(3_000_000)]);
+        SafeToday(900_000_000, "history");
+
+        var result = await _service.GetSpendableAsync(_userId);
+
+        result.PerDayCents.Should().Be(result.SpendableCents / result.DaysRemaining);
+    }
+
+    [Fact]
     public async Task Cashflow_SomeoneElsesAccount_IsNotFound()
     {
         var foreign = Guid.NewGuid();

@@ -139,6 +139,36 @@ public class PurchaseVerdictTests
         result.Warnings.Should().Contain(w => w.Code == PurchaseWarningCodes.StaleBalance);
     }
 
+    [Theory]
+    [InlineData(SpendingBaseline.BasisSurvey, "khảo sát")]
+    [InlineData(SpendingBaseline.BasisNone, "chưa tính chi tiêu hằng ngày")]
+    [InlineData(SpendingBaseline.BasisBudget, "ước tính")]
+    [InlineData(SpendingBaseline.BasisAverage, "ước tính")]
+    public void WithoutEnoughRealSpending_NeverSaysItFits_NorOffersAMaximumPrice_AndSaysWhatTheEstimateRestsOn(string basis, string explains)
+    {
+        var result = PurchaseVerdict.Evaluate(Input(D10, 100_000, quality: Good with { LowConfidence = true, SpendBasis = basis }));
+
+        result.MaxAffordableCents.Should().BeNull("một con số tối đa dựng trên ước lượng thô dễ bị đọc là tiêu tới đó vẫn an toàn");
+        result.Verdict.Should().Be(PurchaseVerdicts.InsufficientData);
+        result.Warnings.Single(w => w.Code == PurchaseWarningCodes.LowConfidence).Message.Should().Contain(explains);
+    }
+
+    [Fact]
+    public void AShortfallIsStillReported_WhenTheSpendingComesFromTheSurvey()
+    {
+        var result = PurchaseVerdict.Evaluate(Input(D10, 1_500_000, quality: Good with { LowConfidence = true, SpendBasis = SpendingBaseline.BasisSurvey }));
+
+        (result.Verdict, result.ShortfallCents, result.MaxAffordableCents).Should().Be((PurchaseVerdicts.ShortfallRisk, 500_000L, (long?)null));
+    }
+
+    [Fact]
+    public void ASurveyBasedAnswer_SaysItIsOnlyForReference()
+    {
+        var input = Input(D10, 100_000, quality: Good with { LowConfidence = true, SpendBasis = SpendingBaseline.BasisSurvey });
+
+        PurchaseVerdict.Summary(input, PurchaseVerdict.Evaluate(input), "quần").Should().Contain("tham khảo").And.Contain("khảo sát");
+    }
+
     [Fact]
     public void NoAccountInTheForecast_IsInsufficientData_WithoutMadeUpNumbers()
     {

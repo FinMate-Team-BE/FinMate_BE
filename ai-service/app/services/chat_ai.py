@@ -152,6 +152,7 @@ def needs_goal_detection(text: str, parsed: ChatParse) -> bool:
         and bool(_cue("goal_ai_candidate").search(norm))
         and parse_amount(text) is not None
         and not is_question(text, norm)
+        and not _cue("goal_ask").search(norm)  # luật đã cố ý trả ask_agent cho "... được không bạn": AI không được biến nó lại thành mục tiêu
     )
 
 

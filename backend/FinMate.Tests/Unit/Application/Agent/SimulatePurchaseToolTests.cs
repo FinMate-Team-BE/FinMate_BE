@@ -56,6 +56,18 @@ public class SimulatePurchaseToolTests
     }
 
     [Fact]
+    public async Task a_survey_based_check_carries_the_fixed_reference_only_note_the_app_shows_under_the_card()
+    {
+        var (survey, _) = await RunAsync(Check(status: "partial", verdict: "insufficient_data", after: 800_000) with { SpendBasis = SpendingBaseline.BasisSurvey, MaxAffordableCents = null });
+        var (real, _) = await RunAsync(Check());
+
+        survey.Evidence.Single(e => e.Id == "prelim_note").Text.Should().Contain("khảo sát").And.Contain("tham khảo");
+        survey.Evidence.Should().NotContain(e => e.Id == "max_affordable");
+        survey.Actions.Should().NotContain(a => a.Kind == SuggestedActionKinds.LowerAmountTo);
+        real.Evidence.Should().NotContain(e => e.Id == "prelim_note");
+    }
+
+    [Fact]
     public async Task the_command_carries_the_asking_user_the_price_and_the_purchase_date_and_never_a_user_id_argument()
     {
         var userId = Guid.NewGuid();

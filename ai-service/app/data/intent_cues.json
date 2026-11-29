@@ -280,6 +280,7 @@
     "goal_year_rel_words": ["nay", "sau", "toi"],
     "goal_ai_candidate_phrases": ["tich luy", "danh dum", "de danh", "phan dau", "muon co", "can co", "can gop", "gop", "tiet kiem", "muc tieu", "ke hoach"],
     "goal_ai_candidate_intents": ["add_expense", "add_income", "out_of_scope", "ask_agent", "needs_amount", "ambiguous_purchase"],
+    "goal_ask_phrases": ["được không", "được ko", "được k", "được hông", "khả thi không", "có khả thi", "liệu có"],
     "not_item_words": [
       "khác"
     ],
@@ -710,6 +711,11 @@
       "on": "folded",
       "regex": "(?<![a-z])(?:<<goal_unit_year>>|<<goal_unit_month>>|<<goal_unit_week>>|<<goal_unit_day>>|<<goal_quarter_word>>|<<goal_within_lead>>|<<goal_relative_tail>>)(?![a-z])|\\d",
       "doc": "Tên mục tiêu dính chữ thời hạn hoặc số ('Mua 3 năm'): coi là tên chưa sạch, AI được phép đề xuất tên thay."
+    },
+    "goal_ask": {
+      "on": "folded",
+      "regex": "(?<![a-z])(?:<<goal_ask_phrases>>)(?![a-z])",
+      "doc": "HỎI mục tiêu có làm được không, kể cả khi đuôi hỏi không đứng cuối câu ('... được không bạn'). Câu hỏi thì không phải lệnh đặt mục tiêu: trả ask_agent để trợ lý phân tích, app không tự tạo. Cùng với kiểm tra hình thức câu hỏi (dấu hỏi, tiểu từ hỏi cuối câu). Không dùng 'liệu' một mình vì bỏ dấu trùng 'tài liệu', 'dữ liệu'."
     },
     "goal_ai_candidate": {
       "on": "folded",

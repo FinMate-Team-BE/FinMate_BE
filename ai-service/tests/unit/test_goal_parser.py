@@ -209,3 +209,27 @@ def test_goal_replies_and_default_name_come_from_the_active_vocabulary():
         assert parse_goal("đặt mục tiêu tiết kiệm 10 triệu trước hôm qua", NOW).reply == "Hạn đã qua."
     finally:
         intent_cues.apply(active)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tôi muốn để dành 100 triệu trong 12 tháng được không",  # lỗi thật 29/11/2026: thành mục tiêu tên "Không", khả thi thì app tự tạo
+        "toi muon de danh 100 trieu trong 12 thang duoc khong",
+        "để dành 5 triệu trong 24 tháng có được không?",
+        "đặt mục tiêu mua xe 50 triệu trong 2 năm có khả thi không",
+        "để dành 100 triệu trong 12 tháng được không bạn",  # đuôi hỏi không đứng cuối câu
+        "để dành 100 triệu trong 12 tháng liệu có khả thi",
+    ],
+)
+def test_asking_whether_a_goal_is_possible_is_a_question_for_the_agent_not_a_goal_command(text):
+    parsed = parse_chat(text, None, now=NOW)
+
+    assert (parsed.intent, parsed.goal) == ("ask_agent", None)
+
+
+@pytest.mark.parametrize("text", ["đặt mục tiêu mua xe 50 triệu trong 2 năm", "tôi muốn để dành 100 triệu trong 12 tháng", "để dành 20 triệu mua laptop cuối năm nhé"])
+def test_a_goal_command_is_still_a_goal(text):
+    parsed = parse_chat(text, None, now=NOW)
+
+    assert parsed.intent == "create_goal" and parsed.goal is not None
