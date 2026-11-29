@@ -1908,5 +1908,11 @@ Greptile review module qua PR chỉ-để-review #46. Báo cáo, đối chiếu 
   - TP1: gia hạn nối tiếp theo tháng lịch nên kẹp về cuối tháng (mua 31/1 → hết 28/2 → gia hạn hết 28/3).
   - TP2: đổi giá / chức năng của gói đang bán chỉ cần một OpsManager có OTP. Đơn cũ giữ bản chụp và mọi thay đổi đều có audit.
   - `InMemoryCacheService` chỉ đúng trong một tiến trình. Production luôn dùng Redis.
+- [x] Sửa theo review PR #47 (TDD, mỗi mục một commit):
+  - `4930748e`: `ClientRequestReplay.BeginAsync` tra lại giao dịch **sau** khi lấy khoá (nhận xét Greptile); có rồi thì nhả khoá và trả giao dịch đó.
+  - `7fc595cc`: Redis sập thì các lệnh nguyên tử chặn lại. `SET NX` → 503 `CACHE_UNAVAILABLE`, không gọi STT/AI; `GETDEL` → null (đổi mã handoff thất bại như mã sai). Log Warning chỉ ghi loại lỗi, không ghi khoá.
+  - `2eea8464`: khoá đi thẳng vào Redis mang tiền tố `RedisCacheOptions.InstanceName`, cùng cấu hình với `IDistributedCache`.
+  - `ee060646`: kiểm Phase 98. Hai giới hạn `customerLookupsPerHour` và `staffCreatesPerHour` không dùng Redis mà đếm trong Postgres: `pg_advisory_xact_lock` theo nhân viên, đếm rồi ghi trong cùng một transaction, nên vốn đã nguyên tử thật. Không sửa code; test song song nâng lên 50 request → đúng 20 qua. (Repo không có `DataRequestLookupRateLimiter` hay `manualCreatesPerHour`.) Riêng `CsvExportRateLimiter` (Phase 91) đọc-sửa-ghi cache không khoá, đã ghi rõ trong code; ngoài phạm vi PR này.
+- **Giới hạn đã biết:** `LoanBookScenarioTests.C_BorrowFromHoa_…` phụ thuộc ngày chạy. Ngày cuối tháng, hạn `today + 1` rơi sang tháng sau nên test đỏ. Cần đồng hồ giả; không sửa trong PR này.
 - [ ] **Phase sau:** duyệt hai người cho đổi giá / chức năng gói (TP2); hỏi lại SePay trước khi huỷ (void).
 - [ ] **Báo nhóm Flutter:** chat / voice có thể trả 409 `TRANSACTION_REQUEST_IN_PROGRESS` khi gửi trùng `clientRequestId` lúc request đầu chưa xong: đợi rồi gửi lại. Gửi lại một id đã lưu thì nhận `action = saved`, `intent = replay`.
