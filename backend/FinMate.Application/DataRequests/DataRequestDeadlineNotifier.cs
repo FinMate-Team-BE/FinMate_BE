@@ -88,8 +88,7 @@ public sealed class DataRequestDeadlineNotifier(
                 }
             }
 
-            var gaveUp = await MarkDeliveredOrExpiredAsync(alerts, failedRecipients, now, settings, ct);
-            await UpdateDeliveryIncidentAsync(outbox.Count > 0, failedRecipients.Count > 0, gaveUp, now, ct);
+            await RecordOutcomeAsync(alerts, failedRecipients, outbox.Count > 0, now, settings, ct);
             return outbox.Count;
         }
         finally
@@ -100,49 +99,49 @@ public sealed class DataRequestDeadlineNotifier(
 
     /// <summary>
     /// Ghi "đã báo" cho mốc mà mọi email chứa nó đều đi được. Mốc còn người nhận lỗi được để lượt sau gửi lại, trừ khi đã quá <c>alertRetryHours</c>
-    /// kể từ lúc cần báo: khi đó vẫn ghi "đã báo" (dừng gửi lại cho những người khác) và log Error chỉ với id rút gọn, loại mốc, số người nhận lỗi.
+    /// kể từ lúc cần báo: khi đó log Error (id rút gọn, loại mốc, số người nhận lỗi), lưu sự cố, và CHỈ SAU KHI sự cố đã lưu mới ghi "đã báo" cho các mốc đó.
+    /// Dừng hay lỗi giữa chừng thì các mốc bỏ cuộc chưa bị ghi, lượt sau báo lại (sự cố gom theo fingerprint nên không nhân bản) (review PR #43).
     /// </summary>
-    private async Task<int> MarkDeliveredOrExpiredAsync(IReadOnlyList<DataRequestAlert> alerts, IReadOnlyDictionary<(Guid, DataRequestAlertSlot), int> failedRecipients,
-        DateTimeOffset now, DataRequestSettings settings, CancellationToken ct)
+    private async Task RecordOutcomeAsync(IReadOnlyList<DataRequestAlert> alerts, IReadOnlyDictionary<(Guid, DataRequestAlertSlot), int> failedRecipients,
+        bool sentAnything, DateTimeOffset now, DataRequestSettings settings, CancellationToken ct)
     {
-        var gaveUp = 0;
+        var retryWindow = TimeSpan.FromHours(settings.AlertRetryHours);
+        var givenUp = new List<DataRequestAlert>();
         foreach (var alert in alerts)
         {
-            if (failedRecipients.TryGetValue((alert.RequestId, alert.Slot), out var failures))
+            if (!failedRecipients.TryGetValue((alert.RequestId, alert.Slot), out var failures))
             {
-                if (now - NeededSince(alert, settings.DueSoonHours) < TimeSpan.FromHours(settings.AlertRetryHours))
-                {
-                    continue;   // còn trong thời gian thử lại
-                }
-
+                await requests.MarkAlertSentAsync(alert.RequestId, alert.Slot, now, ct);
+            }
+            else if (now - NeededSince(alert, settings.DueSoonHours) >= retryWindow)
+            {
                 logger.LogError("Data request deadline email gave up after retry window: {RequestId} {Slot}, {FailedRecipients} recipient(s) failed",
                     alert.RequestId.ToString("N")[..8], alert.Slot, failures);
-                gaveUp++;
+                givenUp.Add(alert);
             }
-
-            await requests.MarkAlertSentAsync(alert.RequestId, alert.Slot, now, ct);
         }
 
-        return gaveUp;
+        if (givenUp.Count == 0)
+        {
+            if (sentAnything && failedRecipients.Count == 0)
+            {
+                await incidents.ResolveAsync(DeliveryIncidentFingerprint, now, ct);
+            }
+
+            return;
+        }
+
+        await incidents.RaiseAsync(new IncidentSignal(DeliveryIncidentFingerprint, IncidentSource.Job, MonitoredServices.DataRequests.Key, IncidentSeverity.Normal,
+            "Email nhắc hạn yêu cầu dữ liệu cá nhân không tới được một số người nhận", $"milestonesGivenUp={givenUp.Count}"), givenUp.Count, now, ct);
+        foreach (var alert in givenUp)
+        {
+            await requests.MarkAlertSentAsync(alert.RequestId, alert.Slot, now, ct);
+        }
     }
 
     /// <summary>Lúc mốc bắt đầu cần báo: sắp hạn là hạn − <c>dueSoonHours</c>, quá hạn là hạn.</summary>
     public static DateTimeOffset NeededSince(DataRequestAlert alert, int dueSoonHours)
         => alert.Kind == DataRequestAlertKind.DueSoon ? alert.DueAt.AddHours(-dueSoonHours) : alert.DueAt;
-
-    /// <summary>Bỏ cuộc với ít nhất một mốc → mở / gom sự cố Normal; một lượt có gửi mà không lỗi nào → tự đóng.</summary>
-    private async Task UpdateDeliveryIncidentAsync(bool sentAnything, bool anyFailure, int gaveUp, DateTimeOffset now, CancellationToken ct)
-    {
-        if (gaveUp > 0)
-        {
-            await incidents.RaiseAsync(new IncidentSignal(DeliveryIncidentFingerprint, IncidentSource.Job, MonitoredServices.DataRequests.Key, IncidentSeverity.Normal,
-                "Email nhắc hạn yêu cầu dữ liệu cá nhân không tới được một số người nhận", $"milestonesGivenUp={gaveUp}"), gaveUp, now, ct);
-        }
-        else if (sentAnything && !anyFailure)
-        {
-            await incidents.ResolveAsync(DeliveryIncidentFingerprint, now, ct);
-        }
-    }
 
     private async Task<List<DataRequestAlert>> LeaseAndCollectAsync(IReadOnlyList<DataSubjectRequest> candidates, DateTimeOffset now, int dueSoonHours,
         List<Guid> leased, CancellationToken ct)
