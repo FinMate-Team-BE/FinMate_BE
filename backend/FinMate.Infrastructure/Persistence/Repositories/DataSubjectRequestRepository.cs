@@ -168,6 +168,24 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
     public async Task<IReadOnlyList<DataSubjectRequestEvent>> GetEventsAsync(Guid requestId, CancellationToken ct = default)
         => await db.DataSubjectRequestEvents.AsNoTracking().Where(e => e.RequestId == requestId).OrderBy(e => e.At).ThenBy(e => e.Id).ToListAsync(ct);
 
+    public async Task<CountedAuditResult> TryCountedAuditAsync(Guid actorId, string auditEvent, DateTimeOffset since, int limit, Func<Task> writeAudit, CancellationToken ct = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var lockKey = $"{auditEvent}:{actorId:N}";
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", ct);
+        var counted = db.AuditLogs.Where(a => a.UserId == actorId && a.EventType == auditEvent && a.CreatedAt > since);
+        if (await counted.CountAsync(ct) >= limit)
+        {
+            var oldest = await counted.MinAsync(a => (DateTimeOffset?)a.CreatedAt, ct);
+            await transaction.RollbackAsync(ct);
+            return new CountedAuditResult(false, oldest);
+        }
+
+        await writeAudit();
+        await transaction.CommitAsync(ct);
+        return new CountedAuditResult(true, null);
+    }
+
     public Task<DataRequestCustomer?> FindCustomerByEmailAsync(string email, CancellationToken ct = default)
     {
         var normalized = email.Trim().ToLowerInvariant();

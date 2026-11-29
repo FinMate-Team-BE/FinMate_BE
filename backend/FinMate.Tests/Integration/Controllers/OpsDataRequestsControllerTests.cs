@@ -282,6 +282,20 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         return await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.ExportId == exportId).Select(r => r.Id).SingleAsync());
     }
 
+    [Fact]
+    public async Task ParallelCustomerLookups_CannotExceedTheHourlyCap()
+    {
+        // Security review PR #43 (Issue 1, 2): đọc-sửa-ghi trên cache để lượt song song vượt giới hạn; giờ đếm nguyên tử trong DB.
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 25).Select(i =>
+            _kit.SendAsync(HttpMethod.Post, $"{Queue}/lookup-customer", staff.Token, new { email = $"khong-co-{i}@finmate.local" })));
+
+        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(5, "tối đa 20 lượt mỗi giờ, kể cả khi gửi cùng lúc");
+        responses.Count(r => r.StatusCode == HttpStatusCode.NotFound).Should().Be(20);
+        (await _kit.InDbAsync(db => db.AuditLogs.CountAsync(a => a.UserId == staff.Id && a.EventType == AuditEvents.OpsDataRequestCustomerLookup))).Should().Be(20);
+    }
+
     private async Task<List<Guid>> ListIdsAsync(string token, string url)
     {
         var (page, _) = await _kit.ExpectAsync(HttpMethod.Get, url, token, null, HttpStatusCode.OK);

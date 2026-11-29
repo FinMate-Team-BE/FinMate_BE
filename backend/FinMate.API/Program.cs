@@ -597,7 +597,6 @@ public class Program
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IDataExportRepository, DataExportRepository>();
         builder.Services.AddScoped<FinMate.Application.DataExport.CsvExportRateLimiter>();
-        builder.Services.AddScoped<FinMate.Application.DataRequests.DataRequestLookupRateLimiter>();
         builder.Services.AddScoped<FinMate.Application.DataRequests.IOpsDataRequestService, FinMate.Application.DataRequests.OpsDataRequestService>();
         builder.Services.AddScoped<FinMate.Application.DataExport.TransactionCsvExportService>();
         builder.Services.AddScoped<IPersonalDataExportRepository, PersonalDataExportRepository>();

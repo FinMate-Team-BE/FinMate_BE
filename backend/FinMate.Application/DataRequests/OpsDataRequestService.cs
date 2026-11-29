@@ -35,7 +35,6 @@ public sealed class OpsDataRequestService(
     IUserRepository users,
     ISystemConfigProvider config,
     IAuditLogService audit,
-    DataRequestLookupRateLimiter lookupLimiter,
     TimeProvider clock) : IOpsDataRequestService
 {
     private const int DefaultLimit = 50;
@@ -108,11 +107,19 @@ public sealed class OpsDataRequestService(
         }
 
         var settings = (await config.GetAsync(ct)).Document.DataRequests;
-        await lookupLimiter.EnsureAllowedAndRecordAsync(actorId, settings.CustomerLookupsPerHour, ct);
         var customer = await requests.FindCustomerByEmailAsync(email, ct);
 
-        // S7: không ghi gì về email; tìm thấy thì chỉ có id của khách.
-        await audit.LogAsync(AuditEvents.OpsDataRequestCustomerLookup, actorId, ip, customer is null ? null : new { targetUserId = customer.UserId }, ct);
+        // S7: đếm nguyên tử theo audit của chính lượt tra (security review PR #43). Audit không ghi gì về email; tìm thấy thì chỉ có id của khách.
+        // Quá giới hạn thì không trả kết quả đã tra.
+        var window = TimeSpan.FromHours(1);
+        var counted = await requests.TryCountedAuditAsync(actorId, AuditEvents.OpsDataRequestCustomerLookup, clock.GetUtcNow() - window, settings.CustomerLookupsPerHour,
+            () => audit.LogAsync(AuditEvents.OpsDataRequestCustomerLookup, actorId, ip, customer is null ? null : new { targetUserId = customer.UserId }, ct), ct);
+        if (!counted.Allowed)
+        {
+            throw new TooManyRequestsException(DataRequestErrorCodes.LookupRateLimited, "Bạn đã tra cứu khách quá nhiều lần trong một giờ. Vui lòng thử lại sau.",
+                (counted.OldestCounted ?? clock.GetUtcNow()) + window);
+        }
+
         return customer is null
             ? throw new NotFoundException("Customer", "email")
             : new DataRequestCustomerLookupDto(customer.UserId, MaskEmail(customer.Email), customer.DeletionPending);

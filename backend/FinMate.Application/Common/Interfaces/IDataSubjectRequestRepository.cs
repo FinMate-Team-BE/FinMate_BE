@@ -73,6 +73,14 @@ public interface IDataSubjectRequestRepository
     Task<DataSubjectRequestRow?> GetRowAsync(Guid id, CancellationToken ct = default);
     Task<IReadOnlyList<DataSubjectRequestEvent>> GetEventsAsync(Guid requestId, CancellationToken ct = default);
 
+    /// <summary>
+    /// S7, security review PR #43: giới hạn tra khách mỗi nhân viên, đếm NGUYÊN TỬ trong DB. Trong một transaction giữ advisory lock theo nhân viên, đếm audit
+    /// <paramref name="auditEvent"/> của nhân viên đó từ <paramref name="since"/>; còn dưới <paramref name="limit"/> thì chạy <paramref name="writeAudit"/>
+    /// (ghi audit của lượt tra, cùng DbContext nên cùng transaction) rồi commit; đủ rồi thì không ghi gì và trả lượt cũ nhất đang được đếm (để tính lúc thử lại).
+    /// Hai lượt cùng lúc xếp hàng sau khoá nên không lượt nào vượt giới hạn.
+    /// </summary>
+    Task<CountedAuditResult> TryCountedAuditAsync(Guid actorId, string auditEvent, DateTimeOffset since, int limit, Func<Task> writeAudit, CancellationToken ct = default);
+
     /// <summary>S7: khớp email chính xác (không phân biệt hoa thường), gồm tài khoản đang chờ xoá; chỉ tài khoản khách (vai trò <c>User</c>).</summary>
     Task<DataRequestCustomer?> FindCustomerByEmailAsync(string email, CancellationToken ct = default);
 
@@ -129,5 +137,7 @@ public enum DataRequestAlertSlot
 }
 
 public sealed record DataRequestStaffRecipient(Guid UserId, string Email, UserRole Role);
+
+public sealed record CountedAuditResult(bool Allowed, DateTimeOffset? OldestCounted);
 
 public sealed record DataRequestCustomer(Guid UserId, string Email, bool DeletionPending);
