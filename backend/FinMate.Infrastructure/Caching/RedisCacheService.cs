@@ -2,7 +2,9 @@ using System.Text.Json;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace FinMate.Infrastructure.Caching;
@@ -12,12 +14,16 @@ public class RedisCacheService : ICacheService
     private readonly IDistributedCache _cache;
     private readonly IConnectionMultiplexer _redis;
     private readonly ILogger<RedisCacheService> _logger;
+    private readonly string _prefix;
 
-    public RedisCacheService(IDistributedCache cache, IConnectionMultiplexer redis, ILogger<RedisCacheService> logger)
+    /// <param name="options">Chính cấu hình mà <c>AddStackExchangeRedisCache</c> đặt cho <see cref="IDistributedCache"/>: các khoá đi thẳng vào Redis mang cùng
+    /// tiền tố <c>InstanceName</c>, để <see cref="RemoveAsync"/> (qua IDistributedCache) xoá đúng khoá đó.</param>
+    public RedisCacheService(IDistributedCache cache, IConnectionMultiplexer redis, ILogger<RedisCacheService> logger, IOptions<RedisCacheOptions> options)
     {
         _cache = cache;
         _redis = redis;
         _logger = logger;
+        _prefix = options.Value.InstanceName ?? string.Empty;
     }
 
     public async Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
@@ -47,7 +53,7 @@ public class RedisCacheService : ICacheService
     {
         try
         {
-            return await _redis.GetDatabase().StringSetAsync(key, value, ttl, When.NotExists);
+            return await _redis.GetDatabase().StringSetAsync(_prefix + key, value, ttl, When.NotExists);
         }
         catch (Exception ex) when (IsRedisFailure(ex))
         {
@@ -60,7 +66,7 @@ public class RedisCacheService : ICacheService
     {
         try
         {
-            return await _redis.GetDatabase().StringGetDeleteAsync(key);
+            return await _redis.GetDatabase().StringGetDeleteAsync(_prefix + key);
         }
         catch (Exception ex) when (IsRedisFailure(ex))
         {

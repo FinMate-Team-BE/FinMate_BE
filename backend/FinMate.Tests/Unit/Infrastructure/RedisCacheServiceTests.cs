@@ -5,7 +5,9 @@ using FinMate.Application.Transactions.Commands;
 using FinMate.Infrastructure.Caching;
 using FluentAssertions;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using StackExchange.Redis;
 using Xunit;
@@ -42,7 +44,7 @@ public class RedisCacheServiceTests
         var redis = new Mock<IConnectionMultiplexer>();
         redis.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object?>())).Returns(database.Object);
         var logger = new ListLogger();
-        return (new RedisCacheService(Mock.Of<IDistributedCache>(), redis.Object, logger), logger);
+        return (new RedisCacheService(Mock.Of<IDistributedCache>(), redis.Object, logger, Options.Create(new RedisCacheOptions())), logger);
     }
 
     [Theory]
@@ -84,5 +86,28 @@ public class RedisCacheServiceTests
         await act.Should().ThrowAsync<ServiceUnavailableException>();
         stt.VerifyNoOtherCalls();
         chat.VerifyNoOtherCalls();
+    }
+    /// <summary>Review PR #47: khoá đi thẳng vào Redis mang đúng tiền tố InstanceName của IDistributedCache, nên RemoveAsync (qua IDistributedCache) xoá đúng nó.</summary>
+    [Theory]
+    [InlineData("finmate:", "finmate:billing-handoff:x")]
+    [InlineData(null, "billing-handoff:x")]
+    public async Task AtomicKeys_CarryTheDistributedCacheInstanceName(string? instanceName, string expectedKey)
+    {
+        var seen = new List<string>();
+        var database = new Mock<IDatabase>();
+        database.Setup(d => d.StringSetAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<TimeSpan?>(), It.IsAny<When>()))
+            .Callback<RedisKey, RedisValue, TimeSpan?, When>((key, _, _, _) => seen.Add(key.ToString()))
+            .ReturnsAsync(true);
+        database.Setup(d => d.StringGetDeleteAsync(It.IsAny<RedisKey>(), It.IsAny<CommandFlags>()))
+            .Callback<RedisKey, CommandFlags>((key, _) => seen.Add(key.ToString()))
+            .ReturnsAsync(RedisValue.Null);
+        var redis = new Mock<IConnectionMultiplexer>();
+        redis.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object?>())).Returns(database.Object);
+        var cache = new RedisCacheService(Mock.Of<IDistributedCache>(), redis.Object, new ListLogger(), Options.Create(new RedisCacheOptions { InstanceName = instanceName }));
+
+        await cache.SetIfNotExistsAsync("billing-handoff:x", "1", TimeSpan.FromMinutes(1));
+        await cache.GetDeleteAsync("billing-handoff:x");
+
+        seen.Should().Equal(expectedKey, expectedKey);
     }
 }
