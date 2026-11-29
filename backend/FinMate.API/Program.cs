@@ -224,6 +224,15 @@ public class Program
             options.Configuration = redisUrl;
         });
 
+        // Lệnh nguyên tử (SET NX, GETDEL) cho ICacheService: IDistributedCache không có. Kết nối được tạo khi lần đầu cần, và không ném lỗi lúc khởi tạo
+        // nếu Redis đang xuống (AbortOnConnectFail = false); lệnh nào chạy lúc Redis xuống thì lỗi ở chính lệnh đó, như IDistributedCache.
+        builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(_ =>
+        {
+            var redisOptions = StackExchange.Redis.ConfigurationOptions.Parse(redisUrl);
+            redisOptions.AbortOnConnectFail = false;
+            return StackExchange.Redis.ConnectionMultiplexer.Connect(redisOptions);
+        });
+
         builder.Services.AddValidatorsFromAssemblyContaining<Application.Common.Exceptions.FinMateException>();
         builder.Services.AddFluentValidationAutoValidation();
 
@@ -812,6 +821,7 @@ public class Program
         builder.Services.AddSingleton(new FinMate.Application.Transactions.ReceiptOptions(
             bool.TryParse(builder.Configuration["Receipt:SplitByItemsEnabled"], out var splitByItems) && splitByItems));
         builder.Services.AddScoped<IScanReceiptCommandHandler, ScanReceiptCommandHandler>();
+        builder.Services.AddScoped<ClientRequestReplay>();
         builder.Services.AddScoped<IChatCommandHandler, ChatCommandHandler>();
         builder.Services.AddScoped<IVoiceChatCommandHandler, VoiceChatCommandHandler>();
         builder.Services.AddScoped<IChatAnalyzeCommandHandler, ChatAnalyzeCommandHandler>();

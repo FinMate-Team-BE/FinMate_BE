@@ -33,6 +33,9 @@ public class OtpServiceTests
             return Task.CompletedTask;
         }
 
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+            => Task.FromResult(_entries.TryAdd(key, value));
+
         public void ClearCooldowns()
         {
             foreach (var key in _entries.Keys.Where(k => k.StartsWith("otp-cooldown:")).ToList())

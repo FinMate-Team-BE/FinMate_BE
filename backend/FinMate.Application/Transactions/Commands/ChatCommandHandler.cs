@@ -45,7 +45,8 @@ public class ChatCommandHandler : IChatCommandHandler
     private readonly IAiConsentReader? _consent;  // null: không có bộ đọc đồng ý (test cũ) thì không gửi gì ra bên thứ ba
     private readonly Refunds.IRefundSuggestions? _refundSuggestions;  // null: không gợi ý khoản chi gốc cho câu "được hoàn tiền"
     private readonly Loans.ILoanService? _loans;  // null: không tìm khoản vay cho câu trả nợ, giữ giao dịch thu/chi như cũ
-    private readonly Duplicates.IDuplicateDetector? _duplicates;  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
+    private readonly Duplicates.IDuplicateDetector? _duplicates;
+    private readonly ClientRequestReplay? _replay;  // null (test cũ dựng tay): không chặn gửi lại trước khi gọi AI  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
 
     public ChatCommandHandler(
         IAIServiceClient aiServiceClient,
@@ -59,8 +60,10 @@ public class ChatCommandHandler : IChatCommandHandler
         ISystemConfigProvider? config = null,
         Refunds.IRefundSuggestions? refundSuggestions = null,
         Duplicates.IDuplicateDetector? duplicates = null,
-        Loans.ILoanService? loans = null)
+        Loans.ILoanService? loans = null,
+        ClientRequestReplay? replay = null)
     {
+        _replay = replay;
         _loans = loans;
         _config = config;
         _refundSuggestions = refundSuggestions;
@@ -79,9 +82,31 @@ public class ChatCommandHandler : IChatCommandHandler
     public async Task<ChatResultDto> HandleAsync(ChatCommand command, CancellationToken ct = default)
     {
         var receivedAt = DateTimeOffset.UtcNow;
-        var result = await HandleCoreAsync(command, ct);
+        var result = await HandleOnceAsync(command, ct);
         return result with { ReceivedAt = receivedAt, RespondedAt = DateTimeOffset.UtcNow };
     }
+
+    /// <summary>Review SePay G1/G4: gửi lại một <c>clientRequestId</c> đã có giao dịch thì trả giao dịch đó, không gọi AI; hai request song song cùng id chỉ một cái gọi AI.</summary>
+    private async Task<ChatResultDto> HandleOnceAsync(ChatCommand command, CancellationToken ct)
+    {
+        if (_replay is null || command.ClientRequestId is not { } requestId)
+        {
+            return await HandleCoreAsync(command, ct);
+        }
+
+        var (saved, lease) = await _replay.BeginAsync(ReplayChannel, command.UserId, requestId, ct);
+        if (saved is not null)
+        {
+            return ClientRequestReplay.Replayed(saved);
+        }
+
+        await using (lease)
+        {
+            return await HandleCoreAsync(command, ct);
+        }
+    }
+
+    private const string ReplayChannel = "chat";
 
     private async Task<ChatResultDto> HandleCoreAsync(ChatCommand command, CancellationToken ct)
     {

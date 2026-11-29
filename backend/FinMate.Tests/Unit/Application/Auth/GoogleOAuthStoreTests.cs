@@ -26,6 +26,9 @@ public class GoogleOAuthStoreTests
             _entries.Remove(key);
             return Task.CompletedTask;
         }
+
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+            => Task.FromResult(_entries.TryAdd(key, value));
     }
 
     private readonly GoogleOAuthStore _store = new(new FakeCache());

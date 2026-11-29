@@ -96,7 +96,7 @@ Dùng Custom Tab, không dùng WebView: WebView để app đọc được trang 
 | `voice_input` | `POST /transactions/voice`, `/chat/analyze-voice` |
 | `receipt_scan` | `POST /transactions/scan-receipt` |
 
-Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUBSCRIPTION_LIMIT_REACHED` (hết lượt tháng này). App hiện nút Đăng ký khi gặp hai mã này. Lượt tính theo tháng dương lịch giờ Việt Nam. Gọi lỗi, hoặc ảnh hóa đơn không đọc được số tiền, thì được trả lại lượt. Gửi lại với cùng `clientRequestId` khi giao dịch đã lưu được miễn lượt một lần.
+Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUBSCRIPTION_LIMIT_REACHED` (hết lượt tháng này). App hiện nút Đăng ký khi gặp hai mã này. Lượt tính theo tháng dương lịch giờ Việt Nam. Gọi lỗi, hoặc ảnh hóa đơn không đọc được số tiền, thì được trả lại lượt. Gửi lại với cùng `clientRequestId` khi giao dịch đã lưu được miễn lượt một lần, nhưng **không** được miễn cổng gói: gói không có chức năng thì vẫn 422 `SUBSCRIPTION_FEATURE_LOCKED`. Chat và voice gửi lại một `clientRequestId` đã có giao dịch (của chính người gọi) thì trả lại đúng giao dịch đó (`action = saved`, `intent = replay`), không gọi STT hay AI, kể cả khi nội dung gửi kèm khác lần đầu. Hai request song song cùng `clientRequestId` thì chỉ một cái chạy, cái kia nhận 409 `TRANSACTION_REQUEST_IN_PROGRESS` (đợi rồi gửi lại). `clientRequestId` của người khác coi như chưa có.
 
 Đọc thông báo ngân hàng và nhập tay luôn miễn phí.
 

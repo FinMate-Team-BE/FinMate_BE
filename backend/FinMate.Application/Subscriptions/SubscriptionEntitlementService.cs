@@ -57,12 +57,12 @@ public sealed class SubscriptionEntitlementService : ISubscriptionEntitlementSer
 
     public async Task<FeatureReservation?> ReserveAsync(Guid userId, string featureKey, Guid? clientRequestId = null, CancellationToken ct = default)
     {
-        if (!(await _config.GetAsync(ct)).Document.Features.Subscriptions
-            || (clientRequestId is { } requestId && await IsFirstReplayAsync(userId, requestId, ct)))
+        if (!(await _config.GetAsync(ct)).Document.Features.Subscriptions)
         {
             return null;
         }
 
+        // Cổng gói luôn được kiểm, kể cả khi gửi lại (review SePay G1/G4): gửi lại chỉ được miễn lượt, không bao giờ mở khoá chức năng gói không có.
         var now = DateTimeOffset.UtcNow;
         var periods = await _repository.ListCurrentAndUpcomingPeriodsAsync(userId, now, ct);
         var freePlan = await _repository.GetDefaultFreePlanAsync(ct);
@@ -70,6 +70,11 @@ public sealed class SubscriptionEntitlementService : ISubscriptionEntitlementSer
         if (grant is null || !grant.Enabled)
         {
             throw new BusinessRuleException(SubscriptionErrorCodes.FeatureLocked, "Gói hiện tại của bạn chưa có chức năng này.");
+        }
+
+        if (clientRequestId is { } requestId && await IsFirstReplayAsync(userId, requestId, ct))
+        {
+            return null;
         }
 
         var month = MonthOf(now);
@@ -82,23 +87,14 @@ public sealed class SubscriptionEntitlementService : ISubscriptionEntitlementSer
         return new FeatureReservation(userId, featureKey, month);
     }
 
-    /// <summary>Mỗi mã chỉ được miễn một lần. Handler vẫn gọi AI trước khi nhận ra gửi lại, nên miễn không giới hạn thì dùng lại một mã là có AI không tốn lượt.</summary>
+    /// <summary>
+    /// Mỗi mã chỉ được miễn lượt một lần. Dấu đặt bằng <c>SET NX</c> nên các request song song không cùng được miễn. Giao dịch chỉ được tra theo
+    /// chính người gọi: id của người khác coi như chưa có. Chat / voice trả lại giao dịch đã lưu mà không gọi AI (<c>ClientRequestReplay</c>), nên miễn lượt
+    /// không cho thêm lượt AI nào.
+    /// </summary>
     private async Task<bool> IsFirstReplayAsync(Guid userId, Guid clientRequestId, CancellationToken ct)
-    {
-        if (await _transactions.GetByClientRequestIdAsync(userId, clientRequestId, ct) is null)
-        {
-            return false;
-        }
-
-        var marker = $"subscription-replay:{userId}:{clientRequestId}";
-        if (await _cache.GetAsync<string>(marker, ct) is not null)
-        {
-            return false;
-        }
-
-        await _cache.SetAsync(marker, "1", ReplayMarkerTtl, ct);
-        return true;
-    }
+        => await _transactions.GetByClientRequestIdAsync(userId, clientRequestId, ct) is not null
+            && await _cache.SetIfNotExistsAsync($"subscription-replay:{userId}:{clientRequestId}", "1", ReplayMarkerTtl, ct);
 
     public Task ReleaseAsync(FeatureReservation reservation, CancellationToken ct = default)
         => _repository.ReleaseAsync(reservation.UserId, reservation.FeatureKey, reservation.Month, ct);

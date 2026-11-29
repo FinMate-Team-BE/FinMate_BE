@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FinMate.API.Controllers;
 using FinMate.API.Controllers.Admin;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Monitoring;
 using FinMate.Application.Subscriptions;
@@ -62,6 +63,30 @@ public sealed class UnreadableOcrClient : IOcrServiceClient
         => Task.FromResult(new OcrServiceResponse(false, null, null, null, [], null, null, false, null, null));
 }
 
+/// <summary>STT giả có đếm lượt gọi theo người dùng. Người dùng chưa đặt câu thì lỗi như khi stt-service không có (giữ hành vi các test cũ).</summary>
+public sealed class CountingSttClient : ISttServiceClient
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> _calls = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> _texts = new();
+
+    public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+
+    public bool IsConfigured => true;
+
+    public void Hear(Guid userId, string text) => _texts[userId] = text;
+
+    public int CallsFor(Guid userId) => _calls.GetValueOrDefault(userId);
+
+    public async Task<SttResponse> TranscribeAsync(SttRequest request, CancellationToken ct = default)
+    {
+        _calls.AddOrUpdate(request.UserId, 1, (_, n) => n + 1);
+        await Task.Delay(Delay, ct);
+        return _texts.TryGetValue(request.UserId, out var text)
+            ? new SttResponse(text, 1000)
+            : throw new AIServiceUnavailableException("STT không có trong bộ test.");
+    }
+}
+
 public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
 {
     public const string IpnKey = "ipn-key-for-tests";
@@ -85,6 +110,7 @@ public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
 
     public FakeSePayClient SePay { get; } = new();
     public RecordingPushService Push { get; } = new();
+    public CountingSttClient Stt { get; } = new();
 
     public new async Task InitializeAsync()
     {
@@ -116,6 +142,8 @@ public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
             services.AddSingleton<IPushNotificationService>(Push);
             services.RemoveAll<IOcrServiceClient>();
             services.AddSingleton<IOcrServiceClient, UnreadableOcrClient>();
+            services.RemoveAll<ISttServiceClient>();
+            services.AddSingleton<ISttServiceClient>(Stt);
         });
     }
 }
