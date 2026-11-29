@@ -337,4 +337,45 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         _ai.Status[id].Should().Be("Approved");
         (await ReviewAsync(factory, id))!.DecisionNote.Should().BeNull();
     }
+    /// <summary>PR #45: gỡ thất bại ở AI Service với tài liệu chưa có dòng review thì không được để lại dòng nào (một dòng không tác giả sẽ mở đường tự duyệt).</summary>
+    [Fact]
+    public async Task ARetireRefusedByTheAiServiceForADocumentWithoutAReviewRow_CreatesNoRow()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var admin = await AccountAsync(factory, UserRole.Admin);
+        var id = Guid.NewGuid();
+        _ai.CreatedAt[id] = DateTimeOffset.UtcNow.AddMinutes(1);
+        _ai.Status[id] = "Retired"; // AI Service từ chối Retired → Retired
+
+        var response = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ReviewAsync(factory, id)).Should().BeNull();
+    }
+
+    /// <summary>PR #45: tài liệu mới (tạo sau mốc) không có tác giả vẫn bị chặn duyệt, kể cả sau một lượt gỡ hỏng và kể cả khi người duyệt là tác giả.</summary>
+    [Fact]
+    public async Task ANewDocumentWithoutAnAuthor_StaysBlockedFromApproval_EvenAfterAFailedRetire()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var author = await AccountAsync(factory, UserRole.OpsManager);
+        var admin = await AccountAsync(factory, UserRole.Admin);
+        var id = Guid.NewGuid();
+        _ai.CreatedAt[id] = DateTimeOffset.UtcNow.AddMinutes(1);
+        _ai.Status[id] = "Retired";
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/retire", admin.Token)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        _ai.Status[id] = "Draft";
+
+        foreach (var token in new[] { author.Token, admin.Token })
+        {
+            var approve = await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", token);
+            approve.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await ErrorCodeAsync(approve)).Should().Be("KNOWLEDGE_REVIEW_MISSING");
+        }
+
+        (await ReviewAsync(factory, id)).Should().BeNull();
+        _ai.Status[id].Should().Be("Draft");
+    }
 }

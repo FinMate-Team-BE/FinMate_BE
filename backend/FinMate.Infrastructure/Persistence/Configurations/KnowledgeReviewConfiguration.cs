@@ -24,6 +24,9 @@ public class KnowledgeReviewConfiguration : IEntityTypeConfiguration<KnowledgeRe
         builder.Property(r => r.DecidedBy).HasColumnName("decided_by");
         builder.Property(r => r.DecidedAt).HasColumnName("decided_at");
         builder.Property(r => r.DecisionNote).HasColumnName("decision_note").HasMaxLength(1000);
+
+        // Khóa lạc quan theo xmin: hai người quyết cùng một tài liệu thì người lưu sau nhận 409 (CONCURRENT_UPDATE) thay vì ghi đè người quyết và ghi chú.
+        builder.Property<uint>("xmin").IsRowVersion();
     }
 }
 
