@@ -1,0 +1,156 @@
+using FinMate.Application.Forecasting;
+using FinMate.Application.SafeSpend;
+using FinMate.Domain.Entities;
+using FinMate.Domain.Enums;
+using FluentAssertions;
+using Xunit;
+
+namespace FinMate.Tests.Unit.Application.SafeSpend;
+
+/// <summary>Các khoản trừ B, C, D, E, thu nhập A và chi đã ghi S của BR-SAFE.</summary>
+public class SafeSpendComponentsTests
+{
+    private const int GraceDays = 5;
+    private static readonly DateOnly Today = new(2026, 11, 20);
+    private static readonly ForecastRules Rules = new(90, 30, 15, 25, 35, 6, 8, 3, 3, GraceDays);
+
+    private static RecurringItem Item(
+        long amount, RecurringCadence cadence = RecurringCadence.Monthly, RecurringStatus status = RecurringStatus.Active,
+        RecurringDirection direction = RecurringDirection.Outflow, int? total = null, DateOnly? next = null,
+        DateOnly? end = null, DateOnly? lastSeen = null) => new()
+    {
+        Id = Guid.NewGuid(),
+        AmountCents = amount,
+        Cadence = cadence,
+        Status = status,
+        Direction = direction,
+        TotalOccurrences = total,
+        NextDueDate = next ?? new DateOnly(2026, 11, 25),
+        EndDate = end,
+        LastSeenAt = lastSeen is { } d ? new DateTimeOffset(d.ToDateTime(new TimeOnly(12, 0)), TimeSpan.FromHours(7)) : null,
+    };
+
+    private static Loan Loan(long remaining, DateOnly? due, LoanDirection direction = LoanDirection.Borrow) => new()
+    {
+        Id = Guid.NewGuid(),
+        Direction = direction,
+        PrincipalCents = remaining,
+        DueDate = due,
+        Status = LoanStatus.Open,
+    };
+
+    private static SafeSpendCosts Costs(IReadOnlyList<RecurringItem> items, params Loan[] loans)
+        => SafeSpendComponents.MonthlyCosts(items, loans, Today, GraceDays);
+
+    [Fact]
+    public void WeeklyAndMonthlyAreFixed_YearlyIsSpreadOverTwelveMonths()
+    {
+        var costs = Costs(
+        [
+            Item(300_000, RecurringCadence.Weekly),
+            Item(5_000_000),
+            Item(6_000_000, RecurringCadence.Yearly),
+        ]);
+
+        (costs.Debt, costs.Fixed, costs.Irregular).Should().Be((0L, 6_300_000L, 500_000L));
+    }
+
+    [Fact]
+    public void AnItemWithATotalNumberOfPeriodsIsAnInstallment_SoItIsDebtNotFixedCost()
+    {
+        var costs = Costs([Item(2_000_000, total: 12)]);
+
+        (costs.Debt, costs.Fixed).Should().Be((2_000_000L, 0L));
+    }
+
+    [Fact]
+    public void OnlyTrackedOutflowsCount_AndAFinishedItemStillCountsForTheMonthItWasPaidIn()
+    {
+        var costs = Costs(
+        [
+            Item(1_000_000, status: RecurringStatus.Completed, lastSeen: new DateOnly(2026, 11, 3)),
+            Item(2_000_000, status: RecurringStatus.Completed, lastSeen: new DateOnly(2026, 10, 28)),
+            Item(4_000_000, status: RecurringStatus.Paused),
+            Item(8_000_000, status: RecurringStatus.Cancelled),
+            Item(16_000_000, status: RecurringStatus.Suggested),
+            Item(32_000_000, direction: RecurringDirection.Inflow),
+            Item(64_000_000, end: new DateOnly(2026, 10, 31)),
+        ]);
+
+        costs.Fixed.Should().Be(1_000_000);
+    }
+
+    [Fact]
+    public void BorrowedMoneyDueByTheEndOfTheMonthOrOverdueIsDebt_OtherLoansAreNot()
+    {
+        var costs = Costs(
+            [],
+            Loan(100_000, new DateOnly(2026, 11, 30)),
+            Loan(200_000, new DateOnly(2026, 9, 1)),
+            Loan(400_000, new DateOnly(2026, 12, 1)),
+            Loan(800_000, null),
+            Loan(1_600_000, new DateOnly(2026, 11, 22), LoanDirection.Lend));
+
+        (costs.Debt, costs.PossibleDuplicateDebt).Should().Be((300_000L, false));
+    }
+
+    [Fact]
+    public void TheSameRepaymentInTheLoanBookAndAsAnInstallmentIsTakenOutOnce()
+    {
+        var costs = Costs([Item(2_000_000, total: 12)], Loan(2_000_000, new DateOnly(2026, 11, 26)));
+
+        (costs.Debt, costs.PossibleDuplicateDebt).Should().Be((2_000_000L, true));
+    }
+
+    [Fact]
+    public void ADifferentAmountIsNotTreatedAsTheSameRepayment()
+    {
+        var costs = Costs([Item(2_000_000, total: 12)], Loan(2_000_001, new DateOnly(2026, 11, 26)));
+
+        (costs.Debt, costs.PossibleDuplicateDebt).Should().Be((4_000_001L, false));
+    }
+
+    [Theory]
+    [InlineData(2_000_000, 17_000_000, 20, 0, 0, 3_400_000)]
+    [InlineData(5_000_000, 17_000_000, 20, 6_000_000, 0, 6_000_000)]
+    [InlineData(0, 17_000_000, 0, 0, 1_500_000, 1_500_000)]
+    [InlineData(2_000_000, 17_000_000, 0, 0, 9_000_000, 2_000_000)]
+    public void SavingIsTheLargestOfGoalsMethodShareAndDeposits(
+        long goals, long income, long percent, long deposited, long declared, long expected)
+        => SafeSpendComponents.Saving(goals, income, percent, deposited, declared).Should().Be(expected);
+
+    [Theory]
+    [InlineData(17_000_000L, 0, 12_000_000L, true, 12_000_000)]
+    [InlineData(17_000_000L, 0, 12_000_000L, false, 17_000_000)]
+    [InlineData(null, 9_000_000, null, false, 9_000_000)]
+    [InlineData(null, 0, 12_000_000L, false, 12_000_000)]
+    [InlineData(null, 0, null, false, 0)]
+    public void IncomeIsWhatTheUserReallyReceives(long? declared, long recurring, long? conservative, bool variable, long expected)
+        => SafeSpendComponents.Income(declared, recurring, conservative, variable).Should().Be(expected);
+
+    private static ForecastTransaction Tx(
+        long amount, DateOnly date, string? counterparty = null, TransactionType type = TransactionType.Debit, bool excluded = false)
+        => new(Guid.NewGuid(), Guid.NewGuid(), null, amount, type,
+            new DateTimeOffset(date.ToDateTime(new TimeOnly(12, 0)), TimeSpan.FromHours(7)), date, counterparty, counterparty, excluded);
+
+    private static readonly RecurringItemView Rent = new(
+        Guid.NewGuid(), RecurringDirection.Outflow, "Tiền nhà", "chu nha", null, 5_000_000, RecurringCadence.Monthly,
+        new DateOnly(2026, 12, 5), 5);
+
+    [Theory]
+    [InlineData(5, 5_000_000)]
+    [InlineData(2, 6_500_000)]   // trả sớm và đổi giá quá dung sai
+    public void APaidRecurringBillIsNotLivingSpend_ItIsAlreadyTakenOutAsAFixedCost(int day, long paid)
+        => SafeSpendComponents.LivingSpent(
+                [Tx(paid, new DateOnly(2026, 11, day), "chu nha"), Tx(100_000, new DateOnly(2026, 11, 6))], [Rent], Rules)
+            .Should().Be(100_000);
+
+    [Fact]
+    public void MoneyReallySpentCounts_EvenWhenHiddenFromTheForecast_AndIncomeNeverLowersIt()
+        => SafeSpendComponents.LivingSpent(
+                [
+                    Tx(300_000, new DateOnly(2026, 11, 7), excluded: true),
+                    Tx(9_000_000, new DateOnly(2026, 11, 8), type: TransactionType.Credit),
+                ], [Rent], Rules)
+            .Should().Be(300_000);
+}
