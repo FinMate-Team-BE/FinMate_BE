@@ -22,8 +22,8 @@ public sealed class ClientRequestReplay(ITransactionRepository transactions, ICa
         => transactions.GetByClientRequestIdAsync(userId, clientRequestId, ct);
 
     /// <summary>
-    /// Trước khi làm việc tốn tiền (STT, AI): đã có giao dịch → trả nó (<c>Saved</c>), không giữ khoá. Chưa có → giữ khoá (<c>Lease</c>); nếu request khác đang
-    /// giữ thì tra lại một lần (có thể nó vừa lưu xong) rồi mới 409.
+    /// Trước khi làm việc tốn tiền (STT, AI): đã có giao dịch → trả nó (<c>Saved</c>), không giữ khoá. Chưa có → giữ khoá (<c>Lease</c>), rồi tra lại một lần
+    /// nữa khi đã có khoá; nếu request khác đang giữ khoá thì tra lại một lần (có thể nó vừa lưu xong) rồi mới 409.
     /// </summary>
     public async Task<(Transaction? Saved, IAsyncDisposable? Lease)> BeginAsync(string channel, Guid userId, Guid clientRequestId, CancellationToken ct = default)
     {
@@ -32,9 +32,10 @@ public sealed class ClientRequestReplay(ITransactionRepository transactions, ICa
             return (saved, null);
         }
 
+        IAsyncDisposable lease;
         try
         {
-            return (null, await EnterAsync(channel, userId, clientRequestId, ct));
+            lease = await EnterAsync(channel, userId, clientRequestId, ct);
         }
         catch (ConflictException)
         {
@@ -46,6 +47,15 @@ public sealed class ClientRequestReplay(ITransactionRepository transactions, ICa
 
             return (finished, null);
         }
+
+        // Tra lại SAU khi có khoá (Greptile PR #47): request khác có thể đã lưu và nhả khoá giữa lần tra đầu và lúc lấy khoá.
+        if (await FindSavedAsync(userId, clientRequestId, ct) is { } savedMeanwhile)
+        {
+            await lease.DisposeAsync();
+            return (savedMeanwhile, null);
+        }
+
+        return (null, lease);
     }
 
     /// <summary>Kết quả chat cho một lần gửi lại: đúng giao dịch đã lưu, như lần đầu trả <c>Saved</c>.</summary>

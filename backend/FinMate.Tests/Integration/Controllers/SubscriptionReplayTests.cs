@@ -11,6 +11,8 @@ using FinMate.Domain.Entities;
 using FinMate.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -92,10 +94,10 @@ public class SubscriptionReplayTests : IClassFixture<SubscriptionApiFactory>, IA
         return text;
     }
 
-    private Task<HttpResponseMessage> ChatAsync(Account user, string text, Guid? clientRequestId)
-        => _client.SendAsync(Request(HttpMethod.Post, "/api/v1/transactions/chat", user.Token, new { text, clientRequestId }));
+    private Task<HttpResponseMessage> ChatAsync(Account user, string text, Guid? clientRequestId, HttpClient? client = null)
+        => (client ?? _client).SendAsync(Request(HttpMethod.Post, "/api/v1/transactions/chat", user.Token, new { text, clientRequestId }));
 
-    private Task<HttpResponseMessage> VoiceAsync(Account user, Guid? clientRequestId)
+    private Task<HttpResponseMessage> VoiceAsync(Account user, Guid? clientRequestId, HttpClient? client = null)
     {
         var form = new MultipartFormDataContent();
         var audio = new ByteArrayContent([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
@@ -108,7 +110,7 @@ public class SubscriptionReplayTests : IClassFixture<SubscriptionApiFactory>, IA
 
         var request = Request(HttpMethod.Post, "/api/v1/transactions/voice", user.Token);
         request.Content = form;
-        return _client.SendAsync(request);
+        return (client ?? _client).SendAsync(request);
     }
 
     private async Task<int> UsedAsync(Guid userId, string feature)
@@ -299,5 +301,85 @@ public class SubscriptionReplayTests : IClassFixture<SubscriptionApiFactory>, IA
         using var scope = _factory.Services.CreateScope();
         (await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().Transactions.IgnoreQueryFilters().AsNoTracking()
             .CountAsync(t => t.UserId == userId && t.ClientRequestId == clientRequestId)).Should().Be(1);
+    }
+    /// <summary>
+    /// Giữ lần lấy khoá ĐẦU TIÊN có tiền tố <paramref name="prefix"/> lại cho tới khi test cho chạy tiếp: mô phỏng request B đã tra (chưa có giao dịch) rồi dừng
+    /// ngay trước bước lấy khoá, trong lúc request A chạy trọn và nhả khoá.
+    /// </summary>
+    private sealed class PausingCache(ICacheService inner, string prefix) : ICacheService
+    {
+        private int _paused;
+
+        public TaskCompletionSource Paused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Resume { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<T?> GetAsync<T>(string key, CancellationToken ct = default) => inner.GetAsync<T>(key, ct);
+        public Task SetAsync<T>(string key, T value, TimeSpan ttl, CancellationToken ct = default) => inner.SetAsync(key, value, ttl, ct);
+        public Task RemoveAsync(string key, CancellationToken ct = default) => inner.RemoveAsync(key, ct);
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default) => inner.GetDeleteAsync(key, ct);
+
+        public async Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+        {
+            if (key.StartsWith(prefix, StringComparison.Ordinal) && Interlocked.Exchange(ref _paused, 1) == 0)
+            {
+                Paused.TrySetResult();
+                await Resume.Task;
+            }
+
+            return await inner.SetIfNotExistsAsync(key, value, ttl, ct);
+        }
+    }
+
+    private (HttpClient Client, PausingCache Cache) HostPausingLeasesOf(string channel)
+    {
+        PausingCache? cache = null;
+        var host = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            cache = new PausingCache(new FinMate.Infrastructure.Caching.InMemoryCacheService(), $"client-request:{channel}:");
+            services.RemoveAll<ICacheService>();
+            services.AddSingleton<ICacheService>(cache);
+        }));
+        var client = host.CreateClient();
+        return (client, cache!);
+    }
+
+    /// <summary>Greptile PR #47: B tra (chưa có), dừng trước khi lấy khoá; A chạy trọn, lưu, nhả khoá; B lấy được khoá thì phải tra lại và trả giao dịch của A.</summary>
+    [Fact]
+    public async Task Chat_ARequestThatTakesTheLeaseAfterAnotherFinished_ReturnsThatTransaction_WithoutTheAi()
+    {
+        var user = await AccountAsync();
+        var text = AutoSaveText("chat-recheck");
+        var id = Guid.NewGuid();
+        var (client, cache) = HostPausingLeasesOf("chat");
+
+        var late = ChatAsync(user, text, id, client);
+        await cache.Paused.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var first = await DataAsync(await ChatAsync(user, text, id, client));
+        cache.Resume.SetResult();
+        var second = await DataAsync(await late);
+
+        second.GetProperty("transaction").GetProperty("id").GetGuid().Should().Be(first.GetProperty("transaction").GetProperty("id").GetGuid());
+        FakeAIServiceClient.ChatCallsFor(user.Id).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Voice_ARequestThatTakesTheLeaseAfterAnotherFinished_ReturnsThatTransaction_WithoutStt()
+    {
+        var user = await AccountAsync();
+        var text = AutoSaveText("voice-recheck");
+        _factory.Stt.Hear(user.Id, text);
+        var id = Guid.NewGuid();
+        var (client, cache) = HostPausingLeasesOf("voice");
+
+        var late = VoiceAsync(user, id, client);
+        await cache.Paused.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var first = await DataAsync(await VoiceAsync(user, id, client));
+        cache.Resume.SetResult();
+        var second = await DataAsync(await late);
+
+        second.GetProperty("chat").GetProperty("transaction").GetProperty("id").GetGuid()
+            .Should().Be(first.GetProperty("chat").GetProperty("transaction").GetProperty("id").GetGuid());
+        _factory.Stt.CallsFor(user.Id).Should().Be(1);
+        FakeAIServiceClient.ChatCallsFor(user.Id).Should().Be(1);
     }
 }
