@@ -15,22 +15,22 @@ public class DataDeletionRequestRepository : IDataDeletionRequestRepository
         _context = context;
     }
 
-    public async Task AddAsync(DataDeletionRequest request, CancellationToken ct = default)
-    {
-        _context.DataDeletionRequests.Add(request);
-        await _context.SaveChangesAsync(ct);
-    }
+    public void Add(DataDeletionRequest request) => _context.DataDeletionRequests.Add(request);
 
     public Task<List<DataDeletionRequest>> GetDueAsync(DateTimeOffset asOf, CancellationToken ct = default)
         => _context.DataDeletionRequests
             .Where(d => d.Status == DataDeletionStatus.Pending && d.ScheduledHardDeleteAt <= asOf)
+            .OrderBy(d => d.ScheduledHardDeleteAt).ThenBy(d => d.Id)   // hạn sớm nhất trước; thứ tự xác định
             .ToListAsync(ct);
 
-    public async Task MarkProcessedAsync(DataDeletionRequest request, CancellationToken ct = default)
+    public Task<bool> IsPendingAsync(Guid id, CancellationToken ct = default)
+        => _context.DataDeletionRequests.AsNoTracking().AnyAsync(d => d.Id == id && d.Status == DataDeletionStatus.Pending, ct);
+
+    public async Task<(int Count, DateTimeOffset? Earliest)> CountPendingScheduledBeforeAsync(DateTimeOffset before, CancellationToken ct = default)
     {
-        request.Status = DataDeletionStatus.Processed;
-        request.ProcessedAt = DateTimeOffset.UtcNow;
-        await _context.SaveChangesAsync(ct);
+        var stuck = _context.DataDeletionRequests.Where(d => d.Status == DataDeletionStatus.Pending && d.ScheduledHardDeleteAt < before);
+        var count = await stuck.CountAsync(ct);
+        return count == 0 ? (0, null) : (count, await stuck.MinAsync(d => (DateTimeOffset?)d.ScheduledHardDeleteAt, ct));
     }
 
     public Task<DataDeletionRequest?> GetByIdAsync(Guid id, CancellationToken ct = default)

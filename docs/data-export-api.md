@@ -142,7 +142,7 @@ Hạn mức: mỗi user tối đa **một** yêu cầu `Pending`/`Running` (ch�
 | `notification_settings.json` | công tắc thông báo, ngưỡng T1/T2 |
 | `consents.json` | trạng thái hiện tại từng loại đồng ý + lịch sử từ 2026-11-25 (audit `User.ConsentChanged`, D3) |
 | `devices.json` | thiết bị nhận push (không token), trạng thái dịch vụ đọc thông báo |
-| `account_requests.json` | yêu cầu xoá tài khoản, các lần tải dữ liệu |
+| `account_requests.json` | yêu cầu xoá tài khoản, các lần tải dữ liệu; Phase 98: `dataRequests` = các yêu cầu dữ liệu cá nhân của mình với đúng các trường như `GET /users/me/data-requests` (`type`, `status`, `receivedAt`, `completeDueAt`, `completedAt`, `outcome`). Dòng `access` của chính lần xuất đang dựng hiện là `open` |
 | `security_log.json` | sự kiện audit trong danh sách cho phép (đăng nhập, mật khẩu, email, đồng ý, xin xoá, xuất dữ liệu), kèm IP, không metadata (D4) |
 | `notifications.json` | hộp thư trong app, cảnh báo dự báo |
 | `accounts.json` | ví, kể cả đã xoá |
@@ -163,7 +163,7 @@ Hạn mức: mỗi user tối đa **một** yêu cầu `Pending`/`Running` (ch�
 
 JSON: `{ "formatVersion": 1, "exportedAt": "…+07:00", "items": [...] }` cho danh sách, `"data": {...}` cho một đối tượng; tên trường camelCase như API; tiền là số nguyên đồng (trường `…Cents` cũng là đồng); thời điểm `+07:00` (D13).
 
-**Không có:** mật khẩu (băm), refresh token, token FCM, OTP, secret; giao dịch người khác chia sẻ, tên và email thành viên khác, ghi chú nội bộ của nhân viên; nội dung và tiêu đề thông báo ngân hàng thô, số dư sau giao dịch; ảnh; dữ liệu ở AI DB (chỉ có mã băm, không truy ngược); `daily_summaries`, `transaction_merge_snapshots` (bản sao kỹ thuật). Danh mục đầy đủ từng bảng: kế hoạch mục 2.
+**Không có:** mật khẩu (băm), refresh token, token FCM, OTP, secret; giao dịch người khác chia sẻ, tên và email thành viên khác, ghi chú nội bộ của nhân viên; nội dung và tiêu đề thông báo ngân hàng thô, số dư sau giao dịch; ảnh; dữ liệu ở AI DB (chỉ có mã băm, không truy ngược); `daily_summaries`, `transaction_merge_snapshots` (bản sao kỹ thuật). Từ sổ yêu cầu dữ liệu cá nhân (Phase 98) không có: `assignee_user_id`, `created_by_user_id` (dữ liệu của nhân viên), `data_subject_request_events` (sổ nội bộ, chỉ mã và id), `rule_snapshot`, các cột `*_notified_at`, `alert_lease_until`, `ticket_id`, `export_id`, `deletion_request_id` (chi tiết vận hành). Danh mục đầy đủ từng bảng: kế hoạch mục 2.
 
 ## 3. Mã lỗi
 

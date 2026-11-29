@@ -48,6 +48,12 @@ public enum OpsCapability
 
     /// <summary>Phase 95: duyệt, từ chối, gỡ giả định kinh tế và tài liệu tri thức của người khác (đọc từ DB, ngoài policy theo vai trò).</summary>
     ApproveAgentContent = 1 << 22,
+
+    /// <summary>Phase 98: xem hàng chờ yêu cầu dữ liệu cá nhân, nhận việc, tiếp nhận, đóng loại <c>other</c>, tạo yêu cầu thay khách. Không xem dữ liệu tài chính, không tạo hay tải gói thay khách.</summary>
+    HandleDataRequests = 1 << 23,
+
+    /// <summary>Phase 98: phân công lại yêu cầu dữ liệu cá nhân và nhận email quá hạn.</summary>
+    ViewDataRequestCompliance = 1 << 24,
 }
 
 public static class OpsPermissions
@@ -60,7 +66,8 @@ public static class OpsPermissions
         | OpsCapability.ProposeApprovals
         | OpsCapability.ModerateCommunity
         | OpsCapability.MaintainCatalog
-        | OpsCapability.DraftForecastConfig;
+        | OpsCapability.DraftForecastConfig
+        | OpsCapability.HandleDataRequests;
 
     private const OpsCapability ManagerCapabilities =
         StaffCapabilities
@@ -77,7 +84,8 @@ public static class OpsPermissions
         | OpsCapability.ManageLegalDocuments
         | OpsCapability.ViewProductKpi
         | OpsCapability.ApproveForecastConfig
-        | OpsCapability.ApproveAgentContent;
+        | OpsCapability.ApproveAgentContent
+        | OpsCapability.ViewDataRequestCompliance;
 
     public static OpsCapability For(UserRole role) => role switch
     {

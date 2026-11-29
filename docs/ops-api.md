@@ -41,6 +41,8 @@ Bảng dưới là quyền **mặc định** (seed lần đầu vào bảng `rol
 | `DraftForecastConfig` (Phase 95: soạn bản nháp tham số dự báo và gửi duyệt) | ✅ | ✅ | ✅ |
 | `ApproveForecastConfig` (Phase 95: duyệt / từ chối bản nháp tham số dự báo của người khác) | ❌ | ✅ | ✅ |
 | `ApproveAgentContent` (Phase 95: duyệt / từ chối / gỡ giả định kinh tế và tài liệu tri thức của người khác) | ❌ | ✅ | ✅ |
+| `HandleDataRequests` (Phase 98: hàng chờ yêu cầu dữ liệu cá nhân, tạo tay, tra khách, nhận, tiếp nhận, đóng `other`, từ chối) | ✅ | ✅ | ✅ |
+| `ViewDataRequestCompliance` (Phase 98: phân công lại yêu cầu dữ liệu cá nhân, nhận email sắp hạn khi chưa ai nhận và email quá hạn) | ❌ | ✅ | ✅ |
 
 ### Chỉnh quyền của vai trò (chỉ Admin)
 
@@ -100,7 +102,7 @@ Khách không tự chọn mức ưu tiên; hệ thống gán theo loại, Manage
 
 Sửa được trong nhóm cấu hình `support` ở `/admin/system-config`.
 
-**Yêu cầu dữ liệu cá nhân (`PersonalDataRequest`, Phase 91).** Khách tự tải được toàn bộ dữ liệu trong app (Cài đặt → Dữ liệu của tôi; `docs/data-export-api.md`). Nhân viên trả lời bằng câu trả lời mẫu "Hướng dẫn tự tải dữ liệu cá nhân" (gieo sẵn, sửa ở `/ops/canned-replies`). Nhân viên **không** tạo hay tải gói thay khách và không có API nào cho việc đó. Khách đã xin xoá tài khoản không đăng nhập được nên không tự tải được: chuyển Manager, xem `docs/ops-runbook.md` mục "Yêu cầu dữ liệu cá nhân".
+**Yêu cầu dữ liệu cá nhân (`PersonalDataRequest`, Phase 91).** Khách tự tải được toàn bộ dữ liệu trong app (Cài đặt → Dữ liệu của tôi; `docs/data-export-api.md`). Nhân viên trả lời bằng câu trả lời mẫu "Hướng dẫn tự tải dữ liệu cá nhân" (gieo sẵn, sửa ở `/ops/canned-replies`). Nhân viên **không** tạo hay tải gói thay khách và không có API nào cho việc đó. Phase 98: ticket loại này tự vào sổ yêu cầu dữ liệu cá nhân (mục "Yêu cầu dữ liệu cá nhân" bên dưới) với hạn luật định riêng; SLA ở bảng trên chỉ là SLA chung của ticket, đổi mức ưu tiên không đổi hạn luật định. Tin nhắn gửi khách đầu tiên làm đạt mốc tiếp nhận; ghi chú nội bộ không tính. Khách đã xin xoá tài khoản không đăng nhập được: xem `docs/ops-runbook.md` mục "Yêu cầu dữ liệu cá nhân".
 
 ### API cho khách: `/api/v1/support/tickets`
 
@@ -342,6 +344,30 @@ Chạy được cả khi `features.community` tắt. **Không response hay audit
 | `POST /posts/{id}/mute-author`, `POST /comments/{id}/mute-author` | `{ "days": 1..365 }`. Cấm đăng mà không biết tác giả là ai | `MuteCommunityAuthors` |
 
 Đủ 3 người khác nhau báo cáo thì nội dung tự ẩn (`autoHideReportCount`), trừ lý do `self_harm`: lý do này xếp đầu hàng đợi và không tính vào việc tự ẩn.
+
+## Yêu cầu dữ liệu cá nhân: `/api/v1/ops/data-requests`
+
+Phase 98. Chi tiết trường, hạn và vòng đời ở `docs/data-requests-api.md`; kế hoạch `docs/superpowers/plans/2026-11-28-dsar.md`. **Mốc hạn là giá trị giữ chỗ trong cấu hình `dataRequests`, cần người phụ trách pháp lý xác nhận.**
+
+Sổ `data_subject_requests` gom: yêu cầu xoá tài khoản, yêu cầu gói dữ liệu đầy đủ (tự phục vụ, đóng khi gói sẵn sàng), ticket `PersonalDataRequest`, và yêu cầu Staff tạo tay (email, thư…). Mỗi dòng có loại (`access`, `erasure`, `other`), lúc nhận, hạn tiếp nhận (chỉ yêu cầu tạo tay và ticket), hạn hoàn thành, trạng thái, người phụ trách, lịch sử. Hạn chụp lúc nhận; đổi cấu hình không đổi hạn đã có.
+
+| Endpoint | Ghi chú | Quyền |
+|---|---|---|
+| `GET /ops/data-requests?status=&type=&assignee=&due=&cursor=&limit=` | Mặc định chỉ yêu cầu đang mở, sắp theo hạn; email khách đã che, khách đã bị xoá cứng chỉ còn id | `HandleDataRequests` |
+| `GET /ops/data-requests/{id}` | Kèm lịch sử bước, quy tắc đã chụp, lịch xoá cứng (với `erasure`) | `HandleDataRequests` |
+| `POST /ops/data-requests` | Tạo tay: `type`, `channel`, `receivedAt` (trong 30 ngày qua), `ticketId?`, `customerUserId?`; người tạo là người phụ trách | `HandleDataRequests` |
+| `POST /ops/data-requests/lookup-customer` | Email khớp chính xác, gồm tài khoản đang chờ xoá; audit chỉ `targetUserId` khi thấy; 20 lần / giờ mỗi nhân viên (`dataRequests.customerLookupsPerHour`), vượt → 429 | `HandleDataRequests` |
+| `POST /ops/data-requests/{id}/claim` | Đã có người → 409 | `HandleDataRequests` |
+| `POST /ops/data-requests/{id}/assign` | Chỉ cho nhân viên có `HandleDataRequests`, không phải chính khách | `ViewDataRequestCompliance` |
+| `POST /ops/data-requests/{id}/acknowledge`, `/type`, `/complete`, `/reject` | Người phụ trách. `complete` chỉ loại `other`; `access`/`erasure` tự đóng; dòng đã gắn yêu cầu xoá / gói xuất không đổi loại và không `complete` được, chỉ `reject` được khi gói đã hỏng hẳn và kết quả là `customer_withdrew` hoặc `duplicate` (còn lại 409 `DATA_REQUEST_LINKED`); yêu cầu xoá đang chờ chỉ dừng qua đề xuất `CancelDeletion` | `HandleDataRequests` |
+
+Nhân viên không làm thay việc của khách: không tạo hay tải gói, không xoá sớm, không huỷ yêu cầu xoá ngoài đường duyệt hai người. Hàng chờ chỉ-Admin `/admin/data-deletion-requests` giữ nguyên làm đường khẩn cấp.
+
+**Email hạn** (job `data-request-deadlines`, mỗi giờ phút 10): sắp hạn (còn `dueSoonHours`, mặc định 24 giờ) → người phụ trách, chưa ai nhận → người có `ViewDataRequestCompliance`; quá hạn → người phụ trách và người có `ViewDataRequestCompliance`. Mỗi mốc mỗi loại một lần. Email chỉ có 8 ký tự đầu của id, loại, mốc, hạn giờ VN.
+
+**Sự cố:** `data_deletion:stuck` (High) khi yêu cầu xoá đã tới lịch mà lần chạy `data-deletion` gần nhất chưa xoá được; `data_requests:holidays:{năm}` (Normal) khi năm của (hôm nay VN + 90 ngày) chưa có khoảng nghỉ nào trong `dataRequests.holidays`; `data_requests:backfill` (High) khi vào sổ lúc khởi động lỗi; `data_requests:alert_delivery` (Normal) khi email nhắc hạn của một mốc vẫn không tới được một số người nhận sau `alertRetryHours` (mặc định 24 giờ), tự đóng khi lượt sau gửi đủ.
+
+Audit: `Ops.DataRequest.Created`, `.Claimed`, `.Assigned`, `.Acknowledged`, `.TypeChanged`, `.Completed`, `.Rejected`, `.CustomerLookup` (kênh Ops, thấy ở `/ops/audit-logs`); `DataDeletion.Processed`, `DataRequest.Backfilled` (hệ thống). Không email, tên hay nội dung của khách.
 
 ## Giám sát hệ thống
 

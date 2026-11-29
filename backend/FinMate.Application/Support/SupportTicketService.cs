@@ -1,6 +1,7 @@
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 
@@ -27,8 +28,11 @@ public sealed class SupportTicketService : ISupportTicketService
     private readonly ISystemConfigProvider _config;
     private readonly IAttachmentProtector _protector;
 
-    public SupportTicketService(ISupportRepository support, ISystemConfigProvider config, IAttachmentProtector protector)
+    private readonly IDataSubjectRequestLedger? _ledger;
+
+    public SupportTicketService(ISupportRepository support, ISystemConfigProvider config, IAttachmentProtector protector, IDataSubjectRequestLedger? ledger = null)
     {
+        _ledger = ledger;
         _support = support;
         _config = config;
         _protector = protector;
@@ -88,9 +92,35 @@ public sealed class SupportTicketService : ISupportTicketService
             Body = cleanBody,
             CreatedAt = now,
         });
-        await _support.SaveChangesAsync(ct);
 
+        await SaveWithLedgerAsync(ticket, ct);
         return await DetailAsync(ticket, ct);
+    }
+
+    /// <summary>
+    /// Phase 98 (D10): ticket yêu cầu dữ liệu cá nhân vào sổ trong cùng lần lưu. Hai ticket tạo cùng lúc mà ticket kia vừa tạo dòng mở (chỉ mục
+    /// duy nhất, Issue 8) thì bỏ dòng mới, gom ticket này vào dòng đó và lưu lại; ticket vẫn được tạo.
+    /// </summary>
+    private async Task SaveWithLedgerAsync(SupportTicket ticket, CancellationToken ct)
+    {
+        const int maxAttempts = 3;
+        var pending = _ledger is null ? null : await _ledger.RecordTicketAsync(ticket, ct);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await _support.SaveChangesAsync(ct);
+                return;
+            }
+            catch (Exception ex) when (pending is not null && attempt < maxAttempts && _ledger!.IsDuplicateOpenTicketRow(ex))
+            {
+                // Gom được vào dòng đang mở thì không còn dòng mới nào để trùng; không gom được (dòng kia vừa đóng) thì lưu lại với dòng mới (PR #43 [P1]).
+                if (await _ledger.LinkToOpenTicketRowAsync(ticket, pending, ct))
+                {
+                    pending = null;
+                }
+            }
+        }
     }
 
     public async Task<SupportTicketListResult> ListAsync(Guid userId, string? cursor, int limit, CancellationToken ct = default)
@@ -204,7 +234,7 @@ public sealed class SupportTicketService : ISupportTicketService
         var ticket = await RequireTicketAsync(userId, ticketId, ct);
         if (ticket.Status != SupportTicketStatus.Closed)
         {
-            await SupportTicketClosing.CloseAsync(_support, ticket, settings, DateTimeOffset.UtcNow, ct);
+            await SupportTicketClosing.CloseAsync(_support, ticket, settings, DateTimeOffset.UtcNow, ct, _ledger);
         }
 
         return SupportMapper.ToCustomerDto(ticket);
@@ -245,9 +275,20 @@ public sealed class SupportTicketService : ISupportTicketService
     }
 }
 
-/// <summary>Đóng ca từ bất kỳ đường nào cũng phải đặt hạn xóa ảnh và chấm dứt quyền xem dữ liệu, nên gom về một chỗ.</summary>
+/// <summary>
+/// Đóng ca từ bất kỳ đường nào (khách, nhân viên, tự đóng ca đã giải quyết) cũng phải đặt hạn xóa ảnh, chấm dứt quyền xem dữ liệu và ghi
+/// <c>ticket_closed</c> lên dòng sổ yêu cầu dữ liệu đang gắn (Phase 98; không đổi trạng thái dòng), nên gom về một chỗ. Event được lưu cùng lần đóng ca.
+/// </summary>
 internal static class SupportTicketClosing
 {
-    public static Task CloseAsync(ISupportRepository support, SupportTicket ticket, SupportSettings settings, DateTimeOffset now, CancellationToken ct)
-        => support.CloseTicketAsync(ticket, now, now.AddDays(settings.AttachmentRetentionDays), ct);
+    public static async Task CloseAsync(ISupportRepository support, SupportTicket ticket, SupportSettings settings, DateTimeOffset now, CancellationToken ct,
+        IDataSubjectRequestLedger? ledger = null)
+    {
+        if (ledger is not null)
+        {
+            await ledger.RecordTicketClosedAsync(ticket, now, ct);
+        }
+
+        await support.CloseTicketAsync(ticket, now, now.AddDays(settings.AttachmentRetentionDays), ct);
+    }
 }

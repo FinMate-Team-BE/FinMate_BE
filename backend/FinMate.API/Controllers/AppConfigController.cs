@@ -9,7 +9,12 @@ namespace FinMate.API.Controllers;
 
 /// <summary>Cấu hình công khai cho app: số phiên bản, giờ máy chủ và toàn bộ cấu hình không bí mật.</summary>
 /// <param name="DataExportPackageAvailable">Phase 91 (D8): false khi máy chủ chưa có khoá mã hoá, gói dữ liệu đầy đủ trả 422; app ẩn nút đó, CSV vẫn dùng được.</param>
-public sealed record PublicAppConfig(int Version, DateTimeOffset ServerTime, SystemConfigDocument Config, bool DataExportPackageAvailable = true);
+/// <param name="AccountDeletion">Phase 98 (S4): mốc xoá dữ liệu (hạn luật định, giá trị giữ chỗ) để app nói "chậm nhất N ngày" trước khi khách bấm xoá.</param>
+public sealed record PublicAppConfig(int Version, DateTimeOffset ServerTime, SystemConfigDocument Config, bool DataExportPackageAvailable = true,
+    PublicAccountDeletion? AccountDeletion = null);
+
+/// <param name="Unit"><c>calendarDays</c> hoặc <c>workingDays</c>.</param>
+public sealed record PublicAccountDeletion(int Days, string Unit);
 
 /// <summary>
 /// Cấu hình mà app cần biết TRƯỚC khi đăng nhập: có đang bảo trì không (kèm lời nhắn), phiên bản tối thiểu, công tắc tính năng và giao diện. Ẩn danh CÓ CHỦ Ý, giống <c>/health</c>:
@@ -45,7 +50,10 @@ public class AppConfigController : ControllerBase
             return StatusCode(StatusCodes.Status304NotModified);
         }
 
-        return Ok(ApiResponse<PublicAppConfig>.Ok(new PublicAppConfig(snapshot.Version, DateTimeOffset.UtcNow, snapshot.Document with { Monitoring = new MonitoringSettings(), MarketData = new MarketDataSettings(), Community = CommunitySettings.HiddenFromPublic, Kpi = new KpiSettings() },
-            _exportProtector.Available)));
+        // dataRequests (Phase 98) không công khai, như monitoring/kpi: thay bằng mặc định; app đọc accountDeletion.
+        var erasure = snapshot.Document.DataRequests.Deadlines.Erasure;
+        return Ok(ApiResponse<PublicAppConfig>.Ok(new PublicAppConfig(snapshot.Version, DateTimeOffset.UtcNow,
+            snapshot.Document with { Monitoring = new MonitoringSettings(), MarketData = new MarketDataSettings(), Community = CommunitySettings.HiddenFromPublic, Kpi = new KpiSettings(), DataRequests = DataRequestSettings.HiddenFromPublic },
+            _exportProtector.Available, new PublicAccountDeletion(erasure.Days, erasure.Unit))));
     }
 }

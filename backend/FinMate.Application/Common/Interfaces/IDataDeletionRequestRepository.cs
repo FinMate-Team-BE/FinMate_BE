@@ -21,9 +21,15 @@ public record DataDeletionRequestListResult(
 
 public interface IDataDeletionRequestRepository
 {
-    Task AddAsync(DataDeletionRequest request, CancellationToken ct = default);
+    /// <summary>Chỉ thêm vào DbContext; người gọi lưu một lần cùng dòng sổ và <c>users.deleted_at</c> (Phase 98, S3).</summary>
+    void Add(DataDeletionRequest request);
     Task<List<DataDeletionRequest>> GetDueAsync(DateTimeOffset asOf, CancellationToken ct = default);
-    Task MarkProcessedAsync(DataDeletionRequest request, CancellationToken ct = default);
+
+    /// <summary>Phase 98: đọc lại từ DB (không qua bộ theo dõi) yêu cầu còn <c>pending</c> không, ngay trước khi job gọi sang ai-service.</summary>
+    Task<bool> IsPendingAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Phase 98 (D15): số yêu cầu còn <c>pending</c> có lịch xoá trước <paramref name="before"/>, kèm lịch sớm nhất.</summary>
+    Task<(int Count, DateTimeOffset? Earliest)> CountPendingScheduledBeforeAsync(DateTimeOffset before, CancellationToken ct = default);
 
     Task<DataDeletionRequest?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<DataDeletionRequest?> GetPendingForUserAsync(Guid userId, CancellationToken ct = default);

@@ -198,7 +198,7 @@ public class AdminUserGovernanceControllerTests : IClassFixture<AuthApiFactory>
         var delete = await _client.SendAsync(Request(
             HttpMethod.Delete, "/api/v1/auth/account", user.AccessToken,
             new DeleteAccountRequest(user.Password)));
-        delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        delete.StatusCode.Should().Be(HttpStatusCode.OK, "Phase 98 (S4): trả lịch xoá cứng và hạn hoàn thành");
 
         // Người dùng đã soft delete nên không tự huỷ được — đây chính là lý do phải có admin.
         var blocked = await _client.PostAsJsonAsync(
@@ -210,7 +210,7 @@ public class AdminUserGovernanceControllerTests : IClassFixture<AuthApiFactory>
         var items = (await list.Content.ReadFromJsonAsync<DeletionRequestListBody>(JsonOptions))!.Data;
         var mine = items.Should().ContainSingle(r => r.UserId == user.Id).Subject;
         mine.Email.Should().Be(user.Email, "không có email thì danh sách chỉ là một đống GUID");
-        mine.DaysUntilHardDelete.Should().BeInRange(29, 30);
+        mine.DaysUntilHardDelete.Should().BeInRange(17, 18, "Phase 98: hạn 20 ngày lịch (cuối ngày VN) trừ 3 ngày dự phòng");
 
         var cancel = await _client.SendAsync(Request(
             HttpMethod.Post, $"/api/v1/admin/data-deletion-requests/{mine.Id}/cancel", adminToken,

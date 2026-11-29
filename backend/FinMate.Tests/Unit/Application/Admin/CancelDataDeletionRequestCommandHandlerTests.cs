@@ -2,6 +2,7 @@ using FinMate.Application.Admin.Commands;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FluentAssertions;
@@ -19,6 +20,7 @@ public class CancelDataDeletionRequestCommandHandlerTests
     private readonly Mock<IDataDeletionRequestRepository> _requestRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IAuditLogService> _auditLogService = new();
+    private readonly Mock<IDataSubjectRequestLedger> _ledger = new();
     private readonly CancelDataDeletionRequestCommandHandler _handler;
 
     private readonly Guid _adminId = Guid.NewGuid();
@@ -29,7 +31,8 @@ public class CancelDataDeletionRequestCommandHandlerTests
             _requestRepository.Object,
             _userRepository.Object,
             _auditLogService.Object,
-            new CancelDataDeletionRequestCommandValidator());
+            new CancelDataDeletionRequestCommandValidator(),
+            _ledger.Object);
     }
 
     private (DataDeletionRequest Request, User User) Setup(
@@ -90,6 +93,21 @@ public class CancelDataDeletionRequestCommandHandlerTests
         await ActAsync(request.Id);
 
         _requestRepository.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TheLedgerRowIsWithdrawnBeforeTheSingleSave()
+    {
+        // Phase 98 (S3): Admin và duyệt CancelDeletion đều đi qua handler này.
+        var (request, _) = Setup();
+        var order = new List<string>();
+        _ledger.Setup(l => l.WithdrawErasureAsync(request.Id, _adminId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("withdraw")).Returns(Task.CompletedTask);
+        _requestRepository.Setup(r => r.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => order.Add("save")).Returns(Task.CompletedTask);
+
+        await ActAsync(request.Id);
+
+        order.Should().Equal("withdraw", "save");
     }
 
     [Fact]
