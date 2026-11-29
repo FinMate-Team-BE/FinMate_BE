@@ -63,6 +63,29 @@ public class SubscriptionPureLogicTests
         SubscriptionPeriods.NextStart(now, now.AddDays(5)).Should().Be(now.AddDays(5));
     }
 
+    /// <summary>Review SePay G6: tháng được cộng theo lịch giờ Việt Nam, không theo lịch UTC; kết quả vẫn ở offset 0 để ghi được vào timestamptz.</summary>
+    [Fact]
+    public void EndOf_AddsTheMonthOnTheVietnamCalendar()
+    {
+        var start = new DateTimeOffset(2026, 3, 1, 0, 30, 0, VietnamTime.Offset).ToUniversalTime(); // 17:30 ngày 28/2 UTC
+
+        var end = SubscriptionPeriods.EndOf(start, SubscriptionCycle.Monthly);
+
+        end.Should().Be(new DateTimeOffset(2026, 4, 1, 0, 30, 0, VietnamTime.Offset));
+        end.Offset.Should().Be(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public void EndOf_AddsTheYearOnTheVietnamCalendar_IncludingALeapYear()
+    {
+        var start = new DateTimeOffset(2027, 3, 1, 0, 30, 0, VietnamTime.Offset).ToUniversalTime(); // 17:30 ngày 28/2/2027 UTC
+
+        var end = SubscriptionPeriods.EndOf(start, SubscriptionCycle.Yearly);
+
+        end.Should().Be(new DateTimeOffset(2028, 3, 1, 0, 30, 0, VietnamTime.Offset), "UTC sẽ cho 28/2 → 29/2/2028, tức mất một ngày");
+        end.Offset.Should().Be(TimeSpan.Zero);
+    }
+
     [Fact]
     public void EndOf_UsesCalendarLengths()
     {
