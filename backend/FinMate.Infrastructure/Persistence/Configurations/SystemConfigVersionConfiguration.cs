@@ -49,6 +49,10 @@ public class SystemConfigVersionConfiguration : IEntityTypeConfiguration<SystemC
         builder.Property(v => v.Conflicts).HasColumnName("conflicts").HasColumnType("jsonb");
         builder.Property(v => v.UpdatedAt).HasColumnName("updated_at");
 
+        // Khóa lạc quan theo cột hệ thống xmin: bản nháp được đọc, sửa trong tiến trình rồi lưu. Thiếu khóa thì hai PATCH chồng nhau ghi đè im lặng và một bản
+        // vừa bị rút lại / từ chối vẫn được duyệt thành bản đang chạy (Greptile, review lại #39).
+        builder.Property<uint>("xmin").IsRowVersion();
+
         builder.HasIndex(v => new { v.Name, v.Version }).IsUnique().HasDatabaseName("uq_system_config_versions_name_version");
 
         // Mỗi tài liệu có đúng MỘT phiên bản đang chạy: hai người lưu cùng lúc thì dòng thứ hai bị chặn ở DB chứ không chỉ ở code.
