@@ -15,7 +15,16 @@ public sealed partial class PersonalDataReader
         new PackageSection("finance_methods.json", await FinanceMethodsAsync(userId, ct), IsList: false),
         new PackageSection("insights.json", await InsightsAsync(userId, ct), IsList: true),
         new PackageSection("forecasts.json", await ForecastsAsync(userId, ct), IsList: false),
+        new PackageSection("cost_declarations.json", await CostDeclarationsAsync(userId, ct), IsList: true),
     ];
+
+    private async Task<object> CostDeclarationsAsync(Guid userId, CancellationToken ct)
+        => await db.UserCostDeclarations.AsNoTracking().Where(d => d.UserId == userId)
+            .Select(d => new
+            {
+                debtConfirmed = d.DebtConfirmed, fixedConfirmed = d.FixedConfirmed, irregularConfirmed = d.IrregularConfirmed,
+                savingConfirmed = d.SavingConfirmed, savingAmountCents = d.SavingAmountCents, updatedAt = d.UpdatedAt,
+            }).ToListAsync(ct);
 
     /// <summary>Chỉ ngân sách cá nhân (<c>user_id</c> = user); ngân sách nhóm là của nhóm.</summary>
     private async Task<object> BudgetsAsync(Guid userId, CancellationToken ct)

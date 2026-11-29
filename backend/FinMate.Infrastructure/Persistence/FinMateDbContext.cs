@@ -38,6 +38,7 @@ public class FinMateDbContext : DbContext
     public DbSet<FinancialAccount> FinancialAccounts => Set<FinancialAccount>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<UserHiddenCategory> UserHiddenCategories => Set<UserHiddenCategory>();
+    public DbSet<UserCostDeclaration> UserCostDeclarations => Set<UserCostDeclaration>();
     public DbSet<SavingGoal> SavingGoals => Set<SavingGoal>();
     public DbSet<Loan> Loans => Set<Loan>();
     public DbSet<LoanRepayment> LoanRepayments => Set<LoanRepayment>();

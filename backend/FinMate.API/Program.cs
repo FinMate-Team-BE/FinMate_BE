@@ -678,6 +678,7 @@ public class Program
         builder.Services.AddScoped<IRecurringInstallmentService, RecurringInstallmentService>();   // Phase 92
         builder.Services.AddScoped<IRecurringPaymentSync, RecurringPaymentSync>();   // Phase 92 (BR-INS-03)
         builder.Services.AddScoped<IForecastSettingsService, ForecastSettingsService>();
+        builder.Services.AddScoped<ICostDeclarationRepository, CostDeclarationRepository>();   // BR-SAFE-09
         builder.Services.AddScoped<IForecastAlertRepository, ForecastAlertRepository>();
         builder.Services.AddScoped<IForecastAlertDispatcher, ForecastAlertDispatcher>();
         builder.Services.AddScoped<IForecastAlertService, ForecastAlertService>();

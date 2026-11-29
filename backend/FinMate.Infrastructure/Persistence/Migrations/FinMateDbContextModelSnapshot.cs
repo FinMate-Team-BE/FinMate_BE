@@ -6865,6 +6865,44 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMate.Domain.Entities.UserCostDeclaration", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<bool>("DebtConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("debt_confirmed");
+
+                    b.Property<bool>("FixedConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("fixed_confirmed");
+
+                    b.Property<bool>("IrregularConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("irregular_confirmed");
+
+                    b.Property<long?>("SavingAmountCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("saving_amount_cents");
+
+                    b.Property<bool>("SavingConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("saving_confirmed");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("user_cost_declarations", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_user_cost_declarations_saving", "saving_amount_cents IS NULL OR saving_amount_cents >= 0");
+                        });
+                });
+
             modelBuilder.Entity("FinMate.Domain.Entities.UserHiddenCategory", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -8519,6 +8557,15 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("NotificationPrefs")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FinMate.Domain.Entities.UserCostDeclaration", b =>
+                {
+                    b.HasOne("FinMate.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("FinMate.Domain.Entities.UserCostDeclaration", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
