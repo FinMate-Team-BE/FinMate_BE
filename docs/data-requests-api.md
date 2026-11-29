@@ -48,6 +48,7 @@ Cấu hình `dataRequests` trong `/admin/system-config` (Admin). Không có tron
   },
   "erasureSafetyDays": 3,
   "dueSoonHours": 24,
+  "alertRetryHours": 24,
   "customerLookupsPerHour": 20,
   "holidays": [ { "name": "Tết Nguyên đán 2027", "start": "2027-02-05", "end": "2027-02-11" } ],
   "extraWorkingDays": [ "2027-02-20" ]
@@ -60,7 +61,7 @@ Cấu hình `dataRequests` trong `/admin/system-config` (Admin). Không có tron
 - `calendarDays` không xét ngày nghỉ. `workingDays` đếm thứ Hai–Sáu không thuộc `holidays`, cộng `extraWorkingDays` (thứ Bảy / Chủ nhật làm bù).
 - Thiếu ngày nghỉ thì hạn ra sớm hơn thực tế (sai về phía an toàn).
 - **Xoá cứng:** `scheduled_hard_delete_at = completeDueAt − erasureSafetyDays` (S1). Mặc định: hạn 23:59 VN ngày 20, lịch 23:59 VN ngày 17, job 03:00 VN thử ở ngày 18, 19, 20.
-- Validator: `days` 1–60; đơn vị `workingDays` | `calendarDays`; `erasureSafetyDays` 0–30 và nhỏ hơn `deadlines.erasure.days`; `dueSoonHours` 1–168; `customerLookupsPerHour` 1–200; tối đa 40 khoảng nghỉ, mỗi khoảng ≤ 15 ngày, không chồng nhau; tối đa 20 ngày làm bù, phải là thứ Bảy / Chủ nhật ngoài khoảng nghỉ.
+- Validator: `days` 1–60; đơn vị `workingDays` | `calendarDays`; `erasureSafetyDays` 0–30 và nhỏ hơn `deadlines.erasure.days`; `dueSoonHours` 1–168; `alertRetryHours` 1–168; `customerLookupsPerHour` 1–200; tối đa 40 khoảng nghỉ, mỗi khoảng ≤ 15 ngày, không chồng nhau; tối đa 20 ngày làm bù, phải là thứ Bảy / Chủ nhật ngoài khoảng nghỉ.
 
 ### Yêu cầu xoá có từ trước Phase 98
 
@@ -116,6 +117,6 @@ Metadata chỉ có id, loại, mã: `DataDeletion.Processed`, `DataRequest.Backf
 
 ## 7. Cảnh báo hạn
 
-Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần. Mỗi lượt giữ dòng bằng khoá có hạn 15 phút (`alert_lease_until`), đọc lại dòng, gửi, rồi **mới** ghi `*_notified_at` cho mốc mà mọi email chứa nó đều đi được; cuối lượt bỏ khoá. Lượt bị ngắt giữa chừng không ghi "đã báo" cho mốc chưa gửi; khoá tự hết hạn và lượt sau gửi lại (có thể trùng, không sót). Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
+Job `data-request-deadlines` (phút 10 mỗi giờ). Sắp hạn (còn ≤ `dueSoonHours`) → người phụ trách; chưa ai nhận → mọi người có `ViewDataRequestCompliance`. Quá hạn → người phụ trách và mọi người có `ViewDataRequestCompliance`. Mỗi mốc (tiếp nhận nếu được theo dõi, hoàn thành) mỗi loại chỉ báo một lần. Mỗi lượt giữ dòng bằng khoá có hạn 15 phút (`alert_lease_until`), đọc lại dòng, gửi, rồi **mới** ghi `*_notified_at` cho mốc mà mọi email chứa nó đều đi được; cuối lượt bỏ khoá. Lượt bị ngắt giữa chừng không ghi "đã báo" cho mốc chưa gửi; khoá tự hết hạn và lượt sau gửi lại (có thể trùng, không sót). Mốc còn người nhận lỗi chỉ được thử lại trong `alertRetryHours` (mặc định 24) kể từ lúc cần báo (sắp hạn: hạn − `dueSoonHours`; quá hạn: hạn); hết thời gian thì vẫn ghi "đã báo", log Error (id rút gọn, loại mốc, số người nhận lỗi; không địa chỉ) và mở sự cố Normal `data_requests:alert_delivery`, tự đóng ở lượt sau gửi đủ. Job có `[DisableConcurrentExecution]`. Một email gộp mỗi người nhận mỗi lần chạy; chỉ 8 ký tự đầu của id, loại, mốc, hạn giờ VN. Dòng đã đóng không bao giờ được báo.
 
 Sự cố thêm: `data_requests:holidays:{năm}` (Normal) — chỉ kiểm năm của (hôm nay VN + 90 ngày); năm đó chưa có khoảng nghỉ nào thì mở, có rồi thì tự đóng; chỉ kiểm khi có mốc tính theo ngày làm việc.

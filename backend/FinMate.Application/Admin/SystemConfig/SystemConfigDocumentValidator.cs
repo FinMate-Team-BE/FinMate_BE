@@ -437,6 +437,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
                 .WithName(nameof(DataRequestSettings.ErasureSafetyDays))
                 .WithMessage("Số ngày dự phòng trước hạn xoá phải từ 0 đến 30 và nhỏ hơn số ngày của mốc xoá.");
             RuleFor(x => x.DueSoonHours).InclusiveBetween(1, 168).WithMessage("Cảnh báo sắp hạn phải từ 1 đến 168 giờ.");
+            RuleFor(x => x.AlertRetryHours).InclusiveBetween(1, 168).WithMessage("Thời gian thử gửi lại email nhắc hạn phải từ 1 đến 168 giờ.");
             RuleFor(x => x.CustomerLookupsPerHour).InclusiveBetween(1, 200).WithMessage("Số lần tra khách mỗi giờ phải từ 1 đến 200.");
             RuleFor(x => x.Holidays).NotNull().Must(h => h.Count <= MaxHolidays).WithMessage($"Tối đa {MaxHolidays} khoảng ngày nghỉ.");
             RuleForEach(x => x.Holidays).ChildRules(h =>

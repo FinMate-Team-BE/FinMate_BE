@@ -101,7 +101,7 @@ public class DsarScenarioTests : IClassFixture<DsarScenarioFactory>
         using var scope = _factory.Services.CreateScope();
         var s = scope.ServiceProvider;
         await new DataRequestDeadlineNotifier(s.GetRequiredService<IDataSubjectRequestRepository>(), s.GetRequiredService<IOpsAccessService>(),
-            s.GetRequiredService<ISystemConfigProvider>(), _factory.StaffEmail, NullLogger<DataRequestDeadlineNotifier>.Instance).RunAsync(now);
+            s.GetRequiredService<ISystemConfigProvider>(), _factory.StaffEmail, s.GetRequiredService<IIncidentService>(), NullLogger<DataRequestDeadlineNotifier>.Instance).RunAsync(now);
     }
 
     private Task<bool> StuckIncidentOpenAsync()

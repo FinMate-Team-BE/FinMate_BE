@@ -10,6 +10,9 @@ public sealed class RecordingEmailSender : IEmailSender
 
     public bool Fail { get; set; }
 
+    /// <summary>Các địa chỉ luôn gửi lỗi (giả lập hộp thư hỏng vĩnh viễn).</summary>
+    public HashSet<string> FailFor { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Giả lập worker bị dừng giữa lượt: lần gửi kế tiếp ném <see cref="OperationCanceledException"/> (không bị nuốt như lỗi gửi thường).</summary>
     public bool StopOnNextSend { get; set; }
 
@@ -21,7 +24,7 @@ public sealed class RecordingEmailSender : IEmailSender
             throw new OperationCanceledException("worker stopped");
         }
 
-        if (Fail)
+        if (Fail || FailFor.Contains(toEmail))
         {
             return Task.FromResult(false);
         }

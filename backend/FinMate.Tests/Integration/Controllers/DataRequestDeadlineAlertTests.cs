@@ -30,7 +30,8 @@ public class DataRequestDeadlineAlertTests : IClassFixture<DataExportApiFactory>
         using var scope = _factory.Services.CreateScope();
         var services = scope.ServiceProvider;
         var notifier = new DataRequestDeadlineNotifier(services.GetRequiredService<IDataSubjectRequestRepository>(), services.GetRequiredService<IOpsAccessService>(),
-            services.GetRequiredService<ISystemConfigProvider>(), _email, NullLogger<DataRequestDeadlineNotifier>.Instance);
+            services.GetRequiredService<ISystemConfigProvider>(), _email, services.GetRequiredService<FinMate.Application.Monitoring.IIncidentService>(),
+            NullLogger<DataRequestDeadlineNotifier>.Instance);
         await notifier.RunAsync(now);
     }
 
@@ -142,5 +143,42 @@ public class DataRequestDeadlineAlertTests : IClassFixture<DataExportApiFactory>
 
         await RunAsync(killedAt + DataRequestDeadlineNotifier.LeaseDuration + TimeSpan.FromMinutes(1));
         _email.To(staff.Email).Should().ContainSingle(m => m.Body.Contains(shortId), "khoá hết hạn: email không bị mất");
+    }
+
+    [Fact]
+    public async Task ARecipientThatAlwaysFails_IsRetriedForAlertRetryHours_ThenTheMilestoneIsMarked_AndAnIncidentOpens()
+    {
+        // Review PR #43: một người nhận lỗi vĩnh viễn không được làm những người khác bị gửi lại mỗi giờ mãi mãi.
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var manager = await _kit.AccountAsync(UserRole.OpsManager);
+        var customer = await _kit.AccountAsync(UserRole.User);
+        var id = await StaffRequestAsync(staff, customer.Id, DateTimeOffset.UtcNow.AddHours(-1));
+        var ackDue = await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckDueAt!.Value).SingleAsync());
+        var shortId = id.ToString("N")[..8];
+        int ToManager() => _email.To(manager.Email).Count(m => m.Body.Contains(shortId));
+        _email.FailFor.Add(staff.Email);
+
+        // Quá hạn từ ackDue; trong 24 giờ (alertRetryHours mặc định) mỗi lượt đều gửi lại.
+        foreach (var hours in new[] { 1, 5, 23 })
+        {
+            await RunAsync(ackDue.AddHours(hours));
+        }
+
+        ToManager().Should().Be(3);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckOverdueNotifiedAt).SingleAsync())).Should().BeNull();
+
+        // Lượt đầu tiên sau 24 giờ: vẫn gửi cho người nhận được, rồi ghi "đã báo" và mở sự cố.
+        await RunAsync(ackDue.AddHours(24).AddMinutes(10));
+        ToManager().Should().Be(4);
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.Where(r => r.Id == id).Select(r => r.AckOverdueNotifiedAt).SingleAsync())).Should().NotBeNull();
+        var incident = await _kit.InDbAsync(db => db.OpsIncidents.AsNoTracking().SingleAsync(i => i.Fingerprint == DataRequestDeadlineNotifier.DeliveryIncidentFingerprint && i.ResolvedAt == null));
+        incident.Severity.Should().Be(IncidentSeverity.Normal);
+        incident.Service.Should().Be("data_requests");
+        incident.Title.Should().NotContain(staff.Email);
+
+        // Lượt kế tiếp không gửi gì nữa cho mốc này.
+        await RunAsync(ackDue.AddHours(26));
+        ToManager().Should().Be(4);
+        _email.FailFor.Clear();
     }
 }

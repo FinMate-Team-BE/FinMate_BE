@@ -61,6 +61,12 @@ public sealed record DataRequestSettings
     /// <summary>Cảnh báo "sắp hạn" khi còn chừng này giờ.</summary>
     public int DueSoonHours { get; init; } = 24;
 
+    /// <summary>
+    /// Email nhắc hạn: một mốc còn người nhận gửi lỗi được thử lại trong chừng này giờ, tính từ lúc mốc cần báo (sắp hạn: hạn − <see cref="DueSoonHours"/>;
+    /// quá hạn: hạn). Hết thời gian thì ghi "đã báo" và mở sự cố, để một hộp thư hỏng không làm những người khác bị gửi lại mãi.
+    /// </summary>
+    public int AlertRetryHours { get; init; } = 24;
+
     /// <summary>S7: số lần một nhân viên tra khách bằng email trong 60 phút.</summary>
     public int CustomerLookupsPerHour { get; init; } = 20;
 

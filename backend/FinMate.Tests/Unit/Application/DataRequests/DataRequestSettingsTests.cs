@@ -21,6 +21,7 @@ public class DataRequestSettingsTests
         settings.Deadlines.Other.Should().Be(new DeadlineRule { Days = 10, Unit = DeadlineUnits.CalendarDays });
         settings.ErasureSafetyDays.Should().Be(3);
         settings.DueSoonHours.Should().Be(24);
+        settings.AlertRetryHours.Should().Be(24);
         settings.CustomerLookupsPerHour.Should().Be(20);
         settings.Holidays.Should().BeEmpty("hệ thống không tự khẳng định lịch nghỉ");
         settings.ExtraWorkingDays.Should().BeEmpty();
@@ -70,6 +71,8 @@ public class DataRequestSettingsTests
         new DataRequestSettings { Deadlines = new DataRequestDeadlines { Other = new DeadlineRule { Days = 61, Unit = DeadlineUnits.CalendarDays } } },
         new DataRequestSettings { Deadlines = new DataRequestDeadlines { Acknowledge = new DeadlineRule { Days = 2, Unit = "hours" } } },
         new DataRequestSettings { DueSoonHours = 0 },
+        new DataRequestSettings { AlertRetryHours = 0 },
+        new DataRequestSettings { AlertRetryHours = 169 },
         new DataRequestSettings { CustomerLookupsPerHour = 0 },
         new DataRequestSettings { Holidays = [new DataRequestHoliday { Name = "Sai", Start = new DateOnly(2027, 2, 11), End = new DateOnly(2027, 2, 5) }] },
         new DataRequestSettings { Holidays = [new DataRequestHoliday { Name = "Dài", Start = new DateOnly(2027, 1, 1), End = new DateOnly(2027, 1, 20) }] },

@@ -1873,8 +1873,8 @@ Nhánh `feat/dsar` từ `main` @ `fa935ad`. Kế hoạch (kiểm kê, D1–D20, 
   - màn hàng chờ `/ops/data-requests`: lọc (mặc định đang mở; theo loại, người phụ trách, quá hạn / sắp hạn), chi tiết với lịch sử, nhận, phân công (OpsManager), tiếp nhận, đổi loại, hoàn thành (`other`), từ chối (mã kết quả cố định), tạo tay từ email/ticket với "thời điểm khách gửi";
   - tra khách bằng email (`lookup-customer`, khớp chính xác, 429 khi tra quá nhiều);
   - menu theo hai quyền mới `HandleDataRequests`, `ViewDataRequestCompliance` (cả trong màn chỉnh quyền của Admin);
-  - `/admin/system-config` nhóm `dataRequests`: mốc (số ngày + đơn vị), số ngày dự phòng trước hạn xoá, giờ cảnh báo sắp hạn, giới hạn tra khách, ngày nghỉ (tên, từ ngày, đến ngày), ngày làm bù; ghi rõ "giá trị giữ chỗ, cần pháp lý xác nhận";
-  - ba loại sự cố mới (`data_deletion:stuck`, `data_requests:holidays:{năm}`, `data_requests:backfill`) và dịch vụ giám sát `data_requests`;
+  - `/admin/system-config` nhóm `dataRequests`: mốc (số ngày + đơn vị), số ngày dự phòng trước hạn xoá, giờ cảnh báo sắp hạn, **số giờ thử gửi lại email nhắc hạn (`alertRetryHours`, 1–168, mặc định 24)**, giới hạn tra khách, ngày nghỉ (tên, từ ngày, đến ngày), ngày làm bù; ghi rõ "giá trị giữ chỗ, cần pháp lý xác nhận";
+  - bốn loại sự cố mới (`data_deletion:stuck`, `data_requests:holidays:{năm}`, `data_requests:backfill`, `data_requests:alert_delivery`) và dịch vụ giám sát `data_requests`;
   - `/admin/data-deletion-requests`: `daysUntilHardDelete` giờ theo cấu hình (mặc định khoảng 17 ngày, không còn 30).
 - [ ] **Báo nhóm Flutter:**
   - bỏ chữ "30 ngày" cứng ở `delete_account_screen.dart` (hai câu) và comment `auth_repository.dart`; trước khi xoá đọc `accountDeletion { days, unit }` từ `/app-config` ("chậm nhất N ngày"). **Không đọc `config.dataRequests`**: nhóm này chỉ là giá trị mặc định, không phải cấu hình thật;
