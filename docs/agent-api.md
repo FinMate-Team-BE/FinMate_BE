@@ -90,7 +90,11 @@ App luôn gửi câu người dùng cho chat (`POST /transactions/chat`) trướ
 - `intent = ask_agent`: câu kế hoạch/dự báo ("nếu thu nhập giảm 30% thì sao", "bao lâu đủ tiền mua nhà", "sau 2 năm", "chia ngân sách"). Chat không ghi gì và không có `replyText`. Từ khóa nằm ở ai-service `intent_cues.json` (mẫu `agent_planning`, danh sách `agent_planning_phrases`), admin sửa được ở "Từ vựng hiểu câu chat". Đứng trước đánh giá mua vì `/forecast/purchase-check` chỉ nhìn tối đa 90 ngày.
 - `intent = out_of_scope`: câu chat không hiểu. Agent có câu từ chối riêng và tra được tri thức đã duyệt, nên trả lời tốt hơn câu "chỉ giúp ghi chi tiêu"; agent lỗi thì app giữ lời đáp cũ của chat.
 
-Các ý định khác (ghi chép, hỏi tổng, đánh giá mua, chào hỏi...) vẫn do chat xử lý. Lỗi của `/agent/ask` với câu `ask_agent`: app hiện thành một dòng của trợ lý.
+Câu thống kê (`action = summary`) và câu "mua X được không" (`action = purchase`) cũng được hỏi agent trước, thẻ của chat chỉ là dự phòng: agent `insufficient_data` hoặc lỗi thì hiện thẻ của chat. Khi agent `refused`: câu thống kê vẫn hiện thẻ số liệu (số liệu của chính người dùng), còn câu mua **chỉ hiện lời từ chối**, không dựng thẻ khoản định mua (thẻ đó đánh giá có nên mua, sẽ lách lời từ chối tư vấn đầu tư). Gốc được chặn ở `/chat/parse`: câu mua thuộc chủ đề cấm của cổng agent (bảng `agent_scope_cues`, admin sửa được) trả `out_of_scope` kèm câu từ chối thay cho `evaluate_purchase` / `purchase_needs_amount`, nên agent lỗi hay vượt hạn mức thì app vẫn hiện lời từ chối; khoản lớn mơ hồ (`ambiguous_purchase`) chỉ còn thẻ ghi khoản chi, không có nút hỏi có nên mua. Màn "Mua món này có ổn không?" ngoài chat không đổi.
+
+Các ý định khác (ghi chép, chào hỏi...) vẫn do chat xử lý. Lỗi của `/agent/ask` với câu `ask_agent`: app hiện thành một dòng của trợ lý.
+
+**Hỏi về mục tiêu không phải lệnh.** Câu đủ số tiền nhưng ở dạng hỏi ("để dành 100 triệu trong 12 tháng được không?") trả `ask_agent`, không trả `action: goal`, nên app không tự tạo mục tiêu từ câu hỏi. Nhận dạng bằng hình thức câu hỏi và mẫu `goal_ask` (danh sách `goal_ask_phrases` trong `intent_cues.json`); bước AI đọc hộ cũng không biến các câu này thành mục tiêu.
 
 ## Công cụ của agent (danh sách cho phép)
 
@@ -99,7 +103,7 @@ Các ý định khác (ghi chép, hỏi tổng, đánh giá mua, chào hỏi...)
 | `forecast_goal` | Bao lâu đủ tiền mua món giá X trong N tháng, ba kịch bản | dưới 3 tháng lịch sử → `history_too_short` |
 | `get_assumptions` | Tra giả định kinh tế đã duyệt (nguồn, ngày). `gold_price_growth` do hệ thống soạn nháp từ giá vàng, người duyệt mới dùng được | chưa có → `assumption_missing` |
 | `search_knowledge` | Tra tri thức đã duyệt (RAG) | không có đoạn nào → `knowledge_missing` (ghi mã băm câu hỏi) |
-| `simulate_purchase` | Số dư thấp nhất trong kỳ trước và sau khi mua; bọc `IPurchaseCheckService` (cùng số với màn "Mua món này có ổn không?") | engine báo `insufficient_data` → `purchase_data_missing`; có dòng ước tính → kết luận tối đa `tight` |
+| `simulate_purchase` | Số dư thấp nhất trong kỳ trước và sau khi mua; bọc `IPurchaseCheckService` (cùng số với màn "Mua món này có ổn không?") | engine báo `insufficient_data` → `purchase_data_missing`; có dòng ước tính → kết luận tối đa `tight`; chưa đủ chi tiêu thật → không có `max_affordable`, và khi chi lấy từ khảo sát hoặc chưa có căn cứ thì thêm `prelim_note` |
 | `get_loans` | Phase 90: **đọc** sổ vay: tổng đang nợ (`loans_i_owe`), tổng người khác nợ (`loans_owed_to_me`), số khoản quá hạn (`loans_overdue_count`), tối đa 10 khoản `loan_N` (quá hạn và hạn gần trước; gốc còn lại, không lãi). Không tên người, không tiêu đề khoản; không có công cụ ghi | không có khoản `open` → `no_open_loans` |
 | `runway` | Số dư đủ chi tiêu bao nhiêu tháng nếu thu nhập dừng | `history_too_short`, `no_spending_history` |
 | `stress_test` | Thu nhập giảm X% trong N tháng thì sao | `history_too_short` |

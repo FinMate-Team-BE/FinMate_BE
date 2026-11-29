@@ -10,6 +10,8 @@
 | `GET` | `/api/v1/forecast/cashflow?accountId=&to=` | `accountId` bỏ trống = mọi ví được tính; `to` mặc định cuối tháng (còn < 7 ngày thì cuối tháng sau), tối đa `forecast.maxHorizonDays` |
 | `POST` | `/api/v1/forecast/cashflow/scenario` | Như trên, thêm 1–`forecast.maxScenarioItems` khoản giả định; không lưu gì |
 
+> **Business rule:** cách tính "chi an toàn" và dự báo tiết kiệm được quy định ở [business-rules/chi-an-toan.md](business-rules/chi-an-toan.md) (BR-SAFE v1.0, đã chốt, **chưa áp dụng vào code**). Phần dưới mô tả hành vi hiện tại của code.
+
 ## Trường trả về (`CashflowForecastDto`)
 
 | Trường | Kiểu | Nghĩa |
@@ -19,7 +21,7 @@
 | `endBalanceCents`, `endLowBalanceCents`, `endHighBalanceCents` | int64 | Số dư cuối kỳ trên ba đường |
 | `lowestDay`, `lowestBalanceCents` | ngày, int64 | Ngày có số dư dự kiến thấp nhất |
 | `confidence` | `low` / `normal` | `low` khi chi linh hoạt chưa đủ `forecast.minHistoryDays` ngày lịch sử |
-| `basis` | `history` / `budget` / `average` / `none` | Cơ sở của chi linh hoạt |
+| `basis` | `history` / `budget` / `survey` / `average` / `none` | Cơ sở của chi linh hoạt. `survey` = mức chi người dùng chọn trong khảo sát ban đầu, chỉ để tham khảo |
 | `incomeBasis` | `history` / `average` / `none` / null | **Phase 97.** Cơ sở của thu không định kỳ; null nếu không chiếu |
 | `days[]` | | Từng ngày, xem dưới |
 | `mainCauses[]` | | Tối đa 3 khoản **ra** lớn nhất (định kỳ, khoản vay, chi hằng ngày); không gồm khoản thu |
@@ -35,9 +37,17 @@
 | `irregularIncomeCents` | **Phase 97.** Thu không định kỳ dự kiến của ngày (đường dự kiến), đã trừ phần nhận hôm nay; 0 nếu không có |
 | `events[]` | Khoản định kỳ, khoản vay, kịch bản rơi vào ngày đó (`kind`, `label`, `amountCents` có dấu, `optimisticOnly`) |
 
-## Cách tính (phương pháp `mean_dow_income_sumband_v3`, Phase 97 tầng 2)
+## Cách tính (phương pháp `mean_dow_income_sumband_survey_v4`)
 
-- **Chi linh hoạt:** trung bình theo thứ trong tuần của 90 ngày gần nhất (ngày không chi = 0), không gồm lần trả của khoản định kỳ, chuyển khoản, vay/mượn, khoản hoàn, khoản bị loại khỏi dự báo. Thiếu lịch sử thì lần lượt: ngân sách tháng, trung bình đang có, 0.
+> `v4` giống `mean_dow_income_sumband_v3` (Phase 97 tầng 2), chỉ khác khi thiếu lịch sử: thêm mức chi khảo sát (`agent.surveySpendEstimate`, admin cấu hình) đứng sau ngân sách và trước trung bình ít dữ liệu.
+
+**Khi chưa đủ chi tiêu thật** (`basis` khác `history`):
+
+- `POST /forecast/purchase-check` không trả `maxAffordableCents`; kết luận không bao giờ là `fits_plan`, nhưng nguy cơ thiếu tiền vẫn được báo. Cảnh báo `low_confidence` nói rõ căn cứ. Công cụ agent `simulate_purchase` gửi thêm bằng chứng `prelim_note` (app hiện thành ghi chú cố định) khi căn cứ là `survey` hoặc `none`.
+- `GET /me/spendable` trả `safeTodayCents` kèm `safeTodayBasis` (`history` / `budget` / `survey` / `none`). `history`: như cũ, (thu nhập hoặc ngân sách tổng nhỏ hơn − để dành − đã chi các ngày trước) ÷ số ngày còn lại. `budget` / `survey`: ngân sách tổng, hoặc mức chi khảo sát, ÷ **cả số ngày trong tháng** (không dồn tiền của những ngày không ghi chép vào cuối tháng), và không vượt (mức đó − đã chi) ÷ số ngày còn lại. `none`: `safeTodayCents` = null. Mọi căn cứ đều không vượt tổng số dư ví tính vào dự báo ÷ số ngày còn lại.
+- `GET /forecast/spendable` (và `/scenario`): `spendableCents` giữ công thức cũ (số dư + thu dự kiến − khoản phải trả − mục tiêu − dự phòng), **không** trừ chi hằng ngày. `perDayCents` không vượt `safeTodayCents` ở trên (âm tính là 0), và là 0 khi căn cứ `none`; trường mới `perDayBasis` mang cùng giá trị với `safeTodayBasis`. Khi `perDayBasis` khác `history`, app gọi số tổng là "Còn lại sau khoản phải trả và dự phòng". Khoản chi giả định trong kịch bản làm đổi số tổng nhưng không đổi mức chi an toàn.
+
+- **Chi linh hoạt:** trung bình theo thứ trong tuần của 90 ngày gần nhất (ngày không chi = 0), không gồm lần trả của khoản định kỳ, chuyển khoản, vay/mượn, khoản hoàn, khoản bị loại khỏi dự báo. Thiếu lịch sử thì lần lượt: ngân sách tháng, mức chi khảo sát, trung bình đang có, 0.
 - **Thu không định kỳ:** trung bình theo thứ của các khoản thu cùng loại lọc, không phải lần trả của khoản thu định kỳ (FR-FCST-13a). Thiếu lịch sử: mức phẳng.
 - **Lần trả của khoản định kỳ** (loại khỏi cả hai thói quen trên): giao dịch khớp khoản trong dung sai số tiền, **hoặc** giao dịch cùng người trả/nhận, cùng chiều, nằm trong cửa sổ ngày quanh một kỳ đến hạn (tháng: hạn − 14 tới hạn + ân hạn), mỗi kỳ đúng một giao dịch, bất kể số tiền. Nhờ vậy lương hay hóa đơn đổi giá không bị đếm hai lần; thưởng, dự án lẻ hay mua thêm của cùng người ngoài cửa sổ (hoặc cùng cửa sổ khi kỳ đó đã có lần trả) vẫn là linh hoạt.
 - **Đường dự kiến** = số dư + sự kiện + thu không định kỳ − chi linh hoạt (chi nhân hệ số ngày lễ nếu có).
