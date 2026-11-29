@@ -103,15 +103,23 @@ public sealed class SupportTicketService : ISupportTicketService
     /// </summary>
     private async Task SaveWithLedgerAsync(SupportTicket ticket, CancellationToken ct)
     {
+        const int maxAttempts = 3;
         var pending = _ledger is null ? null : await _ledger.RecordTicketAsync(ticket, ct);
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            await _support.SaveChangesAsync(ct);
-        }
-        catch (Exception ex) when (pending is not null && _ledger!.IsDuplicateOpenTicketRow(ex))
-        {
-            await _ledger.LinkToOpenTicketRowAsync(ticket, pending, ct);
-            await _support.SaveChangesAsync(ct);
+            try
+            {
+                await _support.SaveChangesAsync(ct);
+                return;
+            }
+            catch (Exception ex) when (pending is not null && attempt < maxAttempts && _ledger!.IsDuplicateOpenTicketRow(ex))
+            {
+                // Gom được vào dòng đang mở thì không còn dòng mới nào để trùng; không gom được (dòng kia vừa đóng) thì lưu lại với dòng mới (PR #43 [P1]).
+                if (await _ledger.LinkToOpenTicketRowAsync(ticket, pending, ct))
+                {
+                    pending = null;
+                }
+            }
         }
     }
 

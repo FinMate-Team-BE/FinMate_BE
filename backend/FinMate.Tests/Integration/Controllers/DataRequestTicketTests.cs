@@ -149,6 +149,55 @@ public class DataRequestTicketTests : IClassFixture<DataExportApiFactory>, IAsyn
         await second.Should().ThrowAsync<DbUpdateException>();
     }
 
+    [Fact]
+    public async Task ClosingAnOldTicket_DoesNotWriteIntoANewerUnrelatedRequest()
+    {
+        // PR #43 [P2] (3): ticket A có dòng RA, Staff đóng RA trong khi ticket A còn mở; ticket B mở dòng RB. Đóng A không được ghi vào lịch sử RB.
+        var (customer, ticketA) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        var rowA = await RowAsync(ticketA);
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{rowA.Id}/claim", staff.Token, null, HttpStatusCode.OK);
+        await _kit.ExpectAsync(HttpMethod.Post, $"{DataRequestTestKit.Queue}/{rowA.Id}/complete", staff.Token, null, HttpStatusCode.OK);
+        var (ticketB, _) = await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, "Yêu cầu mới", "Việc khác"), HttpStatusCode.Created);
+        var rowB = await RowAsync(ticketB.GetProperty("ticket").GetProperty("id").GetGuid());
+        rowB.Id.Should().NotBe(rowA.Id);
+
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticketA}/close", customer.Token, null, HttpStatusCode.OK);
+
+        (await EventCountAsync(rowB.Id, DataSubjectRequestEventKind.TicketClosed)).Should().Be(0, "ticket A không thuộc yêu cầu B");
+        (await EventCountAsync(rowA.Id, DataSubjectRequestEventKind.TicketClosed)).Should().Be(0, "dòng A đã đóng nên không còn nhận event");
+    }
+
+    [Fact]
+    public async Task ClosingALinkedTicket_StillRecordsTicketClosedOnTheRowItWasLinkedTo()
+    {
+        var (customer, ticketA) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        var row = await RowAsync(ticketA);
+        var (ticketB, _) = await _kit.ExpectAsync(HttpMethod.Post, Tickets, customer.Token,
+            new CreateSupportTicketRequest(SupportTicketCategory.PersonalDataRequest, "Bổ sung", "Thêm"), HttpStatusCode.Created);
+
+        await _kit.ExpectAsync(HttpMethod.Post, $"{Tickets}/{ticketB.GetProperty("ticket").GetProperty("id").GetGuid()}/close", customer.Token, null, HttpStatusCode.OK);
+
+        (await EventCountAsync(row.Id, DataSubjectRequestEventKind.TicketClosed)).Should().Be(1, "ticket B đã được ghi linked vào dòng này");
+    }
+
+    [Fact]
+    public async Task StaffCreatingFromATicket_WhenTheCustomerAlreadyHasAnOpenTicketRow_GetsAConflictNotA500()
+    {
+        // PR #43 [P2] (2): chỉ mục một dòng mở nguồn ticket cũng áp lên dòng Staff tạo kèm ticketId.
+        var (customer, ticketId) = await TicketAsync(SupportTicketCategory.PersonalDataRequest);
+        var existing = await RowAsync(ticketId);
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+
+        var (error, _) = await _kit.ExpectAsync(HttpMethod.Post, DataRequestTestKit.Queue, staff.Token,
+            new { type = "erasure", channel = "ticket", ticketId }, HttpStatusCode.Conflict);
+
+        error.GetProperty("error").GetProperty("code").GetString().Should().Be(DataRequestErrorCodes.AlreadyOpen);
+        error.GetProperty("error").GetProperty("message").GetString().Should().Contain(existing.Id.ToString());
+        (await _kit.InDbAsync(db => db.DataSubjectRequests.CountAsync(r => r.UserId == customer.Id))).Should().Be(1);
+    }
+
     private Task<int> EventCountAsync(Guid requestId, DataSubjectRequestEventKind kind)
         => _kit.InDbAsync(db => db.DataSubjectRequestEvents.CountAsync(e => e.RequestId == requestId && e.Kind == kind));
 

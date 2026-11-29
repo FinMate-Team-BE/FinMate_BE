@@ -90,10 +90,11 @@ public sealed class OpsDataRequestService(
         }
 
         await EnsureNoOpenDuplicateAsync(customerId, type, ct);
+        await EnsureNoOpenTicketRowAsync(customerId, ticketId, ct);
         var request = await NewStaffRequestAsync(type, receivedAt, customerId, ticketId, actor.Id, now, ct);
         requests.Add(request);
         requests.AddEvent(DataSubjectRequestLedger.Event(request.Id, DataSubjectRequestEventKind.Received, actor.Id, now, new { channel, ticketId }));
-        await requests.SaveChangesAsync(ct);
+        await SaveNewStaffRequestAsync(customerId, ct);
         await audit.LogAsync(AuditEvents.OpsDataRequestCreated, actor.Id, ip, new { requestId = request.Id, type = DataRequestNames.Of(type), channel }, ct);
         return await DetailAsync(request.Id, ct);
     }
@@ -307,6 +308,35 @@ public sealed class OpsDataRequestService(
             throw new ConflictException(DataRequestErrorCodes.AlreadyOpen, $"Khách đã có yêu cầu cùng loại đang mở ({open.Id}).");
         }
     }
+
+    /// <summary>
+    /// PR #43 [P2] (2): dòng tạo kèm <c>ticketId</c> có nguồn <c>ticket</c>, nên cùng chịu chỉ mục "một dòng mở nguồn ticket mỗi khách". Khách đã có dòng
+    /// như vậy thì trả 409 kèm id dòng đó (nhân viên dùng dòng có sẵn: đổi loại, xử lý) thay vì để lần lưu ném lỗi thành 500.
+    /// </summary>
+    private async Task EnsureNoOpenTicketRowAsync(Guid? customerId, Guid? ticketId, CancellationToken ct)
+    {
+        if (ticketId is not null && customerId is { } id && await requests.FindOpenFromTicketAsync(id, ct) is { } open)
+        {
+            throw OpenTicketRowExists(open.Id);
+        }
+    }
+
+    /// <summary>Hai yêu cầu cùng lúc vẫn có thể chạm chỉ mục: đổi lỗi lưu đó thành cùng 409.</summary>
+    private async Task SaveNewStaffRequestAsync(Guid? customerId, CancellationToken ct)
+    {
+        try
+        {
+            await requests.SaveChangesAsync(ct);
+        }
+        catch (Exception ex) when (requests.IsDuplicateOpenTicketRow(ex))
+        {
+            var open = customerId is { } id ? await requests.FindOpenFromTicketAsync(id, ct) : null;
+            throw OpenTicketRowExists(open?.Id);
+        }
+    }
+
+    private static ConflictException OpenTicketRowExists(Guid? existingId)
+        => new(DataRequestErrorCodes.AlreadyOpen, $"Khách đã có yêu cầu đang mở từ ticket ({existingId}); xử lý trên yêu cầu đó (có thể đổi loại khi chưa tiếp nhận).");
 
     /// <summary>Yêu cầu nhân viên tạo: theo dõi mốc tiếp nhận, người tạo là người phụ trách.</summary>
     private async Task<DataSubjectRequest> NewStaffRequestAsync(DataSubjectRequestType type, DateTimeOffset receivedAt, Guid? customerId, Guid? ticketId,

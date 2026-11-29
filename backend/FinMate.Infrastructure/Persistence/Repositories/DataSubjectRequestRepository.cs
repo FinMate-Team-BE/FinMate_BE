@@ -2,6 +2,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.DataRequests;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using FinMate.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace FinMate.Infrastructure.Persistence.Repositories;
@@ -48,6 +49,17 @@ public sealed class DataSubjectRequestRepository(FinMateDbContext db) : IDataSub
             .Where(r => r.UserId == userId && r.Source == DataSubjectRequestSource.Ticket && r.Status == DataSubjectRequestStatus.Open)
             .OrderBy(r => r.ReceivedAt)
             .FirstOrDefaultAsync(ct);
+
+    public async Task<bool> HasLinkedTicketAsync(Guid requestId, Guid ticketId, CancellationToken ct = default)
+    {
+        var linked = GroupColumns.SnakeCase(nameof(DataSubjectRequestEventKind.Linked));
+        var ticket = ticketId.ToString();
+        return await db.Database.SqlQuery<int>($"""
+            SELECT 1 AS "Value" FROM data_subject_request_events
+            WHERE request_id = {requestId} AND kind = {linked} AND detail ->> 'ticketId' = {ticket}
+            LIMIT 1
+            """).AnyAsync(ct);
+    }
 
     public async Task<IReadOnlyList<DataSubjectRequest>> ListOpenForTicketAsync(Guid ticketId, CancellationToken ct = default)
         => await db.DataSubjectRequests.AsNoTracking()

@@ -32,8 +32,11 @@ public interface IDataSubjectRequestLedger
     /// <summary>Lần lưu vừa lỗi vì khách đã có dòng mở từ ticket (chỉ mục duy nhất, Issue 8): hai ticket tạo cùng lúc.</summary>
     bool IsDuplicateOpenTicketRow(Exception exception);
 
-    /// <summary>Bỏ dòng mới đang chờ lưu, đọc lại dòng mở của khách và gom ticket vào đó (<c>linked</c>). Không tự lưu.</summary>
-    Task LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default);
+    /// <summary>
+    /// Sau lỗi trùng chỉ mục: đọc lại dòng mở nguồn ticket của khách. Còn dòng mở thì bỏ dòng mới đang chờ lưu và gom ticket vào đó (<c>linked</c>), trả true.
+    /// Không còn (dòng kia vừa đóng giữa hai bước) thì GIỮ dòng mới đang chờ để lần lưu lại ghi nó, trả false — ticket không bao giờ mất theo dõi hạn. Không tự lưu.
+    /// </summary>
+    Task<bool> LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default);
 
     /// <summary>
     /// Ticket vừa đóng (khách, nhân viên hay hệ thống tự đóng): ghi event <c>ticket_closed</c> (chỉ <c>ticketId</c>) lên các dòng đang mở gắn với nó —
@@ -137,20 +140,28 @@ public sealed class DataSubjectRequestLedger(IDataSubjectRequestRepository reque
 
     public bool IsDuplicateOpenTicketRow(Exception exception) => requests.IsDuplicateOpenTicketRow(exception);
 
-    public async Task LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default)
+    public async Task<bool> LinkToOpenTicketRowAsync(SupportTicket ticket, DataSubjectRequest pending, CancellationToken ct = default)
     {
-        requests.DiscardPending(pending.Id);
-        if (await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } open)
+        // Đọc dòng mở TRƯỚC khi bỏ dòng mới (PR #43 [P1]): bỏ trước rồi mới thấy dòng kia đã đóng thì ticket được lưu mà không có dòng nào theo dõi hạn.
+        if (await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is not { } open)
         {
-            requests.AddEvent(Event(open.Id, DataSubjectRequestEventKind.Linked, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+            return false;
         }
+
+        requests.DiscardPending(pending.Id);
+        requests.AddEvent(Event(open.Id, DataSubjectRequestEventKind.Linked, null, ticket.CreatedAt, new { ticketId = ticket.Id }));
+        return true;
     }
 
     public async Task RecordTicketClosedAsync(SupportTicket ticket, DateTimeOffset now, CancellationToken ct = default)
     {
         var rows = (await requests.ListOpenForTicketAsync(ticket.Id, ct)).ToList();
+
+        // Dòng mở từ ticket của khách chỉ nhận event khi ticket này thật sự thuộc về nó (đã được ghi linked); không thì một ticket cũ của yêu cầu
+        // đã xong sẽ ghi "ticket_closed" vào lịch sử một yêu cầu khác (PR #43 [P2] (3)).
         if (ticket.Category == SupportTicketCategory.PersonalDataRequest
-            && await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } fromTickets && rows.All(r => r.Id != fromTickets.Id))
+            && await requests.FindOpenFromTicketAsync(ticket.RequesterUserId, ct) is { } fromTickets && rows.All(r => r.Id != fromTickets.Id)
+            && await requests.HasLinkedTicketAsync(fromTickets.Id, ticket.Id, ct))
         {
             rows.Add(fromTickets);
         }

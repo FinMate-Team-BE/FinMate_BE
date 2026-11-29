@@ -30,6 +30,9 @@ public interface IDataSubjectRequestRepository
     /// <summary>Security review PR #43: dòng đang mở mà khách tạo qua ticket (tối đa một mỗi khách). Có theo dõi thay đổi.</summary>
     Task<DataSubjectRequest?> FindOpenFromTicketAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>Dòng đã có event <c>linked</c> cho ticket này (ticket được gom vào dòng).</summary>
+    Task<bool> HasLinkedTicketAsync(Guid requestId, Guid ticketId, CancellationToken ct = default);
+
     /// <summary>Các dòng đang mở có <c>TicketId</c> là ticket này (mọi nguồn). Không theo dõi thay đổi.</summary>
     Task<IReadOnlyList<DataSubjectRequest>> ListOpenForTicketAsync(Guid ticketId, CancellationToken ct = default);
 
