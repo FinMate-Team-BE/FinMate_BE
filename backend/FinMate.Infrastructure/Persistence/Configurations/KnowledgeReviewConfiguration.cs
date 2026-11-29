@@ -15,8 +15,8 @@ public class KnowledgeReviewConfiguration : IEntityTypeConfiguration<KnowledgeRe
             // Phase 95: không ai tự duyệt / tự từ chối tài liệu của mình.
             t.HasCheckConstraint("chk_knowledge_reviews_two_people", "decided_by IS NULL OR submitted_by IS NULL OR decided_by <> submitted_by");
 
-            // Ý định chờ AI Service chỉ là duyệt hoặc từ chối, luôn kèm người quyết và thời điểm.
-            t.HasCheckConstraint("chk_knowledge_reviews_pending", "pending_status IS NULL OR (pending_status IN ('approved','rejected') AND decided_by IS NOT NULL AND decided_at IS NOT NULL)");
+            // Ý định chờ AI Service chỉ là duyệt, từ chối hoặc gỡ, luôn kèm người và thời điểm.
+            t.HasCheckConstraint("chk_knowledge_reviews_pending", "pending_status IS NULL OR (pending_status IN ('approved','rejected','retired') AND pending_by IS NOT NULL AND pending_at IS NOT NULL)");
         });
 
         builder.HasKey(r => r.DocumentId);
@@ -28,6 +28,9 @@ public class KnowledgeReviewConfiguration : IEntityTypeConfiguration<KnowledgeRe
         builder.Property(r => r.DecidedAt).HasColumnName("decided_at");
         builder.Property(r => r.DecisionNote).HasColumnName("decision_note").HasMaxLength(1000);
         builder.Property(r => r.PendingStatus).HasColumnName("pending_status").HasConversion(GroupColumns.Converter<KnowledgeReviewStatus>()).HasMaxLength(10);
+        builder.Property(r => r.PendingBy).HasColumnName("pending_by");
+        builder.Property(r => r.PendingAt).HasColumnName("pending_at");
+        builder.Property(r => r.PendingNote).HasColumnName("pending_note").HasMaxLength(1000);
 
         // Khóa lạc quan theo xmin: hai người cùng ghi ý định, hoặc một lượt hoàn tất đua với lượt khác, thì người sau nhận 409 thay vì ghi đè.
         builder.Property<uint>("xmin").IsRowVersion();

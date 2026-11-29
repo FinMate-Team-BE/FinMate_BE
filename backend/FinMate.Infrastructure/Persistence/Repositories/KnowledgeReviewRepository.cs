@@ -37,6 +37,22 @@ public class KnowledgeReviewRepository(FinMateDbContext context) : IKnowledgeRev
         }
     }
 
+    public async Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await work();
+            await transaction.CommitAsync(ct);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+            context.ChangeTracker.Clear(); // các dòng EF tưởng đã lưu (review, audit) không còn trong DB
+            throw;
+        }
+    }
+
     public async Task<DateTimeOffset?> GetTrackedSinceAsync(CancellationToken ct = default)
         => (await context.KnowledgeReviewCutovers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == 1, ct))?.TrackedSince;
 }
