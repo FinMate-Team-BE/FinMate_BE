@@ -49,6 +49,9 @@ public class KpiSummaryScenarioTests : IClassFixture<ReceiptScanDbFixture>
 
         public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
             => Task.FromResult(Items.TryAdd(key, value));
+
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+            => Task.FromResult<string?>(Items.Remove(key, out var v) ? v : null);
     }
 
     private async Task<(KpiSummaryService Service, FinMateDbContext Db, KpiScenario Scenario, JsonCache Cache)> ArrangeAsync(Mock<IOpsAccessService>? access = null)

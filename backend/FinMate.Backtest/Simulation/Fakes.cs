@@ -197,6 +197,8 @@ public sealed class NoCache : ICacheService
 
     /// <summary>Dự báo không dùng khoá nguyên tử; fake không được gọi thì ném (quy ước của backtest).</summary>
     public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default) => throw new NotSupportedException();
 }
 
 public sealed class UnusedUsers : IUserRepository

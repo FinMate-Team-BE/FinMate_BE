@@ -36,4 +36,7 @@ public class RedisCacheService : ICacheService
     // IDistributedCache không có lệnh nguyên tử nào (và lưu mỗi giá trị thành hash), nên các hàm dưới đi thẳng vào Redis với khoá chuỗi thô.
     public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
         => _redis.GetDatabase().StringSetAsync(key, value, ttl, When.NotExists);
+
+    public async Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+        => await _redis.GetDatabase().StringGetDeleteAsync(key);
 }

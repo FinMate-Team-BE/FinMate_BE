@@ -52,6 +52,16 @@ public sealed class InMemoryCacheService : ICacheService
         }
     }
 
+    public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var value = LiveValue(key);
+            _entries.Remove(key);
+            return Task.FromResult(value);
+        }
+    }
+
     private string? Read(string key)
     {
         lock (_gate)

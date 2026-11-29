@@ -34,4 +34,7 @@ internal sealed class JsonMapCache : ICacheService
 
     public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
         => Task.FromResult(_items.TryAdd(key, value));
+
+    public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+        => Task.FromResult<string?>(_items.TryRemove(key, out var v) ? v : null);
 }
