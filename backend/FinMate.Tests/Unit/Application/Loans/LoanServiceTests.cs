@@ -359,6 +359,62 @@ public class LoanServiceTests
         loan.Live(LoanEntryKind.Repayment).Single().InterestTransactionId.Should().Be(interest.Id);
     }
 
+    // BR-23: trả góp hằng kỳ gồm gốc + lãi. Dư nợ chỉ giảm phần gốc, phần lãi là khoản chi.
+    [Fact]
+    public async Task Repay_WithStatedInterest_ReducesOnlyThePrincipal_AndRecordsTheInterestAsASpend()
+    {
+        var loan = Existing(LoanDirection.Borrow, 10_000_000);
+        var wallet = Wallet(5_000_000);
+        var other = new Category { Id = Guid.NewGuid(), Slug = "other" };
+        _categories.Setup(c => c.GetSystemBySlugAsync("other", It.IsAny<CancellationToken>())).ReturnsAsync(other);
+
+        var dto = (await _service.RepayAsync(_userId, loan.Id, new LoanEntryInput(1_200_000, wallet.Id, InterestCents: 200_000))).Loan;
+
+        dto.RemainingCents.Should().Be(9_000_000);
+        _tracked.Select(t => (t.AmountCents, t.CategoryId)).Should().Equal((1_000_000L, _loanCategory.Id), (200_000L, other.Id));
+        wallet.BalanceCents.Should().Be(3_800_000);
+    }
+
+    [Fact]
+    public async Task Link_ABankPaymentWithStatedInterest_SplitsIt_BalanceUnchanged()
+    {
+        var loan = Existing(LoanDirection.Borrow, 10_000_000);
+        var wallet = Wallet(5_000_000);
+        var other = new Category { Id = Guid.NewGuid(), Slug = "other" };
+        _categories.Setup(c => c.GetSystemBySlugAsync("other", It.IsAny<CancellationToken>())).ReturnsAsync(other);
+        var transaction = Locked(wallet.Id, 1_200_000, TransactionType.Debit);
+
+        var dto = await _service.LinkAsync(_userId, loan.Id, transaction.Id, LoanEntryKind.Repayment, interestCents: 200_000);
+
+        (dto.RemainingCents, transaction.AmountCents, _tracked.Single().AmountCents, wallet.BalanceCents)
+            .Should().Be((9_000_000L, 1_000_000L, 200_000L, 5_000_000L));
+    }
+
+    [Fact]
+    public async Task InterestIsOnlyForRepayments()
+    {
+        var loan = Existing(LoanDirection.Borrow, 10_000_000);
+        var transaction = Locked(Guid.NewGuid(), 500_000, TransactionType.Credit);
+
+        var add = () => _service.AddPrincipalAsync(_userId, loan.Id, new LoanEntryInput(500_000, InterestCents: 10_000));
+        var link = () => _service.LinkAsync(_userId, loan.Id, transaction.Id, LoanEntryKind.Principal, interestCents: 10_000);
+
+        await add.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == LoanErrorCodes.InterestInvalid);
+        await link.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == LoanErrorCodes.InterestInvalid);
+    }
+
+    // BR-37: ngày của lần trả cũng thành ngày của giao dịch
+    [Fact]
+    public async Task ARepaymentDatedFarInTheFuture_IsRejected()
+    {
+        var loan = Existing(LoanDirection.Borrow, 1_000_000);
+
+        var act = () => _service.RepayAsync(_userId, loan.Id, new LoanEntryInput(100_000, Wallet().Id, DateTimeOffset.UtcNow.AddDays(5)));
+
+        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
+        _tracked.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Link_WrongDirection_Rejected()
     {

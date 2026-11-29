@@ -227,6 +227,43 @@ public class LoanPolicyTests
         act.Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);
     }
 
+    // BR-23: một kỳ trả góp = gốc + lãi, nhỏ hơn dư nợ. Người dùng nói rõ phần lãi thì chỉ phần gốc trừ vào dư nợ,
+    // kể cả khoản không khai lãi suất (số lãi lấy từ sao kê, không phải app tự đoán).
+    [Theory]
+    [InlineData(12)]
+    [InlineData(0)]
+    public void Split_WithStatedInterest_OnlyThePrincipalPartReducesTheDebt(int rate)
+        => LoanPolicy.SplitRepayment(WithInterest(rate: rate), 500_000, 0, 10_000, statedInterestCents: 80_000)
+            .Should().Be((420_000L, 80_000L));
+
+    [Fact]
+    public void Split_StatedZeroInterest_IsAllPrincipal_AndNeverGuessesInterest()
+    {
+        LoanPolicy.SplitRepayment(WithInterest(), 500_000, 50_000, 10_000, 0).Should().Be((500_000L, 0L));
+        var act = () => LoanPolicy.SplitRepayment(WithInterest(), 2_010_000, 50_000, 10_000, 0);
+
+        act.Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(500_000)]
+    [InlineData(500_001)]
+    public void Split_StatedInterest_MustLeaveSomePrincipal(long interest)
+    {
+        var act = () => LoanPolicy.SplitRepayment(WithInterest(), 500_000, 0, 10_000, interest);
+
+        act.Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.InterestInvalid);
+    }
+
+    [Fact]
+    public void Split_WithStatedInterest_ThePrincipalPartStillCannotExceedWhatIsOwed()
+    {
+        var act = () => LoanPolicy.SplitRepayment(WithInterest(), 2_100_000, 0, 10_000, 50_000);
+
+        act.Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);
+    }
+
     [Fact]
     public void Split_OnASettledLoan_IsOverpaid_InterestAloneIsNotARepayment()
     {

@@ -119,6 +119,7 @@ public class CreateRefundCommandValidator : AbstractValidator<CreateRefundComman
     public CreateRefundCommandValidator()
     {
         RuleFor(x => x.AmountCents).GreaterThan(0).When(x => x.AmountCents is not null);
+        RuleFor(x => x.TransactedAt!.Value).MustBeTransactionDate().When(x => x.TransactedAt is not null).OverridePropertyName(nameof(CreateRefundCommand.TransactedAt));
         RuleFor(x => x.Relation).IsInEnum().When(x => x.Relation is not null);
     }
 }

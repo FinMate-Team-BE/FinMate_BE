@@ -55,12 +55,11 @@ public class GetPeriodSummaryQueryHandler : IGetPeriodSummaryQueryHandler
 
         var points = await _reportRepository.GetDailySpendAsync(query.UserId, query.From, query.To, ct, query.AccountId);
         var prevPoints = await _reportRepository.GetDailySpendAsync(query.UserId, prevFrom, prevTo, ct, query.AccountId);
-        var spent = points.Sum(p => p.SpentCents);
-        var income = points.Sum(p => p.IncomeCents);
-        var prevSpent = prevPoints.Sum(p => p.SpentCents);
-        var prevIncome = prevPoints.Sum(p => p.IncomeCents);
+        // Cùng phép cộng với báo cáo tháng: chi của một KỲ không âm, kể cả kỳ chỉ có hoàn tiền cho món mua trước đó (BR-30).
+        var (spent, income, count, _, _) = CashFlowCalculator.Period(points);
+        var (prevSpent, prevIncome, _, _, _) = CashFlowCalculator.Period(prevPoints);
         return new PeriodSummaryDto(
-            query.From, query.To, spent, income, income - spent, points.Sum(p => p.TransactionCount),
+            query.From, query.To, spent, income, income - spent, count,
             prevFrom, prevTo, prevSpent, prevIncome, Change(spent, prevSpent), Change(income, prevIncome));
     }
 }

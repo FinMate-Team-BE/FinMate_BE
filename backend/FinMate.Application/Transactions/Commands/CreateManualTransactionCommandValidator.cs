@@ -12,6 +12,7 @@ public class CreateManualTransactionCommandValidator : AbstractValidator<CreateM
         RuleFor(x => x.AmountCents).GreaterThan(0).WithMessage("Số tiền phải lớn hơn 0.");
         RuleFor(x => x.AmountCents).LessThanOrEqualTo(MoneyLimits.MaxAmountCents).WithMessage(MoneyLimits.TooLargeMessage);
         RuleFor(x => x.TransactionType).IsInEnum().WithMessage("Loại giao dịch không hợp lệ.");
+        RuleFor(x => x.TransactedAt).MustBeTransactionDate();
 
         // Endpoint này không có trường ví đích nên không dựng nổi một transfer hợp lệ; để lọt
         // xuống DB sẽ vi phạm chk_transactions_transfer_shape và trả 500 thay vì lỗi đọc được.

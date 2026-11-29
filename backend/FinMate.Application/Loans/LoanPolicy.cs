@@ -51,12 +51,26 @@ public static class LoanPolicy
     /// <summary>
     /// S1: chia một khoản trả thành phần gốc và phần lãi. Không vượt còn lại → toàn bộ là gốc. Vượt còn lại thì chỉ nhận khi khoản có lãi suất,
     /// còn gốc để trả, và phần vượt ≤ lãi tạm tính + ngưỡng (<c>loans.interestToleranceCents</c>); phần vượt thành giao dịch lãi riêng. Ngoài ra → 422
-    /// <c>LOAN_REPAYMENT_EXCEEDS_REMAINING</c>.
+    /// <c>LOAN_REPAYMENT_EXCEEDS_REMAINING</c>. Có <paramref name="statedInterestCents"/> (BR-23) thì dùng đúng số đó, phần còn lại là gốc.
     /// </summary>
-    public static (long PrincipalCents, long InterestCents) SplitRepayment(Loan loan, long amountCents, long accruedInterestCents, long toleranceCents)
+    public static (long PrincipalCents, long InterestCents) SplitRepayment(
+        Loan loan, long amountCents, long accruedInterestCents, long toleranceCents, long? statedInterestCents = null)
     {
         EnsurePositive(amountCents);
         var remaining = loan.PrincipalCents - loan.RepaidCents;
+        if (statedInterestCents is { } stated)
+        {
+            // BR-23: người dùng nói rõ phần lãi (theo sao kê) thì không đoán nữa, kể cả khoản không khai lãi suất.
+            if (stated < 0 || stated >= amountCents)
+            {
+                throw new BusinessRuleException(LoanErrorCodes.InterestInvalid, "Tiền lãi phải từ 0 và nhỏ hơn số tiền trả.");
+            }
+
+            return amountCents - stated <= remaining
+                ? (amountCents - stated, stated)
+                : throw new BusinessRuleException(LoanErrorCodes.Overpay, "Phần gốc vượt quá số còn lại của khoản này.");
+        }
+
         if (amountCents <= remaining)
         {
             return (amountCents, 0);

@@ -12,6 +12,7 @@ public class UpdateTransactionCommandValidator : AbstractValidator<UpdateTransac
         RuleFor(x => x.AmountCents).GreaterThan(0).WithMessage("Số tiền phải lớn hơn 0.");
         RuleFor(x => x.AmountCents).LessThanOrEqualTo(MoneyLimits.MaxAmountCents).WithMessage(MoneyLimits.TooLargeMessage);
         RuleFor(x => x.TransactionType).IsInEnum().WithMessage("Loại giao dịch không hợp lệ.");
+        RuleFor(x => x.TransactedAt).MustBeTransactionDate();
 
         RuleFor(x => x.CounterAccountId)
             .NotEmpty()

@@ -54,6 +54,20 @@ Một lần lưu; giao dịch lãi có khoá idempotent UUID v5 từ id dòng; d
 
 Ví dụ (kịch bản i): 2.000.000 lãi 12%/năm, sau 90 ngày, thông báo −2.060.000 → khoản `settled`, giao dịch lãi 60.000 tính vào chi tiêu tháng.
 
+### Khai phần lãi (BR-23, 30/11/2026)
+
+Một kỳ trả góp ngân hàng thường gồm gốc + lãi và nhỏ hơn dư nợ; quy tắc S1 ở trên không nhận ra được lãi trong trường hợp này. Body của `repayments` nhận thêm `interestCents` (tuỳ chọn), cả khi ghi mới lẫn khi gắn bằng `transactionId`:
+
+- phần gốc = số trả (hoặc số tiền giao dịch) − `interestCents`; chỉ phần gốc trừ vào dư nợ và phải ≤ số còn lại;
+- phần lãi thành giao dịch riêng như S1 (đi vay: chi `other`; cho vay: thu `income`). Không khai lãi suất cũng dùng được: số lãi là của người dùng, app không đoán;
+- `0` ≤ `interestCents` < số trả, nếu không → 422 `LOAN_INTEREST_INVALID`. Trả chỉ toàn lãi thì ghi như một khoản chi thường;
+- gửi `interestCents` khác 0 cho `principal` → 422 `LOAN_INTEREST_INVALID`;
+- bỏ trống thì giữ nguyên S1. Trả không ví: chỉ phần gốc vào sổ.
+
+Chưa hỗ trợ khai lãi khi **xác nhận nháp** kèm `loanId` (`POST /transactions/{id}/confirm`).
+
+`paidAt` (và `createTransaction.transactedAt`) phải từ 01/01/2000 tới hết ngày mai theo giờ Việt Nam, nếu không → 400 `VALIDATION_ERROR` (BR-37; cùng luật cho tạo, sửa, chuyển khoản và hoàn tiền).
+
 ## Giao dịch và sổ vay
 
 - **DTO giao dịch:** `loanLink { loanId, title, counterparty, kind }` (`principal` | `repayment` | `interest`) khi đã gắn; `loanSuggestions[]` (tính khi đọc, tối đa `loans.maxSuggestions`) cho nháp và giao dịch đã xác nhận trong `loans.suggestWindowHours` giờ. Gợi ý: `loanId, title, counterparty, direction, remainingCents, dueDate, nameMatched, interestCents`. Không bao giờ tự liên kết. Phía vận hành không thấy hai trường này.
@@ -85,6 +99,7 @@ Job `loan-reminders` 08:05 VN qua `forecast_alerts` (kind `loan_due`), thay `loa
 |---|---|---|
 | `LOAN_INVALID` | 422 | Đầu vào sai ở endpoint có từ trước |
 | `LOAN_REPAYMENT_EXCEEDS_REMAINING` | 422 | Trả vượt còn lại (ngoài ngưỡng lãi S1) |
+| `LOAN_INTEREST_INVALID` | 422 | Phần lãi khai không hợp lệ (âm, không còn phần gốc, hoặc không phải lần trả) |
 | `LOAN_PRINCIPAL_BELOW_PAID` | 422 | Gốc mới / sau khi xoá < đã trả |
 | `LOAN_PRINCIPAL_LINKED` | 422 | Đổi gốc khi dòng giải ngân đầu gắn giao dịch |
 | `LOAN_DIRECTION_MISMATCH` | 422 | Chiều giao dịch không khớp chiều khoản |

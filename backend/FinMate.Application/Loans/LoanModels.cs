@@ -107,7 +107,9 @@ public record LoanInput(
 public sealed record NewLoanTransaction(Guid FinancialAccountId, DateTimeOffset? TransactedAt = null);
 
 /// <summary>Một lần trả hoặc giải ngân thêm. Có ví thì tạo giao dịch <c>loan</c> đã xác nhận; không ví thì chỉ ghi sổ.</summary>
-public sealed record LoanEntryInput(long AmountCents, Guid? FinancialAccountId = null, DateTimeOffset? At = null, Guid? ClientRequestId = null);
+/// <param name="InterestCents">BR-23: phần lãi nằm trong <paramref name="AmountCents"/>, chỉ cho lần trả; null = không khai.</param>
+public sealed record LoanEntryInput(
+    long AmountCents, Guid? FinancialAccountId = null, DateTimeOffset? At = null, Guid? ClientRequestId = null, long? InterestCents = null);
 
 /// <summary><paramref name="AlreadyExisted"/>: gửi lại cùng <c>clientRequestId</c> (D19), controller trả 200 thay vì 201.</summary>
 public sealed record LoanWriteResult(LoanDto Loan, bool AlreadyExisted);

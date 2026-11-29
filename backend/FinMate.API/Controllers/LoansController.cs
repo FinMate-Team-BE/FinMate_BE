@@ -70,10 +70,10 @@ public class LoansController(ILoanService service) : ControllerBase
     {
         if (r.TransactionId is { } transactionId)
         {
-            return Ok(ApiResponse<LoanDto>.Ok(await service.LinkAsync(CurrentUserId, id, transactionId, LoanEntryKind.Repayment, ct)));
+            return Ok(ApiResponse<LoanDto>.Ok(await service.LinkAsync(CurrentUserId, id, transactionId, LoanEntryKind.Repayment, ct, r.InterestCents)));
         }
 
-        var result = await service.RepayAsync(CurrentUserId, id, new LoanEntryInput(r.AmountCents, r.FinancialAccountId, r.PaidAt, r.ClientRequestId), ct);
+        var result = await service.RepayAsync(CurrentUserId, id, new LoanEntryInput(r.AmountCents, r.FinancialAccountId, r.PaidAt, r.ClientRequestId, r.InterestCents), ct);
         return Ok(ApiResponse<LoanDto>.Ok(result.Loan));
     }
 
@@ -83,7 +83,7 @@ public class LoansController(ILoanService service) : ControllerBase
     {
         if (r.TransactionId is { } transactionId)
         {
-            return Ok(ApiResponse<LoanDto>.Ok(await service.LinkAsync(CurrentUserId, id, transactionId, LoanEntryKind.Principal, ct)));
+            return Ok(ApiResponse<LoanDto>.Ok(await service.LinkAsync(CurrentUserId, id, transactionId, LoanEntryKind.Principal, ct, r.InterestCents)));
         }
 
         if (r.AmountCents <= 0)
@@ -91,7 +91,7 @@ public class LoansController(ILoanService service) : ControllerBase
             throw new ValidationException([new ValidationFailure("amountCents", "Số tiền phải lớn hơn 0.")]);
         }
 
-        var result = await service.AddPrincipalAsync(CurrentUserId, id, new LoanEntryInput(r.AmountCents, r.FinancialAccountId, r.PaidAt, r.ClientRequestId), ct);
+        var result = await service.AddPrincipalAsync(CurrentUserId, id, new LoanEntryInput(r.AmountCents, r.FinancialAccountId, r.PaidAt, r.ClientRequestId, r.InterestCents), ct);
         return Ok(ApiResponse<LoanDto>.Ok(result.Loan));
     }
 
@@ -142,4 +142,7 @@ public record LoanRequest(
 }
 
 /// <param name="TransactionId">Phase 90: gắn giao dịch có sẵn thay cho <c>amountCents</c> (số tiền lấy từ giao dịch).</param>
-public record RepaymentRequest(long AmountCents = 0, Guid? FinancialAccountId = null, DateTimeOffset? PaidAt = null, Guid? ClientRequestId = null, Guid? TransactionId = null);
+/// <param name="InterestCents">BR-23: phần lãi nằm trong số trả (hoặc trong giao dịch được gắn); chỉ phần còn lại trừ vào dư nợ gốc. Chỉ cho <c>repayments</c>.</param>
+public record RepaymentRequest(
+    long AmountCents = 0, Guid? FinancialAccountId = null, DateTimeOffset? PaidAt = null, Guid? ClientRequestId = null, Guid? TransactionId = null,
+    long? InterestCents = null);

@@ -2,6 +2,7 @@ using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Transactions;
 using FinMate.Application.Transactions.Commands;
 using FinMate.Application.Transactions.Refunds;
 using FinMate.Domain.Entities;
@@ -43,7 +44,7 @@ public interface ILoanService
     Task<LoanWriteResult> AddPrincipalAsync(Guid userId, Guid id, LoanEntryInput input, CancellationToken ct = default);
 
     /// <summary>BR-DEBT-06, 08: gắn một giao dịch đã xác nhận có sẵn làm dòng <paramref name="kind"/>; trả kèm lãi thì tách (S1, Q14).</summary>
-    Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default);
+    Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default, long? interestCents = null);
 
     /// <summary>Xoá một dòng (cũng là gỡ liên kết); giao dịch ở lại. Trả null khi khoản thành rỗng và bị xoá theo (D5).</summary>
     Task<LoanDto?> DeleteEntryAsync(Guid userId, Guid id, Guid entryId, CancellationToken ct = default);
@@ -186,6 +187,14 @@ public sealed class LoanService : ILoanService
         await _loans.SaveAsync(ct);
     }
 
+    private static void EnsureInterestOnlyOnRepayment(LoanEntryKind kind, long? interestCents)
+    {
+        if (kind != LoanEntryKind.Repayment && interestCents is not (null or 0))
+        {
+            throw new BusinessRuleException(LoanErrorCodes.InterestInvalid, "Chỉ lần trả mới có tiền lãi.");
+        }
+    }
+
     public async Task<LoanWriteResult> RepayAsync(Guid userId, Guid id, LoanEntryInput input, CancellationToken ct = default)
     {
         EnsureAmount(input.AmountCents);
@@ -197,8 +206,9 @@ public sealed class LoanService : ILoanService
 
         var now = _now();
         var at = input.At ?? now;
+        TransactionDateRule.Ensure(at, now);
         var tolerance = _config is null ? new LoanSettings().InterestToleranceCents : (await _config.GetAsync(ct)).Document.Loans.InterestToleranceCents;
-        var (principalPart, interest) = LoanPolicy.SplitRepayment(loan, input.AmountCents, LoanInterest.Accrued(loan, VietnamTime.DateOf(at)), tolerance);
+        var (principalPart, interest) = LoanPolicy.SplitRepayment(loan, input.AmountCents, LoanInterest.Accrued(loan, VietnamTime.DateOf(at)), tolerance, input.InterestCents);
 
         var entry = NewEntry(loan, LoanEntryKind.Repayment, principalPart, at, input.ClientRequestId, now);
         var effects = RefundEffects.None;
@@ -231,6 +241,7 @@ public sealed class LoanService : ILoanService
     public async Task<LoanWriteResult> AddPrincipalAsync(Guid userId, Guid id, LoanEntryInput input, CancellationToken ct = default)
     {
         EnsureAmount(input.AmountCents);
+        EnsureInterestOnlyOnRepayment(LoanEntryKind.Principal, input.InterestCents);
         var loan = await LoadAsync(userId, id, ct);
         if (input.ClientRequestId is { } requestId && await _loans.EntryClientRequestExistsAsync(loan.Id, requestId, ct))
         {
@@ -239,6 +250,7 @@ public sealed class LoanService : ILoanService
 
         var now = _now();
         var at = input.At ?? now;
+        TransactionDateRule.Ensure(at, now);
         var entry = NewEntry(loan, LoanEntryKind.Principal, input.AmountCents, at, input.ClientRequestId, now);
         var effects = RefundEffects.None;
         if (input.FinancialAccountId is { } accountId)
@@ -263,8 +275,9 @@ public sealed class LoanService : ILoanService
     /// Trả vượt gốc còn lại trong ngưỡng lãi (S1, Q14): giao dịch giữ phần gốc, phần lãi thành giao dịch riêng cùng ví, cùng ngày; số dư ví không đổi
     /// vì giao dịch gốc đã mang cả số.
     /// </summary>
-    public async Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default)
+    public async Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default, long? interestCents = null)
     {
+        EnsureInterestOnlyOnRepayment(kind, interestCents);
         var loanCategory = await LoanCategoryAsync(ct);
         var (loan, effects) = await _transactions.RunWithTransactionsLockedAsync(userId, [transactionId], async rows =>
         {
@@ -279,7 +292,7 @@ public sealed class LoanService : ILoanService
             if (kind == LoanEntryKind.Repayment)
             {
                 var tolerance = _config is null ? new LoanSettings().InterestToleranceCents : (await _config.GetAsync(ct)).Document.Loans.InterestToleranceCents;
-                (amount, interest) = LoanPolicy.SplitRepayment(loan, amount, LoanInterest.Accrued(loan, VietnamTime.DateOf(transaction.TransactedAt)), tolerance);
+                (amount, interest) = LoanPolicy.SplitRepayment(loan, amount, LoanInterest.Accrued(loan, VietnamTime.DateOf(transaction.TransactedAt)), tolerance, interestCents);
             }
 
             var entry = NewEntry(loan, kind, amount, transaction.TransactedAt, null, now);
@@ -365,6 +378,7 @@ public sealed class LoanService : ILoanService
         var account = await _accounts.GetByIdAsync(create.FinancialAccountId, userId, ct)
             ?? throw new NotFoundException("FinancialAccount", create.FinancialAccountId);
         var at = create.TransactedAt ?? (input.StartDate is { } start ? VietnamTime.DayRange(start).Start : now);
+        TransactionDateRule.Ensure(at, now);
         loan.StartDate = VietnamTime.DateOf(at);
         var transaction = await _link.NewAsync(userId, loan, LoanEntryKind.Principal, input.PrincipalCents, account, await LoanCategoryAsync(ct), at, now, ct);
         var entry = NewEntry(loan, LoanEntryKind.Principal, input.PrincipalCents, at, input.ClientRequestId, now);
@@ -492,8 +506,8 @@ public sealed class RetryingLoanService(LoanService inner, IConcurrencyRetry ret
     public Task<LoanWriteResult> AddPrincipalAsync(Guid userId, Guid id, LoanEntryInput input, CancellationToken ct = default)
         => retry.ExecuteAsync(token => inner.AddPrincipalAsync(userId, id, input, token), ct);
 
-    public Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default)
-        => retry.ExecuteAsync(token => inner.LinkAsync(userId, id, transactionId, kind, token), ct);
+    public Task<LoanDto> LinkAsync(Guid userId, Guid id, Guid transactionId, LoanEntryKind kind, CancellationToken ct = default, long? interestCents = null)
+        => retry.ExecuteAsync(token => inner.LinkAsync(userId, id, transactionId, kind, token, interestCents), ct);
 
     public Task<LoanDto?> DeleteEntryAsync(Guid userId, Guid id, Guid entryId, CancellationToken ct = default)
         => retry.ExecuteAsync(token => inner.DeleteEntryAsync(userId, id, entryId, token), ct);
