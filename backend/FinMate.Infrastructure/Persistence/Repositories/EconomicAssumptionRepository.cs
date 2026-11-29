@@ -1,3 +1,4 @@
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -39,5 +40,17 @@ public class EconomicAssumptionRepository(FinMateDbContext context) : IEconomicA
         await context.SaveChangesAsync(ct);
     }
 
-    public Task SaveChangesAsync(CancellationToken ct = default) => context.SaveChangesAsync(ct);
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Một dòng vừa bị người khác đổi sau khi đọc (xmin): không lưu gì cả, kể cả bản cũ định gỡ trong cùng lần lưu.
+            context.ChangeTracker.Clear();
+            throw new ConflictException("assumption_not_draft", "Giả định vừa được người khác xử lý. Tải lại để xem trạng thái mới nhất.");
+        }
+    }
 }
