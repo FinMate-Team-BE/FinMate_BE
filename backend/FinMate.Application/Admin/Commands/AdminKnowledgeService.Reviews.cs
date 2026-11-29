@@ -37,7 +37,7 @@ public sealed partial class AdminKnowledgeService
     {
         try
         {
-            await TransitionAsync(adminId, documentId, AiKnowledgeValues.Retire, CancellationToken.None);
+            await client.SendAsync(new AiRulesRequest(HttpMethod.Post, $"documents/{documentId}/retire", null, null, adminId, Area), CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -3209,19 +3209,6 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("decision_note");
 
-                    b.Property<DateTimeOffset?>("PendingAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("pending_at");
-
-                    b.Property<Guid?>("PendingBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("pending_by");
-
-                    b.Property<string>("PendingNote")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("pending_note");
-
                     b.Property<string>("PendingStatus")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
@@ -3251,7 +3238,7 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.ToTable("knowledge_reviews", null, t =>
                         {
-                            t.HasCheckConstraint("chk_knowledge_reviews_pending", "pending_status IS NULL OR (pending_status IN ('approved','rejected','retired') AND pending_by IS NOT NULL AND pending_at IS NOT NULL)");
+                            t.HasCheckConstraint("chk_knowledge_reviews_pending", "pending_status IS NULL OR (pending_status IN ('approved','rejected') AND decided_by IS NOT NULL AND decided_at IS NOT NULL)");
 
                             t.HasCheckConstraint("chk_knowledge_reviews_status", "status IN ('draft','approved','rejected','retired')");
 

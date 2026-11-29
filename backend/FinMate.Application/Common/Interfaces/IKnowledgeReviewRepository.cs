@@ -13,12 +13,6 @@ public interface IKnowledgeReviewRepository
 
     Task SaveChangesAsync(CancellationToken ct = default);
 
-    /// <summary>
-    /// Chạy <paramref name="work"/> trong MỘT giao dịch DB: dòng review đã hoàn tất và dòng <c>audit_logs</c> (cùng DbContext) cùng được ghi hoặc cùng bị huỷ.
-    /// Lỗi bất kỳ → rollback, bỏ mọi thay đổi đang theo dõi, ném lại.
-    /// </summary>
-    Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default);
-
     /// <summary>Mốc backend bắt đầu ghi người soạn; null nếu chưa có (DB chưa chạy migration).</summary>
     Task<DateTimeOffset?> GetTrackedSinceAsync(CancellationToken ct = default);
 }

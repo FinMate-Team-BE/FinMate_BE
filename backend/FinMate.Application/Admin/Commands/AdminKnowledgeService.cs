@@ -47,18 +47,6 @@ public static class KnowledgeErrorCodes
     public const string DecisionInProgress = "KNOWLEDGE_DECISION_IN_PROGRESS";
 }
 
-/// <summary>Giá trị của AI Service cho tài liệu tri thức: hành động trong đường dẫn <c>documents/{id}/{action}</c> và trạng thái trong JSON trả về.</summary>
-public static class AiKnowledgeValues
-{
-    public const string Approve = "approve";
-    public const string Reject = "reject";
-    public const string Retire = "retire";
-
-    public const string Draft = "Draft";
-    public const string Approved = "Approved";
-    public const string Retired = "Retired";
-}
-
 public sealed partial class AdminKnowledgeService(
     IAiRulesAdminClient client,
     IAuditLogService audit,
@@ -105,9 +93,26 @@ public sealed partial class AdminKnowledgeService(
         return DecideAsync(adminId, documentId, KnowledgeReviewStatus.Rejected, clean, ip, ct);
     }
 
-    /// <summary>"Gỡ" đi cùng luồng ý định với duyệt / từ chối: không chen vào lượt đang chạy, hoàn tất lượt cũ (kèm audit) trước, rồi mới gỡ.</summary>
-    public Task<JsonElement?> RetireAsync(Guid adminId, Guid documentId, string? ip, CancellationToken ct = default)
-        => DecideAsync(adminId, documentId, KnowledgeReviewStatus.Retired, null, ip, ct);
+    public async Task<JsonElement?> RetireAsync(Guid adminId, Guid documentId, string? ip, CancellationToken ct = default)
+    {
+        await RequireApproverAsync(adminId, ct);
+        var review = reviews is null ? null : await reviews.GetAsync(documentId, ct);
+        if (review?.PendingStatus is not null && !IsStale(review))
+        {
+            // S4: một lượt duyệt / từ chối còn đang chờ AI Service; gỡ chen vào sẽ làm lượt đó hoàn tất trên một tài liệu đã gỡ.
+            throw DecisionInProgress();
+        }
+
+        var result = await TransitionAsync(adminId, documentId, "retire", AuditEvents.AdminKnowledgeRetired, ip, ct);
+        if (review is not null)
+        {
+            review.Status = KnowledgeReviewStatus.Retired;
+            review.PendingStatus = null;
+            await reviews!.SaveChangesAsync(ct);
+        }
+
+        return result;
+    }
 
     public Task<JsonElement?> ListCandidatesAsync(IReadOnlyDictionary<string, string?> query, CancellationToken ct = default)
         => client.SendAsync(new AiRulesRequest(HttpMethod.Get, "candidates", query, Area: Area), ct);
@@ -115,9 +120,13 @@ public sealed partial class AdminKnowledgeService(
     public Task<JsonElement?> ResolveCandidateAsync(Guid adminId, Guid candidateId, JsonElement body, CancellationToken ct = default)
         => client.SendAsync(new AiRulesRequest(HttpMethod.Post, $"candidates/{candidateId}/resolve", null, body, adminId, Area), ct);
 
-    /// <summary>Gọi AI Service đổi trạng thái tài liệu (<see cref="AiKnowledgeValues.Approve"/>, <see cref="AiKnowledgeValues.Reject"/>, <see cref="AiKnowledgeValues.Retire"/>).</summary>
-    private Task<JsonElement?> TransitionAsync(Guid adminId, Guid documentId, string action, CancellationToken ct)
-        => client.SendAsync(new AiRulesRequest(HttpMethod.Post, $"documents/{documentId}/{action}", null, null, adminId, Area), ct);
+    private async Task<JsonElement?> TransitionAsync(
+        Guid adminId, Guid documentId, string action, string auditEvent, string? ip, CancellationToken ct, Guid? submittedBy = null)
+    {
+        var result = await client.SendAsync(new AiRulesRequest(HttpMethod.Post, $"documents/{documentId}/{action}", null, null, adminId, Area), ct);
+        await audit.LogAsync(auditEvent, adminId, ip, new { DocumentId = documentId, SubmittedBy = submittedBy }, ct); // chỉ ghi SAU khi ai-service chấp nhận
+        return result;
+    }
 
     private static string? StringOf(JsonElement? json, string name)
         => json is { ValueKind: JsonValueKind.Object } v && v.TryGetProperty(name, out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null;

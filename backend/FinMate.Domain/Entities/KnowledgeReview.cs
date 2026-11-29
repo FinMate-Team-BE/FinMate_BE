@@ -25,19 +25,11 @@ public class KnowledgeReview
     public string? DecisionNote { get; set; }
 
     /// <summary>
-    /// Ý định đang chờ AI Service (Approved / Rejected / Retired), ghi TRƯỚC khi gọi AI Service cùng <see cref="PendingBy"/>, <see cref="PendingAt"/>,
-    /// <see cref="PendingNote"/>. <see cref="Status"/> và các cột Decided* giữ nguyên cho tới khi AI Service xác nhận, nên một ý định bị huỷ không xoá lịch sử
-    /// duyệt cũ. Còn giá trị nghĩa là lượt đó đang chạy, hoặc đã xong ở AI Service mà backend chưa ghi xong: lượt thử lại hoặc danh sách sẽ đối chiếu rồi hoàn tất.
+    /// Ý định đang chờ AI Service (Approved / Rejected), ghi TRƯỚC khi gọi AI Service cùng <see cref="DecidedBy"/>, <see cref="DecidedAt"/>, <see cref="DecisionNote"/>;
+    /// <see cref="Status"/> vẫn Draft cho tới khi AI Service xác nhận. Còn giá trị nghĩa là lượt quyết đang chạy, hoặc đã xong ở AI Service mà backend chưa kịp ghi:
+    /// lượt thử lại hoặc danh sách sẽ đối chiếu với AI Service rồi hoàn tất.
     /// </summary>
     public KnowledgeReviewStatus? PendingStatus { get; set; }
-
-    /// <summary>Người của ý định đang chờ; là người được audit khi ý định được hoàn tất, kể cả khi hệ thống hoàn tất hộ.</summary>
-    public Guid? PendingBy { get; set; }
-
-    public DateTimeOffset? PendingAt { get; set; }
-
-    /// <summary>Ghi chú từ chối đi kèm ý định. Không vào audit.</summary>
-    public string? PendingNote { get; set; }
 }
 
 /// <summary>Một dòng duy nhất: thời điểm backend bắt đầu ghi người soạn (giờ chạy migration). Tài liệu tạo ở AI Service trước mốc này mới được coi là "cũ" (S3).</summary>
