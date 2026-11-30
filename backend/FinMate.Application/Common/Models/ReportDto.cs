@@ -14,6 +14,8 @@ namespace FinMate.Application.Common.Models;
 /// <param name="TransferInflowCents">Nhận từ ví khác của chính mình; chỉ khác 0 khi xem một ví.</param>
 /// <param name="RefundSurplusCents">max(0, tổng hoàn − tổng chi gộp) của kỳ: phần chi ròng âm bị chặn để <c>totalSpentCents</c> không âm.</param>
 /// <param name="ReversalNetCents">Tác động số dư của cặp đảo giao dịch (có dấu): âm khi khoản gốc bị đảo ở kỳ này mà lệnh đảo ở kỳ khác, dương khi ngược lại, 0 khi cả cặp cùng kỳ.</param>
+/// <param name="TotalInflowCents">Tổng tiền vào (BR-05): thu + hoàn đã nhận + vay vào + quỹ vào + chuyển vào + đảoRòng nếu dương.</param>
+/// <param name="TotalOutflowCents">Tổng tiền ra (BR-06): chi GỘP + vay ra + quỹ ra + chuyển ra + |đảoRòng| nếu âm. Vào − ra = <c>NetCents</c>.</param>
 public record CashFlowDto(
     long NetCents,
     long LoanOutflowCents,
@@ -23,7 +25,9 @@ public record CashFlowDto(
     long TransferOutflowCents,
     long TransferInflowCents,
     long RefundSurplusCents,
-    long ReversalNetCents);
+    long ReversalNetCents,
+    long TotalInflowCents,
+    long TotalOutflowCents);
 
 public record MonthlySummaryDto(
     DateTimeOffset PeriodStart,
@@ -38,7 +42,8 @@ public record MonthlySummaryDto(
     long? CrossPeriodRefundCents = null,
     long PrevMonthIncomeCents = 0,
     double? IncomeChangePercent = null,
-    CashFlowDto? CashFlow = null);
+    CashFlowDto? CashFlow = null,
+    double? SavingRatePercent = null);
 
 /// <param name="PrevSpentCents">Cùng danh mục ở tháng liền trước (0 nếu không có).</param>
 /// <param name="SavedCents">Tiết kiệm so với tháng trước = max(0, PrevSpentCents − SpentCents); chỉ có ở tab chi, tab thu luôn 0.</param>

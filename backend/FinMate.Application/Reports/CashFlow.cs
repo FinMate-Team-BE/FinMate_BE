@@ -58,22 +58,43 @@ public static class CashFlowCalculator
     {
         var list = days.ToList();
         var netSpent = list.Sum(p => p.SpentCents);
+        var income = list.Sum(p => p.IncomeCents);
+        var refunded = list.Sum(p => p.RefundedCents);
+        var loanOut = list.Sum(p => p.LoanOutflowCents);
+        var loanIn = list.Sum(p => p.LoanInflowCents);
+        var fundOut = list.Sum(p => p.GroupFundOutflowCents);
+        var fundIn = list.Sum(p => p.GroupFundInflowCents);
+        var transferOut = list.Sum(p => p.TransferOutflowCents);
+        var transferIn = list.Sum(p => p.TransferInflowCents);
+        var reversal = list.Sum(p => p.ReversalNetCents);
+        // BR-05/06: tiền vào / ra thật. Chi GỘP = chi ròng + hoàn đã nhận; cặp đảo chỉ góp phần ròng của KỲ, về phía theo dấu.
+        var inflow = income + refunded + loanIn + fundIn + transferIn + Math.Max(0, reversal);
+        var outflow = netSpent + refunded + loanOut + fundOut + transferOut + Math.Max(0, -reversal);
         return (
             Math.Max(0, netSpent),
-            list.Sum(p => p.IncomeCents),
+            income,
             list.Sum(p => p.TransactionCount),
-            list.Sum(p => p.RefundedCents),
+            refunded,
             new CashFlowDto(
                 list.Sum(p => p.CashNetCents),
-                list.Sum(p => p.LoanOutflowCents),
-                list.Sum(p => p.LoanInflowCents),
-                list.Sum(p => p.GroupFundOutflowCents),
-                list.Sum(p => p.GroupFundInflowCents),
-                list.Sum(p => p.TransferOutflowCents),
-                list.Sum(p => p.TransferInflowCents),
+                loanOut,
+                loanIn,
+                fundOut,
+                fundIn,
+                transferOut,
+                transferIn,
                 Math.Max(0, -netSpent),
-                list.Sum(p => p.ReversalNetCents)));
+                reversal,
+                inflow,
+                outflow));
     }
+
+    /// <summary>
+    /// BR-12: tỷ lệ tiết kiệm THỰC TẾ của kỳ (không liên quan khoản tiết kiệm kế hoạch của chi an toàn), làm tròn 1 chữ số; âm khi chi nhiều hơn
+    /// thu, null khi không có thu. Truyền đúng <c>totalIncomeCents</c> / <c>totalSpentCents</c> của báo cáo.
+    /// </summary>
+    public static double? SavingRatePercent(long incomeCents, long spentCents)
+        => incomeCents > 0 ? Math.Round((incomeCents - spentCents) * 100.0 / incomeCents, 1) : null;
 
     private static DailySpendPoint Day(DateOnly date, IEnumerable<CashFlowRow> rows, Guid? accountId)
     {

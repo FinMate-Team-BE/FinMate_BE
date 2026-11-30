@@ -60,10 +60,72 @@ public class CashFlowCalculatorTests
         => rows.Sum(r => r.Legs.Where(l => account is null || l.AccountId == account).Sum(l => l.DeltaCents));
 
     private static void AssertInvariant(long spent, long income, CashFlowDto c, string because)
-        => c.NetCents.Should().Be(
+    {
+        c.NetCents.Should().Be(
             income - spent - c.LoanOutflowCents + c.LoanInflowCents - c.GroupFundOutflowCents + c.GroupFundInflowCents
             - c.TransferOutflowCents + c.TransferInflowCents + c.RefundSurplusCents + c.ReversalNetCents,
             because);
+        (c.TotalInflowCents - c.TotalOutflowCents).Should().Be(c.NetCents, "tổng vào − tổng ra = dòng tiền thuần ({0})", because);
+        c.TotalInflowCents.Should().BeGreaterThanOrEqualTo(0, because);
+        c.TotalOutflowCents.Should().BeGreaterThanOrEqualTo(0, because);
+    }
+
+    // BR-05/06: tổng vào / ra là tiền đi thật: chi GỘP ở phía ra, hoàn đã nhận ở phía vào.
+    private static (long In, long Out) Totals(Guid? account, params CashFlowRow[] rows)
+    {
+        var (spent, income, _, _, cashFlow) = CashFlowCalculator.Period(CashFlowCalculator.ByDay(rows, account));
+        AssertInvariant(spent, income, cashFlow, "kỳ");
+        cashFlow.NetCents.Should().Be(Balance(rows, account));
+        return (cashFlow.TotalInflowCents, cashFlow.TotalOutflowCents);
+    }
+
+    [Fact]
+    public void Totals_RefundsLargerThanSpending_KeepGrossSpendingOutAndWholeRefundIn()
+        => Totals(null,
+                Row(Nov1, TransactionType.Debit, 100_000, Vcb),
+                Row(Nov2, TransactionType.Credit, 300_000, Vcb, relation: TransactionRelation.Refund))
+            .Should().Be((300_000L, 100_000L));
+
+    [Fact]
+    public void Totals_AReversalPair_CountsOnlyItsNet_OnTheSideOfItsSign()
+    {
+        var original = Row(OctDay, TransactionType.Debit, 400_000, Vcb, reversed: true);
+        var reversal = Row(Nov2, TransactionType.Credit, 400_000, Vcb, relation: TransactionRelation.Reversal);
+
+        Totals(null, original).Should().Be((0L, 400_000L), "chỉ có khoản gốc trong kỳ");
+        Totals(null, reversal).Should().Be((400_000L, 0L), "chỉ có lệnh đảo trong kỳ");
+        Totals(null, original, reversal).Should().Be((0L, 0L), "cả cặp trong cùng kỳ");
+    }
+
+    [Fact]
+    public void Totals_IncludeLoanAndGroupFundMoneyBothWays()
+        => Totals(null,
+                Row(Nov1, TransactionType.Credit, 10_000_000, Vcb),
+                Row(Nov1, TransactionType.Debit, 5_000_000, Vcb, loan: true),
+                Row(Nov2, TransactionType.Credit, 3_000_000, Vcb, loan: true),
+                Row(Nov1, TransactionType.Transfer, 500_000, Momo, fund: true, fundDirection: GroupFundDirection.Out),
+                Row(Nov2, TransactionType.Transfer, 150_000, Cash, fund: true, fundDirection: GroupFundDirection.In))
+            .Should().Be((13_150_000L, 5_500_000L));
+
+    [Fact]
+    public void Totals_AnOwnWalletTransfer_OnlyShowsWhenViewingOneWallet()
+    {
+        var transfer = Row(Nov1, TransactionType.Transfer, 2_000_000, Vcb, counter: Momo);
+
+        Totals(null, transfer).Should().Be((0L, 0L));
+        Totals(Vcb, transfer).Should().Be((0L, 2_000_000L));
+        Totals(Momo, transfer).Should().Be((2_000_000L, 0L));
+    }
+
+    [Theory]
+    [InlineData(20_000_000, 15_000_000, 25.0)]
+    [InlineData(3_000, 2_000, 33.3)]
+    [InlineData(1_000_000, 0, 100.0)]
+    [InlineData(1_000_000, 1_500_000, -50.0)]
+    [InlineData(0, 500_000, null)]
+    [InlineData(0, 0, null)]
+    public void SavingRate_IsIncomeMinusSpentOverIncome_OrNullWithoutIncome(long income, long spent, double? expected)
+        => CashFlowCalculator.SavingRatePercent(income, spent).Should().Be(expected);
 
     public static TheoryData<int> Scopes => new() { -1, 0, 1, 2 };   // -1 = mọi ví, còn lại = chỉ số ví
 

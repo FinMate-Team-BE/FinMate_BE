@@ -3,7 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FinMate.API.Controllers;
+using FinMate.Application.Common;
+using FinMate.Infrastructure.BackgroundJobs;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -17,11 +20,13 @@ namespace FinMate.Tests.Integration.Controllers;
 public class ReportCashFlowInvariantTests : IClassFixture<AuthApiFactory>
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly AuthApiFactory _factory;
     private readonly HttpClient _client;
     private string _token = string.Empty;
 
     public ReportCashFlowInvariantTests(AuthApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -68,6 +73,41 @@ public class ReportCashFlowInvariantTests : IClassFixture<AuthApiFactory>
             - F("loanOutflowCents") + F("loanInflowCents") - F("groupFundOutflowCents") + F("groupFundInflowCents")
             - F("transferOutflowCents") + F("transferInflowCents") + F("refundSurplusCents") + F("reversalNetCents"),
             scope);
+        (F("totalInflowCents") - F("totalOutflowCents")).Should().Be(F("netCents"), scope);
+    }
+
+    private static void AssertSavingRate(JsonElement summary, string scope)
+    {
+        var income = summary.GetProperty("totalIncomeCents").GetInt64();
+        var spent = summary.GetProperty("totalSpentCents").GetInt64();
+        var rate = summary.GetProperty("savingRatePercent");
+        if (income == 0)
+        {
+            rate.ValueKind.Should().Be(JsonValueKind.Null, scope);
+        }
+        else
+        {
+            rate.GetDouble().Should().Be(Math.Round((income - spent) * 100.0 / income, 1), scope);
+        }
+    }
+
+    /// <summary>period-summary của đúng tháng hiện tại phải ra cùng số với monthly-summary (BR-05, 06, 12, 30), kể cả số lượng giao dịch.</summary>
+    private async Task AssertPeriodMatchesMonthAsync(JsonElement month, Guid? wallet, string scope)
+    {
+        var today = VietnamTime.Today();
+        var first = new DateOnly(today.Year, today.Month, 1);
+        var period = await SendAsync(HttpMethod.Get,
+            $"/api/v1/reports/period-summary?fromDate={first:yyyy-MM-dd}&toDate={first.AddMonths(1).AddDays(-1):yyyy-MM-dd}"
+            + (wallet is null ? "" : $"&accountId={wallet}"));
+
+        AssertInvariant(period, "period-summary " + scope);
+        AssertSavingRate(month, scope);
+        AssertSavingRate(period, scope);
+        period.GetProperty("cashFlow").GetRawText().Should().Be(month.GetProperty("cashFlow").GetRawText(), scope);
+        foreach (var field in new[] { "totalSpentCents", "totalIncomeCents", "transactionCount" })
+        {
+            period.GetProperty(field).GetInt64().Should().Be(month.GetProperty(field).GetInt64(), $"{field} {scope}");
+        }
     }
 
     [Fact]
@@ -98,13 +138,27 @@ public class ReportCashFlowInvariantTests : IClassFixture<AuthApiFactory>
         AssertInvariant(all, "mọi ví");
         all.GetProperty("cashFlow").GetProperty("netCents").GetInt64().Should().Be(await BalanceAsync(a) + await BalanceAsync(b) - 15_000_000);
         all.GetProperty("cashFlow").GetProperty("transferOutflowCents").GetInt64().Should().Be(0);
+        // Mọi ví: chi gộp 300k + 400k + cho vay 500k; vào = thu 1tr + đi vay 200k + hoàn 100k; chuyển ví và cặp đảo cùng kỳ không tính.
+        (all.GetProperty("cashFlow").GetProperty("totalInflowCents").GetInt64(), all.GetProperty("cashFlow").GetProperty("totalOutflowCents").GetInt64())
+            .Should().Be((1_300_000L, 1_200_000L));
+        await AssertPeriodMatchesMonthAsync(all, null, "mọi ví");
 
         foreach (var (wallet, start, name) in new[] { (a, 10_000_000L, "ví A"), (b, 5_000_000L, "ví B") })
         {
             var one = await SendAsync(HttpMethod.Get, $"/api/v1/reports/monthly-summary?accountId={wallet}");
             AssertInvariant(one, name);
             one.GetProperty("cashFlow").GetProperty("netCents").GetInt64().Should().Be(await BalanceAsync(wallet) - start, name);
+            await AssertPeriodMatchesMonthAsync(one, wallet, name);
         }
+
+        // Ngày đã chốt vào daily_summaries (đường cache của báo cáo mọi ví) vẫn ra đúng tổng vào / ra, không cần cột mới.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DailySummaryJob>().SummariseAsync(VietnamTime.Today());
+        }
+
+        var cached = await SendAsync(HttpMethod.Get, "/api/v1/reports/monthly-summary");
+        cached.GetProperty("cashFlow").GetRawText().Should().Be(all.GetProperty("cashFlow").GetRawText(), "đọc từ daily_summaries");
 
         var day = (await SendAsync(HttpMethod.Get, "/api/v1/reports/timeline?limit=50")).EnumerateArray().Single();
         AssertInvariant(day, "ngày của timeline");

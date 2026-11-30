@@ -14,7 +14,8 @@ public record GetPeriodSummaryQuery(Guid UserId, DateOnly From, DateOnly To, Gui
 public record PeriodSummaryDto(
     DateOnly From, DateOnly To, long TotalSpentCents, long TotalIncomeCents, long NetCents, int TransactionCount,
     DateOnly PrevFrom, DateOnly PrevTo, long PrevTotalSpentCents, long PrevTotalIncomeCents,
-    double? SpentChangePercent, double? IncomeChangePercent);
+    double? SpentChangePercent, double? IncomeChangePercent,
+    CashFlowDto? CashFlow = null, double? SavingRatePercent = null);
 
 public interface IGetPeriodSummaryQueryHandler
 {
@@ -53,13 +54,15 @@ public class GetPeriodSummaryQueryHandler : IGetPeriodSummaryQueryHandler
         var prevTo = query.From.AddDays(-1);
         var prevFrom = prevTo.AddDays(-(length - 1));
 
-        var points = await _reportRepository.GetDailySpendAsync(query.UserId, query.From, query.To, ct, query.AccountId);
+        // Kỳ đang xem cần cả ngày chỉ có dòng tiền (như báo cáo tháng); các ngày đó không có giao dịch được đếm. Kỳ trước chỉ lấy chi / thu.
+        var points = await _reportRepository.GetDailySpendAsync(query.UserId, query.From, query.To, ct, query.AccountId, includeCashFlowOnlyDays: true);
         var prevPoints = await _reportRepository.GetDailySpendAsync(query.UserId, prevFrom, prevTo, ct, query.AccountId);
         // Cùng phép cộng với báo cáo tháng: chi của một KỲ không âm, kể cả kỳ chỉ có hoàn tiền cho món mua trước đó (BR-30).
-        var (spent, income, count, _, _) = CashFlowCalculator.Period(points);
+        var (spent, income, count, _, cashFlow) = CashFlowCalculator.Period(points);
         var (prevSpent, prevIncome, _, _, _) = CashFlowCalculator.Period(prevPoints);
         return new PeriodSummaryDto(
             query.From, query.To, spent, income, income - spent, count,
-            prevFrom, prevTo, prevSpent, prevIncome, Change(spent, prevSpent), Change(income, prevIncome));
+            prevFrom, prevTo, prevSpent, prevIncome, Change(spent, prevSpent), Change(income, prevIncome),
+            cashFlow, CashFlowCalculator.SavingRatePercent(income, spent));
     }
 }
