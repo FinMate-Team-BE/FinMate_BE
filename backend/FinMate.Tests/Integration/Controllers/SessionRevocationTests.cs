@@ -90,10 +90,10 @@ public class SessionRevocationTests : IClassFixture<AuthApiFactory>
 
         (await SendAsync(HttpMethod.Get, Protected)).Should().Be(HttpStatusCode.Unauthorized);
 
-        // Mốc thu hồi tính theo giây nguyên kế tiếp: đăng nhập lại sau mốc thì token mới phải dùng được.
+        // Mốc thu hồi tính theo mili giây (claim iat_ms): đăng nhập lại NGAY, cùng giây với lệnh thu hồi, thì token mới phải dùng được.
+        // Bản trước chờ 1,1 giây vì mốc là "giây hiện tại + 1"; bỏ chờ để test khẳng định đúng hành vi mới.
         if (action != "delete-account")
         {
-            await Task.Delay(1100);
             token = await LoginAsync(action == "logout-all" ? Password : NewPassword);
             (await SendAsync(HttpMethod.Get, Protected)).Should().Be(HttpStatusCode.OK);
         }

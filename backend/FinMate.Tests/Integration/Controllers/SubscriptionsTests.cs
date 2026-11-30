@@ -351,7 +351,9 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         var manager = await ManagerAsync();
         (await SetRoleAsync(admin, manager.Id, UserRole.User)).StatusCode.Should().Be(HttpStatusCode.OK);
 
-        (await _client.SendAsync(Request(HttpMethod.Get, $"{Ops}/plans", manager.Token))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Hạ quyền thu hồi luôn access token đang sống (IAccessTokenRevocationStore, PR #49): token cũ bị từ chối ở bước xác thực (401),
+        // không còn tới được bước phân quyền (403 như trước). Đăng nhập lại thì là User thường.
+        (await _client.SendAsync(Request(HttpMethod.Get, $"{Ops}/plans", manager.Token))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
