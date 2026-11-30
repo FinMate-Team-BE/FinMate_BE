@@ -92,8 +92,33 @@ public static class RateLimitingMiddleware
         return string.IsNullOrEmpty(userId) ? $"ip:{ClientIp(context)}" : $"user:{userId}";
     }
 
-    private static string ClientIp(HttpContext context)
-        => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    private static string ClientIp(HttpContext context) => PartitionAddress(context.Connection.RemoteIpAddress);
+
+    /// <summary>
+    /// Review PR #48: IPv6 gom theo tiền tố /64. Một thuê bao thường được cấp nguyên một /64, nên phân vùng theo từng địa chỉ cho kẻ dò mã
+    /// 2⁶⁴ ngăn hạn mức riêng. IPv4 giữ nguyên địa chỉ; IPv4 viết dạng IPv6 (<c>::ffff:a.b.c.d</c>) tính như IPv4.
+    /// </summary>
+    internal static string PartitionAddress(System.Net.IPAddress? address)
+    {
+        if (address is null)
+        {
+            return "unknown";
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            return address.ToString();
+        }
+
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new System.Net.IPAddress(bytes) + "/64";
+    }
 
     private static int Read(IConfiguration configuration, string key, int fallback)
         => int.TryParse(configuration[key], out var value) && value > 0 ? value : fallback;

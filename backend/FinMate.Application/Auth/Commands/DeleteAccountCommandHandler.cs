@@ -105,8 +105,15 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
             return;
         }
 
-        if (_otp is null || string.IsNullOrWhiteSpace(command.Otp)
-            || await _otp.VerifyAsync(user.Email, OtpPurpose.AccountDeletion, command.Otp.Trim(), ct) != OtpVerifyResult.Valid)
+        var result = _otp is null || string.IsNullOrWhiteSpace(command.Otp)
+            ? OtpVerifyResult.Invalid
+            : await _otp.VerifyAsync(user.Email, OtpPurpose.AccountDeletion, command.Otp.Trim(), ct);
+        if (result == OtpVerifyResult.Locked)
+        {
+            throw VerifyEmailCommandHandler.Failure(result);
+        }
+
+        if (result != OtpVerifyResult.Valid)
         {
             throw new AuthenticationException(AuthErrorCodes.InvalidCredentials, "Mã xác nhận không đúng hoặc đã hết hạn.");
         }

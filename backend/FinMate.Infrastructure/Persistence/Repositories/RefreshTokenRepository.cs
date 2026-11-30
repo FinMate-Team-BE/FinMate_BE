@@ -45,17 +45,35 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken ct = default)
+    /// <summary>
+    /// Review PR #48 (G2): đánh dấu token cũ bằng một UPDATE có điều kiện <c>revoked_at IS NULL</c>, nên trong nhiều lượt refresh cùng token chỉ
+    /// một lượt đổi được dòng; các lượt khác nhận false (0 dòng) và không chèn gì. Token mới chèn trong cùng transaction.
+    /// </summary>
+    public async Task<bool> RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
         try
         {
-            oldToken.RevokedAt = DateTimeOffset.UtcNow;
-            oldToken.ReplacedByTokenHash = newToken.TokenHash;
-            _context.RefreshTokens.Add(newToken);
+            var now = DateTimeOffset.UtcNow;
+            var claimed = await _context.RefreshTokens
+                .Where(r => r.Id == oldToken.Id && r.RevokedAt == null)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(r => r.RevokedAt, now)
+                    .SetProperty(r => r.ReplacedByTokenHash, newToken.TokenHash), ct);
+            if (claimed == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return false;
+            }
 
+            _context.RefreshTokens.Add(newToken);
             await _context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+
+            // Đồng bộ thực thể đang được theo dõi với dòng vừa cập nhật thẳng dưới DB.
+            oldToken.RevokedAt = now;
+            oldToken.ReplacedByTokenHash = newToken.TokenHash;
+            return true;
         }
         catch
         {

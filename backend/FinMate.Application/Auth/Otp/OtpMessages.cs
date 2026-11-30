@@ -73,4 +73,30 @@ public static class OtpMessages
 
         Nếu bạn đổi ý trước thời điểm đó, hãy liên hệ bộ phận hỗ trợ của FinMate.
         """);
+
+    /// <summary>Review PR #48 (G1): báo chủ email khi Google được liên kết vào tài khoản chưa xác minh và mật khẩu cũ bị xoá. Không mã, không link.</summary>
+    public static (string Subject, string Body) GoogleLinked() => (
+        "FinMate — Tài khoản của bạn vừa được liên kết với Google",
+        """
+        Chào bạn,
+
+        Tài khoản FinMate dùng địa chỉ email này vừa được liên kết với tài khoản Google của bạn.
+
+        Email này chưa từng được xác minh trước đó, nên mật khẩu cũ của tài khoản đã bị xoá và mọi phiên đăng nhập cũ đã bị đăng xuất.
+        Từ nay bạn đăng nhập bằng Google. Muốn dùng thêm mật khẩu, hãy chọn "Quên mật khẩu" trong app.
+
+        Nếu bạn không vừa đăng nhập FinMate bằng Google, hãy liên hệ bộ phận hỗ trợ của FinMate.
+        """);
+
+    /// <summary>Review PR #48 (TP3): quá nhiều lượt nhập sai mã; tạm dừng kiểm mã của email + mục đích này. Không mã, không link.</summary>
+    public static (string Subject, string Body) OtpLocked() => (
+        "FinMate — Tạm dừng nhập mã vì nhập sai nhiều lần",
+        """
+        Chào bạn,
+
+        Có nhiều lần nhập sai mã xác nhận gửi tới địa chỉ email này. Để bảo vệ tài khoản, FinMate tạm dừng việc nhập mã
+        (ví dụ mã đặt lại mật khẩu) trong một thời gian. Bạn vẫn đăng nhập được bằng mật khẩu hiện tại hoặc bằng Google.
+
+        Nếu không phải bạn vừa nhập mã, có thể ai đó đang thử vào tài khoản của bạn. Mật khẩu hiện tại của bạn chưa bị đổi.
+        """);
 }

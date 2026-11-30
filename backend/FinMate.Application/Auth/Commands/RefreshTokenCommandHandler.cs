@@ -62,6 +62,13 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
         var user = await _userRepository.GetByIdAsync(existing.UserId, ct)
             ?? throw new AuthenticationException(AuthErrorCodes.TokenInvalid, "Refresh token không hợp lệ.");
 
+        // Review PR #48 (G2): khoá tài khoản thu hồi mọi token, nhưng một refresh đang chạy đúng lúc đó vẫn chèn được token mới sau lượt thu hồi.
+        // Kiểm ở đây để token sót lại không gia hạn được nữa.
+        if (user.IsLocked)
+        {
+            throw new AuthenticationException(AuthErrorCodes.AccountLocked, "Tài khoản đã bị khóa.");
+        }
+
         // Gia hạn không phải nhập lại mã, nhưng không vượt quá thời hạn tính từ lần nhập thật.
         var now = DateTimeOffset.UtcNow;
         var opsVerified = user.Role.IsInternal() && OpsTwoFactorRules.IsStillVerified(existing.OpsVerifiedAt, now);
@@ -77,7 +84,13 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
             OpsVerifiedAt = opsVerified ? existing.OpsVerifiedAt : null,
         };
 
-        await _refreshTokenRepository.RotateAsync(existing, newToken, ct);
+        if (!await _refreshTokenRepository.RotateAsync(existing, newToken, ct))
+        {
+            // Một lượt khác vừa đổi chính token này (G2): hai bên cùng cầm một token là dấu hiệu token bị lộ, xử lý như dùng lại.
+            await _refreshTokenRepository.RevokeAllForUserAsync(existing.UserId, ct);
+            await _auditLogService.LogAsync(AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: ct);
+            throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
+        }
 
         return new AuthResultDto(accessToken, newRefresh.RawToken, newRefresh.ExpiresAt);
     }

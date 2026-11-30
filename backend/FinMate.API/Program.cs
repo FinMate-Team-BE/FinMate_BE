@@ -404,7 +404,9 @@ public class Program
             googleOAuthEnabled,
             builder.Configuration["GOOGLE_CLIENT_ID"]!,
             googleRedirectUri ?? "",
-            builder.Configuration["MOBILE_DEEP_LINK"]));
+            builder.Configuration["MOBILE_DEEP_LINK"],
+            // Review PR #48 (G3): mặc định TẮT; bật phải ghi rõ true.
+            WebFlowEnabled: bool.TryParse(builder.Configuration["GOOGLE_WEB_FLOW_ENABLED"], out var googleWebFlow) && googleWebFlow));
 
         builder.Services.AddScoped<IGoogleOAuthStore, GoogleOAuthStore>();
 
@@ -417,6 +419,10 @@ public class Program
         builder.Services.AddHttpClient("google-oauth");
         builder.Services.AddScoped<IGoogleCodeExchanger, VaultGoogleCodeExchanger>();
         builder.Services.AddScoped<IOtpService, OtpService>();
+        // Review PR #48 (TP3): hạn mức lượt nhập sai mã theo email + mục đích, cộng dồn qua mọi lần xin mã.
+        builder.Services.AddSingleton(new OtpLimits(
+            FailedPerHour: int.TryParse(builder.Configuration["OTP_FAILED_ATTEMPTS_PER_HOUR"], out var otpPerHour) && otpPerHour > 0 ? otpPerHour : 10,
+            FailedPerDay: int.TryParse(builder.Configuration["OTP_FAILED_ATTEMPTS_PER_DAY"], out var otpPerDay) && otpPerDay > 0 ? otpPerDay : 20));
 
         builder.Services.AddScoped<LoggingEmailSender>();
 
@@ -926,7 +932,7 @@ public class Program
         }
 
         // TRƯỚC mọi middleware đọc IP hay scheme — nó viết lại chính hai thứ đó.
-        if (TrustedProxies.BuildOptions(trustedProxies) is { } forwardedHeaders)
+        if (TrustedProxies.BuildOptions(trustedProxies, warning => app.Logger.LogWarning("{Warning}", warning)) is { } forwardedHeaders)
         {
             app.UseForwardedHeaders(forwardedHeaders);
         }
@@ -958,15 +964,19 @@ public class Program
         // vốn không được lợi gì từ việc chặn sớm hơn.
         app.UseRateLimiter();
 
-        var hangfireUser = builder.Configuration["HANGFIRE_DASHBOARD_USER"];
-        var hangfirePass = builder.Configuration["HANGFIRE_DASHBOARD_PASS"];
-        app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        // Review PR #48 (quyết định 4): chỉ map khi Development hoặc HANGFIRE_DASHBOARD_ENABLED=true; khi bật vẫn có basic auth.
+        if (HangfireBasicAuthFilter.ShouldMapDashboard(app.Environment.IsDevelopment(), builder.Configuration))
         {
-            Authorization = new[]
+            var hangfireUser = builder.Configuration["HANGFIRE_DASHBOARD_USER"];
+            var hangfirePass = builder.Configuration["HANGFIRE_DASHBOARD_PASS"];
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions
             {
-                new HangfireBasicAuthFilter(hangfireUser, hangfirePass),
-            },
-        });
+                Authorization = new[]
+                {
+                    new HangfireBasicAuthFilter(hangfireUser, hangfirePass),
+                },
+            });
+        }
 
         // 03:00 giờ VN. Hangfire đọc cron theo UTC.
         RecurringJob.AddOrUpdate<DataDeletionJob>(

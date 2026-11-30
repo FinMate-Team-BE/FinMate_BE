@@ -32,9 +32,9 @@ public class SendEmailVerificationCommandHandler : ISendEmailVerificationCommand
         var issued = await _otpService.IssueAsync(command.Email, OtpPurpose.VerifyEmail, ct);
         if (!issued.Issued)
         {
-            // Đang trong thời gian chờ. Vẫn không báo ra ngoài — biết được là biết email có thật.
-            throw new BusinessRuleException(
-                AuthErrorCodes.OtpRequestedTooSoon, "Vui lòng đợi một phút trước khi xin mã mới.");
+            // Đang trong thời gian chờ: mã đã gửi vẫn dùng được. Im lặng như hai nhánh trên (review PR #48, G12): báo lỗi riêng ở đây
+            // là cho biết email này đã đăng ký mà chưa xác minh. App tự đếm ngược 60 giây.
+            return;
         }
 
         var (subject, body) = OtpMessages.VerifyEmail(issued.Code!);

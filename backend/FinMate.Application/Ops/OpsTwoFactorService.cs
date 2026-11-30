@@ -94,9 +94,7 @@ public sealed class OpsTwoFactorService : IOpsTwoFactorService
         if (result != OtpVerifyResult.Valid)
         {
             await _audit.LogAsync(AuditEvents.OpsTwoFactorFailed, user.Id, ip, ct: ct);
-            throw result == OtpVerifyResult.TooManyAttempts
-                ? new BusinessRuleException(AuthErrorCodes.OtpTooManyAttempts, "Bạn đã nhập sai quá nhiều lần. Vui lòng xin mã mới.")
-                : new BusinessRuleException(AuthErrorCodes.OtpInvalid, "Mã không hợp lệ hoặc đã hết hạn.");
+            throw FinMate.Application.Auth.Commands.VerifyEmailCommandHandler.Failure(result);
         }
 
         await _refreshTokens.MarkOpsVerifiedAsync(session, DateTimeOffset.UtcNow, ct);

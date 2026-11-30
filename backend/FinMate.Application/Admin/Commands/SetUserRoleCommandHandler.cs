@@ -1,3 +1,4 @@
+using FinMate.Application.Ops;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -13,13 +14,16 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<SetUserRoleCommand> _validator;
+    private readonly IOpsAccessService _access;
 
     public SetUserRoleCommandHandler(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
-        IValidator<SetUserRoleCommand> validator)
+        IValidator<SetUserRoleCommand> validator,
+        IOpsAccessService access)
     {
+        _access = access;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _auditLogService = auditLogService;
@@ -30,6 +34,10 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
         SetUserRoleCommand command, CancellationToken ct = default)
     {
         await _validator.ValidateAndThrowAsync(command, ct);
+
+        // Review PR #48 (TP4): vai trò trong token sống tới 15 phút sau khi người cấp bị hạ quyền hoặc khoá. Cấp vai trò là việc nhạy cảm
+        // nhất của trang quản trị, nên đọc lại người cấp từ DB: phải còn là Admin hoạt động.
+        await _access.RequireAsync(command.AdminId, OpsCapability.ManageSystem, ct);
 
         // Chặn TRƯỚC khi nạp user: kể cả thăng chính mình cũng chặn, vì một admin tự nâng
         // quyền cho mình thì audit log mất hẳn ý nghĩa "ai trao quyền cho ai".
@@ -57,20 +65,53 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
                 "Tài khoản này đang chờ xoá. Huỷ yêu cầu xoá trước khi cấp quyền quản trị.");
         }
 
-        if (user.Role == UserRole.Admin && await _userRepository.CountActiveAdminsAsync(ct) <= 1)
-        {
-            // Đếm admin còn HOẠT ĐỘNG (chưa bị khoá). Hạ nốt người cuối là hệ thống không còn
-            // ai quản trị được, mà đường cứu duy nhất là sửa ADMIN_SEED_* rồi khởi động lại
-            // service — không làm được qua API.
-            throw new BusinessRuleException(
-                AdminErrorCodes.CannotDemoteLastAdmin,
-                "Đây là admin hoạt động cuối cùng. Cấp quyền cho người khác trước khi hạ quyền tài khoản này.");
-        }
-
+        // Các kiểm tra phía trên chỉ để thất bại nhanh. Review PR #50: mọi thứ quyết định việc đổi vai trò phải đọc lại SAU khi có khoá, vì
+        // trong lúc chờ khoá một request khác có thể đã thăng người đích lên Admin, hạ quyền người cấp, hay người đích đã xin xoá tài khoản.
         var previousRole = user.Role;
-        user.AssignRole(command.Role, command.AdminId);   // ghi lại ai cấp (user_roles.assigned_by_user_id)
-        user.UpdatedAt = DateTimeOffset.UtcNow;
-        await _userRepository.UpdateAsync(user, ct);
+        var unchanged = false;
+
+        // Review PR #48 (G10): đếm và lưu nằm sau cùng một khoá, nên hai Admin hạ quyền nhau cùng lúc không thể cùng đếm được 2 rồi cùng lưu.
+        await _userRepository.RunWithAdminRoleLockAsync(async () =>
+        {
+            // Bỏ các thực thể đã nạp: EF trả lại đúng đối tượng đang theo dõi mà không nạp lại giá trị, nên không làm vậy thì "đọc lại" vẫn là dữ liệu cũ.
+            _userRepository.DiscardLoadedEntities();
+            await _access.RequireAsync(command.AdminId, OpsCapability.ManageSystem, ct);
+
+            user = await _userRepository.GetByIdAsync(command.TargetUserId, ct)
+                ?? throw new NotFoundException("User", command.TargetUserId);
+            previousRole = user.Role;
+            if (previousRole == command.Role)
+            {
+                unchanged = true;
+                return;
+            }
+
+            if (command.Role.IsInternal() && user.DeletedAt is not null)
+            {
+                throw new BusinessRuleException(
+                    AdminErrorCodes.CannotPromoteDeletedUser,
+                    "Tài khoản này đang chờ xoá. Huỷ yêu cầu xoá trước khi cấp quyền quản trị.");
+            }
+
+            if (previousRole == UserRole.Admin && await _userRepository.CountActiveAdminsAsync(ct) <= 1)
+            {
+                // Đếm admin còn HOẠT ĐỘNG (chưa bị khoá). Hạ nốt người cuối là hệ thống không còn
+                // ai quản trị được, mà đường cứu duy nhất là sửa ADMIN_SEED_* rồi khởi động lại
+                // service — không làm được qua API.
+                throw new BusinessRuleException(
+                    AdminErrorCodes.CannotDemoteLastAdmin,
+                    "Đây là admin hoạt động cuối cùng. Cấp quyền cho người khác trước khi hạ quyền tài khoản này.");
+            }
+
+            user.AssignRole(command.Role, command.AdminId);   // ghi lại ai cấp (user_roles.assigned_by_user_id)
+            user.UpdatedAt = DateTimeOffset.UtcNow;
+            await _userRepository.UpdateAsync(user, ct);
+        }, ct);
+
+        if (unchanged)
+        {
+            return AdminMapper.ToDto(user);
+        }
 
         if (command.Role.Rank() < previousRole.Rank())
         {

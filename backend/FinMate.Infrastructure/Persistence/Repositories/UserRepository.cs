@@ -62,6 +62,27 @@ public class UserRepository : IUserRepository
     public Task<int> CountActiveAdminsAsync(CancellationToken ct = default)
         => _context.Users.CountAsync(u => u.RoleAssignment!.RoleId == UserRole.Admin && !u.IsLocked, ct);
 
+    private const string AdminRoleLockKey = "admin-role-change";
+
+    public void DiscardLoadedEntities() => _context.ChangeTracker.Clear();
+
+    public async Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        await work();
+
+        // CancellationToken.None: tới đây mọi bước đã xong, huỷ request lúc commit sẽ để lại trạng thái "không biết đã lưu chưa".
+        await transaction.CommitAsync(CancellationToken.None);
+    }
+
+    public async Task RunWithAdminRoleLockAsync(Func<Task> work, CancellationToken ct = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        await _context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({AdminRoleLockKey}, 0))", ct);
+        await work();
+        await transaction.CommitAsync(ct);
+    }
+
     public async Task<UserListResult> GetPageAsync(
         UserListFilter filter, CancellationToken ct = default)
     {

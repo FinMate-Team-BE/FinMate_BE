@@ -49,13 +49,13 @@ public class GoogleOAuthControllerTests : IClassFixture<AuthApiFactory>
     /// <summary>
     /// Client KHÔNG tự đi theo redirect: cả bài test nằm ở chỗ kiểm đúng cái Location trả về.
     /// </summary>
-    private HttpClient Client(bool enabled = true, string? deepLink = null)
+    private HttpClient Client(bool enabled = true, string? deepLink = null, bool webFlow = true)
     {
         var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<GoogleOAuthOptions>();
             services.AddSingleton(new GoogleOAuthOptions(
-                enabled, "test-client-id.apps.googleusercontent.com", RedirectUri, deepLink));
+                enabled, "test-client-id.apps.googleusercontent.com", RedirectUri, deepLink, WebFlowEnabled: webFlow));
             services.RemoveAll<IGoogleCodeExchanger>();
             services.AddSingleton<IGoogleCodeExchanger>(_exchanger);
         }));
@@ -238,5 +238,23 @@ public class GoogleOAuthControllerTests : IClassFixture<AuthApiFactory>
         response.StatusCode.Should().NotBe(HttpStatusCode.InternalServerError);
         var body = await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions);
         body!.Error.Code.Should().Be("AUTH_GOOGLE_OAUTH_NOT_CONFIGURED");
+    }
+
+    // ------------------------------------------------- review PR #48 (G3): cờ tắt
+
+    [Theory]
+    [InlineData("GET", "/api/v1/auth/google/start")]
+    [InlineData("GET", "/api/v1/auth/google/callback?code=c&state=s")]
+    [InlineData("POST", "/api/v1/auth/google/exchange")]
+    public async Task WithTheWebFlowSwitchedOffEveryEndpointIsNotFoundEvenWithASecret(string method, string url)
+    {
+        // state chưa gắn với trình duyệt (login CSRF) và app không dùng đường này: tắt hẳn tới khi cần.
+        var client = Client(enabled: true, webFlow: false);
+
+        var response = method == "GET"
+            ? await client.GetAsync(url)
+            : await client.PostAsJsonAsync(url, new GoogleHandoffRequest("bat-ky"), JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }
