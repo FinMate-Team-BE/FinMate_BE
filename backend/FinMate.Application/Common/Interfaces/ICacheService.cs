@@ -16,8 +16,9 @@ public interface ICacheService
     Task<string?> GetDeleteAsync(string key, CancellationToken ct = default);
 
     /// <summary>
-    /// Nguyên tử (Redis <c>INCRBY</c>): cộng <paramref name="delta"/> vào bộ đếm và trả giá trị mới. <paramref name="ttl"/> chỉ đặt khi khoá vừa được tạo,
-    /// nên cửa sổ tính từ lần đếm đầu và không bị kéo dài. Khoá là chuỗi thô như <see cref="SetIfNotExistsAsync"/>. Thêm ở review PR #48 (bộ đếm OTP);
+    /// Nguyên tử (Redis <c>INCRBY</c>): cộng <paramref name="delta"/> vào bộ đếm và trả giá trị mới. <paramref name="ttl"/> chỉ đặt khi khoá chưa có hạn
+    /// (vừa được tạo), nên cửa sổ tính từ lần đếm đầu và không bị kéo dài, kể cả khi bộ đếm đã về 0 rồi tăng lại. Delta âm trên khoá không còn
+    /// thì trả 0 và không tạo khoá. Khoá là chuỗi thô như <see cref="SetIfNotExistsAsync"/>. Thêm ở review PR #48 (bộ đếm OTP);
     /// bản mặc định ném lỗi để các cache giả trong test không phải viết lại hàm chúng không dùng.
     /// </summary>
     Task<long> IncrementAsync(string key, long delta, TimeSpan ttl, CancellationToken ct = default)
