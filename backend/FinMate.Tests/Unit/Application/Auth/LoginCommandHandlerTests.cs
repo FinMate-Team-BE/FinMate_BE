@@ -101,6 +101,28 @@ public class LoginCommandHandlerTests
 
         await act.Should().ThrowAsync<AuthenticationException>()
             .Where(e => e.ErrorCode == AuthErrorCodes.InvalidCredentials);
-        _passwordHasher.Verify(h => h.Verify(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+
+        // Review PR #48 (TP1): vẫn chạy BCrypt trên một hash giả, để tài khoản chỉ Google không trả lời nhanh hơn tài khoản có mật khẩu.
+        _passwordHasher.Verify(h => h.Verify("anything", It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UnknownEmail_StillPaysForOneHashCheck()
+    {
+        // Review PR #48 (TP1): email không có từng trả lời ngay, còn email có thật thì chờ BCrypt (~250 ms): đo thời gian là dò được tài khoản.
+        _userRepository.Setup(r => r.GetByEmailAsync("khong.co@finmate.local", It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+
+        var act = () => _handler.HandleAsync(new LoginCommand("khong.co@finmate.local", "anything"));
+
+        await act.Should().ThrowAsync<AuthenticationException>().Where(e => e.ErrorCode == AuthErrorCodes.InvalidCredentials);
+        _passwordHasher.Verify(h => h.Verify("anything", It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public void TheDummyHashIsARealBcryptHashWithTheSameWorkFactor()
+    {
+        // Hash giả hỏng thì BCrypt ném lỗi (500 thay vì 401); work factor khác thì thời gian lại lệch.
+        LoginCommandHandler.DummyHash.Should().StartWith("$2a$12$");
+        new FinMate.Infrastructure.ExternalServices.BCryptPasswordHasher().Verify("bat-ky", LoginCommandHandler.DummyHash).Should().BeFalse();
     }
 }

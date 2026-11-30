@@ -1,4 +1,5 @@
 using System.Web;
+using FinMate.API.Authorization;
 using FinMate.Application.Auth.Commands;
 using FinMate.Application.Auth.GoogleOAuth;
 using FinMate.Application.Common;
@@ -25,6 +26,7 @@ namespace FinMate.API.Controllers;
 [ApiController]
 [Route("api/v1/auth/google")]
 [AllowAnonymous]
+[RequireGoogleWebFlow]
 public class GoogleOAuthController : ControllerBase
 {
     private readonly GoogleOAuthOptions _options;

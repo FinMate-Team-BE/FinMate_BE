@@ -30,7 +30,7 @@ không gắn lại trên từng controller.
 | `/api/v1/subscriptions`, `/billing/web/*`, `/webhooks/sepay` | Gói trả phí, website thanh toán | `../docs/subscription-api.md` |
 | `/api/v1/community/*` | Cộng đồng | `../docs/community-api.md` |
 | `/health/live`, `/health/ready` | Hạ tầng. `live` chỉ báo tiến trình còn sống, `ready` kiểm tra Postgres và Redis | |
-| `/hangfire` | Dashboard job, basic auth `HANGFIRE_DASHBOARD_USER/PASS` | |
+| `/hangfire` | Dashboard job, basic auth `HANGFIRE_DASHBOARD_USER/PASS`. Chỉ có khi Development hoặc `HANGFIRE_DASHBOARD_ENABLED=true` | |
 
 ## Job định kỳ
 

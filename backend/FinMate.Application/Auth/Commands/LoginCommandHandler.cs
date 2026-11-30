@@ -35,13 +35,32 @@ public class LoginCommandHandler : ILoginCommandHandler
         _validator = validator;
     }
 
+    /// <summary>
+    /// Review PR #48 (TP1): BCrypt cost 12 (cùng work factor với <c>BCryptPasswordHasher</c>) của một chuỗi ngẫu nhiên đã vứt đi, không ai biết
+    /// mật khẩu gốc. Chỉ dùng để mọi lần đăng nhập sai đều trả giá của đúng một lần BCrypt. Đổi work factor thì sinh lại hash này.
+    /// </summary>
+    internal const string DummyHash = "$2a$12$bwbGnV47Yl0oSVDs3w8keuY9rkp91BRGcqnr7e4bvPIfPHTOa570S";
+
     public async Task<AuthResultDto> HandleAsync(LoginCommand command, CancellationToken ct = default)
     {
         await _validator.ValidateAndThrowAsync(command, ct);
 
         var user = await _userRepository.GetByEmailAsync(command.Email, ct);
 
-        if (user is null || user.PasswordHash is null || !_passwordHasher.Verify(command.Password, user.PasswordHash))
+        // Review PR #48 (TP1): luôn trả giá của đúng một lần BCrypt, kể cả khi không có tài khoản hoặc tài khoản chỉ đăng nhập Google.
+        // Không có hash thật thì so với một hash giả cùng work factor: trả lời nhanh hơn là cho biết email nào có tài khoản dùng mật khẩu.
+        bool passwordMatches;
+        if (user?.PasswordHash is { } hash)
+        {
+            passwordMatches = _passwordHasher.Verify(command.Password, hash);
+        }
+        else
+        {
+            _ = _passwordHasher.Verify(command.Password, DummyHash);
+            passwordMatches = false;
+        }
+
+        if (user is null || !passwordMatches)
         {
             await _auditLogService.LogAsync(
                 AuditEvents.LoginFailed, user?.Id, command.IpAddress, new { command.Email }, ct);

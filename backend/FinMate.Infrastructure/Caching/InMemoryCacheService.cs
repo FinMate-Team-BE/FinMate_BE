@@ -62,6 +62,38 @@ public sealed class InMemoryCacheService : ICacheService
         }
     }
 
+    public Task<long> IncrementAsync(string key, long delta, TimeSpan ttl, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var current = LiveValue(key);
+            if (current is null && delta < 0)
+            {
+                // Trả lượt trên bộ đếm đã hết hạn: không tạo khoá âm (cùng ngữ nghĩa với script Redis).
+                return Task.FromResult(0L);
+            }
+
+            if (current is null)
+            {
+                _entries[key] = (delta.ToString(System.Globalization.CultureInfo.InvariantCulture), DateTimeOffset.UtcNow.Add(ttl));
+                return Task.FromResult(delta);
+            }
+
+            var next = long.Parse(current, System.Globalization.CultureInfo.InvariantCulture) + delta;
+            _entries[key] = (next.ToString(System.Globalization.CultureInfo.InvariantCulture), _entries[key].ExpiresAt);
+            return Task.FromResult(next);
+        }
+    }
+
+    /// <summary>Chỉ cho test: hạn còn lại của khoá, null nếu khoá không còn.</summary>
+    internal TimeSpan? TimeToLive(string key)
+    {
+        lock (_gate)
+        {
+            return LiveValue(key) is null ? null : _entries[key].ExpiresAt - DateTimeOffset.UtcNow;
+        }
+    }
+
     private string? Read(string key)
     {
         lock (_gate)

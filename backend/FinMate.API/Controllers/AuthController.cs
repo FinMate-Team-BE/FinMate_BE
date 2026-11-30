@@ -166,6 +166,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("change-password")]
+    [EnableRateLimiting(RateLimitingMiddleware.AuthPolicy)]   // review PR #48 (TP6): kiểm mật khẩu hiện tại, nên chịu hạn mức như đăng nhập
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request, CancellationToken ct)
     {
         await _changePasswordHandler.HandleAsync(

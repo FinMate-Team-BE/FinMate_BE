@@ -137,6 +137,7 @@ public class RefreshTokenCommandHandlerTests
         var expiresAt = DateTimeOffset.UtcNow.AddDays(30);
         _tokenService.Setup(t => t.GenerateRefreshToken())
             .Returns(new GeneratedRefreshToken("new-raw-token", "new-token-hash", expiresAt));
+        _refreshTokenRepository.Setup(r => r.RotateAsync(oldToken, It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var result = await _handler.HandleAsync(new RefreshTokenCommand("valid"));
 
@@ -147,5 +148,41 @@ public class RefreshTokenCommandHandlerTests
             oldToken,
             It.Is<RefreshToken>(nt => nt.UserId == user.Id && nt.TokenHash == "new-token-hash"),
             It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private (User User, RefreshToken Token) ActiveToken(bool locked = false)
+    {
+        var user = new User { Id = Guid.NewGuid(), Email = "user@finmate.local", PasswordHash = "x", DisplayName = "U", IsLocked = locked };
+        var token = new RefreshToken { Id = Guid.NewGuid(), UserId = user.Id, TokenHash = "hash-of-live", ExpiresAt = DateTimeOffset.UtcNow.AddDays(10) };
+        _refreshTokenRepository.Setup(r => r.GetByTokenHashAsync("hash-of-live", It.IsAny<CancellationToken>())).ReturnsAsync(token);
+        _userRepository.Setup(r => r.GetByIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _tokenService.Setup(t => t.GenerateAccessToken(user)).Returns("access");
+        _tokenService.Setup(t => t.GenerateRefreshToken()).Returns(new GeneratedRefreshToken("raw", "new-hash", DateTimeOffset.UtcNow.AddDays(30)));
+        return (user, token);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LostTheRotationRace_TreatsItAsReuse()
+    {
+        // Review PR #48 (G2): hai refresh cùng token cùng thấy "chưa thu hồi"; bên xoay sau (0 dòng) không được nhận phiên mới.
+        var (user, token) = ActiveToken();
+        _refreshTokenRepository.Setup(r => r.RotateAsync(token, It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+
+        var act = () => _handler.HandleAsync(new RefreshTokenCommand("live"));
+
+        await act.Should().ThrowAsync<AuthenticationException>().Where(e => e.ErrorCode == AuthErrorCodes.TokenReuseDetected);
+        _refreshTokenRepository.Verify(r => r.RevokeAllForUserAsync(user.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LockedUser_IsRefusedWithoutRotating()
+    {
+        // Review PR #48 (G2): một refresh thắng đua với lệnh khoá còn giữ token sống; khoá phải chặn ở lần refresh kế tiếp.
+        var (_, token) = ActiveToken(locked: true);
+
+        var act = () => _handler.HandleAsync(new RefreshTokenCommand("live"));
+
+        await act.Should().ThrowAsync<AuthenticationException>().Where(e => e.ErrorCode == AuthErrorCodes.AccountLocked);
+        _refreshTokenRepository.Verify(r => r.RotateAsync(It.IsAny<RefreshToken>(), It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

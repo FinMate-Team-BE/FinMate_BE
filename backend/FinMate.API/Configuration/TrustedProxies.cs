@@ -13,13 +13,18 @@ namespace FinMate.API.Configuration;
 /// Bẫy: gọi <c>UseForwardedHeaders</c> trần thì ASP.NET chỉ tin proxy loopback, nên sau một
 /// proxy thật nó LẶNG LẼ không làm gì. Còn tin mọi header là để client tự bịa IP và thoát rate
 /// limit. Nên phải khai báo tin ai, và không khai thì không bật.
+///
+/// Bẫy thứ hai (review PR #48, G8, ghim bằng <c>ForwardedHeadersBehaviourTests</c>): khi CẢ HAI danh sách <c>KnownProxies</c> và
+/// <c>KnownNetworks</c> rỗng, middleware KHÔNG kiểm proxy nào, tức là tin mọi nơi gửi. Vì vậy khai báo không còn IP nào hợp lệ thì
+/// trả null (không bật), không bao giờ trả options với hai danh sách rỗng.
 /// </summary>
 public static class TrustedProxies
 {
     public const string TrustAll = "*";
 
-    /// <summary>Null nghĩa là KHÔNG bật — mặc định an toàn khi biến để trống.</summary>
-    public static ForwardedHeadersOptions? BuildOptions(string? configured)
+    /// <summary>Null nghĩa là KHÔNG bật — khi biến để trống hoặc không còn IP nào hợp lệ.</summary>
+    /// <param name="warn">Nhận một câu cảnh báo khi có giá trị bị bỏ qua (Program ghi ra log lúc khởi động).</param>
+    public static ForwardedHeadersOptions? BuildOptions(string? configured, Action<string>? warn = null)
     {
         if (string.IsNullOrWhiteSpace(configured))
         {
@@ -40,16 +45,17 @@ public static class TrustedProxies
             // Tin mọi forwarder. Một số nền tảng (Render, Fly, Cloud Run) bắt buộc phải thế vì
             // IP proxy của họ không cố định.
             //
-            // Cách nói "tin tất cả" với middleware này là một dải bao trùm — để trống hai danh
-            // sách lại có nghĩa NGƯỢC LẠI: không proxy nào được tin, và header bị bỏ qua lặng lẽ.
+            // Nói rõ "tin tất cả" bằng hai dải /0 thay vì dựa vào việc để trống hai danh sách.
             //
-            // ĐÁNH ĐỔI: client tự đặt được X-Forwarded-For, nên hạn mức theo IP không còn chặn
-            // nổi kẻ cố tình vượt. Chỉ dùng khi nền tảng ĐÃ tự ghi đè header đó ở biên.
+            // ĐÁNH ĐỔI: ForwardLimit mặc định là 1 nên chỉ giá trị CUỐI của X-Forwarded-For được đọc. Proxy nối IP thật vào cuối thì
+            // client không giả được; nhưng nếu backend nhận kết nối thẳng không qua proxy, hoặc nền tảng chuyển nguyên header của client,
+            // thì client tự đặt được giá trị cuối và thoát hạn mức theo IP. Chỉ dùng khi backend chỉ nghe sau proxy.
             options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Any, 0));
             options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.IPv6Any, 0));
             return options;
         }
 
+        var skipped = 0;
         foreach (var proxy in configured.Split(
             ',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -57,10 +63,23 @@ public static class TrustedProxies
             {
                 options.KnownProxies.Add(address);
             }
+            else
+            {
+                skipped++;
+            }
+        }
 
-            // Giá trị không parse được thì bỏ qua trong im lặng có chủ ý: một IP gõ sai không
-            // đáng để cả dịch vụ không khởi động được, và hệ quả là an toàn hơn chứ không
-            // nguy hơn — proxy đó đơn giản là không được tin.
+        if (options.KnownProxies.Count == 0)
+        {
+            // Hai danh sách rỗng là tin mọi nơi gửi: tắt hẳn thay vì mở toang.
+            warn?.Invoke($"TRUSTED_PROXIES has no valid IP address ({skipped} value(s) skipped); forwarded headers stay disabled.");
+            return null;
+        }
+
+        if (skipped > 0)
+        {
+            // Một IP gõ sai không đáng để cả dịch vụ không khởi động được: proxy đó đơn giản là không được tin.
+            warn?.Invoke($"TRUSTED_PROXIES: {skipped} value(s) are not IP addresses and were skipped.");
         }
 
         return options;

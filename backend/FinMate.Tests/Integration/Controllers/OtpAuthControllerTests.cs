@@ -119,6 +119,29 @@ public class OtpAuthControllerTests : IClassFixture<AuthApiFactory>
         body!.Error.Code.Should().Be("AUTH_OTP_INVALID");
     }
 
+    [Fact]
+    public async Task ResendAnswersTheSameWithinTheCooldownWhetherOrNotTheAccountExists()
+    {
+        // Review PR #48 (G12): nhánh "đang chờ" từng trả AUTH_OTP_REQUESTED_TOO_SOON chỉ cho tài khoản có thật và chưa xác minh,
+        // nên gọi hai lần là biết email nào đã đăng ký mà chưa xác minh.
+        var client = Client(requireEmailVerification: true);
+        var registered = NewEmail();
+        await RegisterAsync(client, registered);
+
+        async Task<(HttpStatusCode, string)> ResendAsync(string email)
+        {
+            var response = await client.PostAsJsonAsync("/api/v1/auth/resend-verification", new EmailOnlyRequest(email));
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
+        }
+
+        await ResendAsync(registered);
+        var stranger = NewEmail();
+        await ResendAsync(stranger);
+
+        (await ResendAsync(registered)).Should().Be(await ResendAsync(stranger));
+        (await ResendAsync(registered)).Item1.Should().Be(HttpStatusCode.NoContent);
+    }
+
     // ------------------------------------------------------- quên mật khẩu
 
     [Fact]

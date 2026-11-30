@@ -45,8 +45,8 @@ public class TrustedProxiesTests
     [Fact]
     public void TrustAllUsesACoveringNetworkNotAnEmptyList()
     {
-        // Điểm dễ sai nhất của middleware này: để trống cả hai danh sách KHÔNG có nghĩa "tin
-        // tất cả" mà là "không tin ai", và header bị bỏ qua trong im lặng.
+        // "Tin tất cả" được nói rõ bằng hai dải /0, không dựa vào việc để trống hai danh sách. Hai danh sách rỗng cũng là tin mọi nơi gửi
+        // (ForwardedHeadersBehaviourTests ghim điều này), nhưng đó là thứ phải tránh khi người vận hành KHÔNG yêu cầu tin tất cả.
         var options = TrustedProxies.BuildOptions("*");
 
         options!.KnownProxies.Should().BeEmpty();
@@ -71,5 +71,26 @@ public class TrustedProxiesTests
         var options = TrustedProxies.BuildOptions("10.0.0.1, khong-phai-ip, 10.0.0.3");
 
         options!.KnownProxies.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("proxy.internal")]
+    [InlineData("khong-phai-ip, 10.0.0.300")]
+    public void NoValidProxyLeftMeansNotEnabled(string configured)
+    {
+        // Review PR #48 (G8): không còn IP nào hợp lệ thì hai danh sách rỗng, mà middleware hiểu hai danh sách rỗng là TIN MỌI NƠI GỬI.
+        var warnings = new List<string>();
+
+        TrustedProxies.BuildOptions(configured, warnings.Add).Should().BeNull();
+        warnings.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void SkippedEntriesAreReported()
+    {
+        var warnings = new List<string>();
+
+        TrustedProxies.BuildOptions("10.0.0.1, khong-phai-ip", warnings.Add)!.KnownProxies.Should().ContainSingle();
+        warnings.Should().ContainSingle();
     }
 }
