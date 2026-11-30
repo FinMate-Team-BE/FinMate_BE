@@ -12,14 +12,17 @@ public class ChangePasswordCommandHandler : IChangePasswordCommandHandler
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<ChangePasswordCommand> _validator;
+    private readonly IAccessTokenRevocationStore? _revocation;
 
     public ChangePasswordCommandHandler(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
-        IValidator<ChangePasswordCommand> validator)
+        IValidator<ChangePasswordCommand> validator,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _refreshTokenRepository = refreshTokenRepository;
@@ -49,8 +52,13 @@ public class ChangePasswordCommandHandler : IChangePasswordCommandHandler
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _userRepository.UpdateAsync(user, ct);
 
-        // Revoke every existing session — a password change must not leave old sessions valid.
+        // Revoke every existing session — a password change must not leave old sessions valid. Access tokens too: the usual reason to change
+        // a password is a suspected takeover, and a stolen access token would otherwise keep working until its TTL runs out.
         await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
+        if (_revocation is not null)
+        {
+            await _revocation.RevokeAllAsync(user.Id, ct);
+        }
 
         await _auditLogService.LogAsync(AuditEvents.PasswordChanged, user.Id, ct: ct);
     }

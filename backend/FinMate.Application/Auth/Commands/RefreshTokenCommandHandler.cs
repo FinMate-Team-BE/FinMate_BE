@@ -14,13 +14,16 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
     private readonly IUserRepository _userRepository;
     private readonly ITokenService _tokenService;
     private readonly IAuditLogService _auditLogService;
+    private readonly IAccessTokenRevocationStore? _revocation;
 
     public RefreshTokenCommandHandler(
         IRefreshTokenRepository refreshTokenRepository,
         IUserRepository userRepository,
         ITokenService tokenService,
-        IAuditLogService auditLogService)
+        IAuditLogService auditLogService,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _refreshTokenRepository = refreshTokenRepository;
         _userRepository = userRepository;
         _tokenService = tokenService;
@@ -45,7 +48,7 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
             // khẩu, xóa tài khoản) — hợp lệ và chủ động từ người dùng, không phải tấn công.
             if (existing.ReplacedByTokenHash is not null)
             {
-                await _refreshTokenRepository.RevokeAllForUserAsync(existing.UserId, ct);
+                await RevokeEverySessionAsync(existing.UserId, ct);
                 await _auditLogService.LogAsync(
                     AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: ct);
                 throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
@@ -87,11 +90,21 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
         if (!await _refreshTokenRepository.RotateAsync(existing, newToken, ct))
         {
             // Một lượt khác vừa đổi chính token này (G2): hai bên cùng cầm một token là dấu hiệu token bị lộ, xử lý như dùng lại.
-            await _refreshTokenRepository.RevokeAllForUserAsync(existing.UserId, ct);
+            await RevokeEverySessionAsync(existing.UserId, ct);
             await _auditLogService.LogAsync(AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: ct);
             throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
         }
 
         return new AuthResultDto(accessToken, newRefresh.RawToken, newRefresh.ExpiresAt);
+    }
+
+    /// <summary>Token bị lộ: kẻ cầm bản sao có thể đã đổi được access token, nên thu hồi cả access token đang sống, không chỉ refresh token.</summary>
+    private async Task RevokeEverySessionAsync(Guid userId, CancellationToken ct)
+    {
+        await _refreshTokenRepository.RevokeAllForUserAsync(userId, ct);
+        if (_revocation is not null)
+        {
+            await _revocation.RevokeAllAsync(userId, ct);
+        }
     }
 }

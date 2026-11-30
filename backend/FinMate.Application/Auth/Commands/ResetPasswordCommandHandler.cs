@@ -14,6 +14,7 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<ResetPasswordCommand> _validator;
+    private readonly IAccessTokenRevocationStore? _revocation;
 
     public ResetPasswordCommandHandler(
         IUserRepository userRepository,
@@ -21,8 +22,10 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         IPasswordHasher passwordHasher,
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
-        IValidator<ResetPasswordCommand> validator)
+        IValidator<ResetPasswordCommand> validator,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _userRepository = userRepository;
         _otpService = otpService;
         _passwordHasher = passwordHasher;
@@ -57,8 +60,12 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         await _userRepository.UpdateAsync(user, ct);
 
         // Thu hồi mọi phiên đang mở. Lý do đặt lại mật khẩu thường là "tôi nghĩ có người vào
-        // được tài khoản" — để phiên cũ sống tiếp là không giải quyết được đúng điều đó.
+        // được tài khoản" — để phiên cũ sống tiếp là không giải quyết được đúng điều đó. Cả access token đang sống.
         await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
+        if (_revocation is not null)
+        {
+            await _revocation.RevokeAllAsync(user.Id, ct);
+        }
 
         await _auditLogService.LogAsync(AuditEvents.PasswordReset, user.Id, ct: ct);
     }

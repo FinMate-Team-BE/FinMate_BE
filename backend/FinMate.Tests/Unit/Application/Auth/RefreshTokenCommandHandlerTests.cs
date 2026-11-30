@@ -14,6 +14,7 @@ public class RefreshTokenCommandHandlerTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<ITokenService> _tokenService = new();
     private readonly Mock<IAuditLogService> _auditLogService = new();
+    private readonly Mock<IAccessTokenRevocationStore> _revocation = new();
     private readonly RefreshTokenCommandHandler _handler;
 
     public RefreshTokenCommandHandlerTests()
@@ -22,7 +23,8 @@ public class RefreshTokenCommandHandlerTests
             _refreshTokenRepository.Object,
             _userRepository.Object,
             _tokenService.Object,
-            _auditLogService.Object);
+            _auditLogService.Object,
+            _revocation.Object);
 
         _tokenService.Setup(t => t.HashToken(It.IsAny<string>())).Returns((string raw) => $"hash-of-{raw}");
     }
@@ -84,6 +86,7 @@ public class RefreshTokenCommandHandlerTests
             .Where(e => e.ErrorCode == AuthErrorCodes.TokenReuseDetected);
 
         _refreshTokenRepository.Verify(r => r.RevokeAllForUserAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
+        _revocation.Verify(r => r.RevokeAllAsync(userId, It.IsAny<CancellationToken>()), Times.Once, "access token đang sống cũng có thể nằm trong tay kẻ cầm bản sao");
         _auditLogService.Verify(a => a.LogAsync(
             "Auth.TokenReuse.Detected", userId, null, null, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -113,6 +116,7 @@ public class RefreshTokenCommandHandlerTests
             .Where(e => e.ErrorCode == AuthErrorCodes.TokenInvalid);
 
         _refreshTokenRepository.Verify(r => r.RevokeAllForUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _revocation.Verify(r => r.RevokeAllAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _auditLogService.Verify(a => a.LogAsync(
             "Auth.TokenReuse.Detected", It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -172,6 +176,7 @@ public class RefreshTokenCommandHandlerTests
 
         await act.Should().ThrowAsync<AuthenticationException>().Where(e => e.ErrorCode == AuthErrorCodes.TokenReuseDetected);
         _refreshTokenRepository.Verify(r => r.RevokeAllForUserAsync(user.Id, It.IsAny<CancellationToken>()), Times.Once);
+        _revocation.Verify(r => r.RevokeAllAsync(user.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

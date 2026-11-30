@@ -113,6 +113,49 @@ public class GoogleLinkTakeoverTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task LinkingAnUnverifiedAccountKillsTheAttackersAccessTokenWhileTheOwnersNewOneWorks()
+    {
+        // Cùng một request vừa thu hồi phiên cũ vừa cấp phiên mới cho chủ email: phiên mới phải dùng được ngay (mốc thu hồi theo mili giây).
+        var client = Client(requireEmailVerification: false);
+        var email = NewEmail();
+        (await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, AttackerPassword, "Attacker")))
+            .EnsureSuccessStatusCode();
+        var attacker = await (await PasswordLoginAsync(client, email)).Content.ReadFromJsonAsync<AuthResultBody>(JsonOptions);
+
+        var linked = await GoogleLoginAsync(client, email, $"sub-{Guid.NewGuid():N}");
+        var owner = (await linked.Content.ReadFromJsonAsync<AuthResultBody>(JsonOptions))!.Data;
+
+        (await MeAsync(client, attacker!.Data.AccessToken)).Should().Be(HttpStatusCode.Unauthorized, "access token của kẻ đăng ký trước");
+        (await MeAsync(client, owner.AccessToken)).Should().Be(HttpStatusCode.OK, "phiên mới cấp trong cùng request với lệnh thu hồi");
+    }
+
+    [Fact]
+    public async Task LinkingAVerifiedAccountRevokesNothing()
+    {
+        var client = Client(requireEmailVerification: false);
+        var email = NewEmail();
+        (await client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, AttackerPassword, "Owner")))
+            .EnsureSuccessStatusCode();
+        using (var scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().Users.Where(u => u.Email == email)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailVerifiedAt, DateTimeOffset.UtcNow));
+        }
+
+        var session = await (await PasswordLoginAsync(client, email)).Content.ReadFromJsonAsync<AuthResultBody>(JsonOptions);
+        (await GoogleLoginAsync(client, email, $"sub-{Guid.NewGuid():N}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await MeAsync(client, session!.Data.AccessToken)).Should().Be(HttpStatusCode.OK);
+    }
+
+    private static async Task<HttpStatusCode> MeAsync(HttpClient client, string token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/me");
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return (await client.SendAsync(request)).StatusCode;
+    }
+
+    [Fact]
     public async Task AVerifiedAccountKeepsItsPasswordWhenLinked()
     {
         var client = Client(requireEmailVerification: false);

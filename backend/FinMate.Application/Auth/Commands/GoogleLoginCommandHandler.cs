@@ -18,6 +18,7 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<GoogleLoginCommand> _validator;
     private readonly IEmailSender? _emailSender;
+    private readonly IAccessTokenRevocationStore? _revocation;
 
     public GoogleLoginCommandHandler(
         IUserRepository userRepository,
@@ -26,8 +27,10 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
         ITokenService tokenService,
         IAuditLogService auditLogService,
         IValidator<GoogleLoginCommand> validator,
-        IEmailSender? emailSender = null)
+        IEmailSender? emailSender = null,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _emailSender = emailSender;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
@@ -116,6 +119,13 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
                     await _auditLogService.LogAsync(AuditEvents.GoogleLinkedPasswordRemoved, byEmail.Id, ct: ct);
                 }
             }, ct);
+
+            if (unverifiedPasswordRemoved && _revocation is not null)
+            {
+                // SAU commit (ghi Redis không rollback được) và TRƯỚC khi handler cấp phiên mới: mốc tính theo mili giây nên access token
+                // của kẻ đăng ký trước bị chặn ngay, còn phiên mới cấp ngay sau đây cho chủ email vẫn dùng được.
+                await _revocation.RevokeAllAsync(byEmail.Id, ct);
+            }
 
             if (unverifiedPasswordRemoved && _emailSender is not null)
             {
