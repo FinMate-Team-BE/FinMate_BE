@@ -932,7 +932,7 @@ public class Program
         }
 
         // TRƯỚC mọi middleware đọc IP hay scheme — nó viết lại chính hai thứ đó.
-        if (TrustedProxies.BuildOptions(trustedProxies) is { } forwardedHeaders)
+        if (TrustedProxies.BuildOptions(trustedProxies, warning => app.Logger.LogWarning("{Warning}", warning)) is { } forwardedHeaders)
         {
             app.UseForwardedHeaders(forwardedHeaders);
         }
