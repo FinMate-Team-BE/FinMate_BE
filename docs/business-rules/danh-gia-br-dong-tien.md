@@ -22,6 +22,15 @@ Các bảng bên dưới ghi trạng thái **trước** đợt 1. Sau đợt 1 (
 - **BR-37 (và BR-02):** server chỉ nhận ngày từ 01/01/2000 tới hết ngày mai (giờ VN) cho tạo, sửa, chuyển khoản, hoàn tiền và sổ vay.
 - **BR-30:** lỗi chi âm ở `period-summary` đã được test xác nhận và đã sửa. Tab Quý vẫn chưa có (đợt 2).
 
+## Cập nhật 30/11/2026: đã làm đợt 2
+
+Đã gộp vào `dev/tuan`, **chưa triển khai** và chưa xem thử trên điện thoại.
+
+- **BR-19, 20, 21:** `GET /api/v1/me/net-worth` và màn Tài sản ròng ([net-worth-api.md](../net-worth-api.md)). Tính mọi ví; không cộng mục tiêu tiết kiệm, quỹ nhóm, lãi chưa trả. Khoản nợ ghi cả ở sổ vay lẫn trả góp chỉ trừ một lần khi khớp đúng một kỳ trả góp (và đúng hạn) hoặc khớp toàn bộ số còn lại. Chưa có tài sản khác (sổ tiết kiệm, vàng, bất động sản) và thẻ tín dụng.
+- **BR-12:** `savingRatePercent` ở báo cáo tháng và theo kỳ; không có thu thì null (app hiện N/A).
+- **BR-05, 06:** `cashFlow.totalInflowCents`, `totalOutflowCents`; vào − ra = `netCents`. Không cần migration.
+- **BR-30:** thêm tab Quý. **Còn mở:** server so với khoảng liền trước dài bằng quý đang xem (giống tab Năm) nên không phải lúc nào cũng đúng quý lịch trước, dù nhãn ghi "so với quý trước". Tab Quý và Năm chỉ xem kỳ hiện tại.
+
 ## 2. Từng quy tắc
 
 ### Giao dịch và dòng tiền
