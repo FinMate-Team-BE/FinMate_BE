@@ -801,6 +801,7 @@ public class Program
         builder.Services.AddScoped<IToggleAccountMonitoringCommandHandler, ToggleAccountMonitoringCommandHandler>();
         builder.Services.AddScoped<IDeleteFinancialAccountCommandHandler, DeleteFinancialAccountCommandHandler>();
         builder.Services.AddScoped<IGetAccountListQueryHandler, GetAccountListQueryHandler>();
+        builder.Services.AddScoped<FinMate.Application.NetWorth.Queries.IGetNetWorthQueryHandler, FinMate.Application.NetWorth.Queries.GetNetWorthQueryHandler>();
         builder.Services.AddScoped<IGetAccountBalanceQueryHandler, GetAccountBalanceQueryHandler>();
         builder.Services.AddScoped<IGetProviderListQueryHandler, GetProviderListQueryHandler>();
 
