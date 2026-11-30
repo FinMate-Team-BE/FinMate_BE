@@ -78,6 +78,10 @@ Trong suốt sự cố, Manager là người duy nhất điều phối và phát
 
 Khách bị khóa hoặc đã yêu cầu xóa thì không đăng nhập được, nên không gửi ticket trong app được. Đội cần thống nhất kênh liên hệ và cách xác minh chính chủ cho trường hợp này.
 
+**Khách báo "không nhập được mã" (`AUTH_OTP_LOCKED`).** Mỗi email có hạn mức lượt nhập sai mã cho từng việc (đặt lại mật khẩu, xác minh email, xoá tài khoản, tải dữ liệu, 2FA nội bộ): mặc định 10 lượt/giờ, 20 lượt/ngày, cộng dồn qua mọi lần xin mã mới (`OTP_FAILED_ATTEMPTS_PER_HOUR`, `OTP_FAILED_ATTEMPTS_PER_DAY`). Vượt hạn mức thì không mã nào được kiểm, kể cả mã đúng, tới hết cửa sổ (tối đa một ngày); chủ tài khoản nhận một email báo mỗi ngày. Không có thao tác nào để mở sớm. **Đánh đổi đã chấp nhận:** kẻ xấu biết email của khách có thể cố tình nhập sai để khoá chức năng quên mật khẩu của khách trong một ngày. Đăng nhập bằng mật khẩu hiện tại hoặc bằng Google không bị ảnh hưởng. Nếu khách vừa mất mật khẩu vừa bị khoá mã, hướng dẫn đăng nhập bằng Google (nếu email là Gmail) hoặc chờ hết ngày.
+
+**Tài khoản vừa liên kết Google bị mất mật khẩu.** Khi ai đó đăng nhập Google vào một tài khoản có email **chưa từng xác minh**, mật khẩu cũ bị xoá, mọi phiên cũ bị đăng xuất, và chủ email nhận email "Tài khoản của bạn vừa được liên kết với Google" (audit `Auth.Google.Linked.PasswordRemoved`). Lý do: mật khẩu đó có thể do người khác đặt khi đăng ký trước bằng email của khách. Khách muốn dùng lại mật khẩu thì chọn "Quên mật khẩu".
+
 ## Yêu cầu dữ liệu cá nhân
 
 Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-requests` (Phase 98, `docs/ops-api.md`). Hạn tiếp nhận và hoàn thành do hệ thống tính từ cấu hình `dataRequests`. **Các mốc hiện là giá trị giữ chỗ** (tiếp nhận 2 ngày làm việc, cung cấp 10 ngày, xoá 20 ngày, khác 10 ngày lịch) theo cách nhóm hiểu Luật BVDLCN 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, **chưa được người phụ trách pháp lý xác nhận**; đừng hứa với khách con số khác con số hệ thống hiện.
@@ -106,6 +110,8 @@ Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-reques
 3. Mọi thành viên được thông báo khi nhóm đổi chủ.
 
 ## Thay đổi hệ thống
+
+**Dashboard Hangfire và đăng nhập Google qua trình duyệt mặc định tắt ngoài Development.** `/hangfire` chỉ tồn tại khi `HANGFIRE_DASHBOARD_ENABLED=true` (vẫn có basic auth); bật để điều tra rồi tắt lại. `/auth/google/start|callback|exchange` chỉ chạy khi `GOOGLE_WEB_FLOW_ENABLED=true`; chưa bật khi chưa sửa xong các giới hạn ghi ở `.context/TASKS.md` Phase 101 (G4, TP9 và gắn `state` với trình duyệt).
 
 - **Thường:** Admin ghi lý do và cách hoàn tác, Manager báo trước cho Staff.
 - **Rủi ro cao** (bật cờ tính năng, đổi ngưỡng, Điều khoản mới): có người thứ hai xem qua.

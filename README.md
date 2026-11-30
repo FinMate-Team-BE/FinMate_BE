@@ -43,7 +43,7 @@ Bảy service khởi động theo thứ tự phụ thuộc, migration tự chạ
 
 | Service | Cổng trên máy | |
 |---|---|---|
-| `backend` | 8080 | ASP.NET Core 9 Web API, gồm cả trang Hangfire `/hangfire` |
+| `backend` | 8080 | ASP.NET Core 9 Web API, gồm cả trang Hangfire `/hangfire` (chỉ Development hoặc `HANGFIRE_DASHBOARD_ENABLED=true`) |
 | `ai-service` | 8000 | Python 3.11 FastAPI |
 | `ocr-service` | không mở | đọc hoá đơn, Python 3.10 FastAPI |
 | `stt-service` | không mở | giọng nói thành chữ |
