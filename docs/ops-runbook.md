@@ -126,6 +126,18 @@ Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-reques
 - Kiểm tra sau khi triển khai: gửi 11 lần `POST /api/v1/auth/login` sai từ một máy, rồi từ máy khác đăng nhập đúng; máy khác phải vào được. Nếu cũng bị 429 thì `TRUSTED_PROXIES` chưa đúng.
 - Người dùng thật bị 429 thì chờ hết phút; không cần can thiệp DB hay Redis.
 
+### `TRUSTED_PROXIES: "*"` trong `docker-compose.prod.yml` (đánh giá 2026-12-01, review Greptile PR #49)
+
+Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Với cách triển khai trong repo thì **không khai thác được**:
+
+- **Caddy ghi đè, không nối thêm.** `deploy/Caddyfile` dùng `reverse_proxy backend:8080` trên image `caddy:2` (≥ 2.5). Từ 2.5, khi chưa khai `trusted_proxies`, Caddy không tin `X-Forwarded-For` client gửi lên mà thay nó bằng IP thật của kết nối. Header giả không tới được backend.
+- **Backend chỉ đọc giá trị cuối.** `ForwardLimit` = 1, nên kể cả khi proxy nối thêm thì backend cũng chỉ lấy giá trị cuối cùng, tức giá trị do Caddy ghi.
+- **Backend không nghe ra ngoài.** Compose chỉ mở `127.0.0.1:8080` (để `curl` kiểm tra và mở `/hangfire` qua SSH tunnel); từ Internet chỉ vào được qua Caddy. Ai gọi thẳng cổng 8080 thì đã có quyền trên VPS.
+
+**Siết thêm (không bắt buộc):** đặt `TRUSTED_PROXIES` bằng dải mạng compose (xem bằng `docker network inspect <tên mạng>`, ví dụ `172.18.0.0/16`) thay cho `"*"`. Khi đó tiến trình khác trên VPS gọi thẳng `127.0.0.1:8080` không tự khai được IP. Phải đổi lại nếu dải mạng đổi khi dựng lại compose.
+
+**Phải xem lại nếu:** thay Caddy bằng proxy khác, khai `trusted_proxies` trong Caddy, đặt CDN phía trước Caddy, hoặc mở cổng 8080 ra ngoài. Cách kiểm tra sau triển khai: gửi `POST /api/v1/auth/login` sai 11 lần, mỗi lần kèm một `X-Forwarded-For` khác; lần thứ 11 phải bị 429.
+
 ## Nhịp vận hành
 
 - **Mỗi ca:** bàn giao ca đang mở, ca sắp trễ hạn, sự cố đang diễn ra.
