@@ -155,9 +155,23 @@ public class DuplicateScenarioTests : IClassFixture<RefundApiFactory>
     }
 
     [Theory]
-    [InlineData(35_000)]
-    [InlineData(350_000)]   // trên ngưỡng 200k của phát hiện bất thường: chứng minh cặp đã bác thật sự không bị gắn cờ
-    public async Task D_NoBalance_SecondIsSuspected_NotDuplicate_BothConfirm_NoDuplicateAnomaly(long amount)
+    [InlineData(35_000, false)]
+    [InlineData(350_000, false)]   // trên ngưỡng 200k của phát hiện bất thường: chứng minh cặp đã bác thật sự không bị gắn cờ
+    [InlineData(35_000, true)]
+    public async Task D_NoBalance_SecondIsSuspected_NotDuplicate_BothConfirm_NoDuplicateAnomaly(long amount, bool autoCommit)
+    {
+        await Integration.Controllers.SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, autoCommit);
+        try
+        {
+            await NotDuplicateScenarioAsync(amount, autoCommit);
+        }
+        finally
+        {
+            await Integration.Controllers.SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, false);
+        }
+    }
+
+    private async Task NotDuplicateScenarioAsync(long amount, bool autoCommit)
     {
         var x = await StartAsync();
         var at = DateTimeOffset.UtcNow;
@@ -167,10 +181,20 @@ public class DuplicateScenarioTests : IClassFixture<RefundApiFactory>
         second.DuplicateOfTransactionId.Should().Be(first.DraftTransactionId);
         (await _api.GetAsync(x.S, second.DraftTransactionId!.Value)).DuplicateStatus.Should().Be("Suspected");
 
-        // `first` không nghi trùng với ai cả (không có gì để so khi nó được tạo) nên đủ điều kiện
-        // auto-commit (§7 FLOW1_CURRENT_DECISIONS.md) và đã Confirmed ngay trong NotifyVcbAsync ở
-        // trên; `second` bị đánh dấu nghi trùng nên auto-commit bị chặn, vẫn ở Draft chờ xác nhận tay.
-        (await _api.GetAsync(x.S, first.DraftTransactionId!.Value)).Status.Should().Be("Confirmed");
+        // `first` không nghi trùng với ai (khi nó được tạo chưa có gì để so). Bật features.notificationAutoCommit thì nó đủ điều kiện
+        // auto-commit (§7 FLOW1_CURRENT_DECISIONS.md) và đã Confirmed trong NotifyVcbAsync; tắt (mặc định) thì chờ chạm một lần.
+        // `second` nghi trùng nên không bao giờ tự xác nhận.
+        if (autoCommit)
+        {
+            (await _api.GetAsync(x.S, first.DraftTransactionId!.Value)).Status.Should().Be("Confirmed");
+        }
+        else
+        {
+            (await _api.GetAsync(x.S, first.DraftTransactionId!.Value)).Status.Should().Be("Draft");
+            (await _api.Base.ConfirmAsync(x.S, first.DraftTransactionId!.Value)).StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        (await _api.GetAsync(x.S, second.DraftTransactionId!.Value)).Status.Should().Be("Draft");
         (await _api.NotDuplicateAsync(x.S, second.DraftTransactionId!.Value)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await _api.Base.ConfirmAsync(x.S, second.DraftTransactionId!.Value)).StatusCode.Should().Be(HttpStatusCode.OK);
 
