@@ -69,9 +69,10 @@ public static class LoanForecast
                 undated.Where(l => l.Direction == LoanDirection.Lend).Sum(Remaining));
     }
 
-    private static long Remaining(Loan loan) => loan.PrincipalCents - loan.RepaidCents;
+    internal static long Remaining(Loan loan) => loan.PrincipalCents - loan.RepaidCents;
 
-    private static IEnumerable<Loan> Live(IEnumerable<Loan> loans)
+    /// <summary>Khoản <c>open</c> chưa xoá, còn gốc.</summary>
+    internal static IEnumerable<Loan> Live(IEnumerable<Loan> loans)
         => loans.Where(l => l.Status == LoanStatus.Open && l.DeletedAt is null && Remaining(l) > 0);
 
     private static DateOnly Min(DateOnly a, DateOnly b) => a < b ? a : b;

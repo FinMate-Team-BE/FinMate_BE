@@ -30,7 +30,7 @@ public static class SafeSpendComponents
         var unmatched = installments.ToList();
         foreach (var loan in LoanForecast.DueForSpendable(openLoans, monthEnd))
         {
-            var same = unmatched.FirstOrDefault(i => i.AmountCents == loan.AmountCents && DueNear(i, loan.DueDate, graceDays));
+            var same = unmatched.FirstOrDefault(i => IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
             if (same is null)
             {
                 debt += loan.AmountCents;
@@ -98,6 +98,13 @@ public static class SafeSpendComponents
             _ => false,
         };
     }
+
+    /// <summary>
+    /// Khoản vay còn <paramref name="loanRemaining"/>, hạn <paramref name="loanDue"/>, có phải chính là một lần trả của khoản trả góp này không:
+    /// bằng đúng một kỳ và hạn nằm trong cửa sổ trả. Chi an toàn và tài sản ròng cùng dùng.
+    /// </summary>
+    public static bool IsSameRepayment(RecurringItem item, long loanRemaining, DateOnly loanDue, int graceDays)
+        => item.AmountCents == loanRemaining && DueNear(item, loanDue, graceDays);
 
     // Kỳ của tháng này có thể đã trả (ngày đến hạn đã đẩy sang kỳ sau) nên xét cả kỳ trước, kỳ này và kỳ sau.
     private static bool DueNear(RecurringItem item, DateOnly loanDue, int graceDays)

@@ -4,6 +4,8 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
 using FinMate.Application.FinanceMethods;
 using FinMate.Application.ListenerHealth;
+using FinMate.Application.NetWorth;
+using FinMate.Application.NetWorth.Queries;
 using FinMate.Application.SafeSpend;
 using FinMate.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +41,11 @@ public class MyFinanceController : ControllerBase
     }
 
     private Guid CurrentUserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    /// <summary>Tài sản ròng (BR-19, 20, 21), tính lúc đọc: tổng và từng khoản tài sản, nợ.</summary>
+    [HttpGet("net-worth")]
+    public async Task<IActionResult> GetNetWorth([FromServices] IGetNetWorthQueryHandler handler, CancellationToken ct)
+        => Ok(ApiResponse<NetWorthDto>.Ok(await handler.HandleAsync(new GetNetWorthQuery(CurrentUserId), ct)));
 
     /// <summary>BR-LH-07: app có đang đọc đủ thông báo ngân hàng không: % số ngày có thiết bị ổn, từng ví theo dõi, từng thiết bị.</summary>
     [HttpGet("data-coverage")]
