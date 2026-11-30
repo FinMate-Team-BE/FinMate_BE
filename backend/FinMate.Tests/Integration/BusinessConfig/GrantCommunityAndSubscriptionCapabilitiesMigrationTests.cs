@@ -13,7 +13,7 @@ namespace FinMate.Tests.Integration.BusinessConfig;
 /// </summary>
 public class GrantCommunityAndSubscriptionCapabilitiesMigrationTests : IClassFixture<ReceiptScanDbFixture>
 {
-    private const string MigrationBefore = "20261127154755_RealignAgentContentCapabilities";
+    private const string MigrationBefore = "20261128095124_AddDataSubjectRequests";   // migration liền trước; mốc cũ để lọt bit của nó vào phép so
     private const string ThisMigration = "20261128100000_GrantCommunityAndSubscriptionCapabilities";
     private const long ModerateCommunity = 1L << 14;
     private const long MuteCommunityAuthors = 1L << 15;

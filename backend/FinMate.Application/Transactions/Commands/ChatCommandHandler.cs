@@ -46,7 +46,9 @@ public class ChatCommandHandler : IChatCommandHandler
     private readonly IAiConsentReader? _consent;  // null: không có bộ đọc đồng ý (test cũ) thì không gửi gì ra bên thứ ba
     private readonly Refunds.IRefundSuggestions? _refundSuggestions;  // null: không gợi ý khoản chi gốc cho câu "được hoàn tiền"
     private readonly Loans.ILoanService? _loans;  // null: không tìm khoản vay cho câu trả nợ, giữ giao dịch thu/chi như cũ
-    private readonly Duplicates.IDuplicateDetector? _duplicates;  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
+    private readonly Duplicates.IDuplicateDetector? _duplicates;
+    private readonly ClientRequestReplay? _replay;  // null (test cũ dựng tay): không chặn gửi lại trước khi gọi AI
+    private readonly Subscriptions.FeatureTurn? _turn;  // null (test cũ dựng tay): không đếm lượt  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
 
     public ChatCommandHandler(
         IAIServiceClient aiServiceClient,
@@ -60,8 +62,12 @@ public class ChatCommandHandler : IChatCommandHandler
         ISystemConfigProvider? config = null,
         Refunds.IRefundSuggestions? refundSuggestions = null,
         Duplicates.IDuplicateDetector? duplicates = null,
-        Loans.ILoanService? loans = null)
+        Loans.ILoanService? loans = null,
+        ClientRequestReplay? replay = null,
+        Subscriptions.FeatureTurn? turn = null)
     {
+        _turn = turn;
+        _replay = replay;
         _loans = loans;
         _config = config;
         _refundSuggestions = refundSuggestions;
@@ -80,9 +86,31 @@ public class ChatCommandHandler : IChatCommandHandler
     public async Task<ChatResultDto> HandleAsync(ChatCommand command, CancellationToken ct = default)
     {
         var receivedAt = DateTimeOffset.UtcNow;
-        var result = await HandleCoreAsync(command, ct);
+        var result = await HandleOnceAsync(command, ct);
         return result with { ReceivedAt = receivedAt, RespondedAt = DateTimeOffset.UtcNow };
     }
+
+    /// <summary>Review SePay G1/G4: gửi lại một <c>clientRequestId</c> đã có giao dịch thì trả giao dịch đó, không gọi AI; hai request song song cùng id chỉ một cái gọi AI.</summary>
+    private async Task<ChatResultDto> HandleOnceAsync(ChatCommand command, CancellationToken ct)
+    {
+        if (_replay is null || command.ClientRequestId is not { } requestId)
+        {
+            return await HandleCoreAsync(command, ct);
+        }
+
+        var (saved, lease) = await _replay.BeginAsync(ReplayChannel, command.UserId, requestId, ct);
+        if (saved is not null)
+        {
+            return ClientRequestReplay.Replayed(saved);
+        }
+
+        await using (lease)
+        {
+            return await HandleCoreAsync(command, ct);
+        }
+    }
+
+    private const string ReplayChannel = "chat";
 
     private async Task<ChatResultDto> HandleCoreAsync(ChatCommand command, CancellationToken ct)
     {
@@ -91,6 +119,8 @@ public class ChatCommandHandler : IChatCommandHandler
         _assistant = _config is null ? new AssistantSettings() : (await _config.GetAsync(ct)).Document.Assistant;
         var allowAi = _consent is not null && await _consent.HasAiConsentAsync(command.UserId, ct);
         var (visible, categoryChoices) = await LoadCategoryChoicesAsync(command.UserId, ct);
+        // Chỉ gọi AI khi đang giữ một lượt (Greptile PR #47): hết lượt thì 422 ở đây; từ đây lượt không còn được trả lại.
+        _turn?.Spend();
         var parsed = await _aiServiceClient.ParseChatAsync(new ChatParseRequest(command.UserId, command.Text, allowAi, command.ItemContext, categoryChoices), ct);
 
         if (parsed.Goal is { } goal)

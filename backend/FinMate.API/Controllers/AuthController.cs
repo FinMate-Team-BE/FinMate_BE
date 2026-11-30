@@ -173,10 +173,21 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Phase 98 (S4): 200 kèm <c>scheduledHardDeleteAt</c> và <c>completeDueAt</c> (trước đây 204). Tài khoản chỉ có Google gửi <c>otp</c> thay cho <c>password</c>.</summary>
     [HttpDelete("account")]
+    [EnableRateLimiting(RateLimitingMiddleware.AuthPolicy)]   // security review PR #43: giữ giới hạn 5 lần sai của OTP xoá (bộ đếm OTP không nguyên tử)
     public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest request, CancellationToken ct)
     {
-        await _deleteAccountHandler.HandleAsync(new DeleteAccountCommand(CurrentUserId, request.Password), ct);
+        var result = await _deleteAccountHandler.HandleAsync(new DeleteAccountCommand(CurrentUserId, request.Password, request.Otp), ct);
+        return Ok(ApiResponse<DeleteAccountResult>.Ok(result));
+    }
+
+    /// <summary>Phase 98 (D17): gửi OTP xoá tài khoản cho tài khoản không có mật khẩu (chỉ Google). Có mật khẩu → 422.</summary>
+    [HttpPost("account/deletion-otp")]
+    [EnableRateLimiting(RateLimitingMiddleware.AuthPolicy)]
+    public async Task<IActionResult> SendAccountDeletionOtp([FromServices] FinMate.Application.Auth.AccountDeletionOtpService otp, CancellationToken ct)
+    {
+        await otp.SendAsync(CurrentUserId, ct);
         return NoContent();
     }
 }
@@ -189,4 +200,4 @@ public record EmailOnlyRequest(string Email);
 public record VerifyEmailRequest(string Email, string Code);
 public record ResetPasswordRequest(string Email, string Code, string NewPassword);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
-public record DeleteAccountRequest(string Password);
+public record DeleteAccountRequest(string? Password, string? Otp = null);

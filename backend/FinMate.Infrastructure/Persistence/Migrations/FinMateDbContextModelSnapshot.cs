@@ -1118,6 +1118,214 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMate.Domain.Entities.DataSubjectRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset?>("AckDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ack_due_at");
+
+                    b.Property<DateTimeOffset?>("AckDueSoonNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ack_due_soon_notified_at");
+
+                    b.Property<DateTimeOffset?>("AckOverdueNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ack_overdue_notified_at");
+
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at");
+
+                    b.Property<DateTimeOffset?>("AlertLeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("alert_lease_until");
+
+                    b.Property<Guid?>("AssigneeUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assignee_user_id");
+
+                    b.Property<DateTimeOffset>("CompleteDueAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("complete_due_at");
+
+                    b.Property<DateTimeOffset?>("CompleteDueSoonNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("complete_due_soon_notified_at");
+
+                    b.Property<DateTimeOffset?>("CompleteOverdueNotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("complete_overdue_notified_at");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid?>("DeletionRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deletion_request_id");
+
+                    b.Property<Guid?>("ExportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("export_id");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("outcome");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("RuleSnapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("rule_snapshot");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssigneeUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DeletionRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_data_subject_requests_deletion_request")
+                        .HasFilter("deletion_request_id IS NOT NULL");
+
+                    b.HasIndex("ExportId")
+                        .HasDatabaseName("ix_data_subject_requests_export")
+                        .HasFilter("export_id IS NOT NULL");
+
+                    b.HasIndex("TicketId")
+                        .HasDatabaseName("ix_data_subject_requests_ticket")
+                        .HasFilter("ticket_id IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_data_subject_requests_user_open_ticket")
+                        .HasFilter("status = 'open' AND source = 'ticket' AND user_id IS NOT NULL");
+
+                    b.HasIndex("Status", "CompleteDueAt")
+                        .HasDatabaseName("ix_data_subject_requests_status_due");
+
+                    b.HasIndex("UserId", "ReceivedAt")
+                        .HasDatabaseName("ix_data_subject_requests_user_received");
+
+                    b.HasIndex("UserId", "Type")
+                        .IsUnique()
+                        .HasDatabaseName("ux_data_subject_requests_user_open")
+                        .HasFilter("status = 'open' AND user_id IS NOT NULL AND type IN ('access','erasure')");
+
+                    b.ToTable("data_subject_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_data_subject_requests_closed", "(status = 'open') = (completed_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_data_subject_requests_outcome", "outcome IS NULL OR outcome IN ('fulfilled','unverifiable','not_a_request','duplicate','customer_withdrew','deletion_cancelled')");
+
+                            t.HasCheckConstraint("ck_data_subject_requests_outcome_when_closed", "(status = 'open') = (outcome IS NULL)");
+
+                            t.HasCheckConstraint("ck_data_subject_requests_source", "source IN ('app_export','app_deletion','ticket','staff','backfill')");
+
+                            t.HasCheckConstraint("ck_data_subject_requests_status", "status IN ('open','completed','rejected','withdrawn')");
+
+                            t.HasCheckConstraint("ck_data_subject_requests_type", "type IN ('access','erasure','other')");
+                        });
+                });
+
+            modelBuilder.Entity("FinMate.Domain.Entities.DataSubjectRequestEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Detail")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("detail");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("RequestId", "At")
+                        .HasDatabaseName("ix_data_subject_request_events_request_at");
+
+                    b.ToTable("data_subject_request_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_data_subject_request_events_kind", "kind IN ('received','acknowledged','claimed','assigned','type_changed','linked','completed','rejected','withdrawn','rescheduled','ticket_closed')");
+                        });
+                });
+
             modelBuilder.Entity("FinMate.Domain.Entities.DeviceListenerDay", b =>
                 {
                     b.Property<Guid>("StatusId")
@@ -1348,6 +1556,12 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.Property<int>("Version")
                         .HasColumnType("integer")
                         .HasColumnName("version");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id");
 
@@ -3084,6 +3298,12 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("SubmittedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("submitted_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("DocumentId");
 
@@ -6233,6 +6453,12 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
@@ -7482,6 +7708,48 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.Navigation("TopCategory");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FinMate.Domain.Entities.DataSubjectRequest", b =>
+                {
+                    b.HasOne("FinMate.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssigneeUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FinMate.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FinMate.Domain.Entities.DataDeletionRequest", null)
+                        .WithMany()
+                        .HasForeignKey("DeletionRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FinMate.Domain.Entities.PersonalDataExport", null)
+                        .WithMany()
+                        .HasForeignKey("ExportId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FinMate.Domain.Entities.SupportTicket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("FinMate.Domain.Entities.DataSubjectRequestEvent", b =>
+                {
+                    b.HasOne("FinMate.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FinMate.Domain.Entities.DataSubjectRequest", null)
+                        .WithMany()
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FinMate.Domain.Entities.DeviceListenerDay", b =>

@@ -30,8 +30,9 @@ public sealed class BillingWebSessionStore : IBillingWebSessionStore
 
     public async Task<string> IssueHandoffAsync(Guid userId, CancellationToken ct = default)
     {
+        // Ghi dạng chuỗi thô để đổi được bằng GETDEL. Mã 256 bit ngẫu nhiên nên NX không bao giờ đụng mã khác.
         var code = NewToken();
-        await _cache.SetAsync(HandoffKey(code), userId.ToString(), HandoffTtl, ct);
+        await _cache.SetIfNotExistsAsync(HandoffKey(code), userId.ToString(), HandoffTtl, ct);
         return code;
     }
 
@@ -42,15 +43,9 @@ public sealed class BillingWebSessionStore : IBillingWebSessionStore
             return null;
         }
 
-        var key = HandoffKey(code);
-        var value = await _cache.GetAsync<string>(key, ct);
-        if (value is null)
-        {
-            return null;
-        }
-
-        await _cache.RemoveAsync(key, ct);
-        return Guid.Parse(value);
+        // Đọc và xoá trong một lệnh (review SePay G2): hai request cùng mã thì chỉ một cái nhận được người dùng.
+        var value = await _cache.GetDeleteAsync(HandoffKey(code), ct);
+        return value is null ? null : Guid.Parse(value);
     }
 
     public async Task<string> IssueSessionAsync(Guid userId, CancellationToken ct = default)

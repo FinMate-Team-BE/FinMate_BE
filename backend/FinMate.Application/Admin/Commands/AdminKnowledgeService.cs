@@ -46,6 +46,7 @@ public static class KnowledgeErrorCodes
     public const string OwnDraft = "KNOWLEDGE_OWN_DRAFT";
     public const string SubmitFailed = "KNOWLEDGE_SUBMIT_FAILED";
     public const string NoteRequired = "KNOWLEDGE_NOTE_REQUIRED";
+    public const string NotDraft = "KNOWLEDGE_NOT_DRAFT";
 }
 
 public sealed partial class AdminKnowledgeService(
@@ -95,7 +96,8 @@ public sealed partial class AdminKnowledgeService(
         }
 
         var review = await RequireDecidableAsync(adminId, documentId, ct);
-        var result = await TransitionAsync(adminId, documentId, "retire", AuditEvents.AdminKnowledgeRejected, ip, ct, review?.SubmittedBy);
+        // "reject" ở AI Service chỉ nhận Draft (kiểm dưới FOR UPDATE); "retire" thì gỡ cả tài liệu đã duyệt, nên từ chối không bao giờ đi đường đó.
+        var result = await TransitionAsync(adminId, documentId, "reject", AuditEvents.AdminKnowledgeRejected, ip, ct, review?.SubmittedBy);
         await RecordDecisionAsync(documentId, review, KnowledgeReviewStatus.Rejected, adminId, clean, ct);
         return result;
     }

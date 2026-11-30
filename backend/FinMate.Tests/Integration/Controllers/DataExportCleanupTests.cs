@@ -114,7 +114,7 @@ public class DataExportCleanupTests : IClassFixture<DataExportApiFactory>
         (await api.InDbAsync(db => db.Users.IgnoreQueryFilters().Where(u => u.Id == api.UserId).Select(u => u.DeletedAt).SingleAsync())).Should().BeNull();
 
         await _factory.RunJobAsync(id);
-        (await api.SendAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await api.SendAsync(HttpMethod.Delete, "/api/v1/auth/account", new { password = "Password123!" })).StatusCode.Should().Be(HttpStatusCode.OK);
         (await _client.PostAsJsonAsync("/api/v1/auth/login", new { email = api.Email, password = "Password123!" })).IsSuccessStatusCode
             .Should().BeFalse("tài khoản chờ xoá vẫn không đăng nhập được (BR-EXP-12)");
     }

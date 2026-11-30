@@ -124,6 +124,12 @@ public class AgentOrchestratorTests
             Items.Remove(key);
             return Task.CompletedTask;
         }
+
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+            => Task.FromResult(Items.TryAdd(key, (value, ttl)));
+
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+            => Task.FromResult<string?>(Items.Remove(key, out var v) ? v.Json : null);
     }
 
     private static (AgentOrchestrator Orchestrator, FakeAi Ai, RecordingSource Source) Build(

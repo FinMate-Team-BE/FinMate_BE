@@ -225,6 +225,15 @@ public class Program
             options.Configuration = redisUrl;
         });
 
+        // Lệnh nguyên tử (SET NX, GETDEL) cho ICacheService: IDistributedCache không có. Kết nối được tạo khi lần đầu cần, và không ném lỗi lúc khởi tạo
+        // nếu Redis đang xuống (AbortOnConnectFail = false); lệnh nào chạy lúc Redis xuống thì lỗi ở chính lệnh đó, như IDistributedCache.
+        builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(_ =>
+        {
+            var redisOptions = StackExchange.Redis.ConfigurationOptions.Parse(redisUrl);
+            redisOptions.AbortOnConnectFail = false;
+            return StackExchange.Redis.ConnectionMultiplexer.Connect(redisOptions);
+        });
+
         builder.Services.AddValidatorsFromAssemblyContaining<Application.Common.Exceptions.FinMateException>();
         builder.Services.AddFluentValidationAutoValidation();
 
@@ -455,6 +464,8 @@ public class Program
         builder.Services.AddScoped<IKpiRepository, KpiRepository>();
         builder.Services.AddScoped<IDataDeletionRequestRepository, DataDeletionRequestRepository>();
         builder.Services.AddScoped<IUserHardDeleter, UserHardDeleter>();
+        builder.Services.AddScoped<IDataSubjectRequestRepository, DataSubjectRequestRepository>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.IDataSubjectRequestLedger, FinMate.Application.DataRequests.DataSubjectRequestLedger>();
         builder.Services.AddScoped<ICacheService, RedisCacheService>();
         builder.Services.AddScoped<IAccessTokenRevocationStore, FinMate.Infrastructure.Caching.AccessTokenRevocationStore>();
         builder.Services.AddScoped<IFinancialAccountRepository, FinancialAccountRepository>();
@@ -594,6 +605,8 @@ public class Program
         builder.Services.AddScoped<IMonitorSource, JobMonitorSource>();
         builder.Services.AddScoped<IMonitorSource, ProviderMonitorSource>();
         builder.Services.AddScoped<IMonitorSource, SubscriptionReviewMonitorSource>();
+        builder.Services.AddScoped<IMonitorSource, FinMate.Application.DataRequests.DataDeletionMonitorSource>();
+        builder.Services.AddScoped<IMonitorSource, FinMate.Application.DataRequests.DataRequestHolidayMonitorSource>();
         builder.Services.AddSingleton<IProviderFailureTracker, ProviderFailureTracker>();
         builder.Services.AddSingleton(new ProviderStatusEndpoints(ocrServiceUrl, builder.Configuration["OCR_SERVICE_API_KEY"], aiServiceUrl, aiServiceApiKey));
         builder.Services.AddScoped<IProviderStatusClient, ProviderStatusClient>();
@@ -622,6 +635,7 @@ public class Program
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddScoped<IDataExportRepository, DataExportRepository>();
         builder.Services.AddScoped<FinMate.Application.DataExport.CsvExportRateLimiter>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.IOpsDataRequestService, FinMate.Application.DataRequests.OpsDataRequestService>();
         builder.Services.AddScoped<FinMate.Application.DataExport.TransactionCsvExportService>();
         builder.Services.AddScoped<IPersonalDataExportRepository, PersonalDataExportRepository>();
         builder.Services.AddScoped<FinMate.Application.DataExport.PersonalDataExportService>();
@@ -787,6 +801,8 @@ public class Program
         builder.Services.AddScoped<ILogoutAllDevicesCommandHandler, LogoutAllDevicesCommandHandler>();
         builder.Services.AddScoped<IChangePasswordCommandHandler, ChangePasswordCommandHandler>();
         builder.Services.AddScoped<IDeleteAccountCommandHandler, DeleteAccountCommandHandler>();
+        builder.Services.AddScoped<FinMate.Application.Auth.AccountDeletionOtpService>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.CustomerDataRequestService>();
         builder.Services.AddScoped<IGetUserProfileQueryHandler, GetUserProfileQueryHandler>();
         builder.Services.AddScoped<IUpdateUserProfileCommandHandler, UpdateUserProfileCommandHandler>();
         builder.Services.AddScoped<IUpdateNotificationPrefsCommandHandler, UpdateNotificationPrefsCommandHandler>();
@@ -845,6 +861,8 @@ public class Program
         builder.Services.AddSingleton(new FinMate.Application.Transactions.ReceiptOptions(
             bool.TryParse(builder.Configuration["Receipt:SplitByItemsEnabled"], out var splitByItems) && splitByItems));
         builder.Services.AddScoped<IScanReceiptCommandHandler, ScanReceiptCommandHandler>();
+        builder.Services.AddScoped<ClientRequestReplay>();
+        builder.Services.AddScoped<FeatureTurn>();
         builder.Services.AddScoped<IChatCommandHandler, ChatCommandHandler>();
         builder.Services.AddScoped<IVoiceChatCommandHandler, VoiceChatCommandHandler>();
         builder.Services.AddScoped<IChatAnalyzeCommandHandler, ChatAnalyzeCommandHandler>();
@@ -874,6 +892,8 @@ public class Program
         builder.Services.AddScoped<IMarkInsightReadCommandHandler, MarkInsightReadCommandHandler>();
 
         builder.Services.AddScoped<DataDeletionJob>();
+        builder.Services.AddScoped<FinMate.Application.DataRequests.DataRequestDeadlineNotifier>();
+        builder.Services.AddScoped<DataRequestDeadlineJob>();
         builder.Services.AddScoped<SystemMonitorJob>();
         builder.Services.AddScoped<MonitoringDigestJob>();
         builder.Services.AddScoped<MarketDataRefreshJob>();
@@ -940,6 +960,9 @@ public class Program
                 // Người dùng demo có sáu tháng giao dịch để thử agent; cần danh mục hệ thống nên chạy SAU CategorySeeder. KHÔNG bao giờ chạy ngoài Development.
                 FinMate.Infrastructure.Persistence.Seed.DemoUserSeeder.SeedAsync(db, passwordHasher, builder.Configuration).GetAwaiter().GetResult();
             }
+
+            // Phase 98 (D8, S8): vào sổ các yêu cầu xoá đang chờ và đổi lịch theo (iii). Lỗi không chặn khởi động.
+            FinMate.Infrastructure.Persistence.Seed.DataRequestBackfillRunner.RunAsync(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Logger).GetAwaiter().GetResult();
         }
 
         // TRƯỚC mọi middleware đọc IP hay scheme — nó viết lại chính hai thứ đó.
@@ -1030,6 +1053,12 @@ public class Program
 
             app.Services.GetRequiredService<IEconomicFeedScheduler>().Apply(feeds);
         }
+
+        // Phase 98 (D14): mỗi giờ, phút 10: email sắp hạn / quá hạn của yêu cầu dữ liệu cá nhân.
+        RecurringJob.AddOrUpdate<DataRequestDeadlineJob>(
+            "data-request-deadlines",
+            job => job.RunAsync(CancellationToken.None),
+            "10 * * * *");
 
         // 03:15 giờ VN, sau data-deletion: xóa nội dung gốc thông báo ngân hàng quá 90 ngày (NFR-SEC-23).
         RecurringJob.AddOrUpdate<NotificationBodyPurgeJob>(

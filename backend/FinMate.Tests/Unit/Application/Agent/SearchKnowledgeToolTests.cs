@@ -64,6 +64,10 @@ public class SearchKnowledgeToolTests
         public Task SetAsync<T>(string key, T value, TimeSpan ttl, CancellationToken ct = default) => Task.CompletedTask;
 
         public Task RemoveAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default) => Task.FromResult(true);
+
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default) => Task.FromResult<string?>(null);
     }
 
     private static (AgentOrchestrator Orchestrator, FakeAi Ai, AgentRunOptions Options) Build()

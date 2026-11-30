@@ -115,6 +115,8 @@ public class AuthApiFactory : WebApplicationFactory<FinMate.API.Program>, IAsync
             services.RemoveAll<IDistributedCache>();
             services.AddSingleton<IDistributedCache, MemoryDistributedCache>();
             services.AddMemoryCache();
+            services.RemoveAll<ICacheService>();
+            services.AddSingleton<ICacheService, FinMate.Infrastructure.Caching.InMemoryCacheService>();
 
             // Real GoogleTokenVerifier calls Google's servers — swap in a deterministic fake.
             services.RemoveAll<IGoogleTokenVerifier>();

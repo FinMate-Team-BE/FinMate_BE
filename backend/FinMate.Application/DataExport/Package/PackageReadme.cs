@@ -12,7 +12,7 @@ public static class PackageReadme
         ["notification_settings.json"] = "Cài đặt thông báo đẩy và cảnh báo.",
         ["consents.json"] = "Các đồng ý (Điều khoản, AI, dữ liệu huấn luyện, khảo sát, cộng đồng): phiên bản và thời điểm hiện tại, kèm lịch sử thay đổi từ ngày 25/11/2026.",
         ["devices.json"] = "Thiết bị đã đăng ký nhận thông báo (không có mã thiết bị) và trạng thái dịch vụ đọc thông báo ngân hàng trên điện thoại.",
-        ["account_requests.json"] = "Các yêu cầu xoá tài khoản và các lần tải dữ liệu trước đây.",
+        ["account_requests.json"] = "Các yêu cầu xoá tài khoản, các lần tải dữ liệu trước đây, và các yêu cầu dữ liệu cá nhân của bạn (loại, trạng thái, lúc nhận, hạn, lúc xong, kết quả).",
         ["security_log.json"] = "Nhật ký bảo mật: đăng nhập, đổi mật khẩu, xác minh email, đồng ý, xin xoá, tải dữ liệu (kèm địa chỉ IP).",
         ["notifications.json"] = "Hộp thư trong app và các cảnh báo dự báo đã gửi.",
         ["accounts.json"] = "Ví và tài khoản, kể cả ví đã xoá.",

@@ -1847,3 +1847,73 @@ Nhánh `feat/forecast-model-fixes` (rebase lên `main` @ `e9664f7`). Kế hoạc
   - dashboard độ chính xác hiện `method` của báo cáo (giờ là `mean_dow_income_sumband_v3`);
   - có thể thêm bộ chọn `?method=` với `mean_dow_income_v2` (tầng 1) và `median_p25p75` (trước Phase 97);
   - số độ chính xác ngay sau khi deploy sẽ ít mẫu, vì báo cáo chỉ gộp bản chụp của phương pháp mới. Xem `docs/ops-api.md`.
+
+## Phase 98 — Yêu cầu dữ liệu cá nhân đúng hạn luật định (DSAR), phạm vi A+ (2026-11-28, xong trên nhánh, chưa push; chờ duyệt push/PR)
+
+Nhánh `feat/dsar` từ `main` @ `fa935ad`. Kế hoạch (kiểm kê, D1–D20, S1–S10, kết quả tầng 1 mục 14): `docs/superpowers/plans/2026-11-28-dsar.md`. API: `docs/data-requests-api.md`, `docs/ops-api.md` mục "Yêu cầu dữ liệu cá nhân". **Mọi mốc hạn là giá trị giữ chỗ trong cấu hình `dataRequests`, cần người phụ trách pháp lý xác nhận** (REQUIREMENTS §13.4).
+
+- [x] Task 0: mốc test toàn bộ backend trên `fa935ad`: **4519/4521** (2 đỏ có sẵn).
+- [x] Task 1: cấu hình `dataRequests` (mốc S2, `erasureSafetyDays`, `dueSoonHours`, `customerLookupsPerHour`, ngày nghỉ, ngày làm bù) + validator.
+- [x] Task 2: `LegalDeadlineCalculator`.
+- [x] Task 3: bảng `data_subject_requests`, `data_subject_request_events`; quyền `HandleDataRequests` (1<<23), `ViewDataRequestCompliance` (1<<24); migration `AddDataSubjectRequests` cộng bit vào `role_permissions`.
+- [x] Task 4: xin xoá, huỷ qua Admin, huỷ qua duyệt `CancelDeletion`, xoá cứng cập nhật sổ trong cùng lần lưu (test lưu lỗi giả lập cho cả bốn đường); lịch xoá = hạn − 3 ngày, bỏ hằng số 30; xoá cứng chỉ khi còn `pending` trong transaction; job đọc lại `pending` trước khi gọi AI Service.
+- [x] Task 5: vào sổ yêu cầu xoá đang chờ lúc khởi động, (iii) với N = 7, khoá advisory, lỗi mở sự cố.
+- [x] Task 6: gói đầy đủ mở dòng `access`, đóng khi `Ready`; CSV không vào sổ.
+- [x] Task 7: hàng chờ `/ops/data-requests` (D12, D13, S7).
+- [x] D15: sự cố `data_deletion:stuck` sau lần chạy thất bại đầu tiên (S6).
+- [x] D10 + S10: ticket `PersonalDataRequest` vào sổ; chỉ tin gửi khách làm đạt mốc tiếp nhận.
+- [x] D14: job `data-request-deadlines` (email sắp hạn / quá hạn).
+- [x] D16 + S9: sự cố `data_requests:holidays:{năm}`.
+- [x] D17: `DELETE /auth/account` trả 200 `{ scheduledHardDeleteAt, completeDueAt }` + email; OTP xoá cho tài khoản chỉ có Google; `GET /users/me/data-requests`; `/app-config` `accountDeletion`.
+- [x] Task 12: kịch bản (a) theo S6 và (h) huỷ giữa lúc job chạy (`DsarScenarioTests`).
+- [x] Task 13: REQUIREMENTS (6.15 FR-DSAR-01…10; FR-AUTH-13, FR-ADM-07, FR-EXP-12, FR-OPS-09, NFR-SEC-25; 13.1, 13.4, 13.6), `docs/ops-api.md`, `docs/ops-runbook.md`, `docs/data-requests-api.md`, ARCHITECTURE §2.19 + bảng job, CLAUDE.md. Toàn bộ test backend sau tầng 2: **4616/4618**; sau sửa S9 và kịch bản (c): **4617/4619**; sau sửa review PR #43: **4661/4663** (+142 so với mốc; vẫn đúng 2 đỏ có sẵn).
+- [ ] **Ngoài phạm vi (chờ quyết định):** xử lý tự động cho chỉnh sửa và phản đối / hạn chế xử lý (hiện là loại `other`, đóng tay); gia hạn; báo cáo tuân thủ cho OpsManager; xoá phần còn lại ở AI DB theo `user_id_hash` (đổi contract Backend ↔ AI Service); tách bằng chứng đồng ý khỏi `users` (NFR-SEC-29); job dọn sổ sau xoá cứng (thời gian giữ chờ pháp lý).
+- [ ] **Pháp lý:** xác nhận các mốc và đơn vị trong `dataRequests.deadlines`; thời gian giữ sổ; Admin nhập ngày nghỉ năm 2027 trước khi bật dùng thật (sự cố sẽ nhắc).
+- [ ] **Báo nhóm web admin:**
+  - màn hàng chờ `/ops/data-requests`: lọc (mặc định đang mở; theo loại, người phụ trách, quá hạn / sắp hạn), chi tiết với lịch sử, nhận, phân công (OpsManager), tiếp nhận, đổi loại, hoàn thành (`other`), từ chối (mã kết quả cố định), tạo tay từ email/ticket với "thời điểm khách gửi";
+  - tra khách bằng email (`lookup-customer`, khớp chính xác, 429 khi tra quá nhiều);
+  - menu theo hai quyền mới `HandleDataRequests`, `ViewDataRequestCompliance` (cả trong màn chỉnh quyền của Admin);
+  - `/admin/system-config` nhóm `dataRequests`: mốc (số ngày + đơn vị), số ngày dự phòng trước hạn xoá, giờ cảnh báo sắp hạn, **số giờ thử gửi lại email nhắc hạn (`alertRetryHours`, 1–168, mặc định 24)**, giới hạn tra khách, **số yêu cầu một nhân viên tạo mỗi giờ (`staffCreatesPerHour`, 1–500, mặc định 30)**, ngày nghỉ (tên, từ ngày, đến ngày), ngày làm bù; ghi rõ "giá trị giữ chỗ, cần pháp lý xác nhận";
+  - bốn loại sự cố mới (`data_deletion:stuck`, `data_requests:holidays:{năm}`, `data_requests:backfill`, `data_requests:alert_delivery`) và dịch vụ giám sát `data_requests`;
+  - `/admin/data-deletion-requests`: `daysUntilHardDelete` giờ theo cấu hình (mặc định khoảng 17 ngày, không còn 30).
+- [ ] **Báo nhóm Flutter:**
+  - bỏ chữ "30 ngày" cứng ở `delete_account_screen.dart` (hai câu) và comment `auth_repository.dart`; trước khi xoá đọc `accountDeletion { days, unit }` từ `/app-config` ("chậm nhất N ngày"). **Không đọc `config.dataRequests`**: nhóm này chỉ là giá trị mặc định, không phải cấu hình thật;
+  - `DELETE /auth/account` giờ trả **200** có body `{ scheduledHardDeleteAt, completeDueAt }` (trước 204). Đã kiểm repo: không có chỗ nào so `statusCode == 204`, `ApiClient` coi 200 có body là thành công; chỉ cần đọc body để hiện ngày cụ thể;
+  - tài khoản chỉ đăng nhập Google: `POST /auth/account/deletion-otp` rồi `DELETE /auth/account` với `{ otp }` thay cho `{ password }` (tài khoản có mật khẩu gọi endpoint OTP sẽ nhận 422 `ACCOUNT_DELETION_OTP_NOT_NEEDED`);
+  - màn "Yêu cầu dữ liệu của tôi" từ `GET /users/me/data-requests` (loại, trạng thái, lúc nhận, hạn, lúc xong).
+
+## Phase 99 — Sửa lỗi đồng thời Greptile tìm thấy khi review lại #39 (2026-11-29, nhánh `fix/phase95-review-races`, PR #45; chờ merge)
+
+Greptile review lại #39 qua PR chỉ-để-review #44 và tìm ra 4 lỗi P1. Lỗi 1–3 đã sửa: mỗi lỗi một commit, test đỏ trước rồi mới sửa. Lỗi 4 được ghi thành giới hạn đã biết (xem bên dưới).
+- [x] Lỗi 1 (`2233fcec`): `system_config_versions` có `xmin`. Hai lần lưu nháp chồng nhau → 409 `FORECAST_CONFIG_DRAFT_CHANGED`. Nháp bị rút / từ chối / sửa sau khi người duyệt đọc thì không được kích hoạt. Câu `FOR UPDATE` phải chọn `xmin` rõ ràng, vì `SELECT *` không trả cột hệ thống.
+- [x] Lỗi 2 (`478eccd4`): `economic_assumptions` có `xmin`. Duyệt / từ chối chen nhau → 409 `assumption_not_draft`, không mất bản đã duyệt. `AssumptionReviewTests` chạy 20 lần liên tiếp, 20/20 xanh. Điều này **chưa chứng minh** lỗi đua là nguyên nhân 5 lần đỏ ở Phase 97: các lần đỏ đó hỏng 1 ms lúc khởi tạo fixture và lượt full suite mốc không tái hiện được.
+- [x] Lỗi 3 (`33efb101`): ai-service thêm `POST /admin/knowledge/documents/{id}/reject`, chỉ nhận `Draft → Retired`. Backend từ chối qua route này, và trả 409 `KNOWLEDGE_NOT_DRAFT` khi dòng review không còn là nháp. **Đổi contract: deploy ai-service trước backend** (`docs/agent-api.md`).
+- [x] `knowledge_reviews` cũng có `xmin` (`28367ae9`, migration `AddKnowledgeReviewRowVersion`): hai người quyết cùng tài liệu thì người sau nhận 409 `CONCURRENT_UPDATE`. Thêm test: gỡ bị AI Service từ chối với tài liệu chưa có dòng review thì không tạo dòng nào; tài liệu mới không có tác giả vẫn bị chặn duyệt (`KNOWLEDGE_REVIEW_MISSING`), kể cả với chính tác giả. Dòng `SubmittedBy = null` chỉ được tạo ở luồng legacy, sau `RequireLegacyAsync`.
+- [x] Đã bỏ cơ chế ghi ý định: revert `1b7b7ddf` (lỗi 4) và `aae0e0d7` (sửa theo review #45), cùng hai commit docs. Qua ba lượt review, mỗi lượt cơ chế này lại sinh lỗi mới; lượt cuối là lỗi vượt duyệt hai người (lượt gỡ tạo dòng giữ chỗ không tác giả).
+- [x] Test backend: mốc `main` `0ed0db76` **4661/4663** → sau khi sửa **4668/4671** (+8 test mới). Có 3 test đỏ: 2 test đã biết, và `LoanBookScenarioTests.C_BorrowFromHoa_…`. Test thứ ba đỏ cả trên `main` vào ngày chạy (30/11) vì phụ thuộc ngày: vào ngày cuối tháng, hạn trả `today + 1` rơi sang tháng sau nên `loansDueCents` của tháng này là 0. Test này cần sửa riêng. ai-service 2738 qua / 2 đỏ; cả 2 cũng đỏ trên `main`, không liên quan.
+- **Giới hạn đã biết:** duyệt / từ chối / gỡ tài liệu tri thức gọi ai-service trước rồi mới ghi backend. Nếu backend lỗi đúng giữa hai bước thì ai-service đã đổi còn `knowledge_reviews` / audit thì chưa. Xác suất rất thấp và chỉ ở màn nội bộ; Admin đối chiếu ở trang tri thức và thao tác lại. Đã thử cơ chế ghi ý định (PR #45) nhưng bỏ, vì qua ba lượt review nó sinh thêm lỗi, trong đó có lỗi vượt duyệt hai người.
+- [ ] Sau khi merge: đóng PR #44, xoá nhánh `review/pr39-base`, `review/pr39-head`.
+- [ ] **Báo nhóm web admin:** mã 409 mới `FORECAST_CONFIG_DRAFT_CHANGED` (cả lúc rút / huỷ / từ chối), `KNOWLEDGE_NOT_DRAFT`, và `CONCURRENT_UPDATE` khi hai người cùng quyết một tài liệu tri thức → hiện "đã được xử lý, tải lại".
+
+## Phase 100 — Sửa lỗi review SePay + thuê bao (2026-11-30, nhánh `fix/sepay-review`, chưa push)
+
+Greptile review module qua PR chỉ-để-review #46. Báo cáo, đối chiếu và quyết định ở `docs/superpowers/plans/2026-11-30-sepay-review.md`. Mỗi lỗi một commit, test đỏ trước rồi mới sửa. Cờ `features.subscriptions` vẫn tắt.
+- [x] G1/G4 (`f8f98413`, P1): `ReserveAsync` kiểm gói trước nhánh gửi lại; gửi lại chỉ được miễn lượt, dấu Redis đặt bằng `SET NX`. Chat / voice gửi lại một `clientRequestId` đã có giao dịch thì trả giao dịch đó (`ClientRequestReplay`), không gọi STT hay AI. Id chưa có giao dịch thì giữ một khoá ngắn mỗi kênh; request song song thứ hai nhận 409 `TRANSACTION_REQUEST_IN_PROGRESS`. S1: hàm tra đã lọc theo user và ràng buộc unique là `(user_id, client_request_id)`; id của người khác coi như chưa có. `/transactions/parse` không nhận `clientRequestId`, nên không có đường gửi lại. `ICacheService` có thêm `SetIfNotExistsAsync`: bản Redis đi thẳng qua StackExchange.Redis (`IConnectionMultiplexer`, không thêm package), bản `InMemoryCacheService` dùng cho test.
+- [x] G6 (`5890cdbc`): `SubscriptionPeriods.EndOf` cộng tháng / năm theo lịch giờ Việt Nam rồi đổi lại UTC.
+- [x] G2 (`ce071d5d`): mã handoff đổi bằng `GETDEL` (`ICacheService.GetDeleteAsync`); hai request cùng mã chỉ được một phiên.
+- [x] G5 (`3fc46228`): `ISubscriptionRepository.ApplyVoidAsync` (thay `VoidPaymentAsync`) khoá đơn `FOR UPDATE` như lượt ghi nhận tiền rồi mới quyết, nên một void về giữa lúc settle không còn bị mất.
+- [x] G3 (`7593e0a7`): đơn đã ghi mã giao dịch chỉ bị huỷ khi IPN mang đúng mã đó; thiếu hoặc khác thì bỏ qua và log mã lý do. Đơn đã trả mà không ghi được mã → `NeedsReview` (`void_without_recorded_transaction`), không tự huỷ.
+- [x] Test backend: mốc `main` `22faac83` **4668/4671** (cùng cây với `550fa15b`, đo ở Phase 99) → sau tầng 1 **4679/4682** → sau tầng 2 **4686/4689** (+18 test mới). Cả ba lượt đều đỏ đúng 3 test có sẵn: 2 test chờ quyết định sản phẩm, và `LoanBookScenarioTests.C_` phụ thuộc ngày (đỏ vào ngày cuối tháng; chạy ngày 29–30/11).
+- **Giới hạn đã biết (không sửa):**
+  - TP1: gia hạn nối tiếp theo tháng lịch nên kẹp về cuối tháng (mua 31/1 → hết 28/2 → gia hạn hết 28/3).
+  - TP2: đổi giá / chức năng của gói đang bán chỉ cần một OpsManager có OTP. Đơn cũ giữ bản chụp và mọi thay đổi đều có audit.
+  - `InMemoryCacheService` chỉ đúng trong một tiến trình. Production luôn dùng Redis.
+- [x] Sửa theo review PR #47 (TDD, mỗi mục một commit):
+  - `4930748e`: `ClientRequestReplay.BeginAsync` tra lại giao dịch **sau** khi lấy khoá (nhận xét Greptile); có rồi thì nhả khoá và trả giao dịch đó.
+  - `7fc595cc`: Redis sập thì các lệnh nguyên tử chặn lại. `SET NX` → 503 `CACHE_UNAVAILABLE`, không gọi STT/AI; `GETDEL` → null (đổi mã handoff thất bại như mã sai). Log Warning chỉ ghi loại lỗi, không ghi khoá.
+  - `2eea8464`: khoá đi thẳng vào Redis mang tiền tố `RedisCacheOptions.InstanceName`, cùng cấu hình với `IDistributedCache`.
+  - `ee060646`: kiểm Phase 98. Hai giới hạn `customerLookupsPerHour` và `staffCreatesPerHour` không dùng Redis mà đếm trong Postgres: `pg_advisory_xact_lock` theo nhân viên, đếm rồi ghi trong cùng một transaction, nên vốn đã nguyên tử thật. Không sửa code; test song song nâng lên 50 request → đúng 20 qua. (Repo không có `DataRequestLookupRateLimiter` hay `manualCreatesPerHour`.) Riêng `CsvExportRateLimiter` (Phase 91) đọc-sửa-ghi cache không khoá, đã ghi rõ trong code; ngoài phạm vi PR này.
+- [x] Full suite cuối, chạy một lần với `--memory=6g` và `xUnit.MaxParallelThreads=2`: **4694/4698**. Ba test đỏ có sẵn như trên. Test đỏ thứ tư là `GroupPrivacyTests.InvitationTokensAndSharedAmountsDoNotReachTheLogs`: chạy riêng xanh (10/10), lượt full suite trước trên nhánh không đỏ. Test này quét mọi file log của cả lượt chạy tìm token mời và chuỗi `33519004`, nên có thể chập chờn khi chạy cùng mọi test khác.
+- **Giới hạn đã biết:** `LoanBookScenarioTests.C_BorrowFromHoa_…` phụ thuộc ngày chạy. Ngày cuối tháng, hạn `today + 1` rơi sang tháng sau nên test đỏ. Cần đồng hồ giả; không sửa trong PR này.
+- [ ] **Phase sau:** duyệt hai người cho đổi giá / chức năng gói (TP2); hỏi lại SePay trước khi huỷ (void).
+- [ ] **Báo nhóm Flutter:** chat / voice có thể trả 409 `TRANSACTION_REQUEST_IN_PROGRESS` khi gửi trùng `clientRequestId` lúc request đầu chưa xong: đợi rồi gửi lại. Gửi lại một id đã lưu thì nhận `action = saved`, `intent = replay`.

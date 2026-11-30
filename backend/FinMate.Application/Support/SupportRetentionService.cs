@@ -1,5 +1,6 @@
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.DataRequests;
 
 namespace FinMate.Application.Support;
 
@@ -15,11 +16,13 @@ public sealed class SupportRetentionService : ISupportRetentionService
 
     private readonly ISupportRepository _support;
     private readonly ISystemConfigProvider _config;
+    private readonly IDataSubjectRequestLedger? _ledger;
 
-    public SupportRetentionService(ISupportRepository support, ISystemConfigProvider config)
+    public SupportRetentionService(ISupportRepository support, ISystemConfigProvider config, IDataSubjectRequestLedger? ledger = null)
     {
         _support = support;
         _config = config;
+        _ledger = ledger;
     }
 
     public async Task<(int Closed, int AttachmentsDeleted)> RunAsync(DateTimeOffset now, CancellationToken ct = default)
@@ -28,7 +31,7 @@ public sealed class SupportRetentionService : ISupportRetentionService
         var stale = await _support.ListResolvedBeforeAsync(now.AddDays(-settings.AutoCloseResolvedDays), BatchSize, ct);
         foreach (var ticket in stale)
         {
-            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct);
+            await SupportTicketClosing.CloseAsync(_support, ticket, settings, now, ct, _ledger);
         }
 
         var deleted = await _support.DeleteExpiredAttachmentsAsync(now, ct);

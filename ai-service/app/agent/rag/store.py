@@ -56,11 +56,15 @@ async def add_document(
     return document_id
 
 
-async def set_status(session: AsyncSession, document_id: uuid.UUID, new_status: str, cache: KbCache | None = None) -> None:
+async def set_status(
+    session: AsyncSession, document_id: uuid.UUID, new_status: str, cache: KbCache | None = None, *, expected_from: str | None = None
+) -> None:
+    """``expected_from``: chỉ đổi khi trạng thái hiện tại đúng là giá trị này (kiểm dưới ``FOR UPDATE``). "Từ chối" truyền ``Draft`` để không gỡ nhầm một tài liệu
+    vừa được người khác duyệt; "Gỡ" không truyền."""
     current = (await session.execute(text("SELECT status FROM agent_kb_documents WHERE id = :id FOR UPDATE"), {"id": document_id})).scalar_one_or_none()
     if current is None:
         raise KbError("kb_document_not_found")
-    if (current, new_status) not in TRANSITIONS:
+    if (current, new_status) not in TRANSITIONS or (expected_from is not None and current != expected_from):
         raise KbError("kb_invalid_transition")
     await session.execute(
         text("UPDATE agent_kb_documents SET status = :s, version = version + 1, updated_at = now() WHERE id = :id"),

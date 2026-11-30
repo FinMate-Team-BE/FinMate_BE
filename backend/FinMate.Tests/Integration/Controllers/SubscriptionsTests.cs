@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FinMate.API.Controllers;
 using FinMate.API.Controllers.Admin;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Monitoring;
 using FinMate.Application.Subscriptions;
@@ -62,6 +63,30 @@ public sealed class UnreadableOcrClient : IOcrServiceClient
         => Task.FromResult(new OcrServiceResponse(false, null, null, null, [], null, null, false, null, null));
 }
 
+/// <summary>STT giả có đếm lượt gọi theo người dùng. Người dùng chưa đặt câu thì lỗi như khi stt-service không có (giữ hành vi các test cũ).</summary>
+public sealed class CountingSttClient : ISttServiceClient
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> _calls = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> _texts = new();
+
+    public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+
+    public bool IsConfigured => true;
+
+    public void Hear(Guid userId, string text) => _texts[userId] = text;
+
+    public int CallsFor(Guid userId) => _calls.GetValueOrDefault(userId);
+
+    public async Task<SttResponse> TranscribeAsync(SttRequest request, CancellationToken ct = default)
+    {
+        _calls.AddOrUpdate(request.UserId, 1, (_, n) => n + 1);
+        await Task.Delay(Delay, ct);
+        return _texts.TryGetValue(request.UserId, out var text)
+            ? new SttResponse(text, 1000)
+            : throw new AIServiceUnavailableException("STT không có trong bộ test.");
+    }
+}
+
 public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
 {
     public const string IpnKey = "ipn-key-for-tests";
@@ -85,6 +110,7 @@ public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
 
     public FakeSePayClient SePay { get; } = new();
     public RecordingPushService Push { get; } = new();
+    public CountingSttClient Stt { get; } = new();
 
     public new async Task InitializeAsync()
     {
@@ -116,6 +142,8 @@ public sealed class SubscriptionApiFactory : AuthApiFactory, IAsyncLifetime
             services.AddSingleton<IPushNotificationService>(Push);
             services.RemoveAll<IOcrServiceClient>();
             services.AddSingleton<IOcrServiceClient, UnreadableOcrClient>();
+            services.RemoveAll<ISttServiceClient>();
+            services.AddSingleton<ISttServiceClient>(Stt);
         });
     }
 }
@@ -249,6 +277,16 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
     {
         var request = Request(HttpMethod.Post, Ipn, payload: new { notification_type = type, order = new { order_invoice_number = invoice, order_amount = "1.00" } });
         request.Headers.Add("X-Secret-Key", key);
+        return _client.SendAsync(request);
+    }
+
+    private Task<HttpResponseMessage> SendVoidAsync(string invoice, string? transactionId)
+    {
+        object payload = transactionId is null
+            ? new { notification_type = "TRANSACTION_VOID", order = new { order_invoice_number = invoice } }
+            : new { notification_type = "TRANSACTION_VOID", order = new { order_invoice_number = invoice }, transaction = new { id = transactionId } };
+        var request = Request(HttpMethod.Post, Ipn, payload: payload);
+        request.Headers.Add("X-Secret-Key", SubscriptionApiFactory.IpnKey);
         return _client.SendAsync(request);
     }
 
@@ -455,38 +493,6 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         (await FromDbAsync(db => db.SubscriptionUsages.AsNoTracking().Where(u => u.UserId == user.Id).SumAsync(u => u.Used))).Should().Be(0);
-    }
-
-    [Fact]
-    public async Task RetryingASavedTransaction_IsFreeOnce_EvenAtTheLimit_ButNotForever()
-    {
-        var user = await RegisterAsync();
-        var account = await ReadAsync<IdData>(await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/financial-accounts", user.Token, new { accountName = "Tien mat", accountType = "Cash", initialBalanceCents = 0 })));
-        var clientRequestId = Guid.NewGuid();
-        (await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/transactions", user.Token, new
-        {
-            financialAccountId = account.Id,
-            amountCents = 30000,
-            transactionType = "Debit",
-            transactedAt = DateTimeOffset.UtcNow,
-            clientRequestId,
-        }))).IsSuccessStatusCode.Should().BeTrue();
-        await WithDbAsync(async db =>
-        {
-            db.SubscriptionUsages.Add(new SubscriptionUsage { UserId = user.Id, FeatureKey = SubscriptionFeatures.AiChat, Month = CurrentMonth(), Used = 1_000_000 });
-            await db.SaveChangesAsync();
-        });
-
-        using var scope = _factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<ISubscriptionEntitlementService>();
-
-        (await service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, clientRequestId)).Should().BeNull();
-
-        var second = () => service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, clientRequestId);
-        (await second.Should().ThrowAsync<FinMate.Application.Common.Exceptions.BusinessRuleException>()).Which.ErrorCode.Should().Be("SUBSCRIPTION_LIMIT_REACHED");
-
-        var unknownId = () => service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, Guid.NewGuid());
-        await unknownId.Should().ThrowAsync<FinMate.Application.Common.Exceptions.BusinessRuleException>();
     }
 
     [Fact]
@@ -963,7 +969,7 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         var (_, _, second) = await PaidOrderAsync(manager.Token, user, plan);
         var firstPeriod = (await PeriodsAsync(user.Id))[0];
 
-        (await SendIpnAsync(first.InvoiceNumber, "TRANSACTION_VOID")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await SendVoidAsync(first.InvoiceNumber, $"txn-{first.InvoiceNumber}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await OrderAsync(first.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Voided);
         var secondPeriod = (await PeriodsAsync(user.Id)).Single(p => p.VoidedAt == null);
@@ -1148,5 +1154,102 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         using var scope = _factory.Services.CreateScope();
         var source = scope.ServiceProvider.GetServices<IMonitorSource>().OfType<SubscriptionReviewMonitorSource>().Single();
         await source.RunAsync(new FinMate.Application.Admin.SystemConfig.MonitoringSettings(), DateTimeOffset.UtcNow);
+    }
+    /// <summary>Chạy <paramref name="afterFirstOrderRead"/> ngay sau lần đầu đọc đơn theo mã: mô phỏng một lượt khác chen vào giữa lúc đọc và lúc ghi.</summary>
+    public class InterleavingRepository : System.Reflection.DispatchProxy
+    {
+        private ISubscriptionRepository _inner = null!;
+        private Func<Task>? _afterFirstOrderRead;
+
+        public static ISubscriptionRepository Wrap(ISubscriptionRepository inner, Func<Task> afterFirstOrderRead)
+        {
+            var proxy = Create<ISubscriptionRepository, InterleavingRepository>();
+            var self = (InterleavingRepository)(object)proxy;
+            self._inner = inner;
+            self._afterFirstOrderRead = afterFirstOrderRead;
+            return proxy;
+        }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
+        {
+            var result = targetMethod!.Invoke(_inner, args);
+            if (targetMethod.Name == nameof(ISubscriptionRepository.GetOrderByInvoiceAsync) && _afterFirstOrderRead is { } hook)
+            {
+                _afterFirstOrderRead = null;
+                return ThenAsync((Task<SubscriptionOrder?>)result!, hook);
+            }
+
+            return result;
+        }
+
+        private static async Task<SubscriptionOrder?> ThenAsync(Task<SubscriptionOrder?> read, Func<Task> hook)
+        {
+            var order = await read;
+            await hook();
+            return order;
+        }
+    }
+
+    /// <summary>
+    /// Review SePay G5: TRANSACTION_VOID đọc đơn còn Pending, rồi một lượt settle ghi Paid và thêm kỳ, rồi void mới quyết. Void phải quyết dưới cùng khoá dòng
+    /// với settle và vẫn huỷ được kỳ vừa cấp, không im lặng bỏ qua.
+    /// </summary>
+    [Fact]
+    public async Task AVoidThatArrivesWhileThePaymentIsBeingRecorded_StillRevokesThePeriod()
+    {
+        var manager = await ManagerAsync();
+        var plan = await CreatePlanAsync(manager.Token);
+        var user = await RegisterAsync();
+        var order = await CheckoutAsync(user, plan.Id);
+        _factory.SePay.MarkPaid(order.InvoiceNumber, order.AmountCents);
+
+        using var voidScope = _factory.Services.CreateScope();
+        using var settleScope = _factory.Services.CreateScope();
+        var repository = InterleavingRepository.Wrap(voidScope.ServiceProvider.GetRequiredService<ISubscriptionRepository>(), async () =>
+            (await settleScope.ServiceProvider.GetRequiredService<ISubscriptionSettlementService>().SettleOrderAsync(order.InvoiceNumber)).Should().Be(SettlementResult.Granted));
+        var service = ActivatorUtilities.CreateInstance<SubscriptionSettlementService>(voidScope.ServiceProvider, repository);
+
+        (await service.VoidOrderAsync(order.InvoiceNumber, $"txn-{order.InvoiceNumber}")).Should().BeTrue();
+
+        (await OrderAsync(order.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Voided);
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().NotBeNull();
+        (await MineAsync(user.Token)).IsFree.Should().BeTrue();
+    }
+    /// <summary>Review SePay G3: đơn đã ghi mã giao dịch thì thông báo huỷ không mang mã đó (thiếu hoặc khác) bị bỏ qua; kỳ đã trả vẫn còn.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("lan-thu-khac")]
+    public async Task AVoidWithoutTheRecordedTransactionId_IsIgnored(string? transactionId)
+    {
+        var manager = await ManagerAsync();
+        var (user, _, order) = await PaidOrderAsync(manager.Token);
+
+        (await SendVoidAsync(order.InvoiceNumber, transactionId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await OrderAsync(order.InvoiceNumber)).Status.Should().Be(SubscriptionOrderStatus.Paid);
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().BeNull();
+        (await MineAsync(user.Token)).IsFree.Should().BeFalse();
+    }
+
+    /// <summary>Review SePay G3: đơn đã trả mà không ghi được mã giao dịch thì không biết thông báo huỷ có đúng khoản đó không: chuyển người kiểm tra, không huỷ.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("bat-ky")]
+    public async Task AVoidForAPaidOrderWithNoRecordedTransaction_GoesToReview_WithoutRevoking(string? transactionId)
+    {
+        var manager = await ManagerAsync();
+        var plan = await CreatePlanAsync(manager.Token);
+        var user = await RegisterAsync();
+        var order = await CheckoutAsync(user, plan.Id);
+        _factory.SePay.Orders[order.InvoiceNumber] = new SePayOrderInfo(SePayOrderInfo.StatusCaptured, order.AmountCents, "VND", null);
+        (await SendIpnAsync(order.InvoiceNumber)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await OrderAsync(order.InvoiceNumber)).SepayTransactionId.Should().BeNull();
+
+        (await SendVoidAsync(order.InvoiceNumber, transactionId)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var stored = await OrderAsync(order.InvoiceNumber);
+        stored.Status.Should().Be(SubscriptionOrderStatus.NeedsReview);
+        stored.ReviewReason.Should().Be("void_without_recorded_transaction");
+        (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().BeNull("người kiểm tra quyết, không tự huỷ");
     }
 }

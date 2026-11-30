@@ -49,8 +49,14 @@ public enum OpsCapability
     /// <summary>Phase 95: duyệt, từ chối, gỡ giả định kinh tế và tài liệu tri thức của người khác (đọc từ DB, ngoài policy theo vai trò). Cần có <see cref="ManageAgentContent"/>.</summary>
     ApproveAgentContent = 1 << 22,
 
-    /// <summary>Xem, soạn bản nháp kho tri thức và giả định kinh tế của agent, đánh dấu câu hỏi chưa trả lời được. Duyệt và gỡ cần <see cref="ApproveAgentContent"/>. Bit 23 vì 18-22 main đã dùng.</summary>
-    ManageAgentContent = 1 << 23,
+    /// <summary>Phase 98: xem hàng chờ yêu cầu dữ liệu cá nhân, nhận việc, tiếp nhận, đóng loại <c>other</c>, tạo yêu cầu thay khách. Không xem dữ liệu tài chính, không tạo hay tải gói thay khách.</summary>
+    HandleDataRequests = 1 << 23,
+
+    /// <summary>Phase 98: phân công lại yêu cầu dữ liệu cá nhân và nhận email quá hạn.</summary>
+    ViewDataRequestCompliance = 1 << 24,
+
+    /// <summary>Xem, soạn bản nháp kho tri thức và giả định kinh tế của agent, đánh dấu câu hỏi chưa trả lời được. Duyệt và gỡ cần <see cref="ApproveAgentContent"/>. Bit 25 vì 18-24 main đã dùng.</summary>
+    ManageAgentContent = 1 << 25,
 }
 
 public static class OpsPermissions
@@ -64,6 +70,7 @@ public static class OpsPermissions
         | OpsCapability.ModerateCommunity
         | OpsCapability.MaintainCatalog
         | OpsCapability.DraftForecastConfig
+        | OpsCapability.HandleDataRequests
         | OpsCapability.ManageAgentContent;
 
     private const OpsCapability ManagerCapabilities =
@@ -81,7 +88,8 @@ public static class OpsPermissions
         | OpsCapability.ManageLegalDocuments
         | OpsCapability.ViewProductKpi
         | OpsCapability.ApproveForecastConfig
-        | OpsCapability.ApproveAgentContent;
+        | OpsCapability.ApproveAgentContent
+        | OpsCapability.ViewDataRequestCompliance;
 
     public static OpsCapability For(UserRole role) => role switch
     {

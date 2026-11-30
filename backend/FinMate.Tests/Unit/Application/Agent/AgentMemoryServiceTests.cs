@@ -30,6 +30,12 @@ public class AgentMemoryServiceTests
             Items.Remove(key);
             return Task.CompletedTask;
         }
+
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+            => Task.FromResult(Items.TryAdd(key, value));
+
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+            => Task.FromResult<string?>(Items.Remove(key, out var v) ? v : null);
     }
 
     private readonly Mock<IAgentAiClient> _ai = new();

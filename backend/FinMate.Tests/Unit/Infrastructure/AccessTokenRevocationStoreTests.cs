@@ -96,5 +96,12 @@ public class AccessTokenRevocationStoreTests
             _items.Remove(key);
             return Task.CompletedTask;
         }
+
+        // Kho thu hồi token không dùng hai hàm nguyên tử; gọi tới là sai ý test.
+        public Task<bool> SetIfNotExistsAsync(string key, string value, TimeSpan ttl, CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default)
+            => throw new NotSupportedException();
     }
 }

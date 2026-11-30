@@ -1,3 +1,5 @@
+using FinMate.Application.Common.Exceptions;
+using FinMate.Application.ForecastConfig;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FinMate.Infrastructure.Persistence;
@@ -126,6 +128,61 @@ public class ForecastConfigDraftRepositoryTests : IClassFixture<ReceiptScanDbFix
         db.ChangeTracker.Clear();
         (await repo.GetActiveAsync(App))!.Version.Should().Be(v2);
         (await db.SystemConfigVersions.AsNoTracking().SingleAsync(v => v.Id == draft.Id)).Status.Should().Be(SystemConfigStatus.PendingApproval);
+    }
+
+    /// <summary>Greptile #44: hai PATCH chồng nhau đều qua kiểm ExpectedUpdatedAt ở code; DB phải chặn người lưu sau thay vì ghi đè im lặng.</summary>
+    [Fact]
+    public async Task TwoOverlappingSavesOfTheSameDraft_TheSecondIsAConflict()
+    {
+        var connection = _fixture.ConnectionStringFor($"draftrace_{Guid.NewGuid():N}");
+        await using var first = _fixture.NewContext(connection);
+        await first.Database.MigrateAsync();
+        var draft = Draft(Guid.NewGuid(), 0);
+        await new SystemConfigRepository(first).AddDraftAsync(draft);
+        first.ChangeTracker.Clear();
+        await using var second = _fixture.NewContext(connection);
+        var firstRepo = new SystemConfigRepository(first);
+        var secondRepo = new SystemConfigRepository(second);
+        var mine = await firstRepo.GetDraftAsync(App, draft.Id);
+        var theirs = await secondRepo.GetDraftAsync(App, draft.Id);
+
+        mine!.Content = """{"forecast":{"historyWindowDays":120},"limits":{}}""";
+        (await firstRepo.TrySaveDraftChangesAsync()).Should().BeTrue();
+        theirs!.Content = """{"forecast":{"historyWindowDays":30},"limits":{}}""";
+        var act = () => secondRepo.TrySaveDraftChangesAsync();
+
+        (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be(ForecastConfigErrorCodes.DraftChanged);
+        (await first.SystemConfigVersions.AsNoTracking().SingleAsync(v => v.Id == draft.Id)).Content.Should().Contain("120");
+    }
+
+    /// <summary>Greptile #44: bản chờ duyệt bị rút lại sau khi người duyệt đã đọc nó thì không được thành bản đang chạy.</summary>
+    [Fact]
+    public async Task ADraftWithdrawnAfterTheApproverReadItIsNotActivated()
+    {
+        var connection = _fixture.ConnectionStringFor($"draftwithdraw_{Guid.NewGuid():N}");
+        await using var approverDb = _fixture.NewContext(connection);
+        await approverDb.Database.MigrateAsync();
+        var approverRepo = new SystemConfigRepository(approverDb);
+        var v1 = await ActivateAdminAsync(approverRepo, 0);
+        var draft = Draft(Guid.NewGuid(), v1, SystemConfigStatus.PendingApproval);
+        await approverRepo.AddDraftAsync(draft);
+        approverDb.ChangeTracker.Clear();
+        var read = await approverRepo.GetDraftAsync(App, draft.Id);
+
+        await using var authorDb = _fixture.NewContext(connection);
+        var authorRepo = new SystemConfigRepository(authorDb);
+        var withdrawn = await authorRepo.GetDraftAsync(App, draft.Id);
+        withdrawn!.Status = SystemConfigStatus.Draft;
+        withdrawn.SubmittedAt = null;
+        (await authorRepo.TrySaveDraftChangesAsync()).Should().BeTrue();
+
+        read!.DecidedBy = Guid.NewGuid();
+        read.DecidedAt = DateTimeOffset.UtcNow;
+        (await approverRepo.TryActivateDraftAsync(read, "{}")).Should().BeFalse("bản nháp đã bị rút lại sau khi người duyệt đọc nó");
+
+        await using var check = _fixture.NewContext(connection);
+        (await check.SystemConfigVersions.AsNoTracking().SingleAsync(v => v.Id == draft.Id)).Status.Should().Be(SystemConfigStatus.Draft);
+        (await new SystemConfigRepository(check).GetActiveAsync(App))!.Version.Should().Be(v1);
     }
 
     [Fact]

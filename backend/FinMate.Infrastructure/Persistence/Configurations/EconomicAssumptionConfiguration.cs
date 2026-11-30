@@ -46,6 +46,10 @@ public class EconomicAssumptionConfiguration : IEntityTypeConfiguration<Economic
         builder.Property(a => a.DecisionNote).HasColumnName("decision_note").HasMaxLength(1000);
         builder.Property(a => a.CreatedAt).HasColumnName("created_at").IsRequired();
 
+        // Khóa lạc quan theo cột hệ thống xmin: duyệt / từ chối đọc bản nháp rồi lưu trong tiến trình. Thiếu khóa thì hai người quyết cùng lúc ghi đè nhau:
+        // khóa mất bản đã duyệt, hoặc bản vừa bị từ chối được publish (Greptile, review lại #39).
+        builder.Property<uint>("xmin").IsRowVersion();
+
         builder.HasIndex(a => new { a.Key, a.Version }).IsUnique().HasDatabaseName("uq_economic_assumptions_key_version");
     }
 }

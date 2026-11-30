@@ -31,7 +31,8 @@ public interface ISystemConfigRepository
     /// <summary>Bản nháp của một phạm vi (mọi trạng thái, kể cả đã duyệt), mới tạo trước.</summary>
     Task<(List<SystemConfigVersion> Items, int Total)> ListDraftsAsync(string name, string scope, SystemConfigStatus? status, int offset, int limit, CancellationToken ct = default);
 
-    /// <summary>Lưu thay đổi của bản nháp. Trả <c>false</c> khi phạm phải chỉ mục "một bản chờ duyệt" (người khác vừa gửi duyệt).</summary>
+    /// <summary>Lưu thay đổi của bản nháp. Trả <c>false</c> khi phạm phải chỉ mục "một bản chờ duyệt" (người khác vừa gửi duyệt); ném 409
+    /// <c>FORECAST_CONFIG_DRAFT_CHANGED</c> khi dòng vừa bị request khác đổi sau khi đọc (xmin).</summary>
     Task<bool> TrySaveDraftChangesAsync(CancellationToken ct = default);
 
     /// <summary>

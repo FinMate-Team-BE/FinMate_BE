@@ -22,7 +22,14 @@ public class AgentContentCapabilityTests
     [Fact]
     public void BitsMatchTheMigrationConstants()
     {
-        ((long)OpsCapability.ManageAgentContent).Should().Be(8388608);
+        ((long)OpsCapability.ManageAgentContent).Should().Be(33554432);
         ((long)OpsCapability.ApproveAgentContent).Should().Be(4194304);
+        ((long)OpsCapability.HandleDataRequests).Should().Be(8388608);
+        ((long)OpsCapability.ViewDataRequestCompliance).Should().Be(16777216);
     }
+
+    // Hai nhánh cùng lấy "bit trống kế tiếp" thì gộp lại vẫn biên dịch được, nhưng cấp quyền này thành cấp luôn quyền kia.
+    [Fact]
+    public void NoTwoCapabilitiesShareABit()
+        => Enum.GetValues<OpsCapability>().Select(c => (long)c).Should().OnlyHaveUniqueItems();
 }

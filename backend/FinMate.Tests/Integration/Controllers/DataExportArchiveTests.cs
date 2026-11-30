@@ -152,6 +152,45 @@ public class DataExportArchiveTests : IClassFixture<DataExportApiFactory>
     });
 
     [Fact]
+    public async Task AccountRequests_ListTheCustomersDataRequests_WithOnlyTheFieldsTheyCanSee()
+    {
+        // Review PR #43 (3): data_subject_requests là dữ liệu về khách, nên vào gói; phần nội bộ và của nhân viên thì không.
+        var me = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var other = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var staffId = await me.InDbAsync(async db =>
+        {
+            var now = DateTimeOffset.UtcNow;
+            var staff = new User { Id = Guid.NewGuid(), Email = $"staff{Guid.NewGuid():N}@finmate.local", DisplayName = "NV", Role = UserRole.Staff, CreatedAt = now, UpdatedAt = now };
+            db.Users.Add(staff);
+            DataSubjectRequest Row(Guid userId, DataSubjectRequestType type, DataSubjectRequestStatus status) => new()
+            {
+                Id = Guid.NewGuid(), UserId = userId, Type = type, Source = DataSubjectRequestSource.Staff, Status = status,
+                Outcome = status == DataSubjectRequestStatus.Open ? null : DataSubjectRequestOutcome.Fulfilled,
+                ReceivedAt = now.AddDays(-2), CompleteDueAt = now.AddDays(8), CompletedAt = status == DataSubjectRequestStatus.Open ? null : now,
+                AssigneeUserId = staff.Id, CreatedByUserId = staff.Id, RuleSnapshot = "{\"days\":10}", CompleteDueSoonNotifiedAt = now,
+                CreatedAt = now, UpdatedAt = now,
+            };
+            var mine = Row(me.UserId, DataSubjectRequestType.Other, DataSubjectRequestStatus.Completed);
+            db.DataSubjectRequests.AddRange(mine, Row(me.UserId, DataSubjectRequestType.Access, DataSubjectRequestStatus.Open),
+                Row(other.UserId, DataSubjectRequestType.Other, DataSubjectRequestStatus.Open));
+            db.DataSubjectRequestEvents.Add(new DataSubjectRequestEvent { Id = Guid.NewGuid(), RequestId = mine.Id, Kind = DataSubjectRequestEventKind.Claimed, ActorUserId = staff.Id, At = now });
+            await db.SaveChangesAsync();
+            return staff.Id;
+        });
+
+        var files = await BuildAsync(me.UserId);
+
+        var raw = files["account_requests.json"];
+        var items = JsonDocument.Parse(raw).RootElement.GetProperty("data").GetProperty("dataRequests").EnumerateArray().ToList();
+        items.Should().HaveCount(2, "chỉ dòng của chính khách");
+        items.Should().OnlyContain(i => i.EnumerateObject().Select(p => p.Name).OrderBy(n => n)
+            .SequenceEqual(new[] { "completeDueAt", "completedAt", "outcome", "receivedAt", "status", "type" }));
+        items.Select(i => i.GetProperty("type").GetString()).Should().BeEquivalentTo("other", "access");
+        items.Should().Contain(i => i.GetProperty("status").GetString() == "completed" && i.GetProperty("outcome").GetString() == "fulfilled");
+        raw.Should().NotContain(staffId.ToString()).And.NotContain("claimed").And.NotContain("days");
+    }
+
+    [Fact]
     public async Task WhenTheAssistantServiceIsDown_ThePackageIsStillBuilt_AndSaysSo()
     {
         var api = await new LoanTestApi(_factory, _client).SignUpAsync();

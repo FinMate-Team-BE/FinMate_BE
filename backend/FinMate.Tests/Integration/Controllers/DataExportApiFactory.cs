@@ -27,7 +27,7 @@ public sealed class RecordingExportQueue : FinMate.Application.DataExport.IPerso
 /// Như <see cref="AuthApiFactory"/>, cho test xuất dữ liệu (Phase 91): có khoá chủ để mã hoá gói, bắt email để đọc mã OTP, ghi lại mọi push,
 /// và đồng hồ chỉnh được.
 /// </summary>
-public sealed class DataExportApiFactory : AuthApiFactory
+public class DataExportApiFactory : AuthApiFactory
 {
     public const string MasterKey = "25FD-4k4PLP9WajKvg-hcbqnVhvEcpPi_yswo4AOk4Q=";
 

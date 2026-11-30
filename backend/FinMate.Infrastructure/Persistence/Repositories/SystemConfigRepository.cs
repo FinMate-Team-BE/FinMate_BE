@@ -1,4 +1,6 @@
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.ForecastConfig;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +59,12 @@ public class SystemConfigRepository : ISystemConfigRepository
             await transaction.CommitAsync(ct);
             return true;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Bản đang chạy vừa bị request khác đổi (xmin): bản người này nhìn thấy đã cũ.
+            _context.ChangeTracker.Clear();
+            return false;
+        }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             // Hai người lưu cùng lúc: giao dịch của người thua phạm chỉ mục duy nhất; coi như bản họ nhìn thấy đã cũ.
@@ -99,6 +107,12 @@ public class SystemConfigRepository : ISystemConfigRepository
             await _context.SaveChangesAsync(ct);
             return true;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Dòng vừa bị request khác đổi sau khi người này đọc (xmin): không ghi đè, báo người dùng tải lại.
+            _context.ChangeTracker.Clear();
+            throw new ConflictException(ForecastConfigErrorCodes.DraftChanged, "Bản nháp vừa được xử lý ở nơi khác. Tải lại rồi thử lại.");
+        }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             _context.ChangeTracker.Clear();
@@ -110,7 +124,7 @@ public class SystemConfigRepository : ISystemConfigRepository
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
         var active = await _context.SystemConfigVersions
-            .FromSqlInterpolated($"SELECT * FROM system_config_versions WHERE name = {draft.Name} AND status = 'active' FOR UPDATE")
+            .FromSqlInterpolated($"SELECT *, xmin FROM system_config_versions WHERE name = {draft.Name} AND status = 'active' FOR UPDATE")
             .FirstOrDefaultAsync(ct);
         var activeVersion = active?.Version ?? 0;
         if (activeVersion != (draft.BaseVersion ?? 0))
@@ -132,6 +146,12 @@ public class SystemConfigRepository : ISystemConfigRepository
             await _context.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
             return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Bản nháp vừa bị rút lại, từ chối hay sửa sau khi người duyệt đọc nó (xmin): không kích hoạt; giao dịch không commit nên bản đang chạy giữ nguyên.
+            _context.ChangeTracker.Clear();
+            return false;
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {

@@ -1059,6 +1059,7 @@ public sealed record SystemConfigDocument
     public LoanSettings Loans { get; init; } = new();
     public DataExportSettings DataExport { get; init; } = new();
     public KpiSettings Kpi { get; init; } = new();
+    public DataRequestSettings DataRequests { get; init; } = new();
 }
 
 /// <summary>Cấu hình đang chạy kèm số phiên bản (0 = chưa ai lưu, đang dùng giá trị mặc định).</summary>

@@ -4,6 +4,9 @@ public static class TransactionErrorCodes
 {
     public const string NotDraft = "TRANSACTION_NOT_DRAFT";
 
+    /// <summary>Một request chat / voice cùng <c>clientRequestId</c> đang chạy; client đợi rồi gửi lại.</summary>
+    public const string RequestInProgress = "TRANSACTION_REQUEST_IN_PROGRESS";
+
     /// <summary>Ví nguồn và ví đích của transfer trùng nhau.</summary>
     public const string TransferSameAccount = "TRANSACTION_TRANSFER_SAME_ACCOUNT";
 
