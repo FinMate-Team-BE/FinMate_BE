@@ -60,7 +60,8 @@ public class GetMonthlySummaryQueryHandler : IGetMonthlySummaryQueryHandler
             crossPeriod > 0 ? crossPeriod : null,
             prevIncome,
             incomeChangePercent,
-            cashFlow);
+            cashFlow,
+            CashFlowCalculator.SavingRatePercent(income, spent));
     }
 
     /// <summary>

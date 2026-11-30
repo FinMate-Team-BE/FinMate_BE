@@ -6,7 +6,8 @@ Quyết định Q16 ngày 2026-11-23 (`docs/superpowers/plans/2026-11-23-loan-bo
 
 ## Ở đâu
 
-- `GET /api/v1/reports/monthly-summary?year=&month=&accountId=`: `cashFlow` của cả tháng.
+- `GET /api/v1/reports/monthly-summary?year=&month=&accountId=`: `cashFlow` của cả tháng, và `savingRatePercent`.
+- `GET /api/v1/reports/period-summary?fromDate=&toDate=&accountId=`: `cashFlow` và `savingRatePercent` của khoảng đang xem (không có cho kỳ trước). Cùng phép cộng với báo cáo tháng, nên khoảng đúng bằng một tháng ra cùng số. `transactionCount` không đổi.
 - `GET /api/v1/reports/timeline`: mỗi ngày có `cashFlow` của ngày đó.
 
 ## `cashFlow`
@@ -22,8 +23,31 @@ Quyết định Q16 ngày 2026-11-23 (`docs/superpowers/plans/2026-11-23-loan-bo
 | `transferInflowCents` | Nhận từ ví khác của chính mình. Như trên |
 | `refundSurplusCents` | `max(0, tổng hoàn − tổng chi gộp)` của kỳ: phần chi ròng âm bị chặn để `totalSpentCents` không âm. Thường bằng 0 |
 | `reversalNetCents` | Tác động số dư của cặp đảo giao dịch (có dấu). Âm khi khoản gốc bị đảo ở kỳ này mà lệnh đảo ở kỳ khác; dương khi ngược lại; 0 khi cả cặp cùng kỳ. Chi/thu vẫn bỏ cả cặp như trước |
+| `totalInflowCents` | Tổng tiền vào của kỳ (BR-05), xem dưới |
+| `totalOutflowCents` | Tổng tiền ra của kỳ (BR-06), xem dưới |
 
 Phí chuyển ví (Phase 83) là một khoản chi thường, nằm trong `totalSpentCents`, không trong hai trường chuyển ví.
+
+## Tổng tiền vào / tổng tiền ra (BR-05, BR-06, 2026-11-30)
+
+```
+totalInflowCents  = totalIncomeCents + hoàn đã nhận + loanInflowCents + groupFundInflowCents + transferInflowCents
+                  + max(reversalNetCents, 0)
+totalOutflowCents = chi GỘP + loanOutflowCents + groupFundOutflowCents + transferOutflowCents + max(−reversalNetCents, 0)
+chi GỘP           = totalSpentCents − refundSurplusCents + hoàn đã nhận
+
+totalInflowCents − totalOutflowCents = netCents
+```
+
+- "Hoàn đã nhận" là mọi khoản hoàn nhận trong kỳ (`refundedCents` của `monthly-summary`), kể cả hoàn cho món mua kỳ trước. Chi ở phía ra là chi **gộp**, nên hoàn không bị trừ hai lần. Đừng lấy `totalSpentCents` (chi ròng, chặn ở 0) làm tiền ra.
+- Chuyển ví nội bộ chỉ có khi xem một ví (BR-07).
+- Cặp đảo chỉ góp phần ròng **của kỳ đang xem**, về phía theo dấu: cả cặp trong kỳ thì không vào bên nào.
+- Vì vậy hai tổng **không cộng dồn được** qua các kỳ con: cặp đảo nằm ở hai ngày có mặt ở cả hai phía khi xem từng ngày (kể cả từng phần của `timeline`), nhưng bằng 0 khi xem cả tháng. Muốn tổng của một khoảng thì gọi `period-summary` cho khoảng đó. Hiệu vào − ra thì cộng dồn được.
+- Tính từ các trường điểm ngày đã có (kể cả `daily_summaries`), **không thêm cột, không migration**.
+
+## `savingRatePercent` (BR-12)
+
+`(totalIncomeCents − totalSpentCents) × 100 / totalIncomeCents`, làm tròn 1 chữ số, theo đúng hai số của báo cáo. Nằm ở cấp ngoài (cạnh `totalSpentCents`), có ở `monthly-summary` và `period-summary`. Có thể âm; không có thu thì `null` (app hiện "N/A"). Đây là tỷ lệ **thực tế**, không liên quan khoản tiết kiệm kế hoạch của chi an toàn. BE bản cũ không có trường này: app ẩn dòng, không hiện "N/A".
 
 ## Bất biến
 

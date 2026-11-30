@@ -30,6 +30,22 @@ public class GetPeriodSummaryQueryHandlerTests
         result.SpentChangePercent.Should().BeNull();
     }
 
+    // Ngày chỉ có cho vay phải được hỏi (includeCashFlowOnlyDays) để dòng tiền đủ; kỳ có cùng cashFlow và tỷ lệ tiết kiệm như báo cáo tháng.
+    [Fact]
+    public async Task ReturnsCashFlowAndSavingRate_IncludingCashFlowOnlyDays()
+    {
+        Points(Day,
+            new DailySpendPoint(Day, 300_000, 1_000_000, 2) { CashNetCents = 200_000, LoanOutflowCents = 500_000 });
+        Points(Day.AddDays(-1));
+
+        var result = await new GetPeriodSummaryQueryHandler(_reports.Object).HandleAsync(new GetPeriodSummaryQuery(_userId, Day, Day));
+
+        result.SavingRatePercent.Should().Be(70.0);
+        (result.CashFlow!.NetCents, result.CashFlow.TotalInflowCents, result.CashFlow.TotalOutflowCents)
+            .Should().Be((200_000L, 1_000_000L, 800_000L));
+        _reports.Verify(r => r.GetDailySpendAsync(_userId, Day, Day, It.IsAny<CancellationToken>(), null, true));
+    }
+
     [Fact]
     public async Task RefundsStillReduceSpendingInsideTheSamePeriod()
     {
