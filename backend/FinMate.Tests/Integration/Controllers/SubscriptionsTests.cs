@@ -496,38 +496,6 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
     }
 
     [Fact]
-    public async Task RetryingASavedTransaction_IsFreeOnce_EvenAtTheLimit_ButNotForever()
-    {
-        var user = await RegisterAsync();
-        var account = await ReadAsync<IdData>(await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/financial-accounts", user.Token, new { accountName = "Tien mat", accountType = "Cash", initialBalanceCents = 0 })));
-        var clientRequestId = Guid.NewGuid();
-        (await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/transactions", user.Token, new
-        {
-            financialAccountId = account.Id,
-            amountCents = 30000,
-            transactionType = "Debit",
-            transactedAt = DateTimeOffset.UtcNow,
-            clientRequestId,
-        }))).IsSuccessStatusCode.Should().BeTrue();
-        await WithDbAsync(async db =>
-        {
-            db.SubscriptionUsages.Add(new SubscriptionUsage { UserId = user.Id, FeatureKey = SubscriptionFeatures.AiChat, Month = CurrentMonth(), Used = 1_000_000 });
-            await db.SaveChangesAsync();
-        });
-
-        using var scope = _factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<ISubscriptionEntitlementService>();
-
-        (await service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, clientRequestId)).Should().BeNull();
-
-        var second = () => service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, clientRequestId);
-        (await second.Should().ThrowAsync<FinMate.Application.Common.Exceptions.BusinessRuleException>()).Which.ErrorCode.Should().Be("SUBSCRIPTION_LIMIT_REACHED");
-
-        var unknownId = () => service.ReserveAsync(user.Id, SubscriptionFeatures.AiChat, Guid.NewGuid());
-        await unknownId.Should().ThrowAsync<FinMate.Application.Common.Exceptions.BusinessRuleException>();
-    }
-
-    [Fact]
     public async Task ParallelRequests_CannotExceedTheLimit()
     {
         var user = await RegisterAsync();

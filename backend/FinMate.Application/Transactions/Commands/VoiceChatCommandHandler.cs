@@ -21,7 +21,7 @@ public interface IVoiceChatCommandHandler
 /// Giọng nói → chữ (stt-service) → đúng luồng chat có sẵn. Không có luật hiểu riêng cho voice: danh mục, nhiều khoản, ngày,
 /// trùng lặp và xác nhận đều do <see cref="IChatCommandHandler"/> quyết như câu gõ tay. Audio không được lưu.
 /// </summary>
-public class VoiceChatCommandHandler(ISttServiceClient stt, IChatCommandHandler chat, ClientRequestReplay? replay = null) : IVoiceChatCommandHandler
+public class VoiceChatCommandHandler(ISttServiceClient stt, IChatCommandHandler chat, ClientRequestReplay? replay = null, Subscriptions.FeatureTurn? turn = null) : IVoiceChatCommandHandler
 {
     public const int MaxAudioBytes = 10 * 1024 * 1024;
 
@@ -56,6 +56,8 @@ public class VoiceChatCommandHandler(ISttServiceClient stt, IChatCommandHandler 
     {
         if (!stt.IsConfigured) throw new AIServiceUnavailableException("STT service chưa được cấu hình (STT_SERVICE_URL).");
 
+        // Chỉ gọi STT khi đang giữ một lượt (Greptile PR #47): hết lượt thì 422 ở đây; từ đây lượt không còn được trả lại.
+        turn?.Spend();
         var heard = await stt.TranscribeAsync(new SttRequest(command.UserId, command.Audio, command.FileName, type), ct);
         var text = heard.Text.Trim();
         if (text.Length == 0)

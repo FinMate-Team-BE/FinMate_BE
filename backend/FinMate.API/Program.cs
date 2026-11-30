@@ -822,6 +822,7 @@ public class Program
             bool.TryParse(builder.Configuration["Receipt:SplitByItemsEnabled"], out var splitByItems) && splitByItems));
         builder.Services.AddScoped<IScanReceiptCommandHandler, ScanReceiptCommandHandler>();
         builder.Services.AddScoped<ClientRequestReplay>();
+        builder.Services.AddScoped<FeatureTurn>();
         builder.Services.AddScoped<IChatCommandHandler, ChatCommandHandler>();
         builder.Services.AddScoped<IVoiceChatCommandHandler, VoiceChatCommandHandler>();
         builder.Services.AddScoped<IChatAnalyzeCommandHandler, ChatAnalyzeCommandHandler>();

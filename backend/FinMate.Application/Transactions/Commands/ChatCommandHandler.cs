@@ -46,7 +46,8 @@ public class ChatCommandHandler : IChatCommandHandler
     private readonly Refunds.IRefundSuggestions? _refundSuggestions;  // null: không gợi ý khoản chi gốc cho câu "được hoàn tiền"
     private readonly Loans.ILoanService? _loans;  // null: không tìm khoản vay cho câu trả nợ, giữ giao dịch thu/chi như cũ
     private readonly Duplicates.IDuplicateDetector? _duplicates;
-    private readonly ClientRequestReplay? _replay;  // null (test cũ dựng tay): không chặn gửi lại trước khi gọi AI  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
+    private readonly ClientRequestReplay? _replay;  // null (test cũ dựng tay): không chặn gửi lại trước khi gọi AI
+    private readonly Subscriptions.FeatureTurn? _turn;  // null (test cũ dựng tay): không đếm lượt  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
 
     public ChatCommandHandler(
         IAIServiceClient aiServiceClient,
@@ -61,8 +62,10 @@ public class ChatCommandHandler : IChatCommandHandler
         Refunds.IRefundSuggestions? refundSuggestions = null,
         Duplicates.IDuplicateDetector? duplicates = null,
         Loans.ILoanService? loans = null,
-        ClientRequestReplay? replay = null)
+        ClientRequestReplay? replay = null,
+        Subscriptions.FeatureTurn? turn = null)
     {
+        _turn = turn;
         _replay = replay;
         _loans = loans;
         _config = config;
@@ -114,6 +117,8 @@ public class ChatCommandHandler : IChatCommandHandler
 
         _assistant = _config is null ? new AssistantSettings() : (await _config.GetAsync(ct)).Document.Assistant;
         var allowAi = _consent is not null && await _consent.HasAiConsentAsync(command.UserId, ct);
+        // Chỉ gọi AI khi đang giữ một lượt (Greptile PR #47): hết lượt thì 422 ở đây; từ đây lượt không còn được trả lại.
+        _turn?.Spend();
         var parsed = await _aiServiceClient.ParseChatAsync(new ChatParseRequest(command.UserId, command.Text, allowAi, command.ItemContext), ct);
 
         if (parsed.Goal is { } goal)

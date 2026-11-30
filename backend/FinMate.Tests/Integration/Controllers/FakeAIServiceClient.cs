@@ -47,12 +47,22 @@ public class FakeAIServiceClient : IAIServiceClient
     /// <summary>Làm chậm câu trả lời cho một câu chat, để các request song song chắc chắn chồng lên nhau.</summary>
     public static void SetChatDelay(string text, TimeSpan delay) => ChatDelays[text] = delay;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> ChatFailures = new();
+
+    /// <summary>Câu chat này làm AI Service lỗi SAU khi đã nhận lời gọi (lời gọi vẫn được đếm).</summary>
+    public static void SetChatFailure(string text) => ChatFailures[text] = true;
+
     public async Task<ChatParseResponse> ParseChatAsync(ChatParseRequest request, CancellationToken ct = default)
     {
         ChatCalls.AddOrUpdate(request.UserId, 1, (_, n) => n + 1);
         if (ChatDelays.TryGetValue(request.Text, out var delay))
         {
             await Task.Delay(delay, ct);
+        }
+
+        if (ChatFailures.ContainsKey(request.Text))
+        {
+            throw new AIServiceUnavailableException("AI Service unavailable (fake).");
         }
 
         return ChatScenarios.TryGetValue(request.Text, out var response)
