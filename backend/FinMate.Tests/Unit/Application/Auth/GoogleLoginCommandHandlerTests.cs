@@ -28,6 +28,8 @@ public class GoogleLoginCommandHandlerTests
             new GoogleLoginCommandValidator());
 
         _tokenService.Setup(t => t.GenerateAccessToken(It.IsAny<User>())).Returns("access-token");
+        _userRepository.Setup(r => r.RunInTransactionAsync(It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
+            .Returns((Func<Task> work, CancellationToken _) => work());
         _tokenService.Setup(t => t.GenerateRefreshToken())
             .Returns(new GeneratedRefreshToken("raw-refresh-token", "hashed-refresh-token", DateTimeOffset.UtcNow.AddDays(30)));
     }

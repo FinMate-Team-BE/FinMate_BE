@@ -37,14 +37,27 @@ public class GoogleLinkTakeoverTests : IClassFixture<AuthApiFactory>
 
     private const string AttackerPassword = "AttackerPass123!";
 
-    private HttpClient Client(bool requireEmailVerification)
+    private HttpClient Client(bool requireEmailVerification, Func<string, Exception?>? auditFailure = null)
         => _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(_email);
             services.RemoveAll<AuthOptions>();
             services.AddSingleton(new AuthOptions(requireEmailVerification));
+            if (auditFailure is not null)
+            {
+                services.RemoveAll<IAuditLogService>();
+                services.AddScoped<IAuditLogService>(sp => new FailingAudit(
+                    new FinMate.Infrastructure.ExternalServices.AuditLogService(sp.GetRequiredService<FinMateDbContext>()), auditFailure));
+            }
         })).CreateClient();
+
+    /// <summary>Audit thật, nhưng ném lỗi do test chọn ở một sự kiện, để giả lập lỗi hoặc huỷ request giữa lúc liên kết.</summary>
+    private sealed class FailingAudit(IAuditLogService inner, Func<string, Exception?> failure) : IAuditLogService
+    {
+        public Task LogAsync(string eventType, Guid? userId, string? ipAddress = null, object? metadata = null, CancellationToken ct = default)
+            => failure(eventType) is { } error ? Task.FromException(error) : inner.LogAsync(eventType, userId, ipAddress, metadata, ct);
+    }
 
     private static string NewEmail() => $"{Guid.NewGuid():N}@gmail.com";
 
@@ -117,5 +130,49 @@ public class GoogleLinkTakeoverTests : IClassFixture<AuthApiFactory>
 
         (await PasswordLoginAsync(client, email)).StatusCode.Should().Be(HttpStatusCode.OK);
         _email.WasSentTo(email).Should().BeFalse();
+    }
+
+    // ------------------------------------------- review PR #50: liên kết phải nguyên tử
+
+    public static TheoryData<string, string> MidwayFailures => new()
+    {
+        { "audit-link", AuditEvents.GoogleLinked },
+        { "audit-removal", AuditEvents.GoogleLinkedPasswordRemoved },
+        { "cancelled", AuditEvents.GoogleLinkedPasswordRemoved },
+    };
+
+    [Theory]
+    [MemberData(nameof(MidwayFailures))]
+    public async Task AFailureHalfwayThroughLinkingLeavesNoLinkAndTheRetryCleansUp(string kind, string failingEvent)
+    {
+        var email = NewEmail();
+        var sub = $"sub-{Guid.NewGuid():N}";
+        var plain = Client(requireEmailVerification: false);
+        (await plain.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(email, AttackerPassword, "Attacker"))).EnsureSuccessStatusCode();
+        var attacker = await (await PasswordLoginAsync(plain, email)).Content.ReadFromJsonAsync<AuthResultBody>(JsonOptions);
+
+        // Lần một: hỏng giữa chừng (lỗi audit, hoặc request bị huỷ).
+        var failing = Client(requireEmailVerification: false, auditFailure: e => e != failingEvent ? null
+            : kind == "cancelled" ? new OperationCanceledException() : new InvalidOperationException("audit hong"));
+        (await GoogleLoginAsync(failing, email, sub)).IsSuccessStatusCode.Should().BeFalse();
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var user = await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().Users.AsNoTracking().SingleAsync(u => u.Email == email);
+            user.GoogleId.Should().BeNull("hỏng giữa chừng thì chưa được có liên kết");
+            user.PasswordHash.Should().NotBeNull();
+            user.EmailVerifiedAt.Should().BeNull();
+        }
+
+        _email.WasSentTo(email).Should().BeFalse("email báo chỉ gửi sau khi liên kết đã lưu");
+
+        // Lần hai: liên kết xong thật, và lần này phiên của kẻ đăng ký trước phải bị cắt.
+        var retry = await (await GoogleLoginAsync(plain, email, sub)).Content.ReadFromJsonAsync<AuthResultBody>(JsonOptions);
+        retry!.Success.Should().BeTrue();
+        (await plain.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(attacker!.Data.RefreshToken)))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await PasswordLoginAsync(plain, email)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await plain.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(retry.Data.RefreshToken)))
+            .StatusCode.Should().Be(HttpStatusCode.OK, "phiên mới của chủ email phát sau khi dọn xong nên không bị thu hồi");
     }
 }

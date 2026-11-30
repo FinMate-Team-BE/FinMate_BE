@@ -64,6 +64,15 @@ public class UserRepository : IUserRepository
 
     private const string AdminRoleLockKey = "admin-role-change";
 
+    public async Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        await work();
+
+        // CancellationToken.None: tới đây mọi bước đã xong, huỷ request lúc commit sẽ để lại trạng thái "không biết đã lưu chưa".
+        await transaction.CommitAsync(CancellationToken.None);
+    }
+
     public async Task RunWithAdminRoleLockAsync(Func<Task> work, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);

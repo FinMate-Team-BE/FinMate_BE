@@ -39,6 +39,12 @@ public interface IUserRepository
     /// "đếm Admin còn hoạt động" và "lưu vai trò mới" của hai Admin cùng lúc không đan xen nhau. Ném lỗi thì rollback.
     /// </summary>
     Task RunWithAdminRoleLockAsync(Func<Task> work, CancellationToken ct = default);
+
+    /// <summary>
+    /// Review PR #50: chạy <paramref name="work"/> trong một DB transaction trên cùng DbContext của request, nên mọi lần lưu bên trong (user,
+    /// thu hồi refresh token, audit) cùng commit hoặc cùng rollback. Ném lỗi (kể cả huỷ request) thì rollback và ném lại.
+    /// </summary>
+    Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default);
     Task<User?> GetByEmailAsync(string email, CancellationToken ct = default);
 
     /// <summary>Tra theo mã đã chuẩn hoá (<c>FinMateIds.TryNormalize</c>). Tài khoản đã xóa mềm không trả về.</summary>
