@@ -123,6 +123,8 @@ public sealed class PersonalDataExportService(
         {
             case OtpVerifyResult.Valid:
                 return;
+            case OtpVerifyResult.Locked:
+                throw new ForbiddenException(AuthErrorCodes.OtpLocked, "Bạn đã nhập sai mã quá nhiều lần. Vui lòng thử lại sau.");
             case OtpVerifyResult.TooManyAttempts:
                 throw new ForbiddenException(DataExportErrorCodes.OtpTooManyAttempts, "Bạn đã nhập sai quá nhiều lần. Vui lòng xin mã mới.");
             default:

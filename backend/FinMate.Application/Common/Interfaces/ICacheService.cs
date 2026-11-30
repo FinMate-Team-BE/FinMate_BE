@@ -14,4 +14,12 @@ public interface ICacheService
 
     /// <summary>Nguyên tử (Redis <c>GETDEL</c>): đọc và xoá trong một lệnh; trong nhiều lời gọi cùng lúc chỉ một cái nhận được giá trị. Null nếu không có.</summary>
     Task<string?> GetDeleteAsync(string key, CancellationToken ct = default);
+
+    /// <summary>
+    /// Nguyên tử (Redis <c>INCRBY</c>): cộng <paramref name="delta"/> vào bộ đếm và trả giá trị mới. <paramref name="ttl"/> chỉ đặt khi khoá vừa được tạo,
+    /// nên cửa sổ tính từ lần đếm đầu và không bị kéo dài. Khoá là chuỗi thô như <see cref="SetIfNotExistsAsync"/>. Thêm ở review PR #48 (bộ đếm OTP);
+    /// bản mặc định ném lỗi để các cache giả trong test không phải viết lại hàm chúng không dùng.
+    /// </summary>
+    Task<long> IncrementAsync(string key, long delta, TimeSpan ttl, CancellationToken ct = default)
+        => throw new NotSupportedException("Cache này không hỗ trợ bộ đếm nguyên tử.");
 }

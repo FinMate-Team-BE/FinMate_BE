@@ -62,6 +62,23 @@ public sealed class InMemoryCacheService : ICacheService
         }
     }
 
+    public Task<long> IncrementAsync(string key, long delta, TimeSpan ttl, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            var current = LiveValue(key);
+            if (current is null)
+            {
+                _entries[key] = (delta.ToString(System.Globalization.CultureInfo.InvariantCulture), DateTimeOffset.UtcNow.Add(ttl));
+                return Task.FromResult(delta);
+            }
+
+            var next = long.Parse(current, System.Globalization.CultureInfo.InvariantCulture) + delta;
+            _entries[key] = (next.ToString(System.Globalization.CultureInfo.InvariantCulture), _entries[key].ExpiresAt);
+            return Task.FromResult(next);
+        }
+    }
+
     private string? Read(string key)
     {
         lock (_gate)

@@ -417,6 +417,10 @@ public class Program
         builder.Services.AddHttpClient("google-oauth");
         builder.Services.AddScoped<IGoogleCodeExchanger, VaultGoogleCodeExchanger>();
         builder.Services.AddScoped<IOtpService, OtpService>();
+        // Review PR #48 (TP3): hạn mức lượt nhập sai mã theo email + mục đích, cộng dồn qua mọi lần xin mã.
+        builder.Services.AddSingleton(new OtpLimits(
+            FailedPerHour: int.TryParse(builder.Configuration["OTP_FAILED_ATTEMPTS_PER_HOUR"], out var otpPerHour) && otpPerHour > 0 ? otpPerHour : 10,
+            FailedPerDay: int.TryParse(builder.Configuration["OTP_FAILED_ATTEMPTS_PER_DAY"], out var otpPerDay) && otpPerDay > 0 ? otpPerDay : 20));
 
         builder.Services.AddScoped<LoggingEmailSender>();
 

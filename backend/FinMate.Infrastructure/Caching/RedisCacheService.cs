@@ -75,6 +75,29 @@ public class RedisCacheService : ICacheService
         }
     }
 
+    /// <summary>INCRBY rồi đặt hạn chỉ khi khoá vừa sinh ra (giá trị mới bằng đúng delta), trong một script để không có khoá đếm nào sống mãi.</summary>
+    private const string IncrementScript = """
+        local v = redis.call('INCRBY', KEYS[1], ARGV[1])
+        if v == tonumber(ARGV[1]) then redis.call('PEXPIRE', KEYS[1], ARGV[2]) end
+        return v
+        """;
+
+    public async Task<long> IncrementAsync(string key, long delta, TimeSpan ttl, CancellationToken ct = default)
+    {
+        try
+        {
+            var result = await _redis.GetDatabase().ScriptEvaluateAsync(
+                IncrementScript, [(RedisKey)(_prefix + key)], [delta, (long)ttl.TotalMilliseconds]);
+            return (long)result;
+        }
+        catch (Exception ex) when (IsRedisFailure(ex))
+        {
+            // Chặn chứ không cho qua: bộ đếm lượt sai không đếm được thì không được để ai đoán tiếp.
+            _logger.LogWarning("Redis không phản hồi khi tăng bộ đếm nguyên tử ({ExceptionType}); từ chối yêu cầu", ex.GetType().Name);
+            throw new ServiceUnavailableException(UnavailableCode, "Hệ thống đang bận. Vui lòng thử lại sau ít phút.");
+        }
+    }
+
     /// <summary><c>RedisTimeoutException</c> kế thừa <c>TimeoutException</c>, không phải <c>RedisException</c>.</summary>
     private static bool IsRedisFailure(Exception ex) => ex is RedisException or RedisTimeoutException;
 }
