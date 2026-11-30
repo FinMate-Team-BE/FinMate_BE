@@ -264,11 +264,18 @@ public class ConfirmTransactionCommandHandler : IConfirmTransactionCommandHandle
     /// </summary>
     private async Task ApplyToBalanceAsync(FinancialAccount account, Transaction transaction, long deltaCents, CancellationToken ct)
     {
+        // Số ngân hàng đã lấy trước đó gồm sẵn khoản này (người dùng xác nhận nháp cũ sau nháp mới, hoặc thông báo cũ đến muộn): không động ví.
+        if (account.BankBalanceCovers(transaction))
+        {
+            return;
+        }
+
         if (transaction.Source == TransactionSource.Notification
             && transaction.BalanceAfterCents is >= 0 and var bankBalance
             && !await _transactionRepository.HasConfirmedAfterAsync(account.Id, transaction.TransactedAt, transaction.Id, ct))
         {
             account.BalanceCents = bankBalance;
+            account.BankBalanceAsOf = transaction.TransactedAt;
             return;
         }
 

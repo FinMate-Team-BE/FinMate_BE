@@ -156,9 +156,16 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
             await EnsurePairAsync(command, debit!, credit!, ct);
         }
 
+        async Task<ConversionSide> SideAsync(Transaction t)
+        {
+            var wallet = await _accounts.GetByIdAsync(t.FinancialAccountId, command.UserId, ct)
+                ?? throw new NotFoundException("FinancialAccount", t.FinancialAccountId);
+            return Side(t) with { CoveredByBank = t.Status == TransactionStatus.Draft && wallet.BankBalanceCovers(t) };
+        }
+
         var plan = other is null
-            ? TransferConversion.OneSided(Side(subject), counter.Id)
-            : TransferConversion.Pair(Side(debit!), Side(credit!));
+            ? TransferConversion.OneSided(await SideAsync(subject), counter.Id)
+            : TransferConversion.Pair(await SideAsync(debit!), await SideAsync(credit!));
         return await ApplyAsync(command.UserId, plan, subject, other, debit, ct);
     }
 

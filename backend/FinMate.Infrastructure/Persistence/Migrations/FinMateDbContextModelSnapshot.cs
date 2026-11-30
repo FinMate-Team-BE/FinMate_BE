@@ -1741,6 +1741,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(0L)
                         .HasColumnName("balance_cents");
 
+                    b.Property<DateTimeOffset?>("BankBalanceAsOf")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_balance_as_of");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");

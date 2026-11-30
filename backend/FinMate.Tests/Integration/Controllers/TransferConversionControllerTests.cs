@@ -51,6 +51,22 @@ public class TransferConversionControllerTests : IClassFixture<AuthApiFactory>, 
     }
 
     [Fact]
+    public async Task ADraftTheBankBalanceAlreadyIncludes_DoesNotMoveThatWalletAgain()
+    {
+        var w = await _api.StartAsync();
+        var debit = await _api.DebitAsync(w, 500_000, description: "chuyen tien den vi MoMo");
+        var credit = await _api.CreditAsync(w, 500_000, description: "Nap tien tu Vietcombank");
+        // VCB đã lấy số ngân hàng của một sự kiện mới hơn: khoản chi 500k này nằm sẵn trong 5.000.000.
+        await _api.Base.WithDbAsync(db => db.FinancialAccounts.Where(a => a.Id == w.Vcb)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.BankBalanceAsOf, DateTimeOffset.UtcNow)));
+
+        (await _api.ConvertAsync(w.S, debit, w.Momo, credit)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await _api.Base.BalanceAsync(w.Vcb)).Should().Be(5_000_000);
+        (await _api.Base.BalanceAsync(w.Momo)).Should().Be(500_000, "ví MoMo chưa lấy số ngân hàng nên vẫn cộng");
+    }
+
+    [Fact]
     public async Task ConfirmedExpense_LeavesTheBudget_WhenConverted()
     {
         var w = await _api.StartAsync();

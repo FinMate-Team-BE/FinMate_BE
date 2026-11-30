@@ -153,6 +153,67 @@ public class ConfirmTransactionCommandHandlerTests
         return account;
     }
 
+    /// <summary>Ví 1.000; hai khoản chi 100 (cũ) rồi 200 (mới) đã trừ ở ngân hàng, mỗi thông báo kèm số dư lúc đó.</summary>
+    private (FinancialAccount Account, Func<FinMate.Domain.Entities.Transaction, Task> Confirm,
+        FinMate.Domain.Entities.Transaction Older, FinMate.Domain.Entities.Transaction Newer) TwoBankDrafts()
+    {
+        var userId = Guid.NewGuid();
+        var (older, account) = DraftDebit(userId, 100);
+        account.BalanceCents = 1_000;
+        var (newer, _) = DraftDebit(userId, 200);
+        newer.FinancialAccountId = account.Id;
+        (older.TransactedAt, newer.TransactedAt) = (DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1));
+        (older.Source, newer.Source) = (TransactionSource.Notification, TransactionSource.Notification);
+        (older.BalanceAfterCents, newer.BalanceAfterCents) = (900, 700);
+        var all = new[] { older, newer };
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+        foreach (var t in all)
+        {
+            _transactionRepository.Setup(r => r.GetByIdAsync(t.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(t);
+        }
+
+        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(account.Id, It.IsAny<DateTimeOffset>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, DateTimeOffset after, Guid except, CancellationToken _) =>
+                all.Any(t => t.Id != except && t.Status == TransactionStatus.Confirmed && t.TransactedAt > after));
+        return (account, t => _handler.HandleAsync(new ConfirmTransactionCommand(userId, t.Id)), older, newer);
+    }
+
+    [Fact]
+    public async Task HandleAsync_OlderBankDraftAfterANewerOne_IsAlreadyInTheBankBalance()
+    {
+        var (account, confirm, older, newer) = TwoBankDrafts();
+
+        await confirm(newer);
+        await confirm(older);
+
+        account.BalanceCents.Should().Be(700, "số 700 của ngân hàng đã gồm cả khoản 100");
+        older.Status.Should().Be(TransactionStatus.Confirmed);
+    }
+
+    [Fact]
+    public async Task HandleAsync_BankDraftsConfirmedInOrder_FollowTheBank()
+    {
+        var (account, confirm, older, newer) = TwoBankDrafts();
+
+        await confirm(older);
+        account.BalanceCents.Should().Be(900);
+        await confirm(newer);
+
+        account.BalanceCents.Should().Be(700);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AnOlderHandEnteredDraft_IsStillAppliedAfterABankBalance()
+    {
+        var (account, confirm, older, newer) = TwoBankDrafts();
+        older.Source = TransactionSource.Manual;
+
+        await confirm(newer);
+        await confirm(older);
+
+        account.BalanceCents.Should().Be(600, "ngân hàng không xác nhận khoản nhập tay nên không biết nó đã nằm trong số dư");
+    }
+
     [Fact]
     public async Task HandleAsync_NotificationWithBankBalance_SetsAccountBalanceToBankBalance()
     {

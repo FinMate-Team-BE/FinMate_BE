@@ -240,6 +240,24 @@ public class LoanTransactionPathTests : IClassFixture<AuthApiFactory>
         (await api.BalanceAsync(vcb)).Should().Be(10_500_000);
     }
 
+    // Phần lãi tách ra lúc xác nhận tự cộng ví: với khoản ngân hàng đã gồm trong số dư thì cả gốc lẫn lãi đều không được cộng lại.
+    [Fact]
+    public async Task ConfirmingWithALoanId_ADraftTheBankBalanceIncludes_SplitsTheInterest_WithoutMovingTheWallet()
+    {
+        var api = await UserAsync();
+        var vcb = await api.WalletAsync(balance: 10_000_000);
+        var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+        var loan = await LoanAsync(api, "lend", 2_000_000, rate: 12, start: today.AddDays(-90));
+        var draft = await DraftAsync(api, vcb, 2_060_000, TransactionType.Credit, TransactionSource.Notification);
+        await api.InDbAsync(db => db.FinancialAccounts.Where(a => a.Id == vcb)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.BankBalanceAsOf, DateTimeOffset.UtcNow.AddMinutes(1))));
+
+        await api.ExpectAsync(HttpMethod.Post, $"/api/v1/transactions/{draft}/confirm", new { loanId = loan }, HttpStatusCode.OK);
+
+        (await api.BalanceAsync(vcb)).Should().Be(10_000_000);
+        (await EntriesAsync(api, loan)).Single(e => e.Kind == "repayment").Interest.Should().NotBeNull();
+    }
+
     [Fact]
     public async Task ConfirmingWithALoanId_OverTheRemainingWithinInterest_SplitsTheInterestOff()
     {

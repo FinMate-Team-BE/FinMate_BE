@@ -162,6 +162,25 @@ public class ChatControllerTests : IClassFixture<AuthApiFactory>
         (await ChatAsync(token, other)).GetProperty("action").GetString().Should().Be(ChatActions.Confirm);  // không tra được danh mục của người khác: hỏi lại, không ghi
     }
 
+    // Có danh mục riêng thì AI được gửi cả danh mục hệ thống và được trả CategoryId của một trong hai: id hệ thống cũng phải tự ghi.
+    [Fact]
+    public async Task AnExpenseTheAiFilesUnderASystemCategoryById_IsSavedThere_WhenTheUserAlsoHasOwnCategories()
+    {
+        const string probe = "chat-test: lấy danh sách danh mục đã gửi";
+        const string text = "chat-test: phở 30k vào danh mục hệ thống theo id";
+        var token = await RegisterAndLoginAsync();
+        await CreateCashAccountAsync(token, 1_000_000);
+        await CreateOwnCategoryAsync(token, "Riêng Của Tôi");
+        await ChatAsync(token, probe);
+        var food = FakeAIServiceClient.CategoriesSentFor(probe)!.Single(c => c.IsSystem && c.Slug == "food");
+
+        FakeAIServiceClient.SetChat(text, new("add_expense", null, new ChatParseEntry("expense", 30_000, text, null, food.Slug, null, true, false, null, "rule", food.Id), null, 5));
+        var saved = await ChatAsync(token, text);
+
+        saved.GetProperty("action").GetString().Should().Be(ChatActions.Saved);
+        saved.GetProperty("transaction").GetProperty("categoryId").GetGuid().Should().Be(food.Id);
+    }
+
     [Fact]
     public async Task EveryChatResponseCarriesTheServerTimesInUtcForTheTimestampsShownInChat()
     {

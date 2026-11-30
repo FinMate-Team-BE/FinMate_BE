@@ -67,6 +67,23 @@ public class TransactionMergeControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task MergingTwoBankDraftsTheBankBalanceAlreadyIncludes_LeavesTheWalletAlone()
+    {
+        var s = await _api.Base.StartAsync();
+        var vcb = await _api.Base.CreateAccountAsync(s.Token, "VCB", 2_000_000);
+        var at = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var first = await _api.InsertAsync(s, Price, at, account: vcb, category: s.Shopping);
+        var second = await _api.InsertAsync(s, Price, at.AddSeconds(20), account: vcb, category: s.Shopping, duplicateOf: first,
+            duplicateStatus: DuplicateStatus.Suspected);
+        await _api.Base.WithDbAsync(db => db.FinancialAccounts.Where(a => a.Id == vcb)
+            .ExecuteUpdateAsync(x => x.SetProperty(a => a.BankBalanceAsOf, DateTimeOffset.UtcNow)));
+
+        (await _api.MergeAsync(s, second, first)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await _api.Base.BalanceAsync(vcb)).Should().Be(2_000_000);
+    }
+
+    [Fact]
     public async Task MergingTheSamePairAgain_Returns200WithTheSameSurvivor_InEitherOrder()
     {
         var p = await ChatThenBankAsync();

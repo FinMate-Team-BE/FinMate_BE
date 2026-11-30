@@ -361,7 +361,13 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             await AdjustAsync(userId, survivor.FinancialAccountId, -Signed(survivor), now, ct);
         }
 
-        var target = await AdjustAsync(userId, targetAccountId, Signed(survivor), now, ct);
+        // Cặp này chưa tác động ví nào (cả hai còn nháp) mà số dư lấy từ ngân hàng đã gồm sự kiện đó: xác nhận survivor không được cộng/trừ nữa.
+        // Có bản đã xác nhận thì phần nó đang tác động được chuyển sang survivor như thường.
+        var wallet = await _accounts.GetByIdAsync(targetAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", targetAccountId);
+        var inBankBalance = survivor.Status == TransactionStatus.Draft && loser.Status != TransactionStatus.Confirmed
+            && (wallet.BankBalanceCovers(survivor) || wallet.BankBalanceCovers(loser));
+
+        var target = await AdjustAsync(userId, targetAccountId, inBankBalance ? 0 : Signed(survivor), now, ct);
         survivor.FinancialAccount = target;
     }
 

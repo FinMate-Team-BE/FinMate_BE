@@ -4,8 +4,9 @@
 ``agent_kb_candidates.topic_code``: chủ đề của câu hỏi, NULL = chưa khớp chủ đề nào. Chỉ lưu mã chủ đề, vẫn KHÔNG lưu nội dung câu hỏi.
 Hai thay đổi cộng thêm (bảng mới + cột nullable). Bước lùi xóa cột rồi xóa bảng.
 
-Revision ID: 0040
-Revises: 0039
+Revision ID: 0041
+Revises: 0040
+(Đứng sau 0040 của main: số đã phát hành trên main không được dùng lại, DB đang chạy main chỉ nhớ số.)
 """
 from typing import Sequence, Union
 
@@ -13,8 +14,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision: str = '0040'
-down_revision: Union[str, Sequence[str], None] = '0039'
+revision: str = '0041'
+down_revision: Union[str, Sequence[str], None] = '0040'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -68,10 +68,11 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                 table: "saving_goals",
                 sql: "(market_topic IS NULL AND market_baseline_cents IS NULL AND market_baseline_at IS NULL) OR (market_topic IS NOT NULL AND market_baseline_cents > 0 AND market_baseline_at IS NOT NULL AND user_id IS NOT NULL)");
 
+            // 'loan_due' phải có ở đây: DB đang chạy main đã áp AddLoanReminders (mốc mới hơn) và có thể đã có nhắc khoản vay khi migration này chạy.
             migrationBuilder.AddCheckConstraint(
                 name: "chk_forecast_alerts_kind",
                 table: "forecast_alerts",
-                sql: "kind IN ('low_balance','budget_risk','bill_due','bill_status_check','income_late','price_change','anomaly','group_budget','group_goal','market_change','listener_health','group_fund_negative','group_fund_removed','purchase_reminder','weekly_digest','group_debt_reminder','group_approval_req','group_approval_res','goal_market_shift')");
+                sql: "kind IN ('low_balance','budget_risk','bill_due','bill_status_check','income_late','price_change','anomaly','group_budget','group_goal','market_change','listener_health','group_fund_negative','group_fund_removed','purchase_reminder','weekly_digest','group_debt_reminder','group_approval_req','group_approval_res','goal_market_shift','loan_due')");
 
             migrationBuilder.CreateIndex(
                 name: "IX_gold_prices_created_by_user_id",
@@ -116,7 +117,7 @@ namespace FinMate.Infrastructure.Persistence.Migrations
             migrationBuilder.AddCheckConstraint(
                 name: "chk_forecast_alerts_kind",
                 table: "forecast_alerts",
-                sql: "kind IN ('low_balance','budget_risk','bill_due','bill_status_check','income_late','price_change','anomaly','group_budget','group_goal','market_change','listener_health','group_fund_negative','group_fund_removed','purchase_reminder','weekly_digest','group_debt_reminder','group_approval_req','group_approval_res')");
+                sql: "kind IN ('low_balance','budget_risk','bill_due','bill_status_check','income_late','price_change','anomaly','group_budget','group_goal','market_change','listener_health','group_fund_negative','group_fund_removed','purchase_reminder','weekly_digest','group_debt_reminder','group_approval_req','group_approval_res','loan_due')");
         }
     }
 }

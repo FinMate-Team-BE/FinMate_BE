@@ -210,9 +210,10 @@ public class ChatCommandHandler : IChatCommandHandler
         // Phase 82 (BR-DUP-06): khoản mà ngân hàng có thể đã báo (thông báo trong 48 giờ) cũng không tự lưu, vì lưu là thành nghi trùng.
         if (duplicate is null && !suggested.MarksSuspected && entry.AutoSaveOk && entry.Kind == ExpenseKind && accountId is not null && entry.AmountCents > 0)
         {
-            // Khoản AI xếp vào danh mục của người dùng (CategoryId) thì lấy đúng danh mục đó trong danh sách đã gửi cho AI; còn lại là danh mục hệ thống theo slug.
-            var category = entry.CategoryId is { } ownId
-                ? visible?.FirstOrDefault(c => c.Id == ownId && c.UserId == command.UserId)
+            // AI trả CategoryId (danh mục hệ thống hoặc của chính người dùng, đã được gửi cho nó) thì tra trong danh sách người dùng thấy được;
+            // id của người khác không nằm trong đó nên không bao giờ được dùng. Không có id thì tra danh mục hệ thống theo slug.
+            var category = entry.CategoryId is { } chosenId
+                ? visible?.FirstOrDefault(c => c.Id == chosenId && (c.UserId is null || c.UserId == command.UserId))
                 : entry.CategorySlug is null
                     ? null
                     : await _categoryRepository.GetVisibleSystemBySlugAsync(command.UserId, entry.CategorySlug, ct);

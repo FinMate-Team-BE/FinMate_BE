@@ -90,6 +90,9 @@ public class Transaction
     /// </summary>
     public string[]? MergedSources { get; set; }
 
+    /// <summary>Ngân hàng đã báo khoản này: bắt từ thông báo, hoặc đã gộp với một khoản từ thông báo.</summary>
+    public bool IsBankReported => Source == TransactionSource.Notification || MergedSources?.Contains("notification") == true;
+
     /// <summary>
     /// Người dùng đã nói "không phải chuyển ví" (Phase 83, BR-TRF-12, S2): chỉ tắt GỢI Ý chuyển ví có dính giao dịch này. Chuyển đổi tay vẫn được,
     /// và chuyển đổi thành công thì cột này được xoá.

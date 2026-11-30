@@ -3,7 +3,9 @@ using FinMate.Domain.Enums;
 namespace FinMate.Application.Transactions.Transfers;
 
 /// <summary>Một chiều sắp chuyển đổi, đủ để tính kế hoạch.</summary>
-public sealed record ConversionSide(Guid Id, TransactionType Type, TransactionStatus Status, long AmountCents, Guid AccountId, DateTimeOffset CreatedAt);
+/// <param name="CoveredByBank">Số dư lấy từ ngân hàng đã gồm sẵn chiều này (dù còn là nháp), nên coi như nó đang tác động lên ví.</param>
+public sealed record ConversionSide(
+    Guid Id, TransactionType Type, TransactionStatus Status, long AmountCents, Guid AccountId, DateTimeOffset CreatedAt, bool CoveredByBank = false);
 
 /// <summary>
 /// Kết quả chuyển đổi: giao dịch nào thành Transfer, giao dịch nào bị gộp, Transfer đi từ đâu tới đâu, khoản phí, và số phải CỘNG vào số dư
@@ -83,7 +85,7 @@ public static class TransferConversion
     private static Dictionary<Guid, long> Deltas(Dictionary<Guid, long> target, params ConversionSide[] sides)
     {
         var deltas = new Dictionary<Guid, long>(target);
-        foreach (var side in sides.Where(s => s.Status == TransactionStatus.Confirmed))
+        foreach (var side in sides.Where(s => s.Status == TransactionStatus.Confirmed || s.CoveredByBank))
         {
             var applied = side.Type == TransactionType.Credit ? side.AmountCents : -side.AmountCents;
             deltas[side.AccountId] = deltas.GetValueOrDefault(side.AccountId) - applied;
