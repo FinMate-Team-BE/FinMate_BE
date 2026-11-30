@@ -197,6 +197,20 @@ public class SafeSpendServiceTests
         (await GetAsync()).EnoughHistory.Should().BeFalse();
     }
 
+    // BR-SAFE-27: phần dồn lại của cả tháng hiện thành dòng riêng, không phải mức "an toàn hôm nay"
+    [Fact]
+    public async Task TheMonthsRemainderIsReportedBesideTheDailyAmount()
+    {
+        _today = new DateOnly(2026, 11, 30);
+        ThirtyDaysOfSpending(100_000);
+
+        var result = await GetAsync();
+
+        result.EnoughHistory.Should().BeTrue();
+        result.TodayCents.Should().Be(result.PoolCents / 30);
+        result.MonthRemainingCents.Should().Be(result.PoolCents - result.LivingSpentCents).And.BeGreaterThan(result.TodayCents!.Value);
+    }
+
     [Fact]
     public async Task OnTheLastDayOfTheMonth_TheCashCapCoversOnlyThatDay_AndSaysWhenItBinds()
     {

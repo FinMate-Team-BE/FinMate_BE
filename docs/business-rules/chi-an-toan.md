@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.2 |
+| **Phiên bản** | 1.3 |
 | **Ngày** | 30/11/2026 |
 | **Trạng thái** | Chủ dự án đã chốt 5 quyết định (mục 9). Đã áp dụng vào code, **chưa triển khai** (mục 11) |
 | **Phạm vi** | Chi tiêu cá nhân. Không áp dụng cho quỹ và ngân sách nhóm |
@@ -76,15 +76,18 @@ Luật 3 cố ý chặt: lệch số tiền hoặc khác danh mục thì coi là
 
 Lý do thêm (30/11/2026): trên dữ liệu thử, khoản "tiền nhà" không ghi người nhận bị trừ ở C rồi trừ tiếp ở S, làm chi an toàn về 0 sai (trái tiêu chí nghiệm thu 2).
 
-| Dữ liệu | Công thức | Mã |
-|---|---|---|
-| Đủ chi tiêu thật | `(F − S) ÷ R` | BR-SAFE-12 |
-| Chưa đủ (người mới, ghi thiếu) | `nhỏ nhất của (F ÷ N; (F − S) ÷ R)` | BR-SAFE-13 |
+**BR-SAFE-12 (mức của ngày, đổi 30/11/2026).** Áp dụng cho **mọi** người dùng, đủ hay chưa đủ dữ liệu:
 
-- BR-SAFE-13 không dồn tiền của những ngày không ghi chép vào cuối tháng. Vế `(F − S) ÷ R` giữ cho phần đã chi vượt vẫn ra số âm.
+`Mức ngày = nhỏ nhất của (F ÷ N; (F − S) ÷ R)`
+
+- Vế `F ÷ N` giữ mức một ngày không vượt phần chia đều cho cả tháng: tiền chưa chi (hoặc chưa ghi) của những ngày trước **không dồn** vào cuối tháng.
+- Vế `(F − S) ÷ R` hạ mức khi đã chi nhiều, và giữ cho phần đã chi vượt vẫn ra số âm.
 - Kết quả âm thì hiện 0 kèm thông báo đã vượt bao nhiêu.
 - Mức của ngày được tính từ đầu ngày, không tụt theo khoản chi trong ngày.
-- Định nghĩa "đủ chi tiêu thật": BR-SAFE-23.
+
+**BR-SAFE-13 (đã gộp vào BR-SAFE-12).** Trước 30/11/2026 công thức này chỉ áp dụng khi chưa đủ dữ liệu; người đủ dữ liệu dùng `(F − S) ÷ R`. Lý do đổi: ngày cuối tháng toàn bộ phần chưa chi dồn vào một ngày (trên dữ liệu thử: 3.872.000 đ cho ngày 30/11, trong khi phần chia đều là 333.333 đ), và chữ "an toàn hôm nay" khiến người dùng hiểu đó là mức chi bình thường của một ngày. Điểm đánh đổi: ngày nào tiết kiệm được thì mức các ngày sau cũng không tăng quá `F ÷ N`. Định nghĩa "đủ chi tiêu thật" (BR-SAFE-23) vẫn dùng cho chi dự kiến (BR-SAFE-16) và BR-SAFE-21.
+
+**BR-SAFE-27 (còn lại của tháng).** Cạnh mức ngày, khi có số "an toàn" và `F − S ≥ 0`, hiện riêng một dòng `Còn lại của tháng = F − S` (tính từ đầu ngày; có ngân sách tổng thì F đọc là G). Dòng này không được gọi là "an toàn" hay "nên chi".
 
 ## 5. Bước 3: Chặn theo tiền thật
 
@@ -138,6 +141,7 @@ A = 17.000.000; B = 2.000.000; C = 5.000.000; D = 6.000.000/năm ÷ 12 = 500.000
 | V6 | L = 5.000.000 | 3.000.000 + 1.500.000 | để dành **4.500.000** |
 | V7 | L = 7.500.000 | 3.000.000 − 1.000.000 | để dành **2.000.000**, cảnh báo |
 | V8 | L = 10.000.000 | 3.000.000 − 3.500.000 | **thiếu 500.000** |
+| V10 | Đủ dữ liệu, còn 2 ngày, S = 2.000.000 | min(216.666; (6.500.000 − 2.000.000) ÷ 2 = 2.250.000) | **216.666**, kèm "Còn lại của tháng 4.500.000" |
 
 ## 9. Quyết định đã chốt (29/11/2026)
 
@@ -233,3 +237,4 @@ Cách đọc: **A** = người viết (trợ lý AI) đọc trực tiếp phần
 | 1.0 | 29/11/2026 | Chủ dự án chốt 5 quyết định: thêm BR-SAFE-22 đến 25 và ví dụ V9 |
 | 1.1 | 29/11/2026 | Áp dụng vào code: mục 11 thành trạng thái áp dụng, ghi các cách hiểu đã chọn và điểm còn mở |
 | 1.2 | 30/11/2026 | Thêm BR-SAFE-26: nhận ra lần trả theo liên kết, và cho khoản không ghi người nhận |
+| 1.3 | 30/11/2026 | Chủ dự án chốt: mức ngày không vượt `F ÷ N` với mọi người dùng (BR-SAFE-13 gộp vào 12); thêm BR-SAFE-27 và ví dụ V10 |

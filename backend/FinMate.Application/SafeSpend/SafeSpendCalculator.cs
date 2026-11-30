@@ -10,7 +10,7 @@ public sealed record SafeSpendPlan(long Income, long Debt, long Fixed, long Irre
 public sealed record SafeSpendCash(long Balance, long PayableBeforeIncome, long SavingNotSetAside, long Reserve, int DaysToIncome);
 
 public sealed record SafeSpendInput(
-    SafeSpendPlan Plan, long? TotalBudget, long LivingSpentBeforeToday, bool EnoughHistory, int DaysInMonth, int DaysLeft, SafeSpendCash Cash);
+    SafeSpendPlan Plan, long? TotalBudget, long LivingSpentBeforeToday, int DaysInMonth, int DaysLeft, SafeSpendCash Cash);
 
 public static class SafeSpendBinding
 {
@@ -40,10 +40,8 @@ public static class SafeSpendCalculator
         if (free < 0 || pool < 0)
             return new SafeSpendResult(null, free, pool, cashCap, SafeSpendBinding.Shortfall, limitedByBudget);
 
-        var today = (pool - input.LivingSpentBeforeToday) / Math.Max(1, input.DaysLeft);
-        // Thiếu dữ liệu: không dồn tiền của những ngày không ghi chép vào cuối tháng.
-        if (!input.EnoughHistory)
-            today = Math.Min(pool / input.DaysInMonth, today);
+        // BR-SAFE-12: không vượt phần chia đều cả tháng (tiền chưa chi không dồn vào cuối tháng); chi nhiều thì hạ, chi quá thì ra âm.
+        var today = Math.Min(pool / input.DaysInMonth, (pool - input.LivingSpentBeforeToday) / Math.Max(1, input.DaysLeft));
 
         // Trần tiền thật chỉ hạ số dương; số âm (đã chi quá) được giữ nguyên.
         var capped = Math.Min(today, Math.Max(0, cashCap));

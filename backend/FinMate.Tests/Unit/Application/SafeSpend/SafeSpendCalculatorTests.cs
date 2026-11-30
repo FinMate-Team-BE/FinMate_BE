@@ -10,9 +10,9 @@ public class SafeSpendCalculatorTests
     private static readonly SafeSpendPlan Plan = new(17_000_000, 2_000_000, 5_000_000, 500_000, 3_000_000);
 
     private static SafeSpendResult Calc(
-        long spent = 0, bool enough = false, int daysLeft = 30, SafeSpendCash? cash = null, long? budget = null, SafeSpendPlan? plan = null)
+        long spent = 0, int daysLeft = 30, SafeSpendCash? cash = null, long? budget = null, SafeSpendPlan? plan = null)
         => SafeSpendCalculator.Calculate(new SafeSpendInput(
-            plan ?? Plan, budget, spent, enough, 30, daysLeft, cash ?? new SafeSpendCash(1_000_000_000, 0, 0, 0, daysLeft)));
+            plan ?? Plan, budget, spent, 30, daysLeft, cash ?? new SafeSpendCash(1_000_000_000, 0, 0, 0, daysLeft)));
 
     [Fact]
     public void FreeMoneyIsIncomeMinusDebtFixedIrregularAndSaving() => Plan.Free.Should().Be(6_500_000);
@@ -20,20 +20,25 @@ public class SafeSpendCalculatorTests
     [Theory]
     [InlineData(30)]
     [InlineData(2)]
-    public void V1_WithoutEnoughData_TheMonthIsSplitOverAllItsDays_NeverOverOnlyTheDaysLeft(int daysLeft)
+    public void V1_BeforeAnySpending_TheMonthIsSplitOverAllItsDays_NeverOverOnlyTheDaysLeft(int daysLeft)
         => Calc(daysLeft: daysLeft).Today.Should().Be(216_666);
 
     [Fact]
-    public void V2_WithEnoughData_WhatIsLeftIsSplitOverTheDaysLeft()
-        => Calc(spent: 2_600_000, enough: true, daysLeft: 20).Today.Should().Be(195_000);
+    public void V2_AfterSpending_WhatIsLeftIsSplitOverTheDaysLeft()
+        => Calc(spent: 2_600_000, daysLeft: 20).Today.Should().Be(195_000);
 
     [Fact]
-    public void V3_WithoutEnoughData_RecordedSpendingCanStillLowerTheDay()
+    public void V3_RecordedSpendingLowersTheDay()
         => Calc(spent: 5_000_000, daysLeft: 10).Today.Should().Be(150_000);
 
     [Fact]
     public void V4_AnOverspentMonthStaysNegative_AndTheCashCapDoesNotHideIt()
-        => Calc(spent: 7_000_000, enough: true, daysLeft: 2).Today.Should().Be(-250_000);
+        => Calc(spent: 7_000_000, daysLeft: 2).Today.Should().Be(-250_000);
+
+    // BR-SAFE-12 (30/11): đủ dữ liệu cũng không dồn phần chưa chi của cả tháng vào mấy ngày cuối
+    [Fact]
+    public void V10_UnspentMoneyDoesNotPileUpOnTheLastDays()
+        => Calc(spent: 2_000_000, daysLeft: 2).Today.Should().Be(216_666);
 
     [Fact]
     public void V5_TheRealMoneyCapsTheDay()

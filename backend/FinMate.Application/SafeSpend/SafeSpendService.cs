@@ -52,7 +52,11 @@ public sealed record SafeSpendDto(
     bool LimitedByBudget,
     long? ExpectedSavingCents,
     bool ExpectedSavingIsReference,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    /// <summary>BR-SAFE-27: phần còn lại của tháng tính từ đầu ngày. Hiện riêng, không phải mức "an toàn" của một ngày.</summary>
+    public long MonthRemainingCents => PoolCents - LivingSpentCents;
+}
 
 public interface ISafeSpendService
 {
@@ -168,7 +172,7 @@ public class SafeSpendService : ISafeSpendService
 
         var plan = new SafeSpendPlan(income, costs.Debt, costs.Fixed, costs.Irregular, saving);
         var result = SafeSpendCalculator.Calculate(new SafeSpendInput(
-            plan, totalBudget?.LimitCents, spent, enough, daysInMonth, daysLeft,
+            plan, totalBudget?.LimitCents, spent, daysInMonth, daysLeft,
             new SafeSpendCash(wallets.Sum(a => a.BalanceCents), payable, Math.Max(0, saving - deposited), reserve, daysToIncome)));
 
         var status = income <= 0 ? SafeSpendStatuses.NoIncome
