@@ -404,7 +404,9 @@ public class Program
             googleOAuthEnabled,
             builder.Configuration["GOOGLE_CLIENT_ID"]!,
             googleRedirectUri ?? "",
-            builder.Configuration["MOBILE_DEEP_LINK"]));
+            builder.Configuration["MOBILE_DEEP_LINK"],
+            // Review PR #48 (G3): mặc định TẮT; bật phải ghi rõ true.
+            WebFlowEnabled: bool.TryParse(builder.Configuration["GOOGLE_WEB_FLOW_ENABLED"], out var googleWebFlow) && googleWebFlow));
 
         builder.Services.AddScoped<IGoogleOAuthStore, GoogleOAuthStore>();
 
