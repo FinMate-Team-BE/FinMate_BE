@@ -964,15 +964,19 @@ public class Program
         // vốn không được lợi gì từ việc chặn sớm hơn.
         app.UseRateLimiter();
 
-        var hangfireUser = builder.Configuration["HANGFIRE_DASHBOARD_USER"];
-        var hangfirePass = builder.Configuration["HANGFIRE_DASHBOARD_PASS"];
-        app.UseHangfireDashboard("/hangfire", new DashboardOptions
+        // Review PR #48 (quyết định 4): chỉ map khi Development hoặc HANGFIRE_DASHBOARD_ENABLED=true; khi bật vẫn có basic auth.
+        if (HangfireBasicAuthFilter.ShouldMapDashboard(app.Environment.IsDevelopment(), builder.Configuration))
         {
-            Authorization = new[]
+            var hangfireUser = builder.Configuration["HANGFIRE_DASHBOARD_USER"];
+            var hangfirePass = builder.Configuration["HANGFIRE_DASHBOARD_PASS"];
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions
             {
-                new HangfireBasicAuthFilter(hangfireUser, hangfirePass),
-            },
-        });
+                Authorization = new[]
+                {
+                    new HangfireBasicAuthFilter(hangfireUser, hangfirePass),
+                },
+            });
+        }
 
         // 03:00 giờ VN. Hangfire đọc cron theo UTC.
         RecurringJob.AddOrUpdate<DataDeletionJob>(
