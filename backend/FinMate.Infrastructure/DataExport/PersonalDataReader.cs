@@ -23,6 +23,7 @@ public sealed partial class PersonalDataReader(FinMateDbContext db) : IPersonalD
         [AuditEvents.LoginFailed] = "Đăng nhập thất bại",
         [AuditEvents.GoogleLoginSuccess] = "Đăng nhập bằng Google",
         [AuditEvents.GoogleLinked] = "Liên kết Google",
+        [AuditEvents.GoogleLinkedPasswordRemoved] = "Liên kết Google, xoá mật khẩu chưa xác minh",
         [AuditEvents.GoogleRegistered] = "Đăng ký bằng Google",
         [AuditEvents.PasswordChanged] = "Đổi mật khẩu",
         [AuditEvents.PasswordReset] = "Đặt lại mật khẩu",

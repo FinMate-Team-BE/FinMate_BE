@@ -209,6 +209,12 @@ public sealed class UnusedUsers : IUserRepository
 
     public Task<int> CountActiveAdminsAsync(CancellationToken ct = default) => throw Unsupported.Call(nameof(CountActiveAdminsAsync));
 
+    public Task RunWithAdminRoleLockAsync(Func<Task> work, CancellationToken ct = default) => throw Unsupported.Call(nameof(RunWithAdminRoleLockAsync));
+
+    public Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default) => throw Unsupported.Call(nameof(RunInTransactionAsync));
+
+    public void DiscardLoadedEntities() => throw Unsupported.Call(nameof(DiscardLoadedEntities));
+
     public Task<User?> GetByEmailAsync(string email, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetByEmailAsync));
 
     public Task<User?> GetByFinMateIdAsync(string finMateId, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetByFinMateIdAsync));

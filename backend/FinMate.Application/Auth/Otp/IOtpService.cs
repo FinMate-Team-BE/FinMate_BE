@@ -31,4 +31,10 @@ public enum OtpVerifyResult
     Invalid,
 
     TooManyAttempts,
+
+    /// <summary>Review PR #48 (TP3): email + mục đích này đã sai quá hạn mức trong giờ hoặc trong ngày; không kiểm mã nào tới hết cửa sổ, kể cả mã đúng.</summary>
+    Locked,
 }
+
+/// <summary>Hạn mức lượt nhập sai theo email + mục đích, cộng dồn qua mọi lần xin mã (review PR #48, TP3). Mặc định 10/giờ, 20/ngày.</summary>
+public sealed record OtpLimits(int FailedPerHour = 10, int FailedPerDay = 20);

@@ -20,6 +20,7 @@ public static class AuditEventLabels
         ["Auth.TokenReuse.Detected"] = "Phát hiện phiên đăng nhập bị dùng lại (nghi bị lộ)",
         ["Auth.Google.Login.Success"] = "Đăng nhập bằng Google",
         ["Auth.Google.Linked"] = "Liên kết tài khoản Google",
+        ["Auth.Google.Linked.PasswordRemoved"] = "Liên kết Google và gỡ mật khẩu chưa xác minh",
         ["Auth.Google.Registered"] = "Đăng ký bằng Google",
 
         ["Admin.User.Locked"] = "Khóa tài khoản người dùng",

@@ -18,8 +18,8 @@ public static class AuthErrorCodes
     /// <summary>Sai quá số lần cho phép — mã bị huỷ, phải xin mã mới.</summary>
     public const string OtpTooManyAttempts = "AUTH_OTP_TOO_MANY_ATTEMPTS";
 
-    /// <summary>Xin mã mới quá sớm. Giới hạn theo EMAIL, không chỉ theo IP.</summary>
-    public const string OtpRequestedTooSoon = "AUTH_OTP_REQUESTED_TOO_SOON";
+    /// <summary>Review PR #48 (TP3): email này đã nhập sai quá 10 lần/giờ hoặc 20 lần/ngày cho cùng một việc; không kiểm mã nào, kể cả mã mới, tới hết cửa sổ.</summary>
+    public const string OtpLocked = "AUTH_OTP_LOCKED";
 
     /// <summary>App gửi lên phiên bản câu chữ đồng ý khác phiên bản hiện hành của server (app cũ hoặc câu chữ vừa đổi).</summary>
     public const string ConsentVersionOutdated = "AUTH_CONSENT_VERSION_OUTDATED";

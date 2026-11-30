@@ -51,6 +51,8 @@ public class VerifyEmailCommandHandler : IVerifyEmailCommandHandler
 
     internal static BusinessRuleException Failure(OtpVerifyResult result) => result switch
     {
+        OtpVerifyResult.Locked => new BusinessRuleException(
+            AuthErrorCodes.OtpLocked, "Bạn đã nhập sai mã quá nhiều lần. Vui lòng thử lại sau."),
         OtpVerifyResult.TooManyAttempts => new BusinessRuleException(
             AuthErrorCodes.OtpTooManyAttempts, "Bạn đã nhập sai quá nhiều lần. Vui lòng xin mã mới."),
         _ => new BusinessRuleException(

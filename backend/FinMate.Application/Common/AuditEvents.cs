@@ -26,6 +26,9 @@ public static class AuditEvents
     public const string TokenReuseDetected = "Auth.TokenReuse.Detected";
     public const string GoogleLoginSuccess = "Auth.Google.Login.Success";
     public const string GoogleLinked = "Auth.Google.Linked";
+
+    /// <summary>Review PR #48 (G1): liên kết Google vào tài khoản chưa xác minh email nên mật khẩu do người đăng ký đặt bị xoá và mọi phiên bị thu hồi.</summary>
+    public const string GoogleLinkedPasswordRemoved = "Auth.Google.Linked.PasswordRemoved";
     public const string GoogleRegistered = "Auth.Google.Registered";
 
     // Admin — Phase 8. Mọi thao tác GHI của admin đều để lại một dòng ở đây; đọc thì không,

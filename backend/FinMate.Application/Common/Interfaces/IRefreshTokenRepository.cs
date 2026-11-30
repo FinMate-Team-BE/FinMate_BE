@@ -12,5 +12,5 @@ public interface IRefreshTokenRepository
     Task SaveChangesAsync(CancellationToken ct = default);
 
     /// <summary>Revokes <paramref name="oldToken"/> and inserts <paramref name="newToken"/> atomically.</summary>
-    Task RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken ct = default);
+    Task<bool> RotateAsync(RefreshToken oldToken, RefreshToken newToken, CancellationToken ct = default);
 }
