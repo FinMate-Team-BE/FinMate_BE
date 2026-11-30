@@ -234,4 +234,75 @@ public class SetUserRoleCommandHandlerTests
 
         await act.Should().ThrowAsync<BusinessRuleException>();
     }
+
+    // ------------------------------------------- review PR #50: đọc trạng thái bên trong khoá
+
+    /// <summary>Giả lập một request khác chạy xong trong lúc request này chờ khoá: <paramref name="meanwhile"/> chạy trước phần việc trong khoá.</summary>
+    private void WhileWaitingForTheLock(Action meanwhile)
+        => _userRepository
+            .Setup(r => r.RunWithAdminRoleLockAsync(It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
+            .Returns((Func<Task> work, CancellationToken _) =>
+            {
+                meanwhile();
+                return work();
+            });
+
+    [Fact]
+    public async Task ATargetPromotedToTheLastAdminWhileWaitingCannotBeDemoted()
+    {
+        // Nhận xét Greptile trên PR #50: A bắt đầu hạ B (Staff) xuống User rồi dừng trước khoá; một request khác thăng B lên Admin;
+        // B hạ A. A chạy tiếp với previousRole = Staff đọc từ trước, bỏ qua bước đếm và gỡ nốt Admin cuối cùng.
+        var stale = Setup(UserRole.Staff);
+        var fresh = new User { Id = stale.Id, Email = stale.Email, DisplayName = stale.DisplayName, Role = UserRole.Admin };
+        WhileWaitingForTheLock(() =>
+        {
+            _userRepository.Setup(r => r.GetByIdAsync(stale.Id, It.IsAny<CancellationToken>())).ReturnsAsync(fresh);
+            _userRepository.Setup(r => r.CountActiveAdminsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        });
+
+        var act = () => ActAsync(stale.Id, UserRole.User);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == AdminErrorCodes.CannotDemoteLastAdmin);
+        _userRepository.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AnAdminDemotedWhileWaitingForTheLockIsRefused()
+    {
+        var target = Setup();
+        WhileWaitingForTheLock(() => _access
+            .Setup(a => a.RequireAsync(_adminId, FinMate.Application.Ops.OpsCapability.ManageSystem, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ForbiddenException("Bạn không có quyền thực hiện thao tác này.")));
+
+        var act = () => ActAsync(target.Id, UserRole.Admin);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        _userRepository.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATargetAlreadyChangedToTheWantedRoleWhileWaitingIsLeftAlone()
+    {
+        var stale = Setup(UserRole.User);
+        var fresh = new User { Id = stale.Id, Email = stale.Email, DisplayName = stale.DisplayName, Role = UserRole.Staff };
+        WhileWaitingForTheLock(() => _userRepository.Setup(r => r.GetByIdAsync(stale.Id, It.IsAny<CancellationToken>())).ReturnsAsync(fresh));
+
+        var result = await ActAsync(stale.Id, UserRole.Staff);
+
+        result.Role.Should().Be(UserRole.Staff);
+        _userRepository.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLogService.Verify(a => a.LogAsync(It.IsAny<string>(), It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATargetThatAskedForDeletionWhileWaitingCannotBePromoted()
+    {
+        var stale = Setup(UserRole.User);
+        var fresh = new User { Id = stale.Id, Email = stale.Email, DisplayName = stale.DisplayName, Role = UserRole.User, DeletedAt = DateTimeOffset.UtcNow };
+        WhileWaitingForTheLock(() => _userRepository.Setup(r => r.GetByIdAsync(stale.Id, It.IsAny<CancellationToken>())).ReturnsAsync(fresh));
+
+        var act = () => ActAsync(stale.Id, UserRole.Admin);
+
+        await act.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == AdminErrorCodes.CannotPromoteDeletedUser);
+    }
 }

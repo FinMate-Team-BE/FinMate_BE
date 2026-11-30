@@ -64,6 +64,8 @@ public class UserRepository : IUserRepository
 
     private const string AdminRoleLockKey = "admin-role-change";
 
+    public void DiscardLoadedEntities() => _context.ChangeTracker.Clear();
+
     public async Task RunInTransactionAsync(Func<Task> work, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);

@@ -41,6 +41,12 @@ public interface IUserRepository
     Task RunWithAdminRoleLockAsync(Func<Task> work, CancellationToken ct = default);
 
     /// <summary>
+    /// Review PR #50: bỏ mọi thực thể DbContext của request đang theo dõi, để lần đọc sau lấy giá trị mới từ DB (EF trả lại đúng đối tượng
+    /// đang theo dõi mà không nạp lại). Chỉ gọi khi không còn thay đổi nào chưa lưu.
+    /// </summary>
+    void DiscardLoadedEntities();
+
+    /// <summary>
     /// Review PR #50: chạy <paramref name="work"/> trong một DB transaction trên cùng DbContext của request, nên mọi lần lưu bên trong (user,
     /// thu hồi refresh token, audit) cùng commit hoặc cùng rollback. Ném lỗi (kể cả huỷ request) thì rollback và ném lại.
     /// </summary>

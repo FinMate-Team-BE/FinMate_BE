@@ -65,11 +65,34 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
                 "Tài khoản này đang chờ xoá. Huỷ yêu cầu xoá trước khi cấp quyền quản trị.");
         }
 
+        // Các kiểm tra phía trên chỉ để thất bại nhanh. Review PR #50: mọi thứ quyết định việc đổi vai trò phải đọc lại SAU khi có khoá, vì
+        // trong lúc chờ khoá một request khác có thể đã thăng người đích lên Admin, hạ quyền người cấp, hay người đích đã xin xoá tài khoản.
         var previousRole = user.Role;
+        var unchanged = false;
 
         // Review PR #48 (G10): đếm và lưu nằm sau cùng một khoá, nên hai Admin hạ quyền nhau cùng lúc không thể cùng đếm được 2 rồi cùng lưu.
         await _userRepository.RunWithAdminRoleLockAsync(async () =>
         {
+            // Bỏ các thực thể đã nạp: EF trả lại đúng đối tượng đang theo dõi mà không nạp lại giá trị, nên không làm vậy thì "đọc lại" vẫn là dữ liệu cũ.
+            _userRepository.DiscardLoadedEntities();
+            await _access.RequireAsync(command.AdminId, OpsCapability.ManageSystem, ct);
+
+            user = await _userRepository.GetByIdAsync(command.TargetUserId, ct)
+                ?? throw new NotFoundException("User", command.TargetUserId);
+            previousRole = user.Role;
+            if (previousRole == command.Role)
+            {
+                unchanged = true;
+                return;
+            }
+
+            if (command.Role.IsInternal() && user.DeletedAt is not null)
+            {
+                throw new BusinessRuleException(
+                    AdminErrorCodes.CannotPromoteDeletedUser,
+                    "Tài khoản này đang chờ xoá. Huỷ yêu cầu xoá trước khi cấp quyền quản trị.");
+            }
+
             if (previousRole == UserRole.Admin && await _userRepository.CountActiveAdminsAsync(ct) <= 1)
             {
                 // Đếm admin còn HOẠT ĐỘNG (chưa bị khoá). Hạ nốt người cuối là hệ thống không còn
@@ -84,6 +107,11 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
             user.UpdatedAt = DateTimeOffset.UtcNow;
             await _userRepository.UpdateAsync(user, ct);
         }, ct);
+
+        if (unchanged)
+        {
+            return AdminMapper.ToDto(user);
+        }
 
         if (command.Role.Rank() < previousRole.Rank())
         {
