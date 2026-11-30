@@ -71,6 +71,8 @@ async def test_response_matches_the_backend_contract(
         "confidence",
         "relation_hint",  # Phase 81, AIServiceApiContracts.ExtractionApiResult.RelationHint
         "transfer_kind",  # Phase 83, AIServiceApiContracts.ExtractionApiResult.TransferKind
+        "provider_reference",  # AIServiceApiContracts.ExtractionApiResult.ProviderReference
+        "debt_hint_strength",  # Phase 90, AIServiceApiContracts.ExtractionApiResult.DebtHintStrength
     }
     assert set(body["categorization"]) == {"category_slug", "confidence"}
     assert set(body["duplicate"]) == {"is_potential_duplicate", "duplicate_request_id"}

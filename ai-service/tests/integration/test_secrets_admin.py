@@ -43,7 +43,12 @@ async def test_saving_a_key_stores_only_ciphertext_and_the_api_never_returns_it(
 
     listing = await client.get(URL, headers=auth_headers)
     assert listing.json()["available"] is True and KEY not in listing.text
-    assert {item["name"]: item["source"] for item in listing.json()["items"]} == {"gemini_api_key": "db", "openrouter_api_key": "none", "google_vision_api_key": "none"}
+    assert {item["name"]: item["source"] for item in listing.json()["items"]} == {
+        "gemini_api_key": "db",
+        "gemini_api_key_backup": "none",  # key Gemini dự phòng của agent (47c42abe)
+        "openrouter_api_key": "none",
+        "google_vision_api_key": "none",
+    }
 
     row = (await session.execute(select(SecretRow))).scalar_one()
     assert KEY.encode() not in row.ciphertext and len(row.nonce) == secret_store.NONCE_BYTES  # DB chỉ có bản mã

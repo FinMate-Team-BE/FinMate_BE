@@ -68,7 +68,14 @@ async def test_gate_route_returns_the_refusal_text_stored_in_the_db(client, auth
     response = await client.post("/api/v1/agent/gate", json={"text": "Thời tiết hôm nay"}, headers=auth_headers)
 
     assert response.status_code == 200
-    assert response.json() == {"in_scope": False, "reason_code": "out_of_scope", "refusal_text": "Chỉ nói chuyện tiền thôi nhé"}
+    # direct_tool / direct_args: câu hỏi đủ rõ để gọi thẳng một công cụ (AgentAiClient.GateResponse); câu ngoài phạm vi thì không có.
+    assert response.json() == {
+        "in_scope": False,
+        "reason_code": "out_of_scope",
+        "refusal_text": "Chỉ nói chuyện tiền thôi nhé",
+        "direct_tool": None,
+        "direct_args": None,
+    }
 
 
 async def test_gate_route_passes_a_forecast_question_and_blocks_investment_advice(client, auth_headers, session, override):
@@ -78,7 +85,13 @@ async def test_gate_route_passes_a_forecast_question_and_blocks_investment_advic
     ok = await client.post("/api/v1/agent/gate", json={"text": "Mua xe 600 triệu sau 2 năm được không?"}, headers=auth_headers)
     blocked = await client.post("/api/v1/agent/gate", json={"text": "Nên mua coin nào?"}, headers=auth_headers)
 
-    assert ok.json() == {"in_scope": True, "reason_code": "finance_cue", "refusal_text": None}
+    assert ok.json() == {
+        "in_scope": True,
+        "reason_code": "finance_cue",
+        "refusal_text": None,
+        "direct_tool": None,
+        "direct_args": None,
+    }
     assert blocked.json()["reason_code"] == "investment_advice"
     assert blocked.json()["refusal_text"]
 
