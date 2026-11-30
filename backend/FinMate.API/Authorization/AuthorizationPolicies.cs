@@ -10,8 +10,7 @@ public static class AuthorizationPolicies
     /// <c>IAccessTokenRevocationStore</c> (token cấp trước mốc bị từ chối ngay ở <c>OnTokenValidated</c>);
     /// xem <c>SetUserLockCommandHandler</c>, <c>SetUserRoleCommandHandler</c>. Nếu Redis sập thì phép
     /// kiểm tra cho qua (fail-open) và cửa sổ <c>JWT_ACCESS_TTL_MINUTES</c> (15 phút) quay lại.
-    /// Các đường "thu hồi hết phiên" khác (đổi/đặt lại mật khẩu, đăng xuất mọi thiết bị, xoá tài khoản)
-    /// chưa đánh dấu access token.
+    /// Đổi/đặt lại mật khẩu, đăng xuất mọi thiết bị và xoá tài khoản cũng đánh dấu mốc này.
     /// </summary>
     public const string AdminOnly = "AdminOnly";
 
