@@ -1,3 +1,4 @@
+using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
@@ -16,6 +17,7 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
     private readonly ITokenService _tokenService;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<GoogleLoginCommand> _validator;
+    private readonly IEmailSender? _emailSender;
 
     public GoogleLoginCommandHandler(
         IUserRepository userRepository,
@@ -23,8 +25,10 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
         IGoogleTokenVerifier googleTokenVerifier,
         ITokenService tokenService,
         IAuditLogService auditLogService,
-        IValidator<GoogleLoginCommand> validator)
+        IValidator<GoogleLoginCommand> validator,
+        IEmailSender? emailSender = null)
     {
+        _emailSender = emailSender;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _googleTokenVerifier = googleTokenVerifier;
@@ -83,11 +87,32 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
             byEmail.GoogleId = googleUser.Sub;
             byEmail.UpdatedAt = DateTimeOffset.UtcNow;
 
+            // Review PR #48 (G1): email chưa xác minh nghĩa là mật khẩu trên tài khoản này do một người chưa từng chứng minh sở hữu email đặt,
+            // có thể là kẻ đăng ký trước bằng email của nạn nhân. Người vừa qua Google mới là chủ email: xoá mật khẩu đó và mọi phiên nó mở.
+            var unverifiedPasswordRemoved = byEmail.EmailVerifiedAt is null && byEmail.PasswordHash is not null;
+            if (unverifiedPasswordRemoved)
+            {
+                byEmail.PasswordHash = null;
+            }
+
             // Google đã xác minh quyền sở hữu email (kiểm ở đầu handler), nên bắt người dùng
             // xác minh lại bằng OTP là bắt họ làm lại đúng việc vừa xong.
             byEmail.EmailVerifiedAt ??= byEmail.UpdatedAt;
             await _userRepository.UpdateAsync(byEmail, ct);
             await _auditLogService.LogAsync(AuditEvents.GoogleLinked, byEmail.Id, ct: ct);
+
+            if (unverifiedPasswordRemoved)
+            {
+                // Thu hồi TRƯỚC khi handler phát phiên mới cho chủ email, nên chỉ phiên của kẻ đăng ký trước bị cắt.
+                await _refreshTokenRepository.RevokeAllForUserAsync(byEmail.Id, ct);
+                await _auditLogService.LogAsync(AuditEvents.GoogleLinkedPasswordRemoved, byEmail.Id, ct: ct);
+                if (_emailSender is not null)
+                {
+                    // Kết quả gửi bị bỏ qua có chủ ý: liên kết đã lưu; IEmailSender trả false thay vì ném lỗi.
+                    var (subject, body) = OtpMessages.GoogleLinked();
+                    await _emailSender.SendAsync(byEmail.Email, subject, body, ct);
+                }
+            }
             return byEmail;
         }
 

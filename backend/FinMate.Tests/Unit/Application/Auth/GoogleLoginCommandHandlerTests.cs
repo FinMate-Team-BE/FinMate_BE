@@ -110,6 +110,7 @@ public class GoogleLoginCommandHandlerTests
             PasswordHash = "already-has-a-password",
             GoogleId = null,
             DisplayName = "Existing User",
+            EmailVerifiedAt = DateTimeOffset.UtcNow.AddDays(-1),
         };
         _googleTokenVerifier.Setup(v => v.VerifyAsync("token", It.IsAny<CancellationToken>())).ReturnsAsync(info);
         _userRepository.Setup(r => r.GetByGoogleIdAsync(info.Sub, It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
@@ -126,6 +127,36 @@ public class GoogleLoginCommandHandlerTests
         updated!.GoogleId.Should().Be(info.Sub);
         updated.PasswordHash.Should().Be("already-has-a-password");
         _userRepository.Verify(r => r.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _refreshTokenRepository.Verify(r => r.RevokeAllForUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_UnverifiedPasswordAccountSameEmail_RemovesPasswordRevokesSessionsAndNotifies()
+    {
+        // Review PR #48 (G1): mật khẩu đặt khi chưa ai chứng minh sở hữu email không được sống tiếp sau khi chủ email qua Google.
+        var info = VerifiedInfo();
+        var existing = new User { Id = Guid.NewGuid(), Email = info.Email, PasswordHash = "set-by-someone-else", DisplayName = "Squatter" };
+        var email = new Mock<IEmailSender>();
+        var handler = new GoogleLoginCommandHandler(
+            _userRepository.Object, _refreshTokenRepository.Object, _googleTokenVerifier.Object, _tokenService.Object,
+            _auditLogService.Object, new GoogleLoginCommandValidator(), email.Object);
+        _googleTokenVerifier.Setup(v => v.VerifyAsync("token", It.IsAny<CancellationToken>())).ReturnsAsync(info);
+        _userRepository.Setup(r => r.GetByGoogleIdAsync(info.Sub, It.IsAny<CancellationToken>())).ReturnsAsync((User?)null);
+        _userRepository.Setup(r => r.GetByEmailAsync(info.Email, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+        var order = new List<string>();
+        _refreshTokenRepository.Setup(r => r.RevokeAllForUserAsync(existing.Id, It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("revoke")).Returns(Task.CompletedTask);
+        _refreshTokenRepository.Setup(r => r.AddAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("issue")).Returns(Task.CompletedTask);
+
+        await handler.HandleAsync(new GoogleLoginCommand("token", null));
+
+        existing.PasswordHash.Should().BeNull();
+        existing.EmailVerifiedAt.Should().NotBeNull();
+        order.Should().Equal("revoke", "issue");
+        _auditLogService.Verify(a => a.LogAsync(FinMate.Application.Common.AuditEvents.GoogleLinkedPasswordRemoved, existing.Id,
+            It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Once);
+        email.Verify(e => e.SendAsync(info.Email, It.Is<string>(s => s.Contains("Google")), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
