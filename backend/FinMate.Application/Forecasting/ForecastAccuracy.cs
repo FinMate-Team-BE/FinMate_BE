@@ -27,8 +27,14 @@ public static class ForecastMethods
     /// <summary>Như <see cref="MeanDowIncomeSumBandSurveyNet"/>, thêm BR-SAFE-26: nhận lần trả theo liên kết, và cho khoản không ghi người nhận.</summary>
     public const string MeanDowIncomeSumBandSurveyLinked = "mean_dow_income_sumband_survey_v6";
 
-    /// <summary>Phương pháp đang chạy: ghi vào bản chụp mới và là mặc định của báo cáo độ chính xác.</summary>
-    public const string Current = MeanDowIncomeSumBandSurveyLinked;
+    /// <summary>Mặc định của <c>forecast.method</c>: phương pháp đã backtest (Phase 97). Phương pháp ĐANG CHẠY là giá trị cấu hình, không phải hằng này.</summary>
+    public const string Default = MeanDowIncomeSumBand;
+
+    /// <summary>Những phương pháp admin được chọn cho dự báo thật. Các tên khác chỉ còn để đọc bản chụp cũ.</summary>
+    public static readonly IReadOnlyList<string> Selectable = [MeanDowIncomeSumBand, MeanDowIncomeSumBandSurveyLinked];
+
+    /// <summary>v6: ước tính chi từ khảo sát khi thiếu lịch sử, và nhận lần trả định kỳ theo liên kết hoặc theo danh mục + đúng số tiền (BR-SAFE-26).</summary>
+    public static bool UsesSurveyAndPaymentLinks(string method) => method == MeanDowIncomeSumBandSurveyLinked;
 
     public static readonly IReadOnlyList<string> All =
         [MedianBand, MeanDowIncome, MeanDowIncomeSumBand, MeanDowIncomeSumBandSurvey, MeanDowIncomeSumBandSurveyNet, MeanDowIncomeSumBandSurveyLinked];
@@ -42,7 +48,7 @@ public static class ForecastSnapshotBuilder
 {
     public static readonly IReadOnlyList<int> Horizons = [7, 14, 30];
 
-    public static IReadOnlyList<ForecastSnapshot> Build(Guid userId, CashflowForecastDto forecast, int configVersion, DateTimeOffset now)
+    public static IReadOnlyList<ForecastSnapshot> Build(Guid userId, CashflowForecastDto forecast, int configVersion, string method, DateTimeOffset now)
     {
         var snapshots = new List<ForecastSnapshot>();
         foreach (var horizon in Horizons)
@@ -72,7 +78,7 @@ public static class ForecastSnapshotBuilder
                 OriginDate = forecast.From,
                 HorizonDays = horizon,
                 HorizonDate = date,
-                Method = ForecastMethods.Current,
+                Method = method,
                 ConfigVersion = configVersion,
                 StartBalanceCents = forecast.StartBalanceCents,
                 PredictedCents = day.ExpectedBalanceCents,

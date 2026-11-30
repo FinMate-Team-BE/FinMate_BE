@@ -102,4 +102,14 @@ public class ForecastConfigMetaTests
         var parts = path.Split('.');
         root[parts[0]]![parts[1]] = value;
     }
+
+    [Fact]
+    public void TheForecastMethodIsAChoiceOfTheTwoSelectableMethods_DefaultV3()
+    {
+        var method = Fields.Single(f => f.Path == "forecast.method");
+
+        method.Type.Should().Be(ForecastConfigMeta.ChoiceType);
+        method.Options.Should().Equal("mean_dow_income_sumband_v3", "mean_dow_income_sumband_survey_v6");
+        method.Default!.GetValue<string>().Should().Be("mean_dow_income_sumband_v3");
+    }
 }

@@ -73,7 +73,7 @@ public class ForecastAccuracyService(
                     continue;   // không có ví được tính và không có khoản định kỳ: không có gì để đánh giá
                 }
 
-                var rows = ForecastSnapshotBuilder.Build(userId, cashflow, snapshot.Version, DateTimeOffset.UtcNow);
+                var rows = ForecastSnapshotBuilder.Build(userId, cashflow, snapshot.Version, snapshot.Document.Forecast.Method, DateTimeOffset.UtcNow);
                 if (rows.Count == 0)
                 {
                     continue;
@@ -130,7 +130,7 @@ public class ForecastAccuracyService(
     public async Task<ForecastAccuracyReportDto> GetReportAsync(Guid actorId, int windowDays, string? method = null, CancellationToken ct = default)
     {
         await access.RequireAsync(actorId, OpsCapability.ViewMonitoring, ct);
-        var measured = method ?? ForecastMethods.Current;
+        var measured = method ?? (await config.GetAsync(ct)).Document.Forecast.Method;
         if (!ForecastMethods.All.Contains(measured))
         {
             throw new FluentValidation.ValidationException(

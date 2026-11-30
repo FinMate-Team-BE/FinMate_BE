@@ -110,15 +110,10 @@ public class RefundNotificationTests : IClassFixture<RefundApiFactory>
         _factory.Push.Sent.Where(p => p.UserId == userId).Should().ContainSingle(p => p.Action == "choose_refund_link");
     }
 
-    /// <summary>
-    /// §7/§16.1 FLOW1_CURRENT_DECISIONS.md — không có relation hint, không nghi trùng, không gợi ý
-    /// chuyển ví, độ tin cậy trích xuất ≥85% → Auto-commit thẳng (Status=Confirmed), không còn dừng
-    /// ở "confirm_one_tap" nữa (tên test giữ nguyên để tham chiếu lịch sử, hành vi đã đổi theo quyết
-    /// định sản phẩm: auto-commit là cơ chế chuẩn, "Chờ duyệt" chỉ dành cho case không đủ điều kiện).
-    /// </summary>
     [Fact]
     public async Task OldAiWithoutHint_BehavesAsBefore()
     {
+        // features.notificationAutoCommit tắt (mặc định): như main, nháp đủ tin cậy chờ chạm một lần.
         var s = await WalletSessionAsync(_api, _factory);
         var userId = await UserIdAsync(s);
 
@@ -126,9 +121,32 @@ public class RefundNotificationTests : IClassFixture<RefundApiFactory>
 
         analysis.RelationHint.Should().BeNull();
         analysis.SuggestedRelatedTransactions.Should().BeNull();
-        var transaction = await _api.GetAsync(s, analysis.DraftTransactionId!.Value);
-        transaction.Status.Should().Be("Confirmed", "đủ điều kiện Auto-commit nên không còn là Draft");
-        _factory.Push.Sent.Where(p => p.UserId == userId).Should().ContainSingle(p => p.Action == null, "push Auto-commit (transaction_auto_committed) không mang action — không còn gì để người dùng chạm xác nhận");
+        (await _api.GetAsync(s, analysis.DraftTransactionId!.Value)).Status.Should().Be("Draft");
+        _factory.Push.Sent.Where(p => p.UserId == userId).Should().ContainSingle(p => p.Action == "confirm_one_tap");
+    }
+
+    /// <summary>
+    /// §7/§16.1 FLOW1_CURRENT_DECISIONS.md, khi bật <c>features.notificationAutoCommit</c>: không relation hint, không nghi trùng, không gợi ý
+    /// chuyển ví, độ tin cậy trích xuất ≥85% → tự xác nhận (Status=Confirmed), push không mang action.
+    /// </summary>
+    [Fact]
+    public async Task OldAiWithoutHint_WithAutoCommitOn_ConfirmsAtOnce()
+    {
+        await SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, true);
+        try
+        {
+            var s = await WalletSessionAsync(_api, _factory);
+            var userId = await UserIdAsync(s);
+
+            var analysis = (await (await NotifyAsync(_api, s, 900_000, null, confidence: 0.95)).Content.ReadFromJsonAsync<RefundApi.Envelope<Analysis>>(RefundApi.JsonOptions))!.Data;
+
+            (await _api.GetAsync(s, analysis.DraftTransactionId!.Value)).Status.Should().Be("Confirmed");
+            _factory.Push.Sent.Where(p => p.UserId == userId).Should().ContainSingle(p => p.Action == null, "push Auto-commit (transaction_auto_committed) không mang action");
+        }
+        finally
+        {
+            await SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, false);
+        }
     }
 
     [Fact]

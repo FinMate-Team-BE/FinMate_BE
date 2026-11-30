@@ -389,6 +389,9 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
 
         public ForecastValidator()
         {
+            RuleFor(x => x.Method).Must(m => Forecasting.ForecastMethods.Selectable.Contains(m))
+                .WithName(nameof(ForecastSettings.Method))
+                .WithMessage($"Phương pháp dự báo phải là một trong: {string.Join(", ", Forecasting.ForecastMethods.Selectable)}.");
             RuleFor(x => x.HistoryWindowDays).InclusiveBetween(30, 365).WithMessage("Cửa sổ lịch sử phải từ 30 đến 365 ngày.");
             RuleFor(x => x).Must(x => x.MinHistoryDays >= 1 && x.MinHistoryDays <= x.HistoryWindowDays)
                 .WithName(nameof(ForecastSettings.MinHistoryDays)).WithMessage("Số ngày dữ liệu tối thiểu phải từ 1 đến độ dài cửa sổ lịch sử.");

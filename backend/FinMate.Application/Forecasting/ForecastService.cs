@@ -216,7 +216,8 @@ public class ForecastService : IForecastService
         Guid userId, Guid? accountId, DateOnly? to, IReadOnlyList<ScenarioItem> scenario, CancellationToken ct)
     {
         var settings = await SettingsAsync(ct);
-        var rules = ForecastRules.From(settings);
+        // forecast.method: v3 (mặc định) tính đúng như lúc backtest, không có luật nhận lần trả theo liên kết / danh mục (BR-SAFE-26) của v6.
+        var rules = ForecastRules.From(settings) with { LinkedRecurringPayments = ForecastMethods.UsesSurveyAndPaymentLinks(settings.Method) };
         var today = VietnamTime.DateOf(_now());
         var end = ResolveEnd(today, to, settings.MaxHorizonDays);
         if (scenario.Any(i => i.Date < today || i.Date > end))
@@ -232,7 +233,7 @@ public class ForecastService : IForecastService
             .ToList();
 
         var excluded = await ExclusionItemsAsync(userId, items, accountIds, accountId, today, rules.HistoryWindowDays, ct);
-        var baseline = await BaselineAsync(userId, accountId, transactions, excluded, today, rules, ct);
+        var baseline = await BaselineAsync(userId, accountId, transactions, excluded, today, settings.Method, rules, ct);
         var recurring = RecurringPaymentFilter.For(transactions, excluded, rules);
         var spentToday = transactions
             .Where(t => t.Date == today && t.Type == TransactionType.Debit && !t.ExcludedFromForecast && !recurring.IsPayment(t))
@@ -334,21 +335,24 @@ public class ForecastService : IForecastService
         IReadOnlyList<ForecastTransaction> transactions,
         IReadOnlyList<RecurringItemView> items,
         DateOnly today,
+        string method,
         ForecastRules rules,
         CancellationToken ct)
     {
+        // Bản đệm ghi kèm phương pháp: admin đổi forecast.method thì bản tính theo phương pháp cũ bị bỏ qua ngay (bản đệm kiểu cũ không có tên cũng vậy).
         var key = CacheKeys.ForecastBaseline(userId, today);
-        if (accountId is null && await _cache.GetAsync<SpendingBaseline>(key, ct) is { } cached && Cacheable(cached))
+        if (accountId is null && await _cache.GetAsync<CachedSpendingBaseline>(key, ct) is { Method: var cachedMethod, Baseline: { } cached }
+            && cachedMethod == method && Cacheable(cached))
         {
             return cached;
         }
 
         var budgetTotal = MonthlyBudgetTotal(await _budgets.GetListForUserAsync(userId, ct));
-        var surveySpend = budgetTotal > 0 ? 0 : await SurveyLivingSpendAsync(userId, today, rules, ct);
+        var surveySpend = budgetTotal > 0 || !ForecastMethods.UsesSurveyAndPaymentLinks(method) ? 0 : await SurveyLivingSpendAsync(userId, today, rules, ct);
         var baseline = SpendingBaselineCalculator.Compute(transactions.Where(t => t.Date < today).ToList(), items, budgetTotal, today, rules, surveySpend);
         if (accountId is null && Cacheable(baseline))
         {
-            await _cache.SetAsync(key, baseline, CacheKeys.ForecastBaselineTtl, ct);
+            await _cache.SetAsync(key, new CachedSpendingBaseline(method, baseline), CacheKeys.ForecastBaselineTtl, ct);
         }
 
         return baseline;
@@ -390,3 +394,6 @@ public class ForecastService : IForecastService
 
     private async Task<ForecastSettings> SettingsAsync(CancellationToken ct) => (await _config.GetAsync(ct)).Document.Forecast;
 }
+
+/// <summary>Thói quen chi tiêu đã đệm cùng tên phương pháp dự báo đã tính ra nó.</summary>
+public sealed record CachedSpendingBaseline(string? Method, SpendingBaseline? Baseline);

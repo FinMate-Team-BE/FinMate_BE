@@ -39,7 +39,7 @@ public class ForecastAccuracyTests
     [Fact]
     public void ABuildCreatesOneSnapshotPerHorizonWithTheDayValuesAndTheRecurringOnlyBaseline()
     {
-        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(30), configVersion: 4, DateTimeOffset.UtcNow);
+        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(30), configVersion: 4, ForecastMethods.MeanDowIncomeSumBandSurveyLinked, DateTimeOffset.UtcNow);
 
         snapshots.Select(s => s.HorizonDays).Should().Equal(7, 14, 30);
         var week = snapshots[0];
@@ -48,14 +48,14 @@ public class ForecastAccuracyTests
         week.PredictedCents.Should().Be(1_000_000 - 70_000);
         (week.ConservativeCents, week.OptimisticCents).Should().Be((880_000, 980_000));
         week.RecurringOnlyCents.Should().Be(1_000_000 - 500_000);   // chỉ khoản định kỳ, chi linh hoạt coi như 0
-        (week.ConfigVersion, week.Method, week.StartBalanceCents).Should().Be((4, ForecastMethods.Current, 1_000_000));
+        (week.ConfigVersion, week.Method, week.StartBalanceCents).Should().Be((4, ForecastMethods.MeanDowIncomeSumBandSurveyLinked, 1_000_000));
         snapshots.Should().OnlyContain(s => s.ActualCents == null);
     }
 
     [Fact]
     public void AForecastShorterThanAHorizonSkipsThatHorizon()
     {
-        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(10), configVersion: 1, DateTimeOffset.UtcNow);
+        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(10), configVersion: 1, ForecastMethods.MeanDowIncomeSumBand, DateTimeOffset.UtcNow);
 
         snapshots.Select(s => s.HorizonDays).Should().Equal(7);
     }

@@ -46,6 +46,9 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
     // đáng tin hơn tên thô trong thông báo/mã QR — null: không ghi đè, giữ tên thô như cũ (test cũ).
     private readonly IMerchantCategoryOverrideRepository? _merchantCategoryOverrides;
 
+    // features.notificationAutoCommit (mặc định tắt) quyết định có tự xác nhận hay không. null: coi như tắt.
+    private readonly ISystemConfigProvider? _config;
+
     public AnalyzeNotificationCommandHandler(
         IFinancialAccountRepository financialAccountRepository,
         INotificationLogRepository notificationLogRepository,
@@ -61,8 +64,10 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
         Transactions.Transfers.ITransferSuggestions? transfers = null,
         IMerchantCategoryOverrideRepository? merchantCategoryOverrides = null,
         IConfirmTransactionCommandHandler? confirmHandler = null,
-        Loans.ILoanTransactionView? loans = null)
+        Loans.ILoanTransactionView? loans = null,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _loans = loans;
         _refundSuggestions = refundSuggestions;
         _duplicates = duplicates;
@@ -319,7 +324,9 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             && loanSuggestions is not { Count: > 0 }
             && aiResult.ExtractionConfidence is { } extractionConfidence
             && extractionConfidence >= TransactionReviewPushBuilder.OneTapThreshold
-            && _confirmHandler is not null;
+            && _confirmHandler is not null
+            && _config is not null
+            && (await _config.GetAsync(ct)).Document.Features.NotificationAutoCommit;   // chờ quyết định sản phẩm: tắt thì nháp chờ chạm một lần
 
         if (canAutoCommit)
         {

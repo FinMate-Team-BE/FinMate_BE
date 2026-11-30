@@ -37,7 +37,11 @@
 | `irregularIncomeCents` | **Phase 97.** Thu không định kỳ dự kiến của ngày (đường dự kiến), đã trừ phần nhận hôm nay; 0 nếu không có |
 | `events[]` | Khoản định kỳ, khoản vay, kịch bản rơi vào ngày đó (`kind`, `label`, `amountCents` có dấu, `optimisticOnly`) |
 
-## Cách tính (phương pháp `mean_dow_income_sumband_survey_v6`)
+## Cách tính (phương pháp theo cấu hình `forecast.method`)
+
+> **Chọn phương pháp (2026-12-01):** `forecast.method` nhận `mean_dow_income_sumband_v3` (**mặc định**, đã backtest ở Phase 97) hoặc `mean_dow_income_sumband_survey_v6` (chưa backtest). Dưới v3, dự báo số dư **không** dùng mức chi từ khảo sát và chỉ nhận lần trả khoản định kỳ theo người nhận (không có luật liên kết / danh mục của BR-SAFE-26). Chi an toàn (`/me/spendable`, `/forecast/spendable`) luôn dùng BR-SAFE-26, không phụ thuộc cờ này. Bản chụp đo độ chính xác ghi đúng phương pháp đang chọn; báo cáo `/ops/forecast-accuracy` mặc định đo phương pháp đang chọn. Đổi qua `/api/v1/ops/forecast-config` (Staff soạn, OpsManager duyệt).
+>
+> Các ghi chú v4–v6 dưới đây mô tả phần v6 thêm vào so với v3.
 
 > `v6` khác `v5` ở cách nhận lần trả khoản định kỳ (BR-SAFE-26 trong [chi-an-toan.md](business-rules/chi-an-toan.md)): giao dịch đã có liên kết trả cũng được loại khỏi thói quen; khoản **không ghi người nhận** nhận tối đa một giao dịch mỗi kỳ nếu cùng chiều, cùng danh mục, đúng số tiền và nằm trong cửa sổ trả (lần đến hạn đó cũng được coi là đã trả).
 

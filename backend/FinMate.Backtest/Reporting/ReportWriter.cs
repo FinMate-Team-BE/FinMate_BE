@@ -75,7 +75,7 @@ public static partial class ReportWriter
         md.Append($"| Người gốc | {GeneratorSpec.Personas.Count} hồ sơ × {info.SeedsPerPersona} hạt giống |\n");
         md.Append($"| Bước mốc | {info.StepDays} ngày, từ {GeneratorSpec.EvaluationStart:yyyy-MM-dd} tới {GeneratorSpec.EvaluationEnd:yyyy-MM-dd} |\n");
         md.Append($"| Tham số `forecast` | phiên bản {info.ConfigVersion}, SHA-256 `{info.ConfigSha256}` |\n");
-        md.Append($"| Phương pháp mô hình | `{info.ModelMethod}` (`ForecastMethods.Current`) |\n");
+        md.Append($"| Phương pháp mô hình | `{info.ModelMethod}` (cấu hình `forecast.method`) |\n");
         md.Append($"| Thế giới / dòng kết quả | {info.Worlds} / {info.Rows} |\n");
         md.Append("\nCùng image SDK, cùng hạt, cùng tham số → cùng tệp này từng byte (S4).\n\n");
     }

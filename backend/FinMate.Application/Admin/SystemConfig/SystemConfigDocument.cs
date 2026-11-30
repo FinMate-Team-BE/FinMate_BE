@@ -57,6 +57,10 @@ public sealed record FeatureSettings
     /// <summary>Xuất dữ liệu (Phase 91). Mặc định BẬT vì phục vụ quyền theo luật; chỉ tắt khi sự cố. Tắt thì không nhận CSV, yêu cầu gói hay link mới,
     /// job dựng gói tạm dừng (yêu cầu nằm chờ), dọn dẹp vẫn chạy.</summary>
     public bool DataExport { get; init; } = true;
+
+    /// <summary>Tự xác nhận nháp từ thông báo ngân hàng khi đủ điều kiện (độ tin cậy trích xuất ≥ 85%, không nghi trùng, không gợi ý hoàn tiền / chuyển ví /
+    /// khoản vay). Mặc định TẮT: còn chờ quyết định sản phẩm (spec nói auto-commit, Phase 15 chọn chạm một lần). Tắt thì nháp chờ chạm một lần như trước.</summary>
+    public bool NotificationAutoCommit { get; init; }
 }
 
 public sealed record GroupSettings
@@ -592,6 +596,12 @@ public sealed record ForecastHoliday
 /// </summary>
 public sealed record ForecastSettings
 {
+    /// <summary>
+    /// Phương pháp dự báo số dư, chỉ nhận <see cref="Forecasting.ForecastMethods.Selectable"/>. Mặc định v3 (đã backtest, Phase 97). v6 thêm ước tính chi từ
+    /// khảo sát khi thiếu lịch sử và nhận lần trả định kỳ theo liên kết / danh mục (BR-SAFE-26), chưa backtest. Bản chụp đo độ chính xác ghi đúng tên đang chọn.
+    /// </summary>
+    public string Method { get; init; } = Forecasting.ForecastMethods.Default;
+
     /// <summary>Cửa sổ lịch sử dùng để học thói quen chi tiêu.</summary>
     public int HistoryWindowDays { get; init; } = 90;
 

@@ -163,6 +163,56 @@ public class NotificationsControllerTests : IClassFixture<AuthApiFactory>
     [Fact]
     public async Task Analyze_HighConfidenceFinancialNotification_AutoCommitsAndUpdatesBalance()
     {
+        // features.notificationAutoCommit bật (mặc định tắt, chờ quyết định sản phẩm).
+        await SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, true);
+        try
+        {
+            await AutoCommitScenarioAsync();
+        }
+        finally
+        {
+            await SystemConfigTestKit.SetNotificationAutoCommitAsync(_factory, false);
+        }
+    }
+
+    [Fact]
+    public async Task Analyze_HighConfidenceFinancialNotification_WithAutoCommitOff_StaysADraftForOneTap()
+    {
+        // Mặc định: như main (Phase 15), nháp độ tin cậy cao chờ người dùng chạm một lần, số dư chưa đổi.
+        var accessToken = await RegisterAndLoginAsync();
+        var accountId = await CreateBankAccountAsync(accessToken, "mb_bank");
+        FakeAIServiceClient.SetScenario("com.mbmobile", new AnalyzeResponse(
+            "financial",
+            new ClassifierResult("financial", 0.97),
+            new ExtractionResult(75_000, "debit", "Highlands Coffee", "Thanh toan", DateTimeOffset.UtcNow, 2_500_000, 0.95),
+            new CategorizationResult("food", 0.90),
+            new DuplicateResult(false, null),
+            new ModelVersions("1.0", "1.0", "1.0"),
+            123));
+
+        var request = AuthedRequest(HttpMethod.Post, "/api/v1/notifications/analyze", accessToken);
+        request.Content = JsonContent.Create(new
+        {
+            packageName = "com.mbmobile",
+            notificationTitle = "Thong bao giao dich",
+            notificationBody = "TK 123: -75,000VND tai Highlands Coffee",
+            receivedAt = DateTimeOffset.UtcNow,
+        });
+        var body = await (await _client.SendAsync(request)).Content.ReadFromJsonAsync<AnalysisBody>(JsonOptions);
+
+        var transactionBody = await (await _client.SendAsync(
+            AuthedRequest(HttpMethod.Get, $"/api/v1/transactions/{body!.Data.DraftTransactionId}", accessToken))).Content.ReadFromJsonAsync<TransactionBody>(JsonOptions);
+        transactionBody!.Data.Status.Should().Be("Draft");
+        var balance = await (await _client.SendAsync(
+            AuthedRequest(HttpMethod.Get, $"/api/v1/financial-accounts/{accountId}/balance", accessToken))).Content.ReadFromJsonAsync<JsonElement>();
+        balance.GetProperty("data").GetProperty("balanceCents").GetInt64().Should().Be(0);
+
+        (await _client.SendAsync(AuthedRequest(HttpMethod.Post, $"/api/v1/transactions/{body.Data.DraftTransactionId}/confirm", accessToken)))
+            .StatusCode.Should().Be(HttpStatusCode.OK, "nháp vẫn xác nhận tay được");
+    }
+
+    private async Task AutoCommitScenarioAsync()
+    {
         var accessToken = await RegisterAndLoginAsync();
         var accountId = await CreateBankAccountAsync(accessToken, "mb_bank");
 
@@ -198,7 +248,8 @@ public class NotificationsControllerTests : IClassFixture<AuthApiFactory>
         var balanceResponse = await _client.SendAsync(
             AuthedRequest(HttpMethod.Get, $"/api/v1/financial-accounts/{accountId}/balance", accessToken));
         (await balanceResponse.Content.ReadFromJsonAsync<JsonElement>())
-            .GetProperty("data").GetProperty("balanceCents").GetInt64().Should().Be(-75_000);
+            .GetProperty("data").GetProperty("balanceCents").GetInt64().Should().Be(2_500_000,
+                "thông báo ngân hàng mới nhất của ví báo số dư sau giao dịch: ví lấy đúng số ngân hàng (cea9641a), không cộng trừ thêm");
 
         // Auto-commit rồi thì không còn gì để xác nhận tay nữa.
         var confirmResponse = await _client.SendAsync(

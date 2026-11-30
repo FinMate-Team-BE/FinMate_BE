@@ -267,7 +267,7 @@ Phase 95 (2026-11-27). Staff soạn bản nháp tham số dự báo, OpsManager 
 | API | Việc | Quyền |
 |---|---|---|
 | `GET /` | `{ version, sections: { forecast, limits }, pendingId }` | xem |
-| `GET /meta` | Mỗi tham số: `path`, `type` (`integer` / `holidays`), `default`, `min`, `max`, `notAbove` (≤ trường kia), `below` (< trường kia), `maxItems`, `description` | xem |
+| `GET /meta` | Mỗi tham số: `path`, `type` (`integer` / `holidays` / `choice`), `default`, `min`, `max`, `notAbove` (≤ trường kia), `below` (< trường kia), `maxItems`, `description`, `options` (chỉ với `choice`: các giá trị được chọn; hiện chỉ `forecast.method` = `mean_dow_income_sumband_v3` / `mean_dow_income_sumband_survey_v6`) | xem |
 | `GET /drafts?status=&offset=&limit=` | Danh sách bản nháp, mới trước. `status`: `draft`, `pending_approval`, `rejected`, `cancelled`, `active`, `archived` | xem |
 | `POST /drafts` | `{ changes?, fromDraftId?, fromVersion?, reason }` → **201** | soạn |
 | `GET /drafts/{id}` | Bản nháp kèm `diff`, `conflicts`, `validation`, `stale` | xem |

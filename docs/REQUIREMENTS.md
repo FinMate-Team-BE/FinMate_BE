@@ -822,7 +822,8 @@ Kiểm trên code ngày 2026-11-02.
 ### 13.4 Vấn đề mở (cần chủ sản phẩm quyết)
 
 - [x] **Google Vision và đồng ý.** Đã chốt 2026-11-05: giữ Vision, nêu rõ trong Điều khoản bản 4 rằng ảnh hoá đơn được gửi nguyên bản tới Google. Câu chữ cuối nên có người phụ trách pháp lý xem qua.
-- [ ] **Auto-commit (FR-TXN-05).** Làm theo đặc tả hay giữ xác nhận một chạm của Phase 15.
+- [ ] **Auto-commit (FR-TXN-05) — đã làm, tắt mặc định, chờ quyết định bật.** Mã tự xác nhận nháp từ thông báo ngân hàng khi đủ điều kiện (độ tin cậy trích xuất ≥ 85%, không nghi trùng, không gợi ý hoàn tiền / chuyển ví / khoản vay) đã có ở `dev/tuan`, nằm sau cờ `features.notificationAutoCommit` (mặc định `false`, 2026-12-01). Tắt thì giữ xác nhận một chạm của Phase 15. Cần chủ sản phẩm chọn: làm theo đặc tả (bật cờ) hay giữ một chạm.
+- [ ] **Dự báo v6 — có sẵn, chưa backtest, mặc định v3.** `forecast.method` chọn giữa `mean_dow_income_sumband_v3` (mặc định, đã backtest ở Phase 97) và `mean_dow_income_sumband_survey_v6` (thêm ước tính chi từ khảo sát khi thiếu lịch sử và nhận lần trả định kỳ theo liên kết / danh mục + đúng số tiền, BR-SAFE-26). v6 chưa chạy qua backtest Phase 96; bật trước khi backtest thì báo cáo độ chính xác đo riêng v6 từ lúc bật. Chi an toàn (BR-SAFE) luôn dùng luật BR-SAFE-26, không phụ thuộc cờ này.
 - [ ] **Gợi ý phương pháp theo luật (FR-FIN-07).** Hồ sơ mẫu nên ra `cash_flow_budget` hay `rule_80_20`.
 - [ ] **Đồng ý khảo sát-AI (FR-CONS-06).** Gỡ hẳn loại đồng ý này hay khôi phục việc kiểm.
 - [ ] **Tách hoá đơn theo món (FR-SCAN-05).** Đang tắt mặc định; có bật cho production không.

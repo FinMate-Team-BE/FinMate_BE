@@ -18,12 +18,15 @@ public sealed record ForecastConfigField(
     string? NotAbove,
     string? Below,
     int? MaxItems,
-    string Description);
+    string Description,
+    IReadOnlyList<string>? Options = null);   // kiểu "choice": giá trị phải là một trong các chuỗi này
 
 public static class ForecastConfigMeta
 {
     public const string IntegerType = "integer";
     public const string HolidaysType = "holidays";
+    public const string ChoiceType = "choice";
+    private const string MethodPath = "forecast.method";
 
     private sealed record Rule(long Min, long Max, string Description, string? NotAbove = null, string? Below = null);
 
@@ -93,6 +96,14 @@ public static class ForecastConfigMeta
 
     private static ForecastConfigField Field(string path, JsonNode? value)
     {
+        if (path == MethodPath)
+        {
+            return new(path, ChoiceType, value?.DeepClone(), null, null, null, null, null,
+                "Phương pháp dự báo số dư. v3 (mặc định) đã backtest; v6 thêm ước tính chi từ khảo sát khi thiếu lịch sử và nhận lần trả định kỳ theo liên kết "
+                + "hoặc danh mục + đúng số tiền (BR-SAFE-26), chưa backtest. Đổi phương pháp thì báo cáo độ chính xác đo riêng từng phương pháp.",
+                Forecasting.ForecastMethods.Selectable);
+        }
+
         if (path == HolidaysPath)
         {
             return new(path, HolidaysType, value?.DeepClone(), null, null, null, null, MaxHolidays,

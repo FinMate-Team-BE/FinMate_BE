@@ -65,7 +65,11 @@ public class ForecastServiceTests
     {
         _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
         var document = new SystemConfigDocument();
-        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 3_000_000 } } };
+        document = document with
+        {
+            Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 3_000_000 } },
+            Forecast = document.Forecast with { Method = ForecastMethods.MeanDowIncomeSumBandSurveyLinked },
+        };
         _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, document, null));
         var surveys = new Mock<ISurveyRepository>();
         surveys.Setup(r => r.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
@@ -78,6 +82,41 @@ public class ForecastServiceTests
 
         result.Basis.Should().Be(SpendingBaseline.BasisSurvey);
         result.EndBalanceCents.Should().BeLessThan(10_000_000);
+    }
+
+    [Fact]
+    public async Task Cashflow_UnderTheDefaultV3_IgnoresTheSurveyAnswer()
+    {
+        // forecast.method mặc định là v3 (đã backtest): ước tính từ khảo sát chỉ dùng khi admin chọn v6.
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
+        var document = new SystemConfigDocument();
+        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = 3_000_000 } } };
+        _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, document, null));
+        var surveys = new Mock<ISurveyRepository>();
+        surveys.Setup(r => r.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new UserSurveyAnswer { UserId = _userId, QuestionCode = "avg_monthly_spend", OptionCode = "A" }]);
+        var now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(9, 0)), VietnamTime.Offset);
+        var service = new ForecastService(
+            _accounts.Object, _items.Object, _data.Object, _budgets.Object, _users.Object, _goals.Object, _config.Object, _cache.Object, () => now, surveys: surveys.Object);
+
+        var result = await service.GetCashflowAsync(_userId, null, null);
+
+        result.Basis.Should().NotBe(SpendingBaseline.BasisSurvey);
+        surveys.Verify(r => r.GetAnswersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Cashflow_ABaselineCachedUnderAnotherMethodIsNotReused()
+    {
+        // Admin đổi forecast.method: baseline đã đệm theo phương pháp cũ không được dùng lại.
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
+        var cachedUnderV6 = new CachedSpendingBaseline(ForecastMethods.MeanDowIncomeSumBandSurveyLinked,
+            new SpendingBaseline([9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9, 9, 9, 9], ForecastConfidence.Normal, 99, SpendingBaseline.BasisHistory));
+        _cache.Setup(c => c.GetAsync<CachedSpendingBaseline>(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(cachedUnderV6);
+
+        var result = await _service.GetCashflowAsync(_userId, null, null);
+
+        result.Basis.Should().NotBe(SpendingBaseline.BasisHistory, "bản đệm của v6 bị bỏ qua, v3 tự tính lại (chưa có lịch sử)");
     }
 
     // BR-SAFE-16: câu khảo sát hỏi TỔNG chi tháng, mà khoản định kỳ đã nằm riêng trên đường dự báo: không được trừ hai lần.
@@ -93,7 +132,11 @@ public class ForecastServiceTests
             Bill(6_000_000, RecurringCadence.Yearly),
         ]);
         var document = new SystemConfigDocument();
-        document = document with { Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = surveyTotal } } };
+        document = document with
+        {
+            Agent = document.Agent with { SurveySpendEstimate = new Dictionary<string, long> { ["avg_monthly_spend:A"] = surveyTotal } },
+            Forecast = document.Forecast with { Method = ForecastMethods.MeanDowIncomeSumBandSurveyLinked },
+        };
         _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, document, null));
         var surveys = new Mock<ISurveyRepository>();
         surveys.Setup(r => r.GetAnswersAsync(_userId, It.IsAny<CancellationToken>()))

@@ -1,3 +1,4 @@
+using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Forecasting;
 using FinMate.Application.Ops;
@@ -13,6 +14,7 @@ namespace FinMate.Tests.Unit.Application.Forecasting;
 public class ForecastAccuracyReportTests
 {
     private readonly Mock<IForecastAccuracyRepository> _repository = new();
+    private readonly Mock<ISystemConfigProvider> _config = new();
     private readonly ForecastAccuracyService _service;
 
     public ForecastAccuracyReportTests()
@@ -21,26 +23,33 @@ public class ForecastAccuracyReportTests
         _repository.Setup(r => r.ListFeedbackSinceAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var access = new Mock<IOpsAccessService>();
         access.Setup(a => a.RequireAsync(It.IsAny<Guid>(), OpsCapability.ViewMonitoring, It.IsAny<CancellationToken>())).ReturnsAsync(new User());
+        _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, new SystemConfigDocument(), null));
         _service = new ForecastAccuracyService(
-            Mock.Of<IReportRepository>(), Mock.Of<IForecastService>(), Mock.Of<ISystemConfigProvider>(), _repository.Object, Mock.Of<IForecastDataRepository>(),
+            Mock.Of<IReportRepository>(), Mock.Of<IForecastService>(), _config.Object, _repository.Object, Mock.Of<IForecastDataRepository>(),
             Mock.Of<IFinancialAccountRepository>(), access.Object, NullLogger<ForecastAccuracyService>.Instance);
     }
 
     [Fact]
-    public void NewSnapshotsUseTheCurrentMethod_WhichIsNotTheOldMedianBand()
+    public void EveryMethodStaysReadable_AndOnlyV3AndV6CanBeSelected()
     {
-        ForecastMethods.Current.Should().Be("mean_dow_income_sumband_survey_v6").And.NotBe(ForecastMethods.MeanDowIncomeSumBandSurveyNet).And.NotBe(ForecastMethods.MedianBand);
-        ForecastMethods.All.Should().Contain([ForecastMethods.MedianBand, ForecastMethods.MeanDowIncome, ForecastMethods.MeanDowIncomeSumBand, ForecastMethods.MeanDowIncomeSumBandSurvey, ForecastMethods.MeanDowIncomeSumBandSurveyNet, ForecastMethods.Current]);
+        ForecastMethods.All.Should().Contain([ForecastMethods.MedianBand, ForecastMethods.MeanDowIncome, ForecastMethods.MeanDowIncomeSumBand, ForecastMethods.MeanDowIncomeSumBandSurvey, ForecastMethods.MeanDowIncomeSumBandSurveyNet, ForecastMethods.MeanDowIncomeSumBandSurveyLinked]);
+        ForecastMethods.Selectable.Should().Equal(ForecastMethods.MeanDowIncomeSumBand, ForecastMethods.MeanDowIncomeSumBandSurveyLinked);
     }
 
-    [Fact]
-    public async Task TheReportDefaultsToTheCurrentMethod_AndSaysWhichOneItMeasured()
+    [Theory]
+    [InlineData("mean_dow_income_sumband_v3")]
+    [InlineData("mean_dow_income_sumband_survey_v6")]
+    public async Task TheReportDefaultsToTheConfiguredMethod_AndSaysWhichOneItMeasured(string configured)
     {
+        var document = new SystemConfigDocument();
+        _config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SystemConfigSnapshot(0, document with { Forecast = document.Forecast with { Method = configured } }, null));
+
         var report = await _service.GetReportAsync(Guid.NewGuid(), 30, null);
 
-        report.Method.Should().Be(ForecastMethods.Current);
-        _repository.Verify(r => r.ListFilledSinceAsync(It.IsAny<DateOnly>(), ForecastMethods.Current, It.IsAny<CancellationToken>()), Times.Once);
-        _repository.Verify(r => r.CountPendingAsync(It.IsAny<DateOnly>(), ForecastMethods.Current, It.IsAny<CancellationToken>()), Times.Once);
+        report.Method.Should().Be(configured);
+        _repository.Verify(r => r.ListFilledSinceAsync(It.IsAny<DateOnly>(), configured, It.IsAny<CancellationToken>()), Times.Once);
+        _repository.Verify(r => r.CountPendingAsync(It.IsAny<DateOnly>(), configured, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

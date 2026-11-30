@@ -81,4 +81,32 @@ public class RecurringPaymentWithoutPayeeTests
         RecurringMatcher.FindPayment(Rent(Housing) with { Direction = RecurringDirection.Inflow }, new DateOnly(2026, 11, 5), [payment], Rules)
             .Should().BeNull();
     }
+
+    // ---- Dự báo số dư theo v3 (forecast.method mặc định): luật cũ, chỉ khớp theo người nhận; chi an toàn luôn dùng luật BR-SAFE-26 ở trên. ----
+
+    private static readonly ForecastRules V3 = Rules with { LinkedRecurringPayments = false };
+
+    [Fact]
+    public void UnderV3_APayeelessOrLinkedPaymentIsNotRecognised()
+    {
+        var rent = Rent(Housing);
+        var paid = Paid(new DateOnly(2026, 10, 5));
+        var linked = Debit(new DateOnly(2026, 10, 20), 5_300_000) with { PaidRecurringItemId = rent.Id };
+
+        RecurringPaymentFilter.For([paid, linked], [rent], V3).IsPayment(paid).Should().BeFalse("v3 chỉ khớp theo người nhận");
+        RecurringPaymentFilter.For([paid, linked], [rent], V3).IsPayment(linked).Should().BeFalse("v3 chưa có luật liên kết");
+        RecurringMatcher.FindPayment(rent, new DateOnly(2026, 11, 5), [Paid(new DateOnly(2026, 11, 2))], V3).Should().BeNull();
+    }
+
+    [Fact]
+    public void UnderV6_TheSameTransactionsAreRecognised()
+    {
+        var rent = Rent(Housing);
+        var paid = Paid(new DateOnly(2026, 10, 5));
+        var linked = Debit(new DateOnly(2026, 10, 20), 5_300_000) with { PaidRecurringItemId = rent.Id };
+
+        Rules.LinkedRecurringPayments.Should().BeTrue("mặc định của ForecastRules là luật mới, để chi an toàn và các nơi khác không đổi");
+        RecurringPaymentFilter.For([paid, linked], [rent], Rules).IsPayment(paid).Should().BeTrue();
+        RecurringPaymentFilter.For([paid, linked], [rent], Rules).IsPayment(linked).Should().BeTrue();
+    }
 }

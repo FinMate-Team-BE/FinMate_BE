@@ -70,6 +70,12 @@ public sealed record ForecastRules(
         s.MonthlyMinIntervalDays, s.MonthlyMaxIntervalDays, s.WeeklyMinIntervalDays, s.WeeklyMaxIntervalDays,
         s.SuggestMinOccurrences, s.AutoActivateOccurrences, s.OverdueGraceDays);
 
+    /// <summary>
+    /// BR-SAFE-26: nhận lần trả định kỳ theo liên kết "đã trả" và, với khoản không ghi người nhận, theo danh mục + đúng số tiền. Mặc định BẬT (chi an toàn và mọi
+    /// nơi khác); chỉ dự báo số dư tắt nó khi <c>forecast.method</c> là v3, để v3 tính đúng như lúc được backtest.
+    /// </summary>
+    public bool LinkedRecurringPayments { get; init; } = true;
+
     public bool AmountWithinTolerance(long reference, long amount)
         => reference > 0 && Math.Abs(amount - reference) * 100 <= reference * AmountTolerancePercent;
 }
