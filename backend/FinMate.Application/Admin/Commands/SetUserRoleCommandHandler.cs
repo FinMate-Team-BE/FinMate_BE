@@ -65,20 +65,25 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
                 "Tài khoản này đang chờ xoá. Huỷ yêu cầu xoá trước khi cấp quyền quản trị.");
         }
 
-        if (user.Role == UserRole.Admin && await _userRepository.CountActiveAdminsAsync(ct) <= 1)
-        {
-            // Đếm admin còn HOẠT ĐỘNG (chưa bị khoá). Hạ nốt người cuối là hệ thống không còn
-            // ai quản trị được, mà đường cứu duy nhất là sửa ADMIN_SEED_* rồi khởi động lại
-            // service — không làm được qua API.
-            throw new BusinessRuleException(
-                AdminErrorCodes.CannotDemoteLastAdmin,
-                "Đây là admin hoạt động cuối cùng. Cấp quyền cho người khác trước khi hạ quyền tài khoản này.");
-        }
-
         var previousRole = user.Role;
-        user.AssignRole(command.Role, command.AdminId);   // ghi lại ai cấp (user_roles.assigned_by_user_id)
-        user.UpdatedAt = DateTimeOffset.UtcNow;
-        await _userRepository.UpdateAsync(user, ct);
+
+        // Review PR #48 (G10): đếm và lưu nằm sau cùng một khoá, nên hai Admin hạ quyền nhau cùng lúc không thể cùng đếm được 2 rồi cùng lưu.
+        await _userRepository.RunWithAdminRoleLockAsync(async () =>
+        {
+            if (previousRole == UserRole.Admin && await _userRepository.CountActiveAdminsAsync(ct) <= 1)
+            {
+                // Đếm admin còn HOẠT ĐỘNG (chưa bị khoá). Hạ nốt người cuối là hệ thống không còn
+                // ai quản trị được, mà đường cứu duy nhất là sửa ADMIN_SEED_* rồi khởi động lại
+                // service — không làm được qua API.
+                throw new BusinessRuleException(
+                    AdminErrorCodes.CannotDemoteLastAdmin,
+                    "Đây là admin hoạt động cuối cùng. Cấp quyền cho người khác trước khi hạ quyền tài khoản này.");
+            }
+
+            user.AssignRole(command.Role, command.AdminId);   // ghi lại ai cấp (user_roles.assigned_by_user_id)
+            user.UpdatedAt = DateTimeOffset.UtcNow;
+            await _userRepository.UpdateAsync(user, ct);
+        }, ct);
 
         if (command.Role.Rank() < previousRole.Rank())
         {

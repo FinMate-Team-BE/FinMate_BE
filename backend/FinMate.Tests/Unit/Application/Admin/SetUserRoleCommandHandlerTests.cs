@@ -26,6 +26,11 @@ public class SetUserRoleCommandHandlerTests
 
     public SetUserRoleCommandHandlerTests()
     {
+        // Khoá đổi vai trò (G10) chỉ chạy lại công việc được giao: test đơn vị không có DB.
+        _userRepository
+            .Setup(r => r.RunWithAdminRoleLockAsync(It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
+            .Returns((Func<Task> work, CancellationToken _) => work());
+
         // Mặc định: còn nhiều admin, nên chốt "admin cuối cùng" không chắn nhầm test khác.
         _userRepository
             .Setup(r => r.CountActiveAdminsAsync(It.IsAny<CancellationToken>()))
