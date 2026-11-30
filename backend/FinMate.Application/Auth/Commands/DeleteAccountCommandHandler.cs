@@ -24,6 +24,7 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
     private readonly IPersonalDataExportRepository? _exports;
     private readonly IOtpService? _otp;
     private readonly IEmailSender? _email;
+    private readonly IAccessTokenRevocationStore? _revocation;
 
     public DeleteAccountCommandHandler(
         IUserRepository userRepository,
@@ -37,8 +38,10 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         IOpsNotificationService? opsNotifications = null,
         IPersonalDataExportRepository? exports = null,
         IOtpService? otp = null,
-        IEmailSender? email = null)
+        IEmailSender? email = null,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _opsNotifications = opsNotifications;
         _otp = otp;
         _email = email;
@@ -85,6 +88,10 @@ public class DeleteAccountCommandHandler : IDeleteAccountCommandHandler
         await _userRepository.UpdateAsync(user, ct);
 
         await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
+        if (_revocation is not null)
+        {
+            await _revocation.RevokeAllAsync(user.Id, ct);
+        }
 
         // Họ không đăng nhập được nữa nên không tự thu hồi được; hủy yêu cầu xóa sau đó cũng không làm quyền cũ sống lại.
         if (_support is not null)

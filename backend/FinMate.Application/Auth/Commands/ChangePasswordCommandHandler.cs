@@ -13,13 +13,17 @@ public class ChangePasswordCommandHandler : IChangePasswordCommandHandler
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<ChangePasswordCommand> _validator;
 
+    private readonly IAccessTokenRevocationStore? _revocation;
+
     public ChangePasswordCommandHandler(
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
-        IValidator<ChangePasswordCommand> validator)
+        IValidator<ChangePasswordCommand> validator,
+        IAccessTokenRevocationStore? revocation = null)
     {
+        _revocation = revocation;
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _refreshTokenRepository = refreshTokenRepository;
@@ -51,6 +55,10 @@ public class ChangePasswordCommandHandler : IChangePasswordCommandHandler
 
         // Revoke every existing session — a password change must not leave old sessions valid.
         await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
+        if (_revocation is not null)
+        {
+            await _revocation.RevokeAllAsync(user.Id, ct);
+        }
 
         await _auditLogService.LogAsync(AuditEvents.PasswordChanged, user.Id, ct: ct);
     }
