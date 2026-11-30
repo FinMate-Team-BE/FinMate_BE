@@ -1,3 +1,4 @@
+using FinMate.Application.Ops;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -13,13 +14,16 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<SetUserRoleCommand> _validator;
+    private readonly IOpsAccessService _access;
 
     public SetUserRoleCommandHandler(
         IUserRepository userRepository,
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
-        IValidator<SetUserRoleCommand> validator)
+        IValidator<SetUserRoleCommand> validator,
+        IOpsAccessService access)
     {
+        _access = access;
         _userRepository = userRepository;
         _refreshTokenRepository = refreshTokenRepository;
         _auditLogService = auditLogService;
@@ -30,6 +34,10 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
         SetUserRoleCommand command, CancellationToken ct = default)
     {
         await _validator.ValidateAndThrowAsync(command, ct);
+
+        // Review PR #48 (TP4): vai trò trong token sống tới 15 phút sau khi người cấp bị hạ quyền hoặc khoá. Cấp vai trò là việc nhạy cảm
+        // nhất của trang quản trị, nên đọc lại người cấp từ DB: phải còn là Admin hoạt động.
+        await _access.RequireAsync(command.AdminId, OpsCapability.ManageSystem, ct);
 
         // Chặn TRƯỚC khi nạp user: kể cả thăng chính mình cũng chặn, vì một admin tự nâng
         // quyền cho mình thì audit log mất hẳn ý nghĩa "ai trao quyền cho ai".

@@ -1,6 +1,7 @@
 using FinMate.Application.Admin.Commands;
 using FinMate.Application.Admin.Queries;
 using FinMate.Application.Common.Models;
+using FinMate.Application.Ops;
 using FinMate.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,13 +14,16 @@ public class AdminUsersController : AdminControllerBase
     private readonly IGetAdminUserDetailQueryHandler _detailHandler;
     private readonly ISetUserLockCommandHandler _lockHandler;
     private readonly ISetUserRoleCommandHandler _roleHandler;
+    private readonly IOpsAccessService _access;
 
     public AdminUsersController(
         IGetAdminUserListQueryHandler listHandler,
         IGetAdminUserDetailQueryHandler detailHandler,
         ISetUserLockCommandHandler lockHandler,
-        ISetUserRoleCommandHandler roleHandler)
+        ISetUserRoleCommandHandler roleHandler,
+        IOpsAccessService access)
     {
+        _access = access;
         _listHandler = listHandler;
         _detailHandler = detailHandler;
         _lockHandler = lockHandler;
@@ -59,6 +63,10 @@ public class AdminUsersController : AdminControllerBase
     public async Task<IActionResult> SetLock(
         Guid id, [FromBody] SetUserLockRequest request, CancellationToken ct)
     {
+        // Review PR #48 (TP4): token còn ghi Admin tới 15 phút sau khi bị hạ quyền hoặc khoá; đọc lại người làm từ DB. Không đặt trong handler
+        // vì khoá khẩn cấp và duyệt mở khoá của Ops dùng chung handler và đã tự kiểm quyền của họ.
+        await _access.RequireAsync(CurrentAdminId, OpsCapability.ManageSystem, ct);
+
         var user = await _lockHandler.HandleAsync(
             new SetUserLockCommand(CurrentAdminId, id, request.IsLocked, request.Reason, CurrentIpAddress), ct);
 

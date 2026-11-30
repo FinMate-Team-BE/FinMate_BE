@@ -19,6 +19,7 @@ public class SetUserRoleCommandHandlerTests
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IRefreshTokenRepository> _refreshTokenRepository = new();
     private readonly Mock<IAuditLogService> _auditLogService = new();
+    private readonly Mock<FinMate.Application.Ops.IOpsAccessService> _access = new();
     private readonly SetUserRoleCommandHandler _handler;
 
     private readonly Guid _adminId = Guid.NewGuid();
@@ -34,7 +35,8 @@ public class SetUserRoleCommandHandlerTests
             _userRepository.Object,
             _refreshTokenRepository.Object,
             _auditLogService.Object,
-            new SetUserRoleCommandValidator());
+            new SetUserRoleCommandValidator(),
+            _access.Object);
     }
 
     private User Setup(UserRole role = UserRole.User, DateTimeOffset? deletedAt = null)
