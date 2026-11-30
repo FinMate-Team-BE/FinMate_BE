@@ -288,10 +288,10 @@ public class OpsDataRequestsControllerTests : IClassFixture<DataExportApiFactory
         // Security review PR #43 (Issue 1, 2): đọc-sửa-ghi trên cache để lượt song song vượt giới hạn; giờ đếm nguyên tử trong DB.
         var staff = await _kit.AccountAsync(UserRole.Staff);
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 25).Select(i =>
+        var responses = await Task.WhenAll(Enumerable.Range(0, 50).Select(i =>
             _kit.SendAsync(HttpMethod.Post, $"{Queue}/lookup-customer", staff.Token, new { email = $"khong-co-{i}@finmate.local" })));
 
-        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(5, "tối đa 20 lượt mỗi giờ, kể cả khi gửi cùng lúc");
+        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(30, "tối đa 20 lượt mỗi giờ, kể cả khi 50 request gửi cùng lúc");
         responses.Count(r => r.StatusCode == HttpStatusCode.NotFound).Should().Be(20);
         (await _kit.InDbAsync(db => db.AuditLogs.CountAsync(a => a.UserId == staff.Id && a.EventType == AuditEvents.OpsDataRequestCustomerLookup))).Should().Be(20);
     }

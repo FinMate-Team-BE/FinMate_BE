@@ -1,11 +1,19 @@
+using FinMate.Application.Common;
 using FinMate.Domain.Enums;
 
 namespace FinMate.Application.Subscriptions;
 
 public static class SubscriptionPeriods
 {
+    /// <summary>
+    /// Một tháng / một năm theo lịch giờ Việt Nam (review SePay G6): cộng theo lịch UTC thì đơn trả lúc 00:30 ngày 1/3 giờ VN (= 28/2 UTC) chỉ được tới 29/3.
+    /// Trả về offset 0 vì Npgsql không ghi timestamptz có offset khác 0.
+    /// </summary>
     public static DateTimeOffset EndOf(DateTimeOffset start, SubscriptionCycle cycle)
-        => cycle == SubscriptionCycle.Monthly ? start.AddMonths(1) : start.AddYears(1);
+    {
+        var local = VietnamTime.ToLocal(start);
+        return (cycle == SubscriptionCycle.Monthly ? local.AddMonths(1) : local.AddYears(1)).ToUniversalTime();
+    }
 
     /// <summary>Kỳ tiếp theo bắt đầu ngay khi kỳ cuối hết, nên gia hạn và đổi gói không làm khách mất ngày nào đã trả.</summary>
     public static DateTimeOffset NextStart(DateTimeOffset now, DateTimeOffset? lastEnd)

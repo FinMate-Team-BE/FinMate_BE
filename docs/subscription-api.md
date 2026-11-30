@@ -96,7 +96,7 @@ Dùng Custom Tab, không dùng WebView: WebView để app đọc được trang 
 | `voice_input` | `POST /transactions/voice`, `/chat/analyze-voice` |
 | `receipt_scan` | `POST /transactions/scan-receipt` |
 
-Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUBSCRIPTION_LIMIT_REACHED` (hết lượt tháng này). App hiện nút Đăng ký khi gặp hai mã này. Lượt tính theo tháng dương lịch giờ Việt Nam. Gọi lỗi, hoặc ảnh hóa đơn không đọc được số tiền, thì được trả lại lượt. Gửi lại với cùng `clientRequestId` khi giao dịch đã lưu được miễn lượt một lần.
+Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUBSCRIPTION_LIMIT_REACHED` (hết lượt tháng này). App hiện nút Đăng ký khi gặp hai mã này. Lượt tính theo tháng dương lịch giờ Việt Nam. Gọi lỗi, hoặc ảnh hóa đơn không đọc được số tiền, thì được trả lại lượt. Chat và voice gửi lại một `clientRequestId` đã có giao dịch (của chính người gọi) thì trả lại đúng giao dịch đó (`action = saved`, `intent = replay`), không gọi STT hay AI, kể cả khi nội dung gửi kèm khác lần đầu. Gửi lại không bao giờ ăn lượt: server **giữ một lượt rồi trả lại** khi trả giao dịch cũ, và vẫn trả giao dịch cũ cả khi đã hết lượt. Cổng gói thì không miễn: gói không có chức năng vẫn 422 `SUBSCRIPTION_FEATURE_LOCKED`. STT / AI chỉ chạy khi request giữ được một lượt; lỗi trước lúc gọi STT / AI (kể cả request bị huỷ) thì lượt được trả lại, còn đã gọi rồi thì lượt bị trừ dù STT / AI lỗi. Hai request song song cùng `clientRequestId` thì chỉ một cái chạy, cái kia nhận 409 `TRANSACTION_REQUEST_IN_PROGRESS` (đợi rồi gửi lại). `clientRequestId` của người khác coi như chưa có. Nếu Redis không phản hồi, chat / voice có `clientRequestId` trả 503 `CACHE_UNAVAILABLE` trước khi gọi STT / AI, còn đổi mã handoff thì thất bại như mã sai (422 `SUBSCRIPTION_INVALID_WEB_CODE`).
 
 Đọc thông báo ngân hàng và nhập tay luôn miễn phí.
 
@@ -105,6 +105,7 @@ Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUB
 - Trả trước từng kỳ, không tự trừ tiền. Hết hạn thì về gói miễn phí, dữ liệu giữ nguyên.
 - Mua thêm khi còn hạn, cùng gói hay khác gói, kỳ mới đều bắt đầu ngay khi kỳ cuối hết. Không có nâng cấp tức thì. Web phải cho khách thấy ngày bắt đầu trước khi trả, lấy từ `nextPurchaseStartsAt` của `GET /billing/web/me`.
 - Người đã mua giữ đúng giá và quyền lợi lúc tạo đơn. Manager sửa gói chỉ áp dụng cho lần mua sau.
+- Một kỳ tháng / năm tính theo lịch giờ Việt Nam: mua lúc 00:30 ngày 1/3 thì hết 00:30 ngày 1/4. Gia hạn nối tiếp theo tháng lịch nên kẹp về cuối tháng (31/1 → 28/2 → 28/3): giới hạn đã biết.
 
 ## Thông báo đẩy
 
@@ -113,4 +114,5 @@ Lỗi 422: `SUBSCRIPTION_FEATURE_LOCKED` (gói không có chức năng) và `SUB
 ## Phía máy chủ
 
 - IPN: `POST /api/v1/webhooks/sepay/ipn`, khai báo trên SePay với kiểu xác thực `SECRET_KEY`.
+- `TRANSACTION_VOID`: quyết dưới cùng khoá dòng với lượt ghi nhận tiền. Đơn đã trả chỉ bị huỷ (kỳ của nó bị huỷ, các kỳ sau dời lên) khi thông báo mang đúng `transaction.id` đã ghi trên đơn; thiếu hoặc khác thì bỏ qua (log `void_missing_transaction_id` / `void_transaction_mismatch`). Đơn đã trả mà không ghi được mã giao dịch → `NeedsReview` (`void_without_recorded_transaction`), không tự huỷ. Đơn chưa ghi nhận tiền → `NeedsReview` (`void_before_payment`). Chưa hỏi lại SePay trước khi huỷ (để phase sau).
 - Biến môi trường: xem `backend/.env.example`. `sepay_secret_key`, `sepay_ipn_secret_key` nhập được ở trang quản trị key.

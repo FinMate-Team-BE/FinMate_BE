@@ -155,38 +155,84 @@ public class SubscriptionRepository : ISubscriptionRepository
         return PaymentOutcome.Granted;
     }
 
-    public async Task<bool> VoidPaymentAsync(Guid orderId, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<VoidOutcome> ApplyVoidAsync(Guid orderId, string? transactionId, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
 
         var order = await LockOrderAsync(orderId, ct);
-        if (order is null || order.Status != SubscriptionOrderStatus.Paid)
+        if (order is null || order.Status is SubscriptionOrderStatus.Voided or SubscriptionOrderStatus.NeedsReview)
         {
-            return false;
+            return VoidOutcome.Ignored;
         }
 
-        order.Status = SubscriptionOrderStatus.Voided;
-        order.VoidedAt = now;
-        if (order.UserId is { } userId)
+        var outcome = DecideVoid(order, transactionId);
+        switch (outcome)
         {
-            await LockUserPeriodsAsync(userId, ct);
-            var periods = await _context.UserSubscriptionPeriods.Where(p => p.UserId == userId && p.VoidedAt == null).ToListAsync(ct);
-            var voided = periods.FirstOrDefault(p => p.OrderId == order.Id);
-            if (voided is not null)
-            {
-                voided.VoidedAt = now;
-                var shift = SubscriptionPeriods.UnusedOf(voided.StartsAt, voided.EndsAt, now);
-                foreach (var later in periods.Where(p => p.StartsAt >= voided.EndsAt))
+            case VoidOutcome.NeedsReviewBeforePayment:
+                order.Status = SubscriptionOrderStatus.NeedsReview;
+                order.ReviewReason = SubscriptionSettlementService.ReasonVoidBeforePayment;
+                break;
+            case VoidOutcome.NeedsReviewNoRecordedTransaction:
+                order.Status = SubscriptionOrderStatus.NeedsReview;
+                order.ReviewReason = SubscriptionSettlementService.ReasonVoidWithoutRecordedTransaction;
+                break;
+            case VoidOutcome.Voided:
+                order.Status = SubscriptionOrderStatus.Voided;
+                order.VoidedAt = now;
+                if (order.UserId is { } userId)
                 {
-                    later.StartsAt -= shift;
-                    later.EndsAt -= shift;
+                    await VoidPeriodAsync(order.Id, userId, now, ct);
                 }
-            }
+
+                break;
+            default:
+                return outcome; // bỏ qua: không ghi gì
         }
 
         await _context.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
-        return true;
+        return outcome;
+    }
+
+    /// <summary>Review G3: đơn đã trả chỉ bị huỷ khi thông báo mang đúng mã giao dịch đã ghi; không có mã đã ghi thì không tự quyết.</summary>
+    private static VoidOutcome DecideVoid(SubscriptionOrder order, string? transactionId)
+    {
+        if (order.Status != SubscriptionOrderStatus.Paid)
+        {
+            return VoidOutcome.NeedsReviewBeforePayment;
+        }
+
+        if (order.SepayTransactionId is null)
+        {
+            return VoidOutcome.NeedsReviewNoRecordedTransaction;
+        }
+
+        if (transactionId is null)
+        {
+            return VoidOutcome.MissingTransactionId;
+        }
+
+        return transactionId == order.SepayTransactionId ? VoidOutcome.Voided : VoidOutcome.TransactionMismatch;
+    }
+
+    /// <summary>Huỷ kỳ của đơn và dời các kỳ sau lên đúng phần chưa dùng của nó.</summary>
+    private async Task VoidPeriodAsync(Guid orderId, Guid userId, DateTimeOffset now, CancellationToken ct)
+    {
+        await LockUserPeriodsAsync(userId, ct);
+        var periods = await _context.UserSubscriptionPeriods.Where(p => p.UserId == userId && p.VoidedAt == null).ToListAsync(ct);
+        var voided = periods.FirstOrDefault(p => p.OrderId == orderId);
+        if (voided is null)
+        {
+            return;
+        }
+
+        voided.VoidedAt = now;
+        var shift = SubscriptionPeriods.UnusedOf(voided.StartsAt, voided.EndsAt, now);
+        foreach (var later in periods.Where(p => p.StartsAt >= voided.EndsAt))
+        {
+            later.StartsAt -= shift;
+            later.EndsAt -= shift;
+        }
     }
 
     public Task<List<UserSubscriptionPeriod>> ListCurrentAndUpcomingPeriodsAsync(Guid userId, DateTimeOffset now, CancellationToken ct = default)

@@ -359,7 +359,7 @@ public class TransactionsController : ControllerBase
     /// <c>DELETE</c> và <c>PATCH /transactions/{id}</c>.
     /// </summary>
     [HttpPost("chat")]
-    [RequireSubscriptionFeature(SubscriptionFeatures.AiChat)]
+    [RequireSubscriptionFeature(SubscriptionFeatures.AiChat, TurnInHandler = true)]
     public async Task<IActionResult> Chat([FromBody] ChatRequest request, CancellationToken ct)
     {
         var result = await _chatHandler.HandleAsync(
@@ -373,7 +373,7 @@ public class TransactionsController : ControllerBase
     /// <c>financialAccountId</c>, <c>clientRequestId</c>.
     /// </summary>
     [HttpPost("voice")]
-    [RequireSubscriptionFeature(SubscriptionFeatures.VoiceInput)]
+    [RequireSubscriptionFeature(SubscriptionFeatures.VoiceInput, TurnInHandler = true)]
     [RequestSizeLimit(VoiceChatCommandHandler.MaxAudioBytes + 4096)]
     public async Task<IActionResult> Voice(IFormFile file, [FromForm] Guid? financialAccountId, [FromForm] Guid? clientRequestId, CancellationToken ct)
     {

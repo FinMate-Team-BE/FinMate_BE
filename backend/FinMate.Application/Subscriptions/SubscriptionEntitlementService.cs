@@ -25,10 +25,11 @@ public sealed record MySubscriptionDto(
 public interface ISubscriptionEntitlementService
 {
     /// <summary>
-    /// Giữ một lượt dùng. Null nghĩa là không đếm: cờ đang tắt, hoặc đây là lần gửi lại của một giao dịch đã lưu. Không được dùng thì ném lỗi 422.
+    /// Kiểm cổng gói rồi giữ một lượt. Null nghĩa là không đếm (cờ đang tắt). Gói không có chức năng → 422 <c>SUBSCRIPTION_FEATURE_LOCKED</c>; hết lượt → 422
+    /// <c>SUBSCRIPTION_LIMIT_REACHED</c>. Không tra giao dịch: gửi lại một request đã lưu cũng giữ lượt, và handler trả lại lượt khi trả giao dịch cũ
+    /// (<see cref="FeatureTurn"/>), nên chỉ một lần tra quyết định.
     /// </summary>
-    /// <param name="clientRequestId">Mã chống trùng của client. Gửi lại khi mất phản hồi không được ăn thêm lượt hay bị từ chối vì hết lượt, nếu không client không bao giờ biết giao dịch đã lưu.</param>
-    Task<FeatureReservation?> ReserveAsync(Guid userId, string featureKey, Guid? clientRequestId = null, CancellationToken ct = default);
+    Task<FeatureReservation?> ReserveAsync(Guid userId, string featureKey, CancellationToken ct = default);
 
     /// <summary>Trả lại lượt khi chức năng lỗi, để lỗi của hệ thống không ăn lượt của khách.</summary>
     Task ReleaseAsync(FeatureReservation reservation, CancellationToken ct = default);
@@ -41,28 +42,23 @@ public sealed class SubscriptionEntitlementService : ISubscriptionEntitlementSer
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly ISubscriptionRepository _repository;
-    private static readonly TimeSpan ReplayMarkerTtl = TimeSpan.FromHours(24);
 
     private readonly ISystemConfigProvider _config;
-    private readonly ITransactionRepository _transactions;
-    private readonly ICacheService _cache;
 
-    public SubscriptionEntitlementService(ISubscriptionRepository repository, ISystemConfigProvider config, ITransactionRepository transactions, ICacheService cache)
+    public SubscriptionEntitlementService(ISubscriptionRepository repository, ISystemConfigProvider config)
     {
-        _transactions = transactions;
-        _cache = cache;
         _repository = repository;
         _config = config;
     }
 
-    public async Task<FeatureReservation?> ReserveAsync(Guid userId, string featureKey, Guid? clientRequestId = null, CancellationToken ct = default)
+    public async Task<FeatureReservation?> ReserveAsync(Guid userId, string featureKey, CancellationToken ct = default)
     {
-        if (!(await _config.GetAsync(ct)).Document.Features.Subscriptions
-            || (clientRequestId is { } requestId && await IsFirstReplayAsync(userId, requestId, ct)))
+        if (!(await _config.GetAsync(ct)).Document.Features.Subscriptions)
         {
             return null;
         }
 
+        // Cổng gói luôn được kiểm (review SePay G1/G4), kể cả khi gửi lại.
         var now = DateTimeOffset.UtcNow;
         var periods = await _repository.ListCurrentAndUpcomingPeriodsAsync(userId, now, ct);
         var freePlan = await _repository.GetDefaultFreePlanAsync(ct);
@@ -80,24 +76,6 @@ public sealed class SubscriptionEntitlementService : ISubscriptionEntitlementSer
         }
 
         return new FeatureReservation(userId, featureKey, month);
-    }
-
-    /// <summary>Mỗi mã chỉ được miễn một lần. Handler vẫn gọi AI trước khi nhận ra gửi lại, nên miễn không giới hạn thì dùng lại một mã là có AI không tốn lượt.</summary>
-    private async Task<bool> IsFirstReplayAsync(Guid userId, Guid clientRequestId, CancellationToken ct)
-    {
-        if (await _transactions.GetByClientRequestIdAsync(userId, clientRequestId, ct) is null)
-        {
-            return false;
-        }
-
-        var marker = $"subscription-replay:{userId}:{clientRequestId}";
-        if (await _cache.GetAsync<string>(marker, ct) is not null)
-        {
-            return false;
-        }
-
-        await _cache.SetAsync(marker, "1", ReplayMarkerTtl, ct);
-        return true;
     }
 
     public Task ReleaseAsync(FeatureReservation reservation, CancellationToken ct = default)

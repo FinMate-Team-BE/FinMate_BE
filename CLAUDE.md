@@ -114,6 +114,11 @@ dotnet ef migrations add <PascalCaseDescriptiveName> --project FinMate.Infrastru
 dotnet run --project FinMate.Backtest -c Release -- --out ../docs/evaluation   # forecast backtest, ~1 min, byte-identical per SDK image
 ```
 
+**Running backend tests: three tiers, kept light on the machine.** Use these and only these:
+- While changing code: only the related class, `dotnet test --filter "FullyQualifiedName~<ClassName>"`.
+- Before each commit: the related classes plus every unit test, `--filter "FullyQualifiedName~<ClassName>|FullyQualifiedName~FinMate.Tests.Unit"`.
+- Full suite: **once**, at the end of the whole task (and whenever a migration, `Program.cs` or the money path changed), with limited resources: run the podman container with `--memory=6g` and pass `-- xUnit.MaxParallelThreads=2` to `dotnet test`. Report its pass/total in the task notes and the PR.
+
 **AI Service** (from `ai-service/`):
 ```
 pytest                                            # integration tests need Postgres, else skipped

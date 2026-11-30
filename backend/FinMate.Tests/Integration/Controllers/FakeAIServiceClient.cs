@@ -38,10 +38,37 @@ public class FakeAIServiceClient : IAIServiceClient
     /// <summary>Đặt sẵn câu trả lời của <c>/chat/parse</c> theo đúng câu chat gửi lên (mỗi test dùng một câu riêng).</summary>
     public static void SetChat(string text, ChatParseResponse response) => ChatScenarios[text] = response;
 
-    public Task<ChatParseResponse> ParseChatAsync(ChatParseRequest request, CancellationToken ct = default)
-        => Task.FromResult(ChatScenarios.TryGetValue(request.Text, out var response)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, int> ChatCalls = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, TimeSpan> ChatDelays = new();
+
+    /// <summary>Số lần <c>/chat/parse</c> được gọi cho một người dùng (chat, voice và parse đều đi qua đây).</summary>
+    public static int ChatCallsFor(Guid userId) => ChatCalls.GetValueOrDefault(userId);
+
+    /// <summary>Làm chậm câu trả lời cho một câu chat, để các request song song chắc chắn chồng lên nhau.</summary>
+    public static void SetChatDelay(string text, TimeSpan delay) => ChatDelays[text] = delay;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> ChatFailures = new();
+
+    /// <summary>Câu chat này làm AI Service lỗi SAU khi đã nhận lời gọi (lời gọi vẫn được đếm).</summary>
+    public static void SetChatFailure(string text) => ChatFailures[text] = true;
+
+    public async Task<ChatParseResponse> ParseChatAsync(ChatParseRequest request, CancellationToken ct = default)
+    {
+        ChatCalls.AddOrUpdate(request.UserId, 1, (_, n) => n + 1);
+        if (ChatDelays.TryGetValue(request.Text, out var delay))
+        {
+            await Task.Delay(delay, ct);
+        }
+
+        if (ChatFailures.ContainsKey(request.Text))
+        {
+            throw new AIServiceUnavailableException("AI Service unavailable (fake).");
+        }
+
+        return ChatScenarios.TryGetValue(request.Text, out var response)
             ? response
-            : new ChatParseResponse("out_of_scope", "Mình chỉ giúp ghi chi tiêu.", null, null, 5));
+            : new ChatParseResponse("out_of_scope", "Mình chỉ giúp ghi chi tiêu.", null, null, 5);
+    }
 
     private static readonly List<LearnMerchantRequest> LearnedChoices = new();
 
