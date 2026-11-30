@@ -24,25 +24,26 @@ public class AccessTokenRevocationStore : IAccessTokenRevocationStore
         _ttl = TimeSpan.FromMinutes(int.Parse(configuration["JWT_ACCESS_TTL_MINUTES"] ?? "15") + 1);
     }
 
-    private static string Key(Guid userId) => $"auth:revoked-before:{userId}";
+    // Khoá mới cho mốc tính bằng mili giây. Bản trước lưu mốc bằng GIÂY ở "auth:revoked-before:{id}"; đọc nhầm khoá đó thành mili giây thì
+    // mọi token đều "cấp sau mốc". Tách khoá thì mốc cũ chỉ bị bỏ qua (tối đa một TTL quanh lần triển khai).
+    private static string Key(Guid userId) => $"auth:revoked-before-ms:{userId}";
 
     public async Task RevokeAllAsync(Guid userId, CancellationToken ct = default)
     {
-        // Mốc là giây NGUYÊN kế tiếp: iat chỉ có độ phân giải giây, nên mọi token cấp ở giây hiện
-        // tại (trước hay sau lệnh này) bị thu hồi, còn token cấp từ giây kế tiếp thì hợp lệ.
-        var mark = _clock.GetUtcNow().ToUnixTimeSeconds() + 1;
+        // Token cấp TRƯỚC thời điểm này (mili giây) bị thu hồi; token cấp từ thời điểm này trở đi, kể cả trong cùng request, vẫn hợp lệ.
+        var mark = _clock.GetUtcNow().ToUnixTimeMilliseconds();
         try
         {
             await _cache.SetAsync(Key(userId), mark, _ttl, ct);
         }
         catch (Exception ex)
         {
-            // Không để lỗi Redis làm hỏng lệnh khóa/hạ quyền đã ghi DB; chỉ ghi loại lỗi, không ghi gì khác.
+            // Không để lỗi Redis làm hỏng lệnh đã ghi DB (khóa, hạ quyền, đổi mật khẩu...); chỉ ghi loại lỗi, không ghi gì khác.
             _logger.LogWarning("Could not record access token revocation ({ErrorType}).", ex.GetType().Name);
         }
     }
 
-    public async Task<bool> IsRevokedAsync(Guid userId, long? issuedAtUnixSeconds, CancellationToken ct = default)
+    public async Task<bool> IsRevokedAsync(Guid userId, AccessTokenIssuedAt issuedAt, CancellationToken ct = default)
     {
         try
         {
@@ -52,8 +53,14 @@ public class AccessTokenRevocationStore : IAccessTokenRevocationStore
                 return false;
             }
 
-            // Token không có iat (cấp trước khi có claim này) không so được: thu hồi, tối đa mất một TTL.
-            return issuedAtUnixSeconds is null || issuedAtUnixSeconds.Value < mark.Value;
+            if (issuedAt.UnixMilliseconds is { } ms)
+            {
+                return ms < mark.Value;
+            }
+
+            // Token cấp trước khi có iat_ms: chỉ biết giây, nên thu hồi mọi token cấp tới hết giây của mốc (đúng quy tắc cũ).
+            // Không có cả iat thì không so được: thu hồi, tối đa mất một TTL.
+            return issuedAt.UnixSeconds is not { } seconds || seconds <= mark.Value / 1000;
         }
         catch (Exception ex)
         {

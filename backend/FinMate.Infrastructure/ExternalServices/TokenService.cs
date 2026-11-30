@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,9 +16,11 @@ public class TokenService : ITokenService
     private readonly string _jwtSecret;
     private readonly int _accessTtlMinutes;
     private readonly int _refreshTtlDays;
+    private readonly TimeProvider _clock;
 
-    public TokenService(IConfiguration configuration)
+    public TokenService(IConfiguration configuration, TimeProvider? clock = null)
     {
+        _clock = clock ?? TimeProvider.System;
         _jwtSecret = configuration["JWT_SECRET"]
             ?? throw new InvalidOperationException("JWT_SECRET is not configured.");
         _accessTtlMinutes = int.Parse(configuration["JWT_ACCESS_TTL_MINUTES"] ?? "15");
@@ -28,13 +31,16 @@ public class TokenService : ITokenService
 
     public string GenerateAccessToken(User user, bool opsVerified)
     {
+        var now = _clock.GetUtcNow();
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role.ToString()),
-            // Cần cho IAccessTokenRevocationStore: so thời điểm cấp token với mốc thu hồi.
-            new(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
+            // Cần cho IAccessTokenRevocationStore: so thời điểm cấp token với mốc thu hồi. iat (giây) giữ cho chuẩn JWT;
+            // iat_ms là thứ kho thu hồi so, vì token cấp ngay sau lệnh thu hồi thường rơi vào cùng giây.
+            new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
+            new(AccessTokenClaims.IssuedAtMilliseconds, now.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         };
 
         if (opsVerified)
@@ -47,7 +53,7 @@ public class TokenService : ITokenService
 
         var token = new JwtSecurityToken(
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_accessTtlMinutes),
+            expires: now.UtcDateTime.AddMinutes(_accessTtlMinutes),
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

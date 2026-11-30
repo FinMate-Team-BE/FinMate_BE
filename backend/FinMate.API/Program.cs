@@ -338,7 +338,7 @@ public class Program
                 };
                 options.Events = new JwtBearerEvents
                 {
-                    // Khóa tài khoản / hạ quyền đánh dấu mốc thu hồi trong IAccessTokenRevocationStore;
+                    // Khóa tài khoản / hạ quyền / đổi mật khẩu / đăng xuất mọi thiết bị đánh dấu mốc thu hồi (mili giây) trong IAccessTokenRevocationStore;
                     // token cấp trước mốc bị từ chối ngay thay vì sống tới hết TTL. Redis lỗi thì cho qua
                     // (fail-open, xem IAccessTokenRevocationStore): sập Redis không được khóa cả hệ thống.
                     OnTokenValidated = async context =>
@@ -349,9 +349,9 @@ public class Program
                             return;
                         }
 
-                        long? iat = long.TryParse(context.Principal!.FindFirst("iat")?.Value, out var parsed) ? parsed : null;
+                        var issuedAt = AccessTokenIssuedAt.From(context.Principal!.Claims);
                         var store = context.HttpContext.RequestServices.GetRequiredService<IAccessTokenRevocationStore>();
-                        if (await store.IsRevokedAsync(userId, iat, context.HttpContext.RequestAborted))
+                        if (await store.IsRevokedAsync(userId, issuedAt, context.HttpContext.RequestAborted))
                         {
                             context.Fail("Access token revoked.");
                         }
