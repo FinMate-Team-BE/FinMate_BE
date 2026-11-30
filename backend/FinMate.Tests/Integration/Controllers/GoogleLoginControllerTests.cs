@@ -4,6 +4,8 @@ using System.Text.Json;
 using FinMate.API.Controllers;
 using FinMate.Application.Common.Interfaces;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -14,9 +16,11 @@ public class GoogleLoginControllerTests : IClassFixture<AuthApiFactory>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _client;
+    private readonly AuthApiFactory _factory;
 
     public GoogleLoginControllerTests(AuthApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -62,6 +66,14 @@ public class GoogleLoginControllerTests : IClassFixture<AuthApiFactory>
         var registerResponse = await _client.PostAsJsonAsync("/api/v1/auth/register",
             new RegisterRequest(email, password, "Password First User"));
         registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // Chỉ tài khoản ĐÃ xác minh email mới giữ mật khẩu khi liên kết Google (review PR #48, G1; nhánh chưa xác minh ở GoogleLinkTakeoverTests).
+        using (var scope = _factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<FinMate.Infrastructure.Persistence.FinMateDbContext>().Users
+                .Where(u => u.Email == email)
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailVerifiedAt, DateTimeOffset.UtcNow));
+        }
 
         var googleInfo = new GoogleUserInfo(Sub: $"sub-{Guid.NewGuid():N}", Email: email, EmailVerified: true, Name: "Password First User");
         var googleLoginResponse = await _client.PostAsJsonAsync("/api/v1/auth/google",
