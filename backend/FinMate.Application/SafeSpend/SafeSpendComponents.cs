@@ -49,6 +49,34 @@ public static class SafeSpendComponents
             duplicate);
     }
 
+    /// <summary>
+    /// "Phải trả trước kỳ thu nhập kế tiếp" của trần tiền thật (BR-SAFE-14): mọi lần chi định kỳ trong kỳ cộng khoản đi vay đến hạn, nhưng một lần trả có cả
+    /// trong sổ vay lẫn khoản trả góp chỉ tính một lần (BR-SAFE-04), theo đúng luật ghép của <see cref="MonthlyCosts"/>. Chỉ khoản trả góp CÓ lần chi trong
+    /// <paramref name="recurringEvents"/> mới ghép được: lần trả góp rơi sau kỳ thì khoản vay đến hạn trong kỳ vẫn phải trả.
+    /// </summary>
+    public static long PayableBeforeIncome(
+        IReadOnlyList<CashflowEvent> recurringEvents, IReadOnlyList<RecurringItem> items, IReadOnlyList<SpendableLoanDto> dueLoans, int graceDays)
+    {
+        var outflows = recurringEvents.Where(e => e.AmountCents < 0).ToList();
+        var payable = -outflows.Sum(e => e.AmountCents);
+        var unmatched = items
+            .Where(i => i.TotalOccurrences is not null && outflows.Any(e => e.RecurringItemId == i.Id))
+            .ToList();
+        foreach (var loan in dueLoans)
+        {
+            var same = unmatched.FirstOrDefault(i => IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
+            if (same is null)
+            {
+                payable += loan.AmountCents;
+                continue;
+            }
+
+            unmatched.Remove(same);
+        }
+
+        return payable;
+    }
+
     /// <summary>E — BR-SAFE-07. Số người dùng khai chỉ dùng khi không có mục tiêu và phương pháp không có tỷ lệ.</summary>
     public static long Saving(long goalsRequiredPerMonth, long income, long methodPercent, long depositedThisMonth, long declaredAmount)
     {

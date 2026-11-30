@@ -165,8 +165,8 @@ public class SafeSpendService : ISafeSpendService
         var (periodEnd, _) = SpendableCalculator.Period(today, scoped);
         var recent = BoundaryTransfers.ForRecurring(
             rows, await BoundaryTransfers.OutflowsAsync(_data, userId, walletIds, today.AddDays(-settings.HistoryWindowDays), today, ct));
-        var payable = -CashflowEngine.RecurringEvents(scoped, recent, today, periodEnd, rules).Where(e => e.AmountCents < 0).Sum(e => e.AmountCents)
-            + LoanForecast.DueForSpendable(loans, periodEnd).Sum(l => l.AmountCents);
+        var payable = SafeSpendComponents.PayableBeforeIncome(
+            CashflowEngine.RecurringEvents(scoped, recent, today, periodEnd, rules), active, LoanForecast.DueForSpendable(loans, periodEnd), rules.OverdueGraceDays);
         var daysToIncome = periodEnd.DayNumber - today.DayNumber + 1;
         var reserve = user.ForecastReserveCents ?? income * settings.ReservePercentOfIncome / 100;
 

@@ -242,6 +242,41 @@ public class SafeSpendServiceTests
             .Should().Be(((long?)400_000, (long?)5_000_000, true));
     }
 
+    // Greptile PR #49: một lần trả 2 triệu ghi CẢ khoản trả góp lẫn khoản vay đến hạn. MonthlyCosts đã trừ một lần (BR-SAFE-04), nhưng "Phải trả"
+    // của trần tiền thật (BR-SAFE-14) cộng cả hai: (3 − 4) triệu ÷ 2 ngày = −500.000 thay vì (3 − 2) ÷ 2 = 500.000.
+    [Fact]
+    public async Task TheSameRepaymentInTheLoanBookAndAsAnInstallment_IsPayableOnceUnderTheCashCap()
+    {
+        _wallets[0].BalanceCents = 3_000_000;
+        _user.ForecastReserveCents = 0;
+        var due = new DateOnly(2026, 11, 30);
+        var installment = Outflow(2_000_000, next: due);
+        installment.TotalOccurrences = 12;
+        _items.Add(installment);
+        _loans.Add(new Loan { Id = Guid.NewGuid(), Direction = LoanDirection.Borrow, PrincipalCents = 2_000_000, DueDate = due, Status = LoanStatus.Open });
+
+        var result = await GetAsync();
+
+        result.DebtCents.Should().Be(2_000_000, "B đã trừ lần trả này một lần");
+        (result.DaysToIncome, result.CashCapCents).Should().Be((2, 500_000L));
+    }
+
+    [Fact]
+    public async Task ALoanThatIsNotTheInstallment_IsStillPayableUnderTheCashCap()
+    {
+        _wallets[0].BalanceCents = 3_000_000;
+        _user.ForecastReserveCents = 0;
+        var due = new DateOnly(2026, 11, 30);
+        var installment = Outflow(2_000_000, next: due);
+        installment.TotalOccurrences = 12;
+        _items.Add(installment);
+        _loans.Add(new Loan { Id = Guid.NewGuid(), Direction = LoanDirection.Borrow, PrincipalCents = 500_000, DueDate = due, Status = LoanStatus.Open });
+
+        var result = await GetAsync();
+
+        (result.DaysToIncome, result.CashCapCents).Should().Be((2, 250_000L), "(3 − 2 − 0,5) triệu ÷ 2 ngày: hai khoản khác số tiền là hai lần trả");
+    }
+
     [Fact]
     public async Task ABorrowedAmountWithoutADueDate_IsNotSubtractedButIsPointedOut()
     {
