@@ -37,7 +37,9 @@
 | `irregularIncomeCents` | **Phase 97.** Thu không định kỳ dự kiến của ngày (đường dự kiến), đã trừ phần nhận hôm nay; 0 nếu không có |
 | `events[]` | Khoản định kỳ, khoản vay, kịch bản rơi vào ngày đó (`kind`, `label`, `amountCents` có dấu, `optimisticOnly`) |
 
-## Cách tính (phương pháp `mean_dow_income_sumband_survey_v5`)
+## Cách tính (phương pháp `mean_dow_income_sumband_survey_v6`)
+
+> `v6` khác `v5` ở cách nhận lần trả khoản định kỳ (BR-SAFE-26 trong [chi-an-toan.md](business-rules/chi-an-toan.md)): giao dịch đã có liên kết trả cũng được loại khỏi thói quen; khoản **không ghi người nhận** nhận tối đa một giao dịch mỗi kỳ nếu cùng chiều, cùng danh mục, đúng số tiền và nằm trong cửa sổ trả (lần đến hạn đó cũng được coi là đã trả).
 
 > `v4` giống `mean_dow_income_sumband_v3` (Phase 97 tầng 2), chỉ khác khi thiếu lịch sử: thêm mức chi khảo sát (`agent.surveySpendEstimate`, admin cấu hình) đứng sau ngân sách và trước trung bình ít dữ liệu.
 >

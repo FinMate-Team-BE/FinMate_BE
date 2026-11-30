@@ -22,7 +22,8 @@ public sealed record ForecastTransaction(
     Guid? RelatedTransactionId = null,
     bool IsReversed = false,
     Guid? DuplicateOfTransactionId = null,  // Phase 82: liên kết trùng (nghi trùng hoặc đã bác), để phát hiện bất thường không gắn cờ lại cặp này
-    bool IsLoan = false);
+    bool IsLoan = false,
+    Guid? PaidRecurringItemId = null);   // BR-SAFE-26: khoản định kỳ mà giao dịch này đã được liên kết trả (dòng còn hiệu lực)
 
 /// <summary>Bản rút gọn của khoản định kỳ mà các bộ tính toán cần (không kéo entity EF vào hàm thuần).</summary>
 /// <param name="RemainingOccurrences">
@@ -41,7 +42,8 @@ public sealed record RecurringItemView(
     DateOnly NextDueDate,
     int? PreferredDay,
     int? RemainingOccurrences = null,
-    DateOnly? EndDate = null)
+    DateOnly? EndDate = null,
+    Guid? CategoryId = null)
 {
     /// <summary>Không còn kỳ nào để chiếu: đã trả đủ số kỳ, hoặc kỳ kế tiếp đã qua ngày kết thúc.</summary>
     public bool Exhausted => RemainingOccurrences is <= 0 || (EndDate is { } end && NextDueDate > end);

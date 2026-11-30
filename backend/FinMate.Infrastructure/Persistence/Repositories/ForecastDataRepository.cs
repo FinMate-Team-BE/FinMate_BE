@@ -114,6 +114,10 @@ public class ForecastDataRepository : IForecastDataRepository
                 t.IsReversed,
                 t.DuplicateOfTransactionId,
                 IsLoan = t.Category != null && t.Category.Slug == Category.LoanSlug,   // D23: giữ để dựng lại số dư, thói quen tự loại
+                PaidRecurringItemId = _context.RecurringItemPayments   // BR-SAFE-26: một giao dịch phủ tối đa một dòng còn sống
+                    .Where(p => p.UserId == userId && p.TransactionId == t.Id && p.DeletedAt == null)
+                    .Select(p => (Guid?)p.RecurringItemId)
+                    .FirstOrDefault(),
             })
             .ToListAsync(ct);
 
@@ -121,7 +125,7 @@ public class ForecastDataRepository : IForecastDataRepository
             .Select(r => new ForecastTransaction(
                 r.Id, r.FinancialAccountId, r.CategoryId, r.AmountCents, r.TransactionType, r.TransactedAt,
                 VietnamTime.DateOf(r.TransactedAt), r.MerchantName, CounterpartyKey.From(r.MerchantName), r.ExcludeFromForecast,
-                r.Relation, r.RelatedTransactionId, r.IsReversed, r.DuplicateOfTransactionId, r.IsLoan))
+                r.Relation, r.RelatedTransactionId, r.IsReversed, r.DuplicateOfTransactionId, r.IsLoan, r.PaidRecurringItemId))
             .ToList();
     }
 }

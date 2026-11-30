@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.1 |
-| **Ngày** | 29/11/2026 |
+| **Phiên bản** | 1.2 |
+| **Ngày** | 30/11/2026 |
 | **Trạng thái** | Chủ dự án đã chốt 5 quyết định (mục 9). Đã áp dụng vào code, **chưa triển khai** (mục 11) |
 | **Phạm vi** | Chi tiêu cá nhân. Không áp dụng cho quỹ và ngân sách nhóm |
 
@@ -65,6 +65,16 @@ Nhóm có sẵn dữ liệu trong hệ thống được coi là `declared`, như
 Ký hiệu: `N` = số ngày của tháng; `R` = số ngày còn lại kể cả hôm nay; `S` = **chi sinh hoạt** đã ghi trong tháng, trước hôm nay.
 
 **BR-SAFE-11 (định nghĩa S).** S là chi ròng **không gồm**: lần trả khoản định kỳ (dùng cùng bộ lọc với dự báo, `RecurringPaymentFilter`), trả nợ và cho vay, chuyển khoản nội bộ, góp mục tiêu; khoản hoàn tiền được trừ lại. Nếu không loại, chi cố định bị trừ hai lần (một lần ở C, một lần ở S). Hiện `GetDebitTotalAsync` (nguồn của chi an toàn) đã loại khoản vay mượn và chuyển khoản nội bộ nhưng **chưa** loại lần trả khoản định kỳ.
+
+**BR-SAFE-26 (nhận ra lần trả khoản định kỳ).** Một giao dịch là lần trả của một khoản (nên không vào S và không vào thói quen chi tiêu) khi thỏa **một** trong ba:
+
+1. **Đã liên kết:** có dòng còn hiệu lực trong `recurring_item_payments` trỏ tới khoản đó (người dùng đánh dấu đã trả, hoặc hệ thống đã khớp). Khoản đã huỷ không còn nằm ở C thì lần trả của nó vẫn tính vào S.
+2. **Cùng người nhận:** tên cửa hàng trên giao dịch trùng tên người nhận của khoản (luật cũ).
+3. **Khoản không ghi người nhận:** giao dịch cùng chiều, **cùng danh mục**, **đúng số tiền**, nằm trong cửa sổ trả quanh một kỳ đến hạn. Mỗi kỳ nhận tối đa một giao dịch; kỳ đã có liên kết thì không nhận thêm. Khoản không có danh mục thì không áp dụng.
+
+Luật 3 cố ý chặt: lệch số tiền hoặc khác danh mục thì coi là chi thường; khi đó người dùng đánh dấu "đã trả" để dùng luật 1. Rủi ro còn lại: một khoản mua khác trùng cả danh mục, số tiền và thời gian sẽ bị coi là lần trả nếu kỳ đó chưa có lần trả nào.
+
+Lý do thêm (30/11/2026): trên dữ liệu thử, khoản "tiền nhà" không ghi người nhận bị trừ ở C rồi trừ tiếp ở S, làm chi an toàn về 0 sai (trái tiêu chí nghiệm thu 2).
 
 | Dữ liệu | Công thức | Mã |
 |---|---|---|
@@ -222,3 +232,4 @@ Cách đọc: **A** = người viết (trợ lý AI) đọc trực tiếp phần
 | 0.1 | 29/11/2026 | Bản đầu: công thức, ví dụ, bằng chứng, khoảng cách so với code, 5 quyết định mở |
 | 1.0 | 29/11/2026 | Chủ dự án chốt 5 quyết định: thêm BR-SAFE-22 đến 25 và ví dụ V9 |
 | 1.1 | 29/11/2026 | Áp dụng vào code: mục 11 thành trạng thái áp dụng, ghi các cách hiểu đã chọn và điểm còn mở |
+| 1.2 | 30/11/2026 | Thêm BR-SAFE-26: nhận ra lần trả theo liên kết, và cho khoản không ghi người nhận |

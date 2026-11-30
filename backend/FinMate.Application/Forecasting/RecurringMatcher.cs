@@ -27,10 +27,13 @@ public static class RecurringMatcher
         return candidates.FirstOrDefault(t => rules.AmountWithinTolerance(item.AmountCents, t.AmountCents)) ?? candidates.FirstOrDefault();
     }
 
+    // BR-SAFE-26: khoản ghi người nhận thì khớp theo tên; khoản KHÔNG ghi (giao dịch ghi tay thường không có tên cửa hàng) thì chỉ nhận
+    // cùng danh mục và đúng số tiền, và chỉ trong cửa sổ của một kỳ (nên không dùng cho MatchesAny, vốn không xét ngày).
     private static bool SameCounterparty(RecurringItemView item, ForecastTransaction transaction)
-        => item.CounterpartyKey is not null
-           && item.CounterpartyKey == transaction.CounterpartyKey
-           && SameDirection(item.Direction, transaction.Type);
+        => SameDirection(item.Direction, transaction.Type)
+           && (item.CounterpartyKey is not null
+               ? item.CounterpartyKey == transaction.CounterpartyKey
+               : item.CategoryId is not null && item.CategoryId == transaction.CategoryId && item.AmountCents == transaction.AmountCents);
 
     /// <summary>Giao dịch này có khớp khoản định kỳ đang theo dõi nào không — dùng để loại nó khỏi thói quen chi tiêu (tránh trừ hai lần).</summary>
     public static bool MatchesAny(ForecastTransaction transaction, IReadOnlyList<RecurringItemView> items, ForecastRules rules)
@@ -53,9 +56,11 @@ public static class RecurringMatcher
         }
 
         var (first, last) = (transactions.Min(t => t.Date), transactions.Max(t => t.Date));
-        foreach (var item in items.Where(i => i.CounterpartyKey is not null))
+        foreach (var item in items.Where(i => i.CounterpartyKey is not null || i.CategoryId is not null))
         {
-            var candidates = transactions.Where(t => SameCounterparty(item, t)).ToList();
+            // Giao dịch đã liên kết thì đã được loại theo liên kết; kỳ chứa nó không nhận thêm giao dịch thứ hai.
+            var linkedDates = transactions.Where(t => t.PaidRecurringItemId == item.Id).Select(t => t.Date).ToList();
+            var candidates = transactions.Where(t => !IsLinked(t, items) && SameCounterparty(item, t)).ToList();
             if (candidates.Count == 0)
             {
                 continue;
@@ -70,7 +75,7 @@ public static class RecurringMatcher
                     break;
                 }
 
-                ClaimPeriod(item, due, window, candidates, ids, rules);
+                ClaimPeriod(item, due, window, candidates, linkedDates, ids, rules);
             }
 
             // Tiến từ kỳ sau NextDueDate tới cuối khoảng giao dịch: sau một kỳ bị bỏ, tracker dừng ở kỳ chưa trả, nên lần trả của các kỳ sau
@@ -83,7 +88,7 @@ public static class RecurringMatcher
                     break;
                 }
 
-                ClaimPeriod(item, due, window, candidates, ids, rules);
+                ClaimPeriod(item, due, window, candidates, linkedDates, ids, rules);
             }
         }
 
@@ -92,8 +97,14 @@ public static class RecurringMatcher
 
     /// <summary>Nhận đúng một giao dịch chưa được nhận trong cửa sổ của kỳ <paramref name="due"/>: trong dung sai trước, rồi gần hạn nhất, rồi sớm nhất.</summary>
     private static void ClaimPeriod(
-        RecurringItemView item, DateOnly due, (DateOnly From, DateOnly To) window, List<ForecastTransaction> candidates, HashSet<Guid> ids, ForecastRules rules)
+        RecurringItemView item, DateOnly due, (DateOnly From, DateOnly To) window, List<ForecastTransaction> candidates, List<DateOnly> linkedDates,
+        HashSet<Guid> ids, ForecastRules rules)
     {
+        if (linkedDates.Any(d => d >= window.From && d <= window.To))
+        {
+            return;
+        }
+
         var payment = candidates
             .Where(t => t.Date >= window.From && t.Date <= window.To && !ids.Contains(t.Id))
             .OrderBy(t => rules.AmountWithinTolerance(item.AmountCents, t.AmountCents) ? 0 : 1)
@@ -105,6 +116,10 @@ public static class RecurringMatcher
             ids.Add(payment.Id);
         }
     }
+
+    /// <summary>BR-SAFE-26 luật 1: đã liên kết trả cho một khoản CÓ trong danh sách. Khoản đã huỷ không còn trong danh sách thì tiền vẫn là chi thường.</summary>
+    internal static bool IsLinked(ForecastTransaction transaction, IReadOnlyList<RecurringItemView> items)
+        => transaction.PaidRecurringItemId is { } id && items.Any(i => i.Id == id);
 
     private static bool SameDirection(RecurringDirection direction, TransactionType type)
         => (direction == RecurringDirection.Outflow && type == TransactionType.Debit)
@@ -129,5 +144,6 @@ public sealed class RecurringPaymentFilter
         => new(items, rules, RecurringMatcher.PeriodPayments(transactions, items, rules));
 
     public bool IsPayment(ForecastTransaction transaction)
-        => _periodPayments.Contains(transaction.Id) || RecurringMatcher.MatchesAny(transaction, _items, _rules);
+        => RecurringMatcher.IsLinked(transaction, _items)
+           || _periodPayments.Contains(transaction.Id) || RecurringMatcher.MatchesAny(transaction, _items, _rules);
 }
