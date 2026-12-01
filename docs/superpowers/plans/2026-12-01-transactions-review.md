@@ -31,7 +31,7 @@ Cột "Mức (Greptile)" ghi mức Greptile đặt; nếu hai lượt đặt kh�
 
 Có **hai câu trong phần "What was checked" bị sai**:
 1. Câu "mọi id ví, danh mục, giao dịch... đều được kiểm lại theo user id" (bảo mật #53 và #54) sai với ví mới khi sửa một **nháp**. Xem TP1.
-2. Câu "mọi đường hoàn tác khác đều hỏi `BankBalanceCovers` trước (gộp, chuyển ví, `LoanLinkSync`)" (G1) chỉ đúng một phần. Gộp và chuyển ví chỉ hỏi hàm này cho bản còn là **nháp**. Một bản đã xác nhận mà số ngân hàng đã gồm thì vẫn bị coi như đã cộng hoặc trừ ví. G13 và G14 là hệ quả của việc này.
+2. Câu "mọi đường hoàn tác khác đều hỏi `BankBalanceCovers` trước (gộp, chuyển ví, `LoanLinkSync`)" (G1) chỉ đúng một phần. Gộp (`MoveMoneyAsync`, `MergeIntoTransferAsync`) chỉ hỏi hàm này cho bản còn là **nháp**: một bản đã xác nhận mà số ngân hàng đã gồm vẫn bị coi như đã cộng hoặc trừ ví, và G13, G14 là hệ quả. Chuyển đổi (`TransferConversion`) thì **đúng**: xem đính chính bên dưới.
 
 ### PR #53: ghi tiền và số dư
 
@@ -47,7 +47,7 @@ Có **hai câu trong phần "What was checked" bị sai**:
 | G8 (review code, 4748515687) | P1 | **P2** | `AnalyzeNotificationCommandHandler.cs:377-385` (`ComputeContentHash` làm tròn phút) | Hai giao dịch thật giống hệt nhau trong cùng một phút (cùng tiêu đề, cùng nội dung, không mã tham chiếu, không số dư): lần sau bị coi là gửi lại, không tạo giao dịch nào. Ví thiếu một khoản | **Đúng**, nhưng là đánh đổi đã chọn có ghi lại (CLAUDE.md Phase 14). Hầu hết thông báo ngân hàng có số dư hoặc mã giao dịch nên nội dung khác nhau. Sẽ trúng với ví điện tử không ghi số dư khi trả hai lần cùng số tiền trong một phút | Gửi một id ổn định của thông báo từ app (Android có `StatusBarNotification.key` + `postTime`) và dùng nó làm khoá chống gửi lại thay cho hash làm tròn phút. Cần sửa cả app |
 | G9 (review code, 4748515697) | P2 | **P2** | `AnalyzeNotificationCommandHandler.cs:137-150`; `RetryFailedNotificationJob.cs:39`, `NotificationLogRepository.cs:36` (chỉ chọn `Failed`) | Server dừng sau khi lưu log `Pending` và trước khi có kết quả AI (deploy, OOM). App gửi lại thì nhận lại log `Pending` mà không có gì chạy lại; job thử lại chỉ lấy `Failed`. Giao dịch đó mất | **Đúng.** Lỗi AI và hết thời gian chờ đã được chuyển sang `Failed` trong `AnalyzeOrMarkFailedAsync`; chỉ việc tiến trình chết giữa chừng mới để lại `Pending` | Job thử lại nhận cả `Pending` cũ hơn N phút, nhận việc bằng `UPDATE … WHERE status = 'pending'` để không tạo nháp hai lần |
 | G10 (review code, 4748515707) | P1 | **P2** | `CreateManualTransactionCommandHandler.cs:146-153`; `BudgetPeriodService.cs:55` (cộng delta rồi chặn ở 0) và `:96-100` (tính lại = `max(0, ròng)`) | Tháng 5 ghi một khoản hoàn 200.000 cho món mua tháng 4, chưa chi gì trong tháng 5: kỳ tháng 5 tính lại thành `max(0, −200.000) = 0`. Thêm một khoản chi 100.000 tháng 5 cùng danh mục: delta làm kỳ thành 100.000, trong khi quy tắc chi ròng (BR-RF-06) cho ra `max(0, 100.000 − 200.000) = 0` | **Đúng.** Cảnh báo ngân sách bắn sớm hơn thật. Cũng đúng với xác nhận, sửa, xoá (cùng `ApplyDeltaAsync`) và với ngân sách nhóm. Đây là ngân sách, không phải số dư ví, nên P2. Phase 81 đã biết vấn đề chặn ở 0 nhưng chỉ đổi sang tính lại cho đường hoàn tiền | Với kỳ có khoản hoàn trong đó, mọi đường thường cũng tính lại kỳ thay vì cộng delta. Đơn giản nhất: `ApplyDeltaAsync` tự tính lại khi kỳ có hoàn (một truy vấn `EXISTS`) |
-| G11 (review code, 4748515717; mình tự tìm ra trước) | P1 | **P1** | `Program.cs:1161-1164` (job chỉ chốt **hôm qua**, 00:05 VN); `GetMonthlySummaryQueryHandler.cs:94-97` (ngày đã chốt đọc từ `daily_summaries`); `IDailySummaryRefresher` chỉ được gọi ở nhánh hoàn của xác nhận, sửa (`:315`), xoá; không được gọi ở `CreateManualTransactionCommandHandler`, `CreateTransferCommandHandler` | Xoá một khoản chi 100.000 của hôm qua (đã chốt): ví và ngân sách được hoàn, nhưng báo cáo tháng vẫn đọc 100.000 từ bảng chốt. Job đêm không chạy lại ngày cũ | **Đúng.** Mình bổ sung trường hợp **hằng ngày**: thông báo lúc 22:00 được xác nhận sáng hôm sau, sau 00:05, thì ngày hôm qua đã chốt mà thiếu khoản đó. Báo cáo tháng **và** `GetCategoryBreakdownQueryHandler` (cũng đọc bảng này) thiếu khoản chi đó mãi mãi. Cũng vậy khi ghi tay một khoản quên ghi hôm qua | Sau khi lưu, gọi `IDailySummaryRefresher.RefreshAsync(userId, {ngày cũ, ngày mới})` ở năm handler trên (hàm này đã bỏ qua hôm nay và tự nuốt lỗi). `TransactionBudgetDelta.InvalidateSummaryAsync` đã được gọi đúng những chỗ đó, nên gom vào cùng chỗ |
+| G11 (review code, 4748515717; mình tự tìm ra trước) | P1 | **P1** | `Program.cs:1161-1164` (job chỉ chốt **hôm qua**, 00:05 VN); `GetMonthlySummaryQueryHandler.cs:94-97` (ngày đã chốt đọc từ `daily_summaries`); `IDailySummaryRefresher` chỉ được gọi ở nhánh hoàn của xác nhận, sửa (`:315`), xoá; không được gọi ở `CreateManualTransactionCommandHandler`, `CreateTransferCommandHandler` | Xoá một khoản chi 100.000 của hôm qua (đã chốt): ví và ngân sách được hoàn, nhưng báo cáo tháng vẫn đọc 100.000 từ bảng chốt. Job đêm không chạy lại ngày cũ | **Đúng.** Mình bổ sung trường hợp **hằng ngày**: thông báo lúc 22:00 được xác nhận sáng hôm sau, sau 00:05, thì ngày hôm qua đã chốt mà thiếu khoản đó. Báo cáo tháng thiếu khoản chi đó mãi mãi (cơ cấu danh mục tính trực tiếp nên không bị, xem đính chính). Cũng vậy khi ghi tay một khoản quên ghi hôm qua | Sau khi lưu, gọi `IDailySummaryRefresher.RefreshAsync(userId, {ngày cũ, ngày mới})` ở năm handler trên (hàm này đã bỏ qua hôm nay và tự nuốt lỗi). `TransactionBudgetDelta.InvalidateSummaryAsync` đã được gọi đúng những chỗ đó, nên gom vào cùng chỗ |
 | G12 (review code, 4748515738) | P1 | **P2** | `DeleteFinancialAccountCommandHandler.cs:24-35`; `AnalyzeNotificationCommandHandler.cs` (tạo nháp không chạm ví) | Xoá ví đọc "không có giao dịch", rồi một thông báo chèn nháp vào ví đó trước khi lệnh xoá mềm lưu. Tạo nháp không ghi vào ví nên `xmin` không bắt được. Nháp trỏ vào ví đã xoá: xác nhận trả 404 (`GetByIdAsync` lọc `deleted_at`), và nháp biến khỏi danh sách | **Đúng.** Cần xoá ví và nhận thông báo của chính ví đó trong cùng một khoảnh khắc. Người dùng thường tắt theo dõi trước khi xoá, nên rất hiếm | Trong lệnh xoá ví: khoá dòng ví `FOR UPDATE` rồi mới kiểm; trong đường tạo nháp: đọc ví bằng `FOR SHARE`. Hoặc một trigger DB chặn chèn giao dịch vào ví đã xoá |
 
 ### PR #54: liên kết giữa giao dịch
@@ -55,7 +55,7 @@ Có **hai câu trong phần "What was checked" bị sai**:
 | # | Mức (Greptile) | Mức (sau đối chiếu) | File:dòng | Kịch bản | Kết luận | Cách sửa nhỏ nhất |
 |---|---|---|---|---|---|---|
 | G13 (review code, 4748490626) | P1 | **P1** | `MergeTransactionsCommand.cs:352-371` | Khoản chi tay 100.000 ở ví tiền mặt (đã xác nhận, tiền mặt 900.000). Thông báo ngân hàng của cùng khoản đó vẫn là nháp, và một thông báo mới hơn đã dời mốc của ví ngân hàng qua nó (ví ngân hàng 900.000, đã gồm khoản này). Gộp: bên thắng là bản đã xác nhận (`MergePolicy.cs:39-44`), ví đích là ví của bên ngân hàng (`:145`). Tiền mặt được trả +100.000 (thành 1.000.000, đúng), ví ngân hàng bị trừ −100.000 (thành 800.000, sai) vì `inBankBalance` chỉ xét khi bên thắng là nháp (`:367`) | **Đúng.** Trường hợp hay gặp: trả bằng thẻ nhưng ghi nhầm vào tiền mặt, rồi gộp với thông báo | Tính "đã gồm" theo **bên ngân hàng** (dù bên thắng là bản nào), dùng chung vị từ của G1: bên ngân hàng đã nằm trong số ngân hàng thì ví đích không bị áp nữa |
-| G14 (review code 4748490633 + bảo mật 4748497088) | P1 / P1 | **P1** | `MergeTransactionsCommand.cs:246-259` (`MergeIntoTransferAsync`) | Ví ngân hàng có 1.000.000. Ghi tay chuyển 500.000 sang ví điện tử (ví ngân hàng còn 500.000). Thông báo "chi 520.000, còn 480.000" đến, bị nghi trùng với chuyển khoản. Người dùng xác nhận thông báo: không có giao dịch nào sau nó nên ví lấy 480.000 (đúng). Gộp vào chuyển khoản: `:248` hoàn khoản −520.000 chưa từng được áp (+520.000), `:259` trừ phí 20.000, ví còn 980.000, hơn ngân hàng 500.000 | **Đúng** khi thông báo đã được xác nhận bằng cách lấy số ngân hàng. Nếu chuyển khoản ghi tay có ngày **sau** thông báo thì lúc xác nhận ví chỉ trừ 520.000 như thường, và gộp ra đúng 480.000. Nhánh phí của bản nháp đã nằm trong số ngân hàng chỉ đúng một phần: nó trừ phí lần hai khi chuyển khoản ghi tay đã được xác nhận **trước** lần lấy số ngân hàng, còn ghi sau thì không. `TransferConversion.cs:88` (chuyển đổi) có cùng gốc với vế đã xác nhận | Như G1: không hoàn vế thông báo khi nó nằm trong số ngân hàng (kể cả khi nó là giao dịch tạo mốc); không trừ phí khi số ngân hàng đã gồm nó |
+| G14 (review code 4748490633 + bảo mật 4748497088) | P1 / P1 | **P1** | `MergeTransactionsCommand.cs:246-259` (`MergeIntoTransferAsync`) | Ví ngân hàng có 1.000.000. Ghi tay chuyển 500.000 sang ví điện tử (ví ngân hàng còn 500.000). Thông báo "chi 520.000, còn 480.000" đến, bị nghi trùng với chuyển khoản. Người dùng xác nhận thông báo: không có giao dịch nào sau nó nên ví lấy 480.000 (đúng). Gộp vào chuyển khoản: `:248` hoàn khoản −520.000 chưa từng được áp (+520.000), `:259` trừ phí 20.000, ví còn 980.000, hơn ngân hàng 500.000 | **Đúng** khi thông báo đã được xác nhận bằng cách lấy số ngân hàng. Nếu chuyển khoản ghi tay có ngày **sau** thông báo thì lúc xác nhận ví chỉ trừ 520.000 như thường, và gộp ra đúng 480.000. Nhánh phí của bản nháp đã nằm trong số ngân hàng chỉ đúng một phần: nó trừ phí lần hai khi chuyển khoản ghi tay đã được xác nhận **trước** lần lấy số ngân hàng, còn ghi sau thì không. Chuyển đổi (`TransferConversion`) **không** dính lỗi này, xem đính chính | Như G1: không hoàn vế thông báo khi nó nằm trong số ngân hàng (kể cả khi nó là giao dịch tạo mốc); không trừ phí khi số ngân hàng đã gồm nó |
 | G15 (review code 4748490644 + bảo mật 4748497954) | P1 / P2 | **P2** | `LoanLinkSync.cs:181-184`, gọi ở `MergeTransactionsCommand.cs:197` **trước** `MoveMoneyAsync` (`:202`) | Bên thắng là khoản chi ngân hàng 110.000 đã xác nhận (đã trừ đủ 110.000). Bên thua là bản trùng đã gắn khoản vay, đã tách thành gốc 100.000 + giao dịch lãi 10.000. Ví 780.000 sau cả ba khoản trừ. `MergeAsync` hạ bên thắng xuống 100.000 rồi `MoveMoneyAsync` mới hoàn `Signed(survivor)` = +100.000 thay vì +110.000. Kết quả 880.000 thay vì 890.000 | **Đúng.** Chỉ xảy ra khi bên thắng đã xác nhận và bên thua là bản gắn khoản vay có tách lãi. Bên thắng còn là nháp thì không hoàn gì, chỉ áp phần gốc, và ra đúng. Chú thích ở `:194` ("TRƯỚC khi chuyển số dư") cho thấy thứ tự này là cố ý, nhưng không tính tới bên thắng đã xác nhận. Cần một chuỗi khá hiếm, nên P2 | Chụp `Signed(survivor)` (số tiền, loại, ví) trước `MergeAsync` và dùng số đó để hoàn trong `MoveMoneyAsync` |
 | G16 (review code 4748490647 + bảo mật 4748498446) | P1 / P2 | **P2** | `RelatedTransactionCommands.cs:69-81`; `Program.cs:859-860` (link/unlink chỉ có `Retrying*`, không có `RowLocked*`) | Hai `PUT /transactions/{id}/related` cùng lúc cho **cùng một khoản tiền vào**, `Reversal`, với hai khoản gốc A và B khác nhau (cùng số tiền). Cả hai qua chốt `:69` trước khi khoá; mỗi lượt khoá một khoản gốc khác nhau; `AttachAsync` đặt `IsReversed = true` cho cả A lẫn B. Khoản tiền vào chỉ trỏ tới bản lưu sau, bản còn lại bị đánh dấu đảo vĩnh viễn và rơi khỏi chi tiêu | **Đúng.** Dòng khoản tiền vào không bị khoá, và `transactions` không có row version. Cùng lỗ hổng: link hoặc unlink chạy song song với xoá hay sửa khoản tiền vào (hai đường đó có khoá dòng, link thì không). Cần hai thao tác gần như đồng thời, nên P2 | Khoá cả hai dòng bằng `RunWithTransactionsLockedAsync([transactionId, originalId])` (thứ tự id tăng dần, như gộp), hoặc thêm `RowLocked*` cho link/unlink, rồi kiểm lại `RelatedTransactionId` sau khi khoá |
 | G17 (bảo mật, 4748497525) | P2 | **P2** | `DuplicateMatcher.cs:202-216` | Hai tài khoản cùng ngân hàng (cùng `PackageName`). A trả 200.000 còn 300.000; 10 phút sau B trả 200.000 cũng còn 300.000. `CompareBalances` không so ví nên kết luận "cùng một sự kiện", và thông báo của B bị bỏ, không tạo nháp nào | **Đúng.** `AccountId` chỉ dùng để xếp hạng (`:119`). Cần trùng cả số tiền, số dư sau và thời gian trong cửa sổ ở hai tài khoản khác nhau, nên rất hiếm | Trả `SameEvent` chỉ khi `subject.AccountId == other.AccountId` |
@@ -64,14 +64,14 @@ Có **hai câu trong phần "What was checked" bị sai**:
 
 | Mục | Greptile | Đối chiếu của mình | Kết luận |
 |---|---|---|---|
-| 1. Mọi đường đổi số dư | Lỗi G1 (xoá), G2 (sửa), G13, G14 (gộp), G15 (gộp + khoản vay) | Mình kiểm từng đường. **An toàn** (áp đúng một lần, cùng lượt `SaveChanges` với bản ghi, hoàn đúng): tạo tay (`CreateManual…:111`), chuyển ví tay (`CreateTransfer…:80-82`), tạo hoàn (`CreateRefund…:105`), xác nhận nháp khi chưa có mốc, xác nhận hoàn (`:250`), sửa hoặc xoá một giao dịch **không** nằm trong số ngân hàng, quỹ nhóm (`GroupFundPersonalLink.ApplyBalance`, qua `TransferLegs`), khoản vay (`LoanTransactionLink.Build`), lãi tách lúc xác nhận (`LoanLinkSync.cs:89-91` có hỏi `BankBalanceCovers`), chuyển đổi khi các vế còn là nháp, khoản định kỳ (không đổi số dư). **Có lỗi:** xoá, sửa, gộp, chuyển đổi khi một vế **đã xác nhận** và nằm trong số ngân hàng; xác nhận hai thông báo cùng thời điểm theo thứ tự ngược | **Có lỗi** (G1, G2, G6, G13, G14, G15) |
+| 1. Mọi đường đổi số dư | Lỗi G1 (xoá), G2 (sửa), G13, G14 (gộp), G15 (gộp + khoản vay) | Mình kiểm từng đường. **An toàn** (áp đúng một lần, cùng lượt `SaveChanges` với bản ghi, hoàn đúng): tạo tay (`CreateManual…:111`), chuyển ví tay (`CreateTransfer…:80-82`), tạo hoàn (`CreateRefund…:105`), xác nhận nháp khi chưa có mốc, xác nhận hoàn (`:250`), sửa hoặc xoá một giao dịch **không** nằm trong số ngân hàng, quỹ nhóm (`GroupFundPersonalLink.ApplyBalance`, qua `TransferLegs`), khoản vay (`LoanTransactionLink.Build`), lãi tách lúc xác nhận (`LoanLinkSync.cs:89-91` có hỏi `BankBalanceCovers`), chuyển đổi khi các vế còn là nháp, khoản định kỳ (không đổi số dư). **Có lỗi:** xoá, sửa, gộp, gộp vào chuyển ví khi một vế **đã xác nhận** và nằm trong số ngân hàng; xác nhận hai thông báo cùng thời điểm theo thứ tự ngược | **Có lỗi** (G1, G2, G6, G13, G14, G15) |
 | 2. Đồng thời | Báo **an toàn** (xmin + khoá dòng + thử lại). Lỗi G7, G12, G16 | Đồng ý phần lớn. Ví, kỳ ngân sách, mục tiêu, quỹ, khoản vay có `xmin`; xác nhận, sửa, xoá khoá dòng giao dịch (`RowLocked*`); hoàn tiền khoá dòng khoản gốc; gộp và chuyển đổi khoá hai dòng theo id tăng dần; `EfConcurrencyRetry` thử lại khi mất cập nhật và khi deadlock (40P01), có `ChangeTracker.Clear()`. Hai lượt xác nhận hai thông báo cùng ví cùng lúc thì một lượt dính `xmin`, chạy lại và thấy mốc mới: an toàn. Thiếu: link/unlink không khoá dòng khoản tiền vào (G16); hai lần gửi cùng thông báo (G7); xoá ví đua với tạo nháp (G12) | **Có lỗi** (G7, G12, G16) |
 | 3. `bank_balance_as_of` | Lỗi G1, G2, G4, G5, G6 | Mình kiểm từng tình huống được hỏi. Thông báo đến **không theo thứ tự**: an toàn nếu khác thời điểm, **sai nếu cùng thời điểm** (G6). **Sửa, xoá** giao dịch đã gồm hoặc giao dịch tạo mốc: sai (G1, G2). **Nhập tay có ngày trước mốc**: được cộng hoặc trừ như thường (`IsBankReported` false), đúng thiết kế. **Chuyển nháp sang ví khác**: `BalanceAfterCents` bị xoá (`Update…:207-210`), đúng; còn vấn đề "đã gồm" ở ví khác ngân hàng (G5). **Sửa ngày nháp**: số dư cũ có thể đè số mới (G4). **Chuyển giao dịch đã xác nhận sang ví khác**: G2. **Xoá giao dịch tạo mốc**: mốc ở lại, ví lệch đúng bằng số tiền (G1 bổ sung a). Ngoài lúc xác nhận, mốc không bao giờ được dời hay xoá | **Có lỗi** (G1, G2, G4, G5, G6) |
 | 4. Idempotency | Báo **an toàn** (unique index `(user_id, client_request_id)`). Lỗi G7, G8 (thông báo) | Đồng ý là giao dịch tay không bị ghi hai lần. Nhưng `POST /transactions` và `/transactions/transfer` chỉ kiểm `GetByClientRequestIdAsync` **trước** khi ghi. Hai lần gửi cùng lúc thì lần sau vi phạm unique index, mà `EfConcurrencyRetry` chỉ bắt hai index của kỳ ngân sách và quỹ (`EfConcurrencyRetry.cs:58`), nên trả **500** thay vì 200 phát lại (TP3). Chat và voice có khoá Redis (`ClientRequestReplay`); hoàn tiền kiểm lại sau khi khoá | **Có lỗi** (G7, G8, TP3) |
 | 5. IDOR | Báo **an toàn** | **Sai một chỗ.** Sửa một **nháp** không kiểm ví mới có thuộc người gọi không (TP1). Các chỗ khác đúng: tạo, xác nhận, sửa giao dịch đã xác nhận, chuyển ví, hoàn tiền (câu khoá lọc `user_id`), gộp, chuyển đổi, khoản vay (`GetOwnedAsync`), danh mục (`UserId is null or == caller`), nhóm (`IGroupAccessService`). `HasConfirmedAfterAsync` và `HasAnyForAccountAsync` chỉ lọc theo ví, không theo user (`TransactionRepository.cs:160-170`). Hiện chúng an toàn vì ví đã được kiểm chủ trước khi gọi, nhưng TP1 biến chúng thành chỗ rò | **Có lỗi** (TP1) |
 | 6. Số tiền | Lỗi G3. #54 báo **an toàn** (hoàn bị chặn bởi khoản gốc) | Đồng ý. Tay, chat (đi qua `CreateManual`), sửa, chuyển ví: `> 0` và ≤ 100 tỷ. Hoàn: ≤ khoản gốc. Phí chuyển ví: `0 ≤ phí ≤ MaxFee` và theo phần trăm. Thông báo và job thử lại: không có trần (G3). Hoá đơn chỉ trả nháp để app gửi lại qua `POST /transactions`. Loại và dấu tiền đúng ở mọi đường mình đọc. Tràn int64 khi cộng: không thể với số đã chặn trần (cần khoảng 92 triệu dòng 100 tỷ), chỉ có thể qua G3 | **Có lỗi** (G3) |
 | 7. Hoàn tiền | #54 báo **an toàn** (vượt hoàn bị chặn dưới khoá). Lỗi G16, G10 (ngân sách) | Đồng ý. Vượt hoàn: chặn dưới khoá khoản gốc, ở cả tạo, xác nhận và sửa. Hoàn của hoàn: chặn (khoản gốc phải là `Debit`). Khác kỳ: tính lại kỳ qua `RefundLedger`, nhưng các khoản chi thường sau đó lại cộng delta lên kỳ đã chặn ở 0 (G10). Xoá khoản gốc còn hoàn đã xác nhận: 409 `HAS_REFUNDS`; nháp trỏ tới nó chỉ mất liên kết. Sửa số tiền hoặc loại của khoản gốc có hoàn: 409. Đảo: phải bằng đúng số gốc và chưa hoàn phần nào | **Có lỗi** (G10, G16) |
-| 8. Chuyển giữa ví | Lỗi G14 | Mình kiểm: tạo chuyển ví thì hai vế cùng một lượt lưu, chặn ví nguồn âm. Sửa một chuyển ví thì hoàn hình dạng cũ ở cả hai ví rồi áp hình dạng mới (`Update…:181-195`). Không đổi được thường ↔ chuyển ví. Xoá thì hoàn cả hai vế (`TransferLegs`). Phí là một khoản chi `other` riêng, khoá bằng `DeterministicGuid.V5`. Chuyển đổi giữ bất biến BR-TRF-07 cho vế nháp, nhưng vế **đã xác nhận** nằm trong số ngân hàng vẫn bị coi là đã áp (`TransferConversion.cs:88`) | **Có lỗi** (G14, phần chuyển đổi đi theo) |
+| 8. Chuyển giữa ví | Lỗi G14 | Mình kiểm: tạo chuyển ví thì hai vế cùng một lượt lưu, chặn ví nguồn âm. Sửa một chuyển ví thì hoàn hình dạng cũ ở cả hai ví rồi áp hình dạng mới (`Update…:181-195`). Không đổi được thường ↔ chuyển ví. Xoá thì hoàn cả hai vế (`TransferLegs`). Phí là một khoản chi `other` riêng, khoá bằng `DeterministicGuid.V5`. Chuyển đổi giữ bất biến BR-TRF-07 cho cả vế nháp lẫn vế đã xác nhận (đính chính bên dưới). Chỉ gộp vào chuyển ví tay là sai | **Có lỗi** (G14) |
 | 9. Dữ liệu dẫn xuất | Lỗi G10 (ngân sách), G11 (`daily_summaries`) | Cache `BudgetSummary`, sổ nhóm, quỹ, khoản vay, định kỳ, cảnh báo dự báo: đi theo ở mọi đường mình đọc. Ngân sách lệch sau một khoản hoàn khác tháng (G10). `daily_summaries` không được chốt lại khi xác nhận, sửa, xoá, tạo tay hay chuyển ví có ngày đã chốt (G11) | **Có lỗi** (G10, G11) |
 | 10. Log | Báo **an toàn** | Đồng ý. Mọi `Log*` trong 113 file chỉ ghi tên kiểu exception hoặc hằng số; không có số tiền, ghi chú, tên cửa hàng | **An toàn** |
 
@@ -88,7 +88,7 @@ Có **hai câu trong phần "What was checked" bị sai**:
 
 - **P0:** không có. Không tìm thấy đường nào để một người dùng **bất kỳ** sửa tiền hay dữ liệu của người khác. TP1 là IDOR ghi thật nhưng cần biết UUID ví của nạn nhân.
 - **P1, sửa trước, mỗi lỗi một test đỏ trước:**
-  - **Nhóm "số ngân hàng đã gồm" (G1, G2, G6, G13, G14; chuyển đổi đi theo; G4 và G5 nên làm cùng):** một vị từ duy nhất cho câu hỏi "vế này đã nằm trong số dư lấy từ ngân hàng chưa". Vị từ phải gồm giao dịch tạo mốc (lưu id của nó) và có cách phân định khi trùng thời điểm. Xác nhận, sửa, xoá, gộp, gộp vào chuyển ví và chuyển đổi đều phải hỏi vị từ đó **cho cả bản đã xác nhận**. Cần chủ sản phẩm chốt quy tắc (câu hỏi 1).
+  - **Nhóm "số ngân hàng đã gồm" (G1, G2, G6, G13, G14; G4 và G5 nên làm cùng):** một vị từ duy nhất cho câu hỏi "vế này đã nằm trong số dư lấy từ ngân hàng chưa". Vị từ phải gồm giao dịch tạo mốc (lưu id của nó) và có cách phân định khi trùng thời điểm. Xác nhận, sửa, xoá, gộp, gộp vào chuyển ví và chuyển đổi đều phải hỏi vị từ đó **cho cả bản đã xác nhận** (chuyển đổi đang đúng, chỉ cần chuyển sang vị từ chung). Cần chủ sản phẩm chốt quy tắc (câu hỏi 1).
   - G11: chốt lại `daily_summaries` sau mỗi thao tác chạm ngày đã chốt. Sửa nhỏ, ảnh hưởng hằng ngày.
   - TP1: kiểm chủ ví khi sửa nháp, và lọc `userId` trong hai hàm của repository.
 - **P2 nên sửa luôn vì nhỏ:** G3 (trần 100 tỷ trên đường thông báo + CHECK ở DB), G7 (unique index cho hash thông báo), G9 (job thử lại nhận cả `Pending` bị bỏ dở), G10 (tính lại kỳ ngân sách có hoàn), G15 (chụp số tiền trước `MergeAsync`), G16 (khoá dòng khoản tiền vào khi link/unlink), G17 (so ví ở `SameEvent`), TP3 (500 → 200 khi gửi lại trùng lúc).
@@ -112,3 +112,157 @@ PR #53, #54 và bốn nhánh `review/txn-money-base`, `review/txn-money-head`, `
 Thứ tự làm, trên nhánh `fix/transactions-review`:
 - **Bước A** (TDD, mỗi lỗi một commit): TP1, G11.
 - **Bước B:** thiết kế vị từ "số ngân hàng đã gồm" (mục bên dưới), dừng chờ duyệt rồi mới code.
+
+## Bước A: đã làm (2026-12-01)
+
+| Lỗi | Commit | Thay đổi | Test (đỏ trước, xanh sau) |
+|---|---|---|---|
+| TP1 | `e5318786` | `UpdateTransactionCommandHandler.SaveAsync` luôn đọc ví mới và ví đích qua `GetByIdAsync(id, userId)`, kể cả khi là nháp. `HasAnyForAccountAsync` / `HasConfirmedAfterAsync` nhận thêm `userId` và lọc theo nó | `TransactionCrossUserAccountTests` (4): sửa nháp sang ví người khác → 404, nháp giữ ví cũ, ví nạn nhân vẫn xoá được; nháp chuyển ví với ví đích của người khác → 404; một dòng lạc của người khác không chặn chủ ví xoá ví; một dòng đã xác nhận, có ngày sau, của người khác không chặn ví lấy số ngân hàng |
+| G11 | `6f1021fb` | `TransactionBudgetDelta.AfterWriteAsync` (xoá cache tóm tắt ngân sách và gọi `IDailySummaryRefresher.RefreshAsync` cho ngày cũ và ngày mới) thay cho `InvalidateSummaryAsync` ở xác nhận, sửa, xoá, tạo tay; chuyển ví gọi phần chốt lại ngày | `DailySummaryAfterWriteTests` (5): xoá, xác nhận, sửa số tiền + dời ngày, ghi tay lùi ngày, chuyển ví lùi ngày. Mỗi test so dòng chốt với dòng tính lại từ đầu; báo cáo tháng ra đúng số; cơ cấu danh mục ra đúng |
+
+Đã chạy: các lớp liên quan cộng toàn bộ Unit, **3525/3525** xanh. Bộ đầy đủ chưa chạy (để cuối việc, theo quy ước).
+
+**TP1, truy vấn chỉ đếm:** máy này không có Postgres demo hay staging nào đang chạy, và mình không có thông tin truy cập staging, nên **chưa chạy**. Câu lệnh để chạy (chỉ trả về hai con số):
+
+```sql
+SELECT
+  (SELECT count(*) FROM transactions t JOIN financial_accounts a ON a.id = t.financial_account_id WHERE a.user_id <> t.user_id) AS wrong_wallet,
+  (SELECT count(*) FROM transactions t JOIN financial_accounts a ON a.id = t.counter_account_id   WHERE a.user_id <> t.user_id) AS wrong_counter_wallet;
+```
+
+## Đính chính báo cáo (phát hiện khi làm bước A và B)
+
+- **Chuyển đổi (`TransferConversion`) đúng, không có lỗi.** `Deltas` coi mọi vế "đã xác nhận hoặc đã gồm" là đang tác động lên ví và trừ đi đúng phần đó khỏi đích. Với một vế đã xác nhận mà số ngân hàng đã gồm (xác nhận không động ví), đích của ví đó là −số tiền, trừ phần "đang tác động" −số tiền, ra **0**: ví không đổi, đúng như quy tắc. Bản đầu của báo cáo ghi sai là `TransferConversion.cs:88` có cùng gốc với G14.
+- **Cơ cấu danh mục không đọc `daily_summaries`** (`GetCategoryBreakdownQueryHandler.cs:31` tính trực tiếp). G11 chỉ làm sai báo cáo tháng.
+- **`TransactionConfirmationEffects`** (đăng ký ở `Program.cs:528`) không được ai dùng. Nó cộng/trừ ví mà không hỏi `BankBalanceCovers`, nên nên xoá đi để sau này không ai dùng lại nhầm.
+- **Không có endpoint điều chỉnh số dư thủ công.** `PATCH /financial-accounts/{id}` chỉ đổi tên, còn số dư chỉ đặt được lúc tạo ví. Quyết định 1 cần một đường như vậy: xem câu hỏi Q1 ở mục dưới.
+
+## Vị từ "số ngân hàng đã gồm" (bước B: thiết kế, chưa code)
+
+### Mục tiêu
+
+Một vị từ duy nhất trả lời câu hỏi: **"sự kiện ngân hàng này đã nằm trong số dư ví lấy từ ngân hàng chưa"**. Mọi đường đổi số dư hỏi vị từ đó **tại thời điểm thao tác** (không phải lúc xác nhận). Nếu câu trả lời là "đã gồm" thì thao tác không đổi số dư ví theo vế đó, theo đúng Quyết định 1.
+
+### Cột mới
+
+| Bảng | Cột | Kiểu | Ghi khi | Ý nghĩa |
+|---|---|---|---|---|
+| `transactions` | `bank_transacted_at` | `timestamptz NULL` | lúc tạo nháp từ thông báo (`AnalyzeNotificationCommandHandler`, `RetryFailedNotificationJob`); **không bao giờ sửa** | Thời điểm giao dịch ngân hàng báo. Người dùng sửa `transacted_at` (cho báo cáo) thì cột này vẫn giữ nguyên, nên mốc không trôi theo (G4) |
+| `transactions` | `bank_received_at` | `timestamptz NULL` | như trên, lấy `notification_logs.received_at` | Thứ tự nhận thông báo, dùng để phân định khi trùng thời điểm (G6, Quyết định 2) |
+| `transactions` | `bank_package_name` | `text NULL` | như trên, lấy `notification_logs.package_name` | Ngân hàng nào báo (G5) |
+| `financial_accounts` | `bank_balance_received_at` | `timestamptz NULL` | cùng lúc ghi `bank_balance_as_of` | Nửa sau của mốc dạng cặp |
+| `financial_accounts` | `bank_balance_transaction_id` | `uuid NULL`, không FK | cùng lúc | Giao dịch tạo mốc (Quyết định 2). Dùng để chẩn đoán, và làm đường lui cho các dòng cũ thiếu `bank_received_at` |
+
+Ba cột của `transactions` được **sao chép** ở mọi chỗ đã chuyển `notification_log_id` sang bên thắng (`MergeTransactionsCommand.cs:479-483`, `ConvertToTransferCommand.cs:308-312`) và sang giao dịch lãi tách ra (`LoanLinkSync.cs:89-91`, vì lãi tách mang `Source` của giao dịch gốc nên đã là "do ngân hàng báo"). Nên có một hàm duy nhất `BankEvent.CopyTo(from, to)` để không chỗ nào sao thiếu một cột.
+
+Đọc từ cột trên `transactions` thay vì join `notification_logs` mỗi lần, vì hai lý do: giao dịch lãi tách không có log; và vị từ khi đó là hàm thuần trên `Transaction` + `FinancialAccount`, không đường nào có thể quên `Include`.
+
+**Migration + backfill** (một migration, chạy trong transaction):
+1. Thêm 5 cột.
+2. `UPDATE transactions t SET bank_transacted_at = COALESCE(ai.transacted_at, t.transacted_at), bank_received_at = n.received_at, bank_package_name = n.package_name FROM notification_logs n LEFT JOIN ai_results ai ON ai.notification_log_id = n.id WHERE t.notification_log_id = n.id`. Lấy thời điểm của AI (thời điểm gốc), lùi về `transacted_at` khi không có.
+3. Giao dịch lãi tách: chép ba cột từ giao dịch gốc qua `loan_repayments.interest_transaction_id`.
+4. Ví đã có `bank_balance_as_of`: chọn giao dịch đã xác nhận, do ngân hàng báo, của ví đó, có `bank_transacted_at = bank_balance_as_of` và `balance_after_cents = balance_cents`, lấy cái có `bank_received_at` lớn nhất, rồi điền `bank_balance_transaction_id` và `bank_balance_received_at`. Không tìm được thì để NULL: vị từ lui về so sánh nghiêm `<` như hiện nay (hành vi cũ, không tệ hơn).
+5. Trước khi thêm `CHECK (source <> 'notification' OR bank_transacted_at IS NOT NULL)`, đếm số dòng vi phạm trên staging. Nếu còn dòng `notification` không có log (dữ liệu cũ) thì bỏ CHECK và ghi giới hạn.
+
+### Định nghĩa
+
+```
+Khoá sự kiện của giao dịch t:   K(t) = (t.bank_transacted_at, t.bank_received_at)
+Mốc của ví w:                   A(w) = (w.bank_balance_as_of, w.bank_balance_received_at)
+
+Covers(w, t) =
+      t.IsBankReported                                  // nguồn notification, hoặc đã gộp một thông báo
+  AND t.FinancialAccountId == w.Id                       // chỉ vế nguồn (xem giới hạn: vế đích của Transfer)
+  AND w.bank_balance_as_of IS NOT NULL
+  AND SamePackage(w, t)                                  // G5
+  AND ( t.Id == w.bank_balance_transaction_id
+        OR K(t) ≤ A(w)  so theo thứ tự từ điển, khi đủ cả hai nửa
+        OR t.bank_transacted_at < w.bank_balance_as_of   khi thiếu một nửa received_at (dòng cũ) )
+
+SamePackage(w, t) = t.bank_package_name IS NULL OR w.PackageName IS NULL OR t.bank_package_name == w.PackageName
+```
+
+- **Dùng `≤` chứ không `<`**: khoá bằng nhau nghĩa là cùng một thông báo (cùng thời điểm giao dịch, cùng thời điểm nhận tính tới phần nghìn giây). Đó là chính giao dịch tạo mốc, hoặc giao dịch lãi tách ra từ nó. Cả hai đều đã nằm trong số ngân hàng.
+- **Thông báo "mới hơn" để lấy số ngân hàng** (thay `HasConfirmedAfterAsync`): có một giao dịch đã xác nhận, chưa xoá, của cùng user, chạm ví (vế nguồn hoặc đích), với `(COALESCE(bank_transacted_at, transacted_at), COALESCE(bank_received_at, '-infinity')) > K(t)`. Giao dịch nhập tay không có `received_at`, nên khi trùng thời điểm nó **không** được coi là mới hơn, giống hành vi hiện nay.
+- **Lấy số ngân hàng** khi: `t.Source == Notification`, `BalanceAfterCents` nằm trong `[0, MaxAmountCents]` (gộp luôn sửa G3), không `Covers`, và không có giao dịch nào "mới hơn". Khi đó ghi cả ba: `as_of = t.bank_transacted_at`, `received_at = t.bank_received_at`, `transaction_id = t.Id`.
+- Mốc chỉ **tiến lên**: không đường nào lùi hay xoá mốc (trừ trường hợp chuyển giao dịch tạo mốc sang ví khác, ở bảng dưới).
+- Vị từ nằm trên `FinancialAccount` (thay `BankBalanceCovers`), cùng chỗ với hàm `Adopt(t)` ghi mốc. Một test kiến trúc cấm đọc `BankBalanceAsOf` ngoài hai hàm này.
+
+### Từng đường: hỏi ở đâu, cho vế nào, kết quả
+
+Ký hiệu: **δ(t)** = +số tiền nếu là tiền vào, −số tiền nếu là tiền ra. **"Đã tác động" của t** = `t` đã xác nhận **và** không `Covers` → δ(t); ngược lại → 0. Ngân sách luôn hoàn và áp như hiện nay, không phụ thuộc vị từ.
+
+| Đường | Hỏi vị từ ở đâu / cho vế nào | Kết quả số dư |
+|---|---|---|
+| Xác nhận (`ApplyToBalanceAsync`) | `Covers(ví, t)` | Đã gồm → không đổi. Không gồm và lấy được số ngân hàng → `Adopt`. Còn lại → +δ(t) |
+| Xác nhận làm khoản hoàn (`ConfirmAsRefundAsync`) | như trên | như trên |
+| Xác nhận kèm khoản vay có tách lãi | `Covers(ví, gốc)` cho giao dịch lãi (`moveBalance`), rồi `ApplyToBalanceAsync` cho phần gốc | Như hiện nay; lãi chép khoá sự kiện của gốc nên sau này `Covers` trả lời đúng cho nó |
+| Sửa số tiền / chiều | `Covers(ví cũ, t trước khi sửa)` | Đã gồm → không hoàn, không áp, **không ghi đè `BalanceAfterCents`**. Không gồm → hoàn δ cũ, áp δ mới (như hiện nay) |
+| Sửa ngày | như trên | Đã gồm → không đổi; vị từ đọc `bank_transacted_at` (không đổi) nên vẫn "đã gồm" sau khi sửa. Nháp ngân hàng bị sửa ngày: giữ `BalanceAfterCents`, vì mốc đọc thời điểm ngân hàng chứ không đọc ngày đã sửa (đây là sửa cho G4) |
+| Chuyển ví (giao dịch đã xác nhận) | `Covers(ví cũ, t)` cho vế cũ; `Covers(ví mới, t với FinancialAccountId = ví mới)` cho vế mới | Vế cũ: đã gồm → ví cũ không đổi, ngược lại hoàn δ. Vế mới: đã gồm (cùng package, trước mốc ví mới) → không áp, ngược lại áp δ. **Giao dịch tạo mốc bị chuyển đi**: ví cũ giữ nguyên số, và mốc của ví cũ được **xoá** (ba cột về NULL), vì số đó thật ra là của ví khác; người dùng sửa bằng điều chỉnh tay (Q1) |
+| Chuyển ví (nháp) | không đổi số dư. Lúc xác nhận ở ví mới thì hỏi `Covers(ví mới, t)`, có điều kiện package (G5) | Như hàng xác nhận |
+| Xoá (thường, Transfer có quỹ) | `Covers(ví, t)` cho vế nguồn; vế đích của Transfer không bao giờ "đã gồm" (giới hạn) | Đã gồm → vế nguồn không đổi; ngược lại hoàn như hiện nay. Xoá giao dịch tạo mốc: không đổi, mốc ở lại (Quyết định 1) |
+| Xoá khoản hoàn (`DeleteRefundAsync`) | `Covers(ví, khoản hoàn)` | Đã gồm → không đổi; ngược lại −số tiền |
+| Gộp (`MoveMoneyAsync`) | "đã tác động" cho bên thua và bên thắng **trước** khi đổi trường; `Covers(ví đích, bên thắng sau khi nhận khoá sự kiện của bên ngân hàng)` cho vế đích | Hoàn "đã tác động" của mỗi bên (không hoàn nếu đã gồm). Áp vào ví đích: 0 nếu bên ngân hàng đã gồm, ngược lại δ(bên thắng). Bỏ điều kiện "bên thắng là nháp" ở `:367` (G13). Chụp số tiền và loại **trước** `LoanLinkSync.MergeAsync` (G15) |
+| Gộp vào chuyển ví (`MergeIntoTransferAsync`) | "đã tác động" của thông báo; `Covers(ví nguồn, thông báo)` cho phí | Hoàn "đã tác động" của thông báo (0 nếu đã gồm). Phí: thông báo đã gồm → **không** trừ phí (số ngân hàng đã gồm cả tiền chuyển lẫn phí); ngược lại trừ phí như hiện nay (G14) |
+| Chuyển đổi (`TransferConversion`) | `Covers` cho từng vế (thay `CoveredByBank` chỉ cho nháp) | Giữ công thức hiện tại: "đang tác động" = đã xác nhận **hoặc** đã gồm. Hiện đã đúng; chỉ đổi sang vị từ chung |
+| Liên kết khoản vay lúc sửa / xoá (`LoanLinkSync.OnUpdatingAsync`, `OnDeletingAsync`) | không đổi số dư (handler sửa / xoá làm việc đó) | Không đổi |
+| Quỹ nhóm, khoản định kỳ, tạo tay, tạo chuyển ví, tạo hoàn | không hỏi (không phải giao dịch do ngân hàng báo) | Như hiện nay |
+
+### G4 và G5: đề xuất
+
+- **G4: lưu thời điểm gốc của ngân hàng riêng** (`bank_transacted_at`), không xoá `BalanceAfterCents`. Xoá số dư thì mất khả năng tự sửa số dư theo ngân hàng chỉ vì người dùng sửa giờ cho đúng. Lưu riêng thì cả báo cáo (đọc `transacted_at`) lẫn mốc (đọc `bank_transacted_at`) đều đúng.
+- **G5: lấy package rẻ.** Mọi giao dịch do ngân hàng báo đều có `notification_log_id` (gộp và chuyển đổi chuyển nó sang bên thắng), và log có `package_name`. Lưu sẵn vào `bank_package_name` lúc tạo, rồi `SamePackage` vào vị từ. Package NULL ở một bên thì không loại trừ, để dòng cũ giữ hành vi cũ.
+
+### Test bằng con số
+
+Ví bắt đầu 1.000.000 nếu không ghi khác. "Mốc" ghi dạng (thời điểm, giờ nhận).
+
+| # | Đường | Kịch bản | Kỳ vọng |
+|---|---|---|---|
+| T1 (G6) | Xác nhận | N1 (10:00, nhận 10:00:05, chi 100.000, còn 900.000), N2 (10:00, nhận 10:00:40, chi 50.000, còn 850.000). Xác nhận N2 rồi N1 | Sau N2: 850.000, mốc (10:00, 10:00:40, N2). Sau N1: vẫn 850.000 (khoá N1 < mốc) |
+| T2 (G6) | Xác nhận | Như T1, xác nhận N1 rồi N2 | 900.000 rồi 850.000, mốc chuyển sang N2 |
+| T3 | Xác nhận | Hai thông báo cùng thời điểm, cùng giờ nhận (không thể xảy ra với hai thông báo thật, nhưng có thể với dữ liệu cũ thiếu giờ nhận): dòng cũ thiếu `received_at` | Lui về so `<` nghiêm: hành vi như hiện nay (ghi rõ trong test là giới hạn) |
+| T4 | Xác nhận | Nháp tay 09:00 chi 100.000 sau khi ví đã lấy 800.000 lúc 10:00 | 700.000 (nhập tay không bao giờ "đã gồm", Quyết định 1) |
+| T5 (G4) | Sửa ngày nháp + xác nhận | N1 (10:00, còn 900.000) là nháp; N2 (11:00, chi 50.000, còn 850.000) đã xác nhận → 850.000. Sửa ngày N1 thành 12:00 rồi xác nhận | Vẫn 850.000; `transacted_at` của N1 là 12:00, `bank_transacted_at` vẫn 10:00 |
+| T6 (G5) | Chuyển nháp + xác nhận | Ví A (package VCB), ví B (package TCB, mốc 12:00, 1.000.000). Nháp từ A lúc 11:00 chi 100.000, chuyển sang B, xác nhận | B = 900.000 (khác package nên không "đã gồm") |
+| T7 (G5) | như T6 | B cùng package VCB | B = 1.000.000 |
+| T8 (G1) | Xoá | N10 (10:00, chi 200.000, còn 800.000) xác nhận → 800.000. N955 (09:55, chi 100.000) xác nhận → 800.000. Xoá N955 | 800.000 |
+| T9 (G1a) | Xoá | Như T8, xoá N10 (giao dịch tạo mốc) | 800.000; mốc giữ nguyên |
+| T10 | Xoá | Tay chi 50.000 lúc 11:00 → 950.000; N (10:00, chi 100.000, còn 900.000) xác nhận khi đã có giao dịch mới hơn → 850.000 (không lấy số ngân hàng, không mốc). Xoá N | 950.000 (không "đã gồm" nên hoàn như cũ) |
+| T11 | Xoá khoản hoàn | Thông báo tiền vào 300.000 (còn 1.300.000) xác nhận làm khoản hoàn và trở thành mốc. Xoá khoản hoàn | 1.300.000 |
+| T12 | Xoá lãi tách | Trả nợ 110.000 từ thông báo (còn 890.000), xác nhận kèm khoản vay → gốc 100.000 + lãi 10.000, ví lấy 890.000. Xoá giao dịch lãi | 890.000 |
+| T13 (G2) | Sửa số tiền | Như T8 sau khi xác nhận N955; sửa số tiền N955 thành 90.000 | 800.000; `BalanceAfterCents` của N955 không đổi |
+| T14 | Sửa chiều | Như T13, đổi N955 thành tiền vào | 800.000 |
+| T15 | Sửa ngày | Như T13, đổi ngày N955 sang 12:00 | 800.000 |
+| T16 | Chuyển ví | Như T13, chuyển N955 sang ví tiền mặt (500.000, không mốc) | Ví ngân hàng 800.000; tiền mặt 400.000 |
+| T17 | Chuyển ví giao dịch tạo mốc | Chuyển N10 (giao dịch tạo mốc) sang ví tiền mặt | Ví ngân hàng 800.000, mốc về NULL; tiền mặt −200.000 |
+| T18 | Sửa khi không gồm | Như T10, sửa số tiền N thành 120.000 | 830.000 (hoàn +100.000, áp −120.000, như cũ) |
+| T19 (G13) | Gộp | Tiền mặt 1.000.000, ghi tay chi 100.000 → 900.000. Ví ngân hàng: thông báo của cùng khoản đó là nháp; thông báo mới hơn lấy số 900.000 (đã gồm khoản này). Gộp | Tiền mặt 1.000.000; ngân hàng 900.000 |
+| T20 | Gộp | Ví ngân hàng lấy 800.000 lúc 10:00. Ghi tay chi 100.000 lúc 09:50 (ghi **sau** lần lấy số) → 700.000. Thông báo 09:50 của cùng khoản xác nhận → đã gồm → 700.000. Gộp | 800.000 |
+| T21 (G15) | Gộp + khoản vay | Ví 1.000.000. Thông báo chi 110.000 xác nhận không lấy số (đã có giao dịch mới hơn) → 890.000. Bản trùng gắn khoản vay, tách gốc 100.000 + lãi 10.000, xác nhận → 780.000. Gộp, bên thắng là thông báo | 890.000 |
+| T22 (G14) | Gộp vào chuyển ví | Ngân hàng 1.000.000; ghi tay chuyển 500.000 sang ví điện tử → 500.000. Thông báo "chi 520.000, còn 480.000" xác nhận, lấy số → 480.000. Gộp | Ngân hàng 480.000; ví điện tử +500.000; không có khoản phí mới |
+| T23 | Gộp vào chuyển ví | Như T22 nhưng thông báo xác nhận khi chuyển khoản tay có ngày sau nó (không lấy số) → −20.000. Gộp | Ngân hàng 480.000; khoản phí 20.000 được tạo |
+| T24 | Gộp vào chuyển ví | Như T22 nhưng thông báo còn là nháp, không gồm. Gộp | Ngân hàng 480.000; khoản phí 20.000 được tạo |
+| T25 | Chuyển đổi (bảo vệ hành vi đúng hiện tại) | Ví A lấy 800.000 từ thông báo chi 200.000 (đã xác nhận, là mốc). Ví B có thông báo tiền vào 200.000 là nháp. Ghép cặp | A 800.000; B +200.000 |
+| T26 | Xác nhận + khoản vay | Thông báo trả nợ 110.000 nằm trong số ngân hàng; xác nhận kèm khoản vay có lãi 10.000 | Ví không đổi; giao dịch lãi mang khoá sự kiện của gốc (`Covers` = true) |
+
+Mỗi hàng là một test đỏ trước khi sửa; T25 và T10/T18/T23/T24 là test bảo vệ hành vi đúng hiện có, nên phải xanh cả trước lẫn sau. T1–T7 có bản unit (vị từ thuần) và bản tích hợp; phần còn lại là tích hợp.
+
+### Rủi ro và chỗ có thể sinh lỗi mới
+
+1. **Thiếu sao chép khoá sự kiện ở một đường tạo / chuyển giao dịch ngân hàng.** Thiếu thì giao dịch đó rơi về nhánh "dòng cũ" (`<` nghiêm theo `bank_transacted_at` = NULL → không bao giờ "đã gồm") và lỗi cũ quay lại lặng lẽ. Chặn: `BankEvent.CopyTo` duy nhất; CHECK ở DB nếu dữ liệu cho phép (bước 5 của backfill); test kiến trúc cấm gán `NotificationLogId` ngoài các hàm đã duyệt.
+2. **Backfill sai mốc** (chọn nhầm giao dịch tạo mốc). Điều kiện chọn khắt khe, không chắc thì để NULL, và hành vi khi NULL đúng bằng hiện nay. Đếm trên staging trước: số ví có mốc, số ví điền được id.
+3. **Quy tắc mới cố ý làm số dư khác "tổng sổ"**: sau khi xoá một giao dịch đã gồm, ví ≠ số đầu + Σ giao dịch còn lại. Đây chính là Quyết định 1, nhưng mọi chỗ đang ngầm giả định số dư bằng tổng sổ sẽ lệch: dựng lại số dư trong dự báo (`GetRawTransactionsAsync`), kiểm tra tính nhất quán nếu có, xuất dữ liệu. Phải rà các chỗ đó và ghi vào tài liệu API.
+4. **Vế đích của Transfer không bao giờ "đã gồm".** Một chuyển ví đã gộp thông báo tiền vào ở ví đích (ví đích đã lấy số ngân hàng có gồm khoản đó): xoá chuyển ví thì ví đích vẫn bị trừ. Muốn đúng cần khoá sự kiện thứ hai cho vế đích. Đề xuất ghi là giới hạn, vì chuyển ví ghi tay rồi gộp cả hai chiều là đường hiếm.
+5. **Nhập tay bị "nuốt"** vẫn đổi số dư khi xoá hay gộp (Quyết định 1, giới hạn đã biết). T20 cho thấy nếu nhập tay **sau** lần lấy số thì kết quả đúng; nếu **trước** thì gộp làm ví cao hơn ngân hàng đúng bằng số tiền đó.
+6. **Chuyển giao dịch tạo mốc sang ví khác** xoá mốc ví cũ: các nháp cũ hơn của ví cũ, khi xác nhận sau đó, sẽ được cộng/trừ lại như thường (không còn mốc che), dù số dư hiện tại (số của ví khác) đã sai sẵn. Hiếm (thông báo gán nhầm ví), và cần điều chỉnh tay.
+7. **Hiệu năng**: truy vấn "có giao dịch mới hơn" so theo cặp có `COALESCE`. Cần index `(financial_account_id, status, bank_transacted_at)` hoặc chấp nhận quét theo ví (mỗi ví vài nghìn dòng).
+8. **Đồng thời**: hai lượt lấy số ngân hàng trên cùng ví đã bị `xmin` của ví bắt (ba cột mốc ghi cùng dòng); lượt thua chạy lại và thấy mốc mới. Không đổi so với hiện nay.
+9. **G3 gộp vào**: chặn số dư ngân hàng ngoài `[0, MaxAmountCents]` lúc lấy số; chặn số tiền ở đường tạo nháp làm riêng (một commit P2).
+
+### Câu hỏi cần chủ sản phẩm quyết trước khi code
+
+- **Q1. Điều chỉnh số dư thủ công chưa tồn tại.** Đề xuất: `POST /financial-accounts/{id}/balance-adjustments { targetBalanceCents, note }`. Đường này ghi số dư mới, xoá mốc ngân hàng (ba cột về NULL, để thông báo sau lấy số lại từ đầu) và ghi một dòng audit; không tạo giao dịch, nên không là chi hay thu ở báo cáo nào. Phương án khác là tạo một giao dịch "điều chỉnh" loại `Transfer` không ví đích, nhưng như vậy sẽ hiện trong sổ và xuất dữ liệu. Chọn phương án nào?
+- **Q2. Vế đích của Transfer** (rủi ro 4): ghi giới hạn, hay thêm khoá sự kiện thứ hai ngay trong đợt này?
+- **Q3. Rủi ro 3**: chấp nhận số dư khác tổng sổ, và ghi vào `docs/` (API ví + runbook)?
