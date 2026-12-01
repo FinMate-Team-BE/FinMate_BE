@@ -73,7 +73,7 @@ public class ForecastAccuracyService(
                     continue;   // không có ví được tính và không có khoản định kỳ: không có gì để đánh giá
                 }
 
-                var rows = ForecastSnapshotBuilder.Build(userId, cashflow, snapshot.Version, snapshot.Document.Forecast.Method, DateTimeOffset.UtcNow);
+                var rows = ForecastSnapshotBuilder.Build(userId, cashflow, snapshot.Version, DateTimeOffset.UtcNow);
                 if (rows.Count == 0)
                 {
                     continue;

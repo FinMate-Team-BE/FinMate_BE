@@ -48,7 +48,9 @@ public static class ForecastSnapshotBuilder
 {
     public static readonly IReadOnlyList<int> Horizons = [7, 14, 30];
 
-    public static IReadOnlyList<ForecastSnapshot> Build(Guid userId, CashflowForecastDto forecast, int configVersion, string method, DateTimeOffset now)
+    /// <remarks>Nhãn phương pháp lấy từ <see cref="CashflowForecastDto.Method"/> (phương pháp đã tính), không từ cấu hình đọc riêng: đổi
+    /// <c>forecast.method</c> giữa lượt chụp thì cấu hình đọc trước vòng lặp đã cũ.</remarks>
+    public static IReadOnlyList<ForecastSnapshot> Build(Guid userId, CashflowForecastDto forecast, int configVersion, DateTimeOffset now)
     {
         var snapshots = new List<ForecastSnapshot>();
         foreach (var horizon in Horizons)
@@ -78,7 +80,7 @@ public static class ForecastSnapshotBuilder
                 OriginDate = forecast.From,
                 HorizonDays = horizon,
                 HorizonDate = date,
-                Method = method,
+                Method = forecast.Method ?? throw new InvalidOperationException("Dự báo không ghi phương pháp đã tính."),
                 ConfigVersion = configVersion,
                 StartBalanceCents = forecast.StartBalanceCents,
                 PredictedCents = day.ExpectedBalanceCents,

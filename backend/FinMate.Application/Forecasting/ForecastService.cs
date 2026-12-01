@@ -262,6 +262,7 @@ public class ForecastService : IForecastService
             Band = NetFlowBand.From(transactions.Where(t => t.Date < today).ToList(), excluded, today, rules),
         }) with
         {
+            Method = settings.Method,
             UndatedLoans = LoanForecast.Undated(loans),
             UnlinkedLoanTransactions = accountId is null ? await UnlinkedLoansAsync(userId, ct) : null,
         };

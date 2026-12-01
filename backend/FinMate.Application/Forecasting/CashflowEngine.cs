@@ -94,6 +94,10 @@ public sealed record CashflowForecastDto(
     /// <summary>Phase 97: cơ sở của thu không định kỳ (<c>history</c> / <c>average</c> / <c>none</c>); null khi không chiếu thu không định kỳ.</summary>
     public string? IncomeBasis { get; init; }
 
+    /// <summary>Phương pháp ĐÃ dùng để tính (<c>forecast.method</c> lúc tính). Ảnh chụp đo độ chính xác lấy nhãn từ đây, không đọc lại cấu hình;
+    /// engine để null, <see cref="ForecastService"/> điền.</summary>
+    public string? Method { get; init; }
+
     /// <summary>Phase 84 (BR-LH-08): độ phủ dữ liệu; chỉ API gắn vào, engine luôn để null.</summary>
     public ListenerHealth.DataCoverageSummaryDto? DataCoverage { get; init; }
 

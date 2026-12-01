@@ -23,6 +23,7 @@
 | `confidence` | `low` / `normal` | `low` khi chi linh hoạt chưa đủ `forecast.minHistoryDays` ngày lịch sử |
 | `basis` | `history` / `budget` / `survey` / `average` / `none` | Cơ sở của chi linh hoạt. `survey` = mức chi người dùng chọn trong khảo sát ban đầu, chỉ để tham khảo |
 | `incomeBasis` | `history` / `average` / `none` / null | **Phase 97.** Cơ sở của thu không định kỳ; null nếu không chiếu |
+| `method` | `mean_dow_income_sumband_v3` / `mean_dow_income_sumband_survey_v6` | Phương pháp đã dùng để tính (`forecast.method` lúc tính). Ảnh chụp đo độ chính xác lấy nhãn từ đây |
 | `days[]` | | Từng ngày, xem dưới |
 | `mainCauses[]` | | Tối đa 3 khoản **ra** lớn nhất (định kỳ, khoản vay, chi hằng ngày); không gồm khoản thu |
 | `dataCoverage`, `undatedLoans`, `unlinkedLoanTransactions` | | Như trước (Phase 84, 90) |

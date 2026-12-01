@@ -82,6 +82,7 @@ public class ForecastServiceTests
 
         result.Basis.Should().Be(SpendingBaseline.BasisSurvey);
         result.EndBalanceCents.Should().BeLessThan(10_000_000);
+        result.Method.Should().Be(ForecastMethods.MeanDowIncomeSumBandSurveyLinked);
     }
 
     [Fact]
@@ -103,6 +104,7 @@ public class ForecastServiceTests
 
         result.Basis.Should().NotBe(SpendingBaseline.BasisSurvey);
         surveys.Verify(r => r.GetAnswersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        result.Method.Should().Be(ForecastMethods.MeanDowIncomeSumBand, "kết quả mang phương pháp đã tính, để ảnh chụp không phải đọc lại cấu hình");
     }
 
     [Fact]

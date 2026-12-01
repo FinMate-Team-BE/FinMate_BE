@@ -92,7 +92,7 @@ public static class BacktestRunner
             var items = oracle.ItemsAt(harness.Clock.Now).Select(i => i.ToView()).ToList();
             var habits = RefundNetting.ForHabits(harness.View.Raw(origin.AddDays(-GeneratorSpec.MeanBaselineDays), origin).Where(t => !t.IsLoan).ToList());
             var meanDaily = Baselines.MeanDailyFlexible(habits, items, rules, origin, world.FirstDay, GeneratorSpec.MeanBaselineDays);
-            var snapshots = ForecastSnapshotBuilder.Build(world.UserId, forecast, options.ConfigVersion, settings.Method, harness.Clock.Now).ToDictionary(s => s.HorizonDays);
+            var snapshots = ForecastSnapshotBuilder.Build(world.UserId, forecast, options.ConfigVersion, harness.Clock.Now).ToDictionary(s => s.HorizonDays);
             foreach (var h in Horizons)
             {
                 var day = forecast.Days[h];

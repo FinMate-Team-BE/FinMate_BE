@@ -25,7 +25,7 @@ public class ForecastAccuracyTests
 
         return new CashflowForecastDto(
             Origin, Origin.AddDays(lastDay), 1_000_000, days[^1].ExpectedBalanceCents, days[^1].LowBalanceCents, days[^1].HighBalanceCents,
-            Origin.AddDays(lastDay), days[^1].ExpectedBalanceCents, confidence, "history", days, []);
+            Origin.AddDays(lastDay), days[^1].ExpectedBalanceCents, confidence, "history", days, []) { Method = ForecastMethods.MeanDowIncomeSumBand };
     }
 
     private static ForecastSnapshot Snapshot(int horizon, long start, long predicted, long conservative, long optimistic, long recurringOnly, long? actual, string confidence = "normal")
@@ -39,7 +39,7 @@ public class ForecastAccuracyTests
     [Fact]
     public void ABuildCreatesOneSnapshotPerHorizonWithTheDayValuesAndTheRecurringOnlyBaseline()
     {
-        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(30), configVersion: 4, ForecastMethods.MeanDowIncomeSumBandSurveyLinked, DateTimeOffset.UtcNow);
+        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(30) with { Method = ForecastMethods.MeanDowIncomeSumBandSurveyLinked }, configVersion: 4, DateTimeOffset.UtcNow);
 
         snapshots.Select(s => s.HorizonDays).Should().Equal(7, 14, 30);
         var week = snapshots[0];
@@ -55,7 +55,7 @@ public class ForecastAccuracyTests
     [Fact]
     public void AForecastShorterThanAHorizonSkipsThatHorizon()
     {
-        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(10), configVersion: 1, ForecastMethods.MeanDowIncomeSumBand, DateTimeOffset.UtcNow);
+        var snapshots = ForecastSnapshotBuilder.Build(User, Forecast(10), configVersion: 1, DateTimeOffset.UtcNow);
 
         snapshots.Select(s => s.HorizonDays).Should().Equal(7);
     }
