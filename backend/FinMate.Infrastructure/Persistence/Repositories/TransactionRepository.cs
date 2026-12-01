@@ -255,13 +255,7 @@ public class TransactionRepository : ITransactionRepository
         var original = await _context.Transactions.Include(t => t.Category).FirstAsync(t => t.Id == originalId, ct);
         await _context.Entry(original).ReloadAsync(ct);
 
-        var result = await work(original);
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(ct);
-        }
-
-        return result;
+        return await CommitOwnedAsync(transaction, () => work(original), ct);
     }
 
     public async Task<IReadOnlyList<Transaction>> ListByIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
@@ -382,6 +376,7 @@ public class TransactionRepository : ITransactionRepository
     public async Task<T> RunPreviewAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        _context.AfterCommit.Arm();   // bản xem trước luôn rollback: việc hoãn bị bỏ, không chốt lại gì
         try
         {
             return await work();
@@ -389,6 +384,7 @@ public class TransactionRepository : ITransactionRepository
         finally
         {
             await transaction.RollbackAsync(CancellationToken.None);
+            _context.AfterCommit.Discard();
             _context.ChangeTracker.Clear();
         }
     }
@@ -425,13 +421,33 @@ public class TransactionRepository : ITransactionRepository
             await _context.Entry(row).ReloadAsync(ct);
         }
 
-        var result = await work(rows.ToDictionary(t => t.Id));
-        if (transaction is not null)
+        return await CommitOwnedAsync(transaction, () => work(rows.ToDictionary(t => t.Id)), ct);
+    }
+
+    /// <summary>
+    /// Chạy <paramref name="work"/>; nếu chính lời gọi này sở hữu transaction thì commit, rồi chạy các việc đã hoãn tới sau commit (F4). Lỗi thì bỏ
+    /// các việc đã hoãn. Không sở hữu (đang lồng trong transaction khác) thì để người sở hữu lo.
+    /// </summary>
+    private async Task<T> CommitOwnedAsync<T>(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? owned, Func<Task<T>> work, CancellationToken ct)
+    {
+        if (owned is null)
         {
-            await transaction.CommitAsync(ct);
+            return await work();
         }
 
-        return result;
+        _context.AfterCommit.Arm();
+        try
+        {
+            var result = await work();
+            await owned.CommitAsync(ct);
+            await _context.AfterCommit.RunAsync(ct);
+            return result;
+        }
+        catch
+        {
+            _context.AfterCommit.Discard();
+            throw;
+        }
     }
 
     public async Task<IReadOnlyList<RefundCandidate>> FindRefundCandidatesAsync(RefundCandidateQuery query, CancellationToken ct = default)

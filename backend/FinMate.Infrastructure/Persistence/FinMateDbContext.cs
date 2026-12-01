@@ -5,6 +5,9 @@ namespace FinMate.Infrastructure.Persistence;
 
 public class FinMateDbContext : DbContext
 {
+    /// <summary>Việc hoãn tới sau commit của transaction khoá dòng (ultrareview PR #55, F4).</summary>
+    public AfterCommitQueue AfterCommit { get; } = new();
+
     public FinMateDbContext(DbContextOptions<FinMateDbContext> options)
         : base(options)
     {

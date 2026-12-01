@@ -126,6 +126,28 @@ public class DailySummaryAfterWriteTests : IClassFixture<AuthApiFactory>
         (await MonthlyAsync(s, day)).TotalSpentCents.Should().Be(10_000, "chuyển giữa ví của mình không là chi");
     }
 
+    /// <summary>
+    /// Ultrareview PR #55 (F4): nhiều thao tác cùng chốt lại một (user, ngày) chưa có dòng chốt, cùng lúc. Upsert kiểu "đọc rồi thêm" cho hai lệnh
+    /// INSERT, một lệnh vi phạm unique và làm hỏng transaction của request. Giờ upsert là INSERT … ON CONFLICT và chạy sau khi commit.
+    /// </summary>
+    [Fact]
+    public async Task ConcurrentConfirmationsOfOneClosedDay_AllSucceed_AndTheSummaryIsRight()
+    {
+        var s = await _api.StartAsync();
+        var day = ClosedDay();
+        var drafts = new List<Guid>();
+        for (var i = 0; i < 6; i++)
+        {
+            drafts.Add(await DraftDebitAsync(s, 10_000 + i, day.AddMinutes(i)));
+        }
+
+        var responses = await Task.WhenAll(drafts.Select(d => _api.ConfirmAsync(s, d)));
+
+        responses.Select(r => r.StatusCode).Should().OnlyContain(c => c == HttpStatusCode.OK);
+        (await MonthlyAsync(s, day)).TotalSpentCents.Should().Be(drafts.Count * 10_000 + 15);
+        await ShouldMatchRecomputeAsync(s, day);
+    }
+
     private async Task<Guid> UserIdAsync(RefundApi.Session s)
         => await _api.WithDbAsync(db => db.FinancialAccounts.Where(a => a.Id == s.Account).Select(a => a.UserId).SingleAsync());
 
