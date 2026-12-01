@@ -154,7 +154,7 @@ public class ConfirmTransactionCommandHandler : IConfirmTransactionCommandHandle
 
         await _transactionRepository.UpdateAsync(transaction, ct);
 
-        await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, transaction.TransactedAt, ct);
+        await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, transaction.TransactedAt);
 
         // SAU khi UpdateAsync đã lưu: gửi trước đó là báo cho người dùng về một giao dịch có
         // thể bị rollback (docx Flow 2 mục 2a — kiểm tra ngưỡng ngay khi giao dịch phát sinh).

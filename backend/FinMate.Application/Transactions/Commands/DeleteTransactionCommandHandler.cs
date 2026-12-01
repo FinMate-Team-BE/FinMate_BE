@@ -127,7 +127,7 @@ public class DeleteTransactionCommandHandler : IDeleteTransactionCommandHandler
 
         if (wasConfirmed)
         {
-            await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, transaction.TransactedAt, ct);
+            await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, transaction.TransactedAt);
         }
 
         if (_fundSync is not null && transaction.GroupFundEntryId is not null)

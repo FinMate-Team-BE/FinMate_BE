@@ -54,4 +54,23 @@ internal static class TransactionBudgetDelta
         var (year, month) = VietnamTime.YearMonthOf(transactedAt);
         return cache.RemoveAsync(CacheKeys.BudgetSummary(userId, year, month), ct);
     }
+
+    /// <summary>
+    /// Việc sau lưu của một thao tác thường chạm những ngày <paramref name="touched"/> (ngày cũ và ngày mới khi sửa): xoá cache tóm tắt ngân sách
+    /// của các tháng đó và chốt lại <c>daily_summaries</c> của các ngày ĐÃ chốt (review 2026-12-01, G11). <c>DailySummaryJob</c> chỉ chốt hôm qua,
+    /// còn báo cáo tháng ưu tiên dòng đã chốt, nên bỏ bước này là báo cáo tháng sai mãi. Refresher tự bỏ qua hôm nay và tự nuốt lỗi.
+    /// </summary>
+    internal static async Task AfterWriteAsync(
+        ICacheService? cache, IDailySummaryRefresher? summaries, Guid userId, CancellationToken ct, params DateTimeOffset[] touched)
+    {
+        foreach (var at in cache is null ? [] : touched.DistinctBy(VietnamTime.YearMonthOf))
+        {
+            await InvalidateSummaryAsync(cache!, userId, at, ct);
+        }
+
+        if (summaries is not null)
+        {
+            await summaries.RefreshAsync(userId, touched.Select(VietnamTime.DateOf).Distinct().ToList(), ct);
+        }
+    }
 }

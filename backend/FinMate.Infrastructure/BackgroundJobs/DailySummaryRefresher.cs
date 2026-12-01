@@ -30,7 +30,7 @@ public sealed class DailySummaryRefresher : IDailySummaryRefresher
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                _logger.LogWarning("Daily summary refresh failed after a refund change: {ExceptionType}", ex.GetType().Name);
+                _logger.LogWarning("Daily summary refresh failed after a transaction change: {ExceptionType}", ex.GetType().Name);
             }
         }
     }

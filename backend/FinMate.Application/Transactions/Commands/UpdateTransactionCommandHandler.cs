@@ -250,9 +250,8 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
             if (wasConfirmed)
             {
-                // Đổi ngày giao dịch có thể kéo chi tiêu sang chu kỳ khác — xóa cache cả 2 tháng.
-                await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, oldTransactedAt, ct);
-                await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, command.TransactedAt, ct);
+                // Đổi ngày giao dịch có thể kéo chi tiêu sang chu kỳ khác — xoá cache và chốt lại cả hai ngày.
+                await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, oldTransactedAt, command.TransactedAt);
 
                 // SAU khi UpdateAsync đã lưu. Sửa giao dịch cũng có thể đẩy một danh mục qua
                 // ngưỡng — đổi 50k thành 500k thì cảnh báo phải bắn ngay như lúc tạo.
