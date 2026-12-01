@@ -474,6 +474,27 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await _api.BalanceAsync(zalo)).Should().Be(100_000, "ví nguồn mới bị trừ: số ZaloPay không thể gồm khoản chuyển này");
     }
 
+    /// <summary>
+    /// PR #55 (MergeTransactionsCommand: hỏi Covers cho cả hai dòng thay vì tự chọn "bên ngân hàng" bằng IsBankReported). Hai thông báo của cùng một
+    /// sự kiện, đều là nháp và đều do ngân hàng báo: bên giữ lại (tạo trước) có khoá MUỘN hơn mốc, bên bị gộp có khoá SỚM hơn mốc. Sự kiện đã nằm trong
+    /// số dư lấy từ ngân hàng (qua bên bị gộp), nên gộp không được trừ ví lần nữa. Chọn theo IsBankReported thì lấy bên giữ lại và trừ thêm.
+    /// </summary>
+    [Fact]
+    public async Task MergingTwoBankRows_OneCoveredOneNot_DoesNotChargeTheCoveredEventAgain()
+    {
+        var w = await _api.StartAsync();
+        var later = await _api.NotifyAsync(w, 100_000, _t0.AddHours(2), _t0.AddHours(2), balanceAfter: null);   // tạo trước → bên giữ lại
+        var earlier = await _api.NotifyAsync(w, 100_000, _t0, _t0, balanceAfter: null);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 100_000 + 1, _t0.AddHours(1), _t0.AddHours(1), 900_000));   // mốc giữa hai khoá
+        (await Vcb(w)).Should().Be(900_000);
+        (await _api.RowAsync(later)).CreatedAt.Should().BeBefore((await _api.RowAsync(earlier)).CreatedAt);
+
+        await MergeAsync(w, later, earlier);
+
+        (await _api.RowAsync(later)).DeletedAt.Should().BeNull("bên tạo trước được giữ lại");
+        (await Vcb(w)).Should().Be(900_000, "sự kiện đã nằm trong số 900.000 qua thông báo có khoá sớm hơn mốc");
+    }
+
     [Fact]
     public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
     {

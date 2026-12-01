@@ -325,3 +325,31 @@ Khác với thiết kế đã duyệt (đã cân nhắc, ghi lại để duyệt
 - Kỳ ngân sách cũ đã bị chặn ở 0 với số ròng âm thật (trước bản này) vẫn sai cho tới lần tính lại sau (bất kỳ thao tác hoàn nào chạm kỳ đó).
 - G8 (hai giao dịch giống hệt trong cùng phút), G12 (xoá ví đua với tạo nháp), TP2 (việc sau lưu chạy trước commit), TP4 (khoản nhập tay ngày tương lai chặn việc lấy số ngân hàng): không sửa.
 - Độ chính xác dự báo đo "số thực tế" bằng tổng giao dịch (mục Q3).
+
+## Những đường tạo ra dòng "do ngân hàng báo" (PR #55, trước ultrareview)
+
+`IsBankReported` không phải cột: nó là `source = 'notification'` hoặc `merged_sources` chứa `'notification'`. Mọi đường làm một dòng thành "do ngân hàng báo":
+
+| Đường | Ghi khoá sự kiện | Ghi chú |
+|---|---|---|
+| Nháp từ thông báo (`AnalyzeNotificationCommandHandler`) | `BankEvent.Stamp` | |
+| Job thử lại (`RetryFailedNotificationJob`) | `BankEvent.Stamp` | |
+| Gộp (`MergeTransactionsCommand`, `merged_sources`) | `BankEvent.CopyKey` (bên bị gộp → bên giữ lại) | Bên nào mang `notification` đều đã có khoá (CHECK), nên bên giữ lại luôn có khoá |
+| Gộp vào chuyển ví tay (`MergeIntoTransferAsync`, `merged_sources`) | `BankEvent.UseKeyOf` chỉ khi thông báo là **tiền ra** | **Không gọi** khi chỉ thông báo tiền vào được gộp: chuyển ví thành "do ngân hàng báo" mà không có khoá, **cố ý** (vế nguồn chưa được ngân hàng nguồn báo; không có khoá thì không bao giờ "đã gồm") |
+| Chuyển đổi (`ConvertToTransferCommand`, `merged_sources`) | `BankEvent.UseKeyOf` (chiều tiền ra) cho cặp; chuyển một chiều giữ khoá của chính nó | Chuyển một chiều **tiền vào** giữ khoá của ví nhận, **cố ý** (CHECK đòi khoá trên dòng nguồn notification); ví nguồn có mốc luôn khác package nên không bao giờ "đã gồm" |
+| Lãi tách khi gắn khoản vay (`LoanLinkSync`, `LoanService` khi gắn giao dịch có sẵn) | `BankEvent.CopyKey` (từ phần gốc) | Lãi mang `source` của phần gốc |
+| Dòng phí chuyển ví (`TransferFee.Build`) | `BankEvent.CopyKey` (từ chiều tiền ra) | Phí mang `source` của chiều tiền ra |
+| Tạo tay, chat, giọng nói, hoá đơn, hỗ trợ, quỹ nhóm, khoản vay kèm ví, seed demo | Không cần | Không bao giờ ra `source = 'notification'` (validator chặn), không ghi `merged_sources` |
+| SePay, nhập dữ liệu | Không áp dụng | SePay chỉ ghi đơn thuê bao; không có đường nhập giao dịch |
+
+Câu đếm (chỉ đọc) trên DB đã deploy. Kết quả **khác 0 là có thể đúng**: đó là các chuyển ví mới chỉ gộp thông báo tiền vào. Câu thứ hai tách theo loại để phân biệt:
+
+```sql
+SELECT count(*) FROM transactions
+WHERE (source = 'notification' OR 'notification' = ANY(merged_sources)) AND bank_transacted_at IS NULL AND deleted_at IS NULL;
+
+SELECT transaction_type, source, count(*) FROM transactions
+WHERE (source = 'notification' OR 'notification' = ANY(merged_sources)) AND bank_transacted_at IS NULL AND deleted_at IS NULL
+GROUP BY 1, 2;
+-- Mong đợi: chỉ có dòng ('transfer', 'manual'). Một dòng source = 'notification' nào ở đây là lỗi (CHECK chk_transactions_bank_event_key phải chặn nó).
+```
