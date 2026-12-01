@@ -107,6 +107,42 @@ public class ForecastServiceTests
         result.Method.Should().Be(ForecastMethods.MeanDowIncomeSumBand, "kết quả mang phương pháp đã tính, để ảnh chụp không phải đọc lại cấu hình");
     }
 
+    // Ultrareview PR #51: bản ghi đã đổi cấu trúc (CachedSpendingBaseline) phải nằm ở khoá MỚI có phiên bản. Bản cũ (rollback hoặc chạy song song) đọc
+    // khoá cũ; gặp bản ghi kiểu mới ở đó thì nó dựng một SpendingBaseline toàn null và lỗi 500.
+    private string OldBaselineKey => $"user:{_userId}:forecast_baseline:{Today:yyyy-MM-dd}";
+
+    private void MonthlyTotalBudget()
+        => _budgets.Setup(r => r.GetListForUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(
+            [new Budget { Id = Guid.NewGuid(), UserId = _userId, LimitCents = 3_000_000, PeriodType = BudgetPeriodType.Monthly }]);
+
+    [Fact]
+    public async Task Cashflow_TheNewBaselineFormatIsNeverStoredUnderTheOldKey()
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
+        MonthlyTotalBudget();   // cơ sở "budget": loại được ghi vào bộ nhớ đệm
+
+        var result = await _service.GetCashflowAsync(_userId, null, null);
+
+        result.Basis.Should().Be(SpendingBaseline.BasisBudget);
+        CacheKeys.ForecastBaseline(_userId, Today).Should().NotBe(OldBaselineKey);
+        _cache.Verify(c => c.SetAsync(CacheKeys.ForecastBaseline(_userId, Today), It.IsAny<CachedSpendingBaseline>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Once);
+        _cache.Verify(c => c.SetAsync(OldBaselineKey, It.IsAny<It.IsAnyType>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()), Times.Never);
+        _cache.Verify(c => c.GetAsync<It.IsAnyType>(OldBaselineKey, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Cashflow_AnOldFormatEntryUnderTheOldKeyIsIgnored_AndTheBaselineIsRecomputed()
+    {
+        _accounts.Setup(r => r.GetListByUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([Wallet(10_000_000)]);
+        MonthlyTotalBudget();
+        var old = new SpendingBaseline([9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9, 9, 9, 9], [9, 9, 9, 9, 9, 9, 9], ForecastConfidence.Normal, 99, SpendingBaseline.BasisHistory);
+        _cache.Setup(c => c.GetAsync<SpendingBaseline>(OldBaselineKey, It.IsAny<CancellationToken>())).ReturnsAsync(old);
+
+        var result = await _service.GetCashflowAsync(_userId, null, null);
+
+        result.Basis.Should().Be(SpendingBaseline.BasisBudget, "bản ghi kiểu cũ ở khoá cũ không được đọc; tính lại từ ngân sách");
+    }
+
     [Fact]
     public async Task Cashflow_ABaselineCachedUnderAnotherMethodIsNotReused()
     {

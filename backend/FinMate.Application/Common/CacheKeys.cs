@@ -11,8 +11,12 @@ public static class CacheKeys
 
     public static readonly TimeSpan BudgetSummaryTtl = TimeSpan.FromMinutes(5);
 
-    /// <summary>Thói quen chi tiêu dùng cho dự báo, tính từ lịch sử KHÔNG gồm hôm nay nên chỉ đổi khi sang ngày mới hoặc khi user sửa dữ liệu dự báo.</summary>
-    public static string ForecastBaseline(Guid userId, DateOnly date) => $"user:{userId}:forecast_baseline:{date:yyyy-MM-dd}";
+    /// <summary>
+    /// Thói quen chi tiêu dùng cho dự báo, tính từ lịch sử KHÔNG gồm hôm nay nên chỉ đổi khi sang ngày mới hoặc khi user sửa dữ liệu dự báo.
+    /// <c>v2</c>: giá trị là <c>CachedSpendingBaseline</c> { Method, Baseline } (PR #51). Khoá cũ <c>forecast_baseline</c> giữ <c>SpendingBaseline</c> trần;
+    /// không đọc, không ghi nó, để bản cũ (rollback hoặc chạy song song) không gặp cấu trúc mới ở khoá của nó. Đổi cấu trúc lần nữa thì tăng phiên bản.
+    /// </summary>
+    public static string ForecastBaseline(Guid userId, DateOnly date) => $"user:{userId}:forecast_baseline_v2:{date:yyyy-MM-dd}";
 
     /// <summary>Ngữ cảnh hội thoại ngắn hạn của agent (các "ô" có cấu trúc của lượt trước, không có văn bản thô). TTL: <c>AgentLimits.ConversationTtl</c>.</summary>
     public static string AgentConversation(Guid userId) => $"user:{userId}:agent_conversation";
