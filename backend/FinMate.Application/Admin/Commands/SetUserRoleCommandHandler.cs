@@ -118,10 +118,10 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
 
         if (command.Role.Rank() < previousRole.Rank())
         {
-            // Mọi lần giảm quyền, kể cả Admin xuống OpsManager. Vai trò nằm TRONG access token và không được tra lại DB mỗi request, nên hạ quyền
-            // KHÔNG có hiệu lực ngay: token cũ vẫn ghi vai trò cũ tới hết TTL 15 phút. Thu hồi
-            // refresh token chặn họ gia hạn, kẹp cửa sổ leo thang đặc quyền ở đúng 15 phút đó.
-            // Cùng đánh đổi đã ghi ở SetUserLockCommandHandler.
+            // Mọi lần giảm quyền, kể cả Admin xuống OpsManager. Vai trò nằm TRONG access token và không được tra lại DB mỗi request, nên phải làm cả hai:
+            // thu hồi refresh token (chặn gia hạn) và đánh dấu thu hồi access token (IAccessTokenRevocationStore, mốc tính theo mili giây), để token cũ
+            // còn ghi vai trò cũ bị 401 ngay; phiên đăng nhập lại sau đó mang vai trò mới và dùng được ngay.
+            // Chỉ khi Redis lỗi thì phép kiểm tra cho qua (fail-open) và token cũ còn sống tới hết JWT_ACCESS_TTL_MINUTES (15 phút); refresh vẫn bị chặn.
             await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
             if (_revocation is not null)
             {

@@ -62,7 +62,8 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
         {
             // Vai trò và danh tính nằm trong access token, không tra lại DB mỗi request. Thu hồi
             // refresh token chặn họ gia hạn; đánh dấu thu hồi access token chặn luôn phiên đang cầm,
-            // nên khóa có hiệu lực ngay chứ không đợi hết TTL (15 phút).
+            // nên khóa có hiệu lực ngay chứ không đợi hết TTL (15 phút). Chỉ khi Redis lỗi (fail-open) thì token cũ còn sống tới hết TTL;
+            // refresh vẫn bị chặn và RefreshTokenCommandHandler từ chối tài khoản bị khoá.
             await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, ct);
             if (_revocation is not null)
             {
