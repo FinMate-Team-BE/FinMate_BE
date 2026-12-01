@@ -102,7 +102,19 @@ public class FinancialAccount
         }
     }
 
-    /// <summary>Bỏ mốc (số dư không đổi): điều chỉnh tay, hoặc giao dịch tạo mốc bị chuyển sang ví khác. Thông báo sau lấy số lại từ đầu.</summary>
+    /// <summary>
+    /// Điều chỉnh số dư tay (ultrareview PR #55, F3): số người dùng vừa đặt là sự thật tại <paramref name="at"/>, nên mọi sự kiện ngân hàng không muộn
+    /// hơn nó coi như đã gồm (một nháp cũ xác nhận sau đó không được đè số này). Mốc = (at, at), không có giao dịch tạo mốc; vị từ chỉ còn so thời
+    /// điểm, với package của chính ví.
+    /// </summary>
+    public void AnchorAtAdjustment(DateTimeOffset at)
+    {
+        BankBalanceAsOf = at;
+        BankBalanceReceivedAt = at;
+        BankBalanceTransactionId = null;
+    }
+
+    /// <summary>Bỏ mốc (số dư không đổi): giao dịch tạo mốc bị chuyển sang ví khác. Thông báo sau lấy số lại từ đầu.</summary>
     public void ClearBankAnchor()
     {
         BankBalanceAsOf = null;

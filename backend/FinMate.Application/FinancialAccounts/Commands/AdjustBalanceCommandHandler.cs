@@ -7,7 +7,8 @@ using FluentValidation;
 namespace FinMate.Application.FinancialAccounts.Commands;
 
 /// <summary>
-/// Ghi số dư mới, bỏ mốc số dư ngân hàng (thông báo sau lấy số lại từ đầu), ghi audit (ví, số dư cũ, số dư mới), tất cả trong MỘT lần lưu. Không
+/// Ghi số dư mới, dời mốc số dư ngân hàng tới thời điểm điều chỉnh (sự kiện ngân hàng cũ hơn coi như đã gồm; thông báo mới hơn lấy số như thường),
+/// ghi audit (ví, số dư cũ, số dư mới), tất cả trong MỘT lần lưu. Không
 /// nhận ghi chú (quyết định 2026-12-01). Ví có <c>xmin</c>: một lượt đổi số dư khác chạy cùng lúc làm lượt này thử lại trên số mới
 /// (<c>RetryingAdjustBalanceCommandHandler</c>).
 /// </summary>
@@ -34,10 +35,11 @@ public class AdjustBalanceCommandHandler : IAdjustBalanceCommandHandler
         var account = await _accounts.GetByIdAsync(command.AccountId, command.UserId, ct)
             ?? throw new NotFoundException("FinancialAccount", command.AccountId);
 
+        var now = DateTimeOffset.UtcNow;
         var oldBalance = account.BalanceCents;
         account.BalanceCents = command.TargetBalanceCents!.Value;   // validator đã chặn null
-        account.ClearBankAnchor();
-        account.UpdatedAt = DateTimeOffset.UtcNow;
+        account.AnchorAtAdjustment(now);   // F3: không xoá mốc; sự kiện ngân hàng cũ hơn coi như đã gồm trong số vừa đặt
+        account.UpdatedAt = now;
 
         // LogAsync gọi SaveChanges của cùng DbContext: số dư, mốc và dòng audit vào DB cùng một lần.
         await _audit.LogAsync(

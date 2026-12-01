@@ -30,7 +30,7 @@ Không có trường ghi chú: endpoint không nhận và không lưu chữ tự
 
 Hành vi:
 - Không tạo giao dịch nào, nên không là chi hay thu ở báo cáo, ngân sách, dự báo thói quen.
-- Ghi số dư mới, **bỏ mốc số dư ngân hàng** (thông báo sau lấy số lại từ đầu), ghi audit `FinancialAccount.BalanceAdjusted` với ví, số dư cũ, số dư mới. Ba việc vào DB cùng một lần lưu.
+- Ghi số dư mới, **dời mốc số dư ngân hàng tới thời điểm điều chỉnh**: mọi sự kiện ngân hàng không muộn hơn lúc điều chỉnh coi như đã gồm trong số vừa đặt (xác nhận một nháp cũ sau đó không đổi số này); thông báo mới hơn lấy số ngân hàng như thường. Ghi audit `FinancialAccount.BalanceAdjusted` với ví, số dư cũ, số dư mới. Ba việc vào DB cùng một lần lưu.
 - Kích hoạt kiểm tra cảnh báo dự báo (số dư thấp) như sau mọi giao dịch.
 - Chỉ chủ ví gọi được; ví của người khác hoặc đã xoá trả 404.
 - Giới hạn tần suất theo người dùng: mặc định 5 lần/phút (`RATE_LIMIT_BALANCE_ADJUSTMENT_PER_MINUTE`), vượt thì 429.

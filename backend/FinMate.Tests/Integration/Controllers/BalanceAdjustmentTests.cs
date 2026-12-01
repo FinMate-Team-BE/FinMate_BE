@@ -28,7 +28,7 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
             new { targetBalanceCents = target });
 
     [Fact]
-    public async Task Adjusting_SetsTheBalance_DropsTheBankAnchor_AndCreatesNoTransaction()
+    public async Task Adjusting_SetsTheBalance_MovesTheBankAnchorToTheAdjustment_AndCreatesNoTransaction()
     {
         var w = await _api.StartAsync();
         var anchor = await _api.NotifyAsync(w, 200_000, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(-1), 800_000);
@@ -39,7 +39,7 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await _api.BalanceAsync(w.Vcb)).Should().Be(812_345);
-        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(anchor)).Should().BeFalse("mốc ngân hàng bị bỏ");
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(anchor)).Should().BeTrue("mốc dời tới thời điểm điều chỉnh: sự kiện cũ hơn đã gồm trong số vừa đặt");
         (await _api.Base.WithDbAsync(db => db.Transactions.CountAsync(t => t.UserId == w.UserId))).Should().Be(before, "không tạo giao dịch");
     }
 
@@ -141,5 +141,34 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
         (await AdjustAsync(w, w.Vcb, 0)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         (await _api.BalanceAsync(w.Vcb)).Should().Be(0);
+    }
+
+    /// <summary>
+    /// Ultrareview PR #55 (F3): điều chỉnh không xoá mốc mà đặt mốc = thời điểm điều chỉnh. Một nháp cũ hơn còn trong Chờ duyệt, xác nhận sau khi điều
+    /// chỉnh, không được lấy số ngân hàng cũ của nó đè lên số người dùng vừa đặt.
+    /// </summary>
+    [Fact]
+    public async Task ConfirmingAnOlderDraftAfterAnAdjustment_KeepsTheAdjustedBalance()
+    {
+        var w = await _api.StartAsync();
+        var older = await _api.NotifyAsync(w, 100_000, DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-2), 900_000);
+
+        (await AdjustAsync(w, w.Vcb, 750_000)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await _api.ConfirmAsync(w, older);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(750_000, "số vừa điều chỉnh đã gồm mọi sự kiện ngân hàng trước nó");
+    }
+
+    [Fact]
+    public async Task ADraftAfterTheAdjustment_IsAppliedAndAdoptsTheNewBankBalance()
+    {
+        var w = await _api.StartAsync();
+        (await AdjustAsync(w, w.Vcb, 750_000)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var later = await _api.NotifyAsync(w, 100_000, DateTimeOffset.UtcNow.AddMinutes(1), DateTimeOffset.UtcNow.AddMinutes(1), 650_000);
+
+        await _api.ConfirmAsync(w, later);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(650_000);
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(later)).Should().BeTrue("thông báo sau điều chỉnh thành mốc mới");
     }
 }

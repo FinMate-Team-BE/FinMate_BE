@@ -183,4 +183,19 @@ public class FinancialAccountCoversTests
         momo.Covers(Transfer("com.VCB")).Should().BeFalse("khoá của chiều tiền ra VCB không nói gì về số MoMo");
         momo.Covers(Transfer(null)).Should().BeFalse("vế đích không có package thì không đoán");
     }
+
+    /// <summary>F3: mốc do điều chỉnh tay không có id giao dịch; nhánh "t là giao dịch tạo mốc" không được khớp nhầm, chỉ còn so thời điểm.</summary>
+    [Fact]
+    public void AnAdjustmentAnchor_HasNoTransaction_AndOnlyTheTimeComparisonApplies()
+    {
+        var w = Wallet();
+        w.AnchorAtAdjustment(Ten);
+
+        w.Covers(Bank(w, Ten.AddMinutes(-1), Ten.AddMinutes(-1), 1)).Should().BeTrue("trước điều chỉnh");
+        w.Covers(Bank(w, Ten, Ten, 1)).Should().BeTrue("cùng thời điểm và lúc nhận: không sau điều chỉnh");
+        w.Covers(Bank(w, Ten.AddMinutes(1), Ten.AddMinutes(1), 1)).Should().BeFalse("sau điều chỉnh");
+        w.Covers(new Transaction { Id = Guid.Empty, FinancialAccountId = w.Id, Source = TransactionSource.Notification, BankPackageName = "com.VCB",
+            BankTransactedAt = Ten.AddMinutes(1), BankReceivedAt = Ten.AddMinutes(1), TransactedAt = Ten.AddMinutes(1) })
+            .Should().BeFalse("id rỗng không khớp với mốc không có id");
+    }
 }
