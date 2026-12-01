@@ -13,6 +13,31 @@ public class BudgetPeriod
 
     public long SpentCents { get; set; }
 
+    /// <summary>
+    /// Chi ròng CHƯA chặn của kỳ (review 2026-12-01, G10), chỉ biết khi kỳ đã được tính lại từ giao dịch (<c>RecomputeAsync</c>, mọi thao tác có dính
+    /// hoàn tiền). Null = chưa biết: kỳ được cộng dồn từ 0 (có thể tạo lười cho một tháng cũ), nên giữ cách cũ là chặn ở 0 sau mỗi delta.
+    /// </summary>
+    public long? NetSpentCents { get; set; }
+
+    /// <summary>Cộng một delta chi tiêu. Đã biết chi ròng thì cộng vào đó rồi chặn; chưa biết thì chặn ngay như trước.</summary>
+    public void AddSpend(long deltaCents)
+    {
+        if (NetSpentCents is { } net)
+        {
+            SetNetSpend(net + deltaCents);
+            return;
+        }
+
+        SpentCents = Math.Max(0, SpentCents + deltaCents);
+    }
+
+    /// <summary>Chi ròng vừa tính lại từ giao dịch: nhớ nó, và hiển thị phần chặn ở 0 (BR-RF-06).</summary>
+    public void SetNetSpend(long netCents)
+    {
+        NetSpentCents = netCents;
+        SpentCents = Math.Max(0, netCents);
+    }
+
     // 3 mức cảnh báo theo Core Flow 3 (ARCHITECTURE.md §0 quyết định #2). Mỗi mức là một dấu
     // vết riêng vì mỗi mức chỉ được bắn đúng 1 lần trong 1 chu kỳ. Đặt tên theo MỨC chứ không theo
     // phần trăm: T1 và T2 do người dùng chỉnh (mặc định 70 và 90), chỉ mức "vượt hạn mức" cố định ở 100%.

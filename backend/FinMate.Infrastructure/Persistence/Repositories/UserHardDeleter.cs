@@ -139,7 +139,7 @@ public class UserHardDeleter : IUserHardDeleter
         var scope = BudgetSpendScope.GroupAll(period.GroupId, period.CategoryId, period.GroupCategoryId, period.Start, period.End);
         var spent = Math.Max(0, await new GroupFinanceRepository(_context).SumGroupNetSpendAsync(scope, [], [], ct));
         await _context.BudgetPeriods.Where(p => p.Id == period.PeriodId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SpentCents, spent).SetProperty(p => p.UpdatedAt, DateTimeOffset.UtcNow), ct);
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SpentCents, spent).SetProperty(p => p.NetSpentCents, (long?)null).SetProperty(p => p.UpdatedAt, DateTimeOffset.UtcNow), ct);   // chi ròng về "chưa biết" (G10)
     }
 
     /// <summary>Trạng thái hoàn thành giữ nguyên: nhóm đã đạt mục tiêu thì đó vẫn là sự thật, chỉ số tiền phản ánh phần còn lại.</summary>

@@ -333,6 +333,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("limit_cents");
 
+                    b.Property<long?>("NetSpentCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_spent_cents");
+
                     b.Property<DateTimeOffset>("PeriodEnd")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("period_end");
