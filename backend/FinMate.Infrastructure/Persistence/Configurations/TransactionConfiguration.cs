@@ -38,6 +38,10 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
                 "source IN ('notification','manual','voice','receipt','support')");
             t.HasCheckConstraint("chk_transactions_status", "status IN ('draft','confirmed')");
 
+            // Review 2026-12-01 (G3): trần 100 tỷ (MoneyLimits.MaxAmountCents) cho mọi đường ghi. Migration thêm nó NOT VALID: dòng cũ không bị kiểm,
+            // dòng mới thì có; VALIDATE sau khi đã đếm trên DB thật (mô tả PR, "Việc cần làm khi deploy").
+            t.HasCheckConstraint("chk_transactions_amount_range", "amount_cents > 0 AND amount_cents <= 100000000000");
+
             // Chuyển khoản nội bộ không phải chi tiêu nên không có gì để chia sẻ.
             t.HasCheckConstraint("chk_transactions_group_shareable", "group_id IS NULL OR transaction_type <> 'transfer'");
             t.HasCheckConstraint("chk_transactions_group_category", "group_category_id IS NULL OR group_id IS NOT NULL");

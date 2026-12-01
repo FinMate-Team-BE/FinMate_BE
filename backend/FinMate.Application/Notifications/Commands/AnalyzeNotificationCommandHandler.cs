@@ -180,7 +180,7 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
         await _notificationLogRepository.AddAiResultAsync(aiResult, ct);
 
         var outcome = pipelineResult == PipelineResult.Financial
-            && aiResult.AmountCents is > 0
+            && aiResult.AmountCents is > 0 and <= Common.MoneyLimits.MaxAmountCents   // G3: trần 100 tỷ như mọi đường nhập khác
             && aiResult.TransactionType is not null
                 ? await CreateDraftAsync(command, account, log, aiResult, now, ct)
                 : DraftOutcome.None;

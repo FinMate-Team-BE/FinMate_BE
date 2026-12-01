@@ -434,4 +434,20 @@ public class ConfirmTransactionCommandHandlerTests
         _merchantCategoryOverrides.Verify(
             r => r.AddAsync(It.IsAny<MerchantCategoryOverride>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    /// <summary>Review 2026-12-01, G3: một nháp cũ vượt trần 100 tỷ (tạo trước khi có trần) không được xác nhận vào ví.</summary>
+    [Fact]
+    public async Task HandleAsync_ADraftAboveTheCap_IsRefusedAndTouchesNothing()
+    {
+        var userId = Guid.NewGuid();
+        var (transaction, account) = DraftDebit(userId, FinMate.Application.Common.MoneyLimits.MaxAmountCents + 1);
+        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+
+        var act = () => _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
+
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(TransactionErrorCodes.AmountTooLarge);
+        account.BalanceCents.Should().Be(1_000_000);
+        transaction.Status.Should().Be(TransactionStatus.Draft);
+    }
 }

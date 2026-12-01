@@ -108,4 +108,24 @@ public class RetryFailedNotificationDuplicateTests
         draft.BankReceivedAt.Should().Be(_log.ReceivedAt);
         draft.BankPackageName.Should().Be("com.VCB");
     }
+
+    /// <summary>Review 2026-12-01, G3: job thử lại cũng áp trần 100 tỷ, không tạo nháp vượt trần.</summary>
+    [Fact]
+    public async Task ARetriedAmountAboveTheCap_CreatesNoDraft()
+    {
+        _ai.Setup(c => c.AnalyzeAsync(It.IsAny<AnalyzeRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AnalyzeResponse(
+                "financial",
+                new ClassifierResult("financial", 0.97),
+                new ExtractionResult(FinMate.Application.Common.MoneyLimits.MaxAmountCents + 1, "debit", null, null, DateTimeOffset.UtcNow, null, 0.9),
+                new CategorizationResult("food", 0.9),
+                new DuplicateResult(false, null),
+                new ModelVersions("1", "1", "1"),
+                10));
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        _saved.Should().BeEmpty();
+    }
 }

@@ -79,7 +79,7 @@ public class RetryFailedNotificationJob
 
                 // Phase 82: như đường chính, cờ trùng của AI không còn làm mất thông báo; job không gửi push, nháp nghi trùng chờ trong tab Chờ duyệt.
                 var duplicateOf = pipelineResult == PipelineResult.Financial
-                    && aiResult.AmountCents is > 0
+                    && aiResult.AmountCents is > 0 and <= FinMate.Application.Common.MoneyLimits.MaxAmountCents   // G3
                     && aiResult.TransactionType is not null
                     && log.FinancialAccountId is not null
                         ? await CreateDraftAsync(log, aiResult, ct)

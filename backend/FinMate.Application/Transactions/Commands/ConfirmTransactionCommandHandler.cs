@@ -82,6 +82,12 @@ public class ConfirmTransactionCommandHandler : IConfirmTransactionCommandHandle
                 "Giao dịch đã được xác nhận hoặc không còn ở trạng thái nháp.");
         }
 
+        // G3 (review 2026-12-01): nháp cũ tạo trước khi đường thông báo có trần thì không được vào ví.
+        if (transaction.AmountCents is <= 0 or > Common.MoneyLimits.MaxAmountCents)
+        {
+            throw new BusinessRuleException(TransactionErrorCodes.AmountTooLarge, Common.MoneyLimits.TooLargeMessage);
+        }
+
         if (command.LoanId is not null)
         {
             EnsureLoanConfirmShape(command);
