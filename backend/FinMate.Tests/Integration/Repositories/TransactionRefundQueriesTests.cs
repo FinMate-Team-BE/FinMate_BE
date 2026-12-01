@@ -190,12 +190,11 @@ public class TransactionRefundQueriesTests : IClassFixture<ReceiptScanDbFixture>
         var scope = BudgetSpendScope.Personal(s.User, s.Shopping, month.From, month.To);
         (await repo.SumNetSpendAsync(scope, [])).Should().Be(600_000);
         (await repo.SumNetSpendAsync(scope, [refund])).Should().Be(900_000);
-        (await repo.SumConfirmedSpendAsync(s.User, s.Shopping, month.From, month.To)).Should().Be(600_000);
-        (await repo.SumConfirmedSpendAsync(s.User, null, month.From, month.To)).Should().Be(600_000);
+        (await repo.SumNetSpendAsync(BudgetSpendScope.Personal(s.User, null, month.From, month.To), [])).Should().Be(600_000);
     }
 
     [Fact]
-    public async Task ConfirmedSpend_NeverGoesBelowZero_ButNetSpendDoes()
+    public async Task NetSpend_GoesBelowZero_ForACrossMonthRefund()
     {
         var (db, repo) = NewRepo();
         await using var _ = db;
@@ -207,6 +206,5 @@ public class TransactionRefundQueriesTests : IClassFixture<ReceiptScanDbFixture>
         await InsertAsync(db, s, "credit", 900_000, Now, relation: "refund", related: october);
 
         (await repo.SumNetSpendAsync(BudgetSpendScope.Personal(s.User, s.Shopping, november.From, november.To), [])).Should().Be(-900_000);
-        (await repo.SumConfirmedSpendAsync(s.User, s.Shopping, november.From, november.To)).Should().Be(0);
     }
 }

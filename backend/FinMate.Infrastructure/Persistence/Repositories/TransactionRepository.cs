@@ -179,14 +179,6 @@ public class TransactionRepository : ITransactionRepository
     public Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(t => t.CategoryId == categoryId, ct);
 
-    public async Task<long> SumConfirmedSpendAsync(
-        Guid userId,
-        Guid? categoryId,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken ct = default)
-        => Math.Max(0, await SumNetSpendAsync(BudgetSpendScope.Personal(userId, categoryId, from, to), [], ct));
-
     public async Task<long> SumNetSpendAsync(Expression<Func<Transaction, bool>> scope, IReadOnlyCollection<Guid> excludeTransactionIds, CancellationToken ct = default)
     {
         var query = _context.Transactions.Where(scope).Where(BudgetSpendScope.Counts);
