@@ -136,6 +136,35 @@ public class FuelParsingTests
     public void OneSourceIsEnoughWhenConfiguredSo()
         => FuelPriceConfirmer.Confirm([Table(21150)], NoPrices, Settings with { MinAgreeingSources = 1 }).Confirmed.Should().ContainSingle();
 
+    // Review PR #49: thông cáo chỉ có giá vùng 1, bảng giá có cả hai vùng. Cùng vùng 1 thì là đồng ý, không phải mâu thuẫn.
+    private static SourceFuelTable Source(string domain, long region1, long? region2, bool official = false)
+        => new(domain, [new FuelReading(FuelKeys.E10Ron95Level3, region1, region2)], official);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ASourceWithoutRegionTwo_AgreesWithOneThatHasIt(bool official)
+    {
+        var result = FuelPriceConfirmer.Confirm(
+            [Source("release.vn", 21150, null, official), Source("table.vn", 21150, 21550, official)], NoPrices, Settings);
+
+        var confirmed = result.Confirmed.Should().ContainSingle().Subject;
+        (confirmed.Region1PriceCents, confirmed.Region2PriceCents).Should().Be((21150L, (long?)21550));
+        result.Domains![FuelKeys.E10Ron95Level3].Should().BeEquivalentTo("release.vn", "table.vn");
+    }
+
+    [Fact]
+    public void DifferentRegionTwoPrices_AreStillADisagreement()
+        => FuelPriceConfirmer.Confirm(
+                [Source("a.vn", 21150, 21550), Source("b.vn", 21150, 21650), Source("release.vn", 21150, null)], NoPrices, Settings)
+            .Confirmed.Should().BeEmpty();
+
+    [Fact]
+    public void ADifferentRegionOnePriceWithoutRegionTwo_IsStillADisagreement()
+        => FuelPriceConfirmer.Confirm(
+                [Source("release.vn", 21650, null, official: true), Source("table.vn", 21150, 21550, official: true)], NoPrices, Settings)
+            .Confirmed.Should().BeEmpty();
+
     [Fact]
     public void SourcesThatDisagree_ConfirmNothing()
         => FuelPriceConfirmer.Confirm([Table(21150), Table(21650)], NoPrices, Settings).Confirmed.Should().BeEmpty();

@@ -87,9 +87,9 @@ public static class FuelPriceConfirmer
         {
             var official = fuel.Where(entry => entry.Table.Official).ToList();
             var candidates = official.Count > 0
-                ? official.GroupBy(entry => entry.Reading).ToList()
-                : fuel.GroupBy(entry => entry.Reading)
-                    .Where(group => group.Select(entry => entry.Table.Owner ?? entry.Table.Domain).Distinct().Count() >= settings.MinAgreeingSources)
+                ? Agreements(official)
+                : Agreements(fuel.ToList())
+                    .Where(group => group.Members.Select(entry => entry.Table.Owner ?? entry.Table.Domain).Distinct().Count() >= settings.MinAgreeingSources)
                     .ToList();
 
             // Không phe nào đủ, hoặc nhiều phe cùng đủ (kể cả hai nguồn official khác nhau): không biết phe nào đúng.
@@ -99,8 +99,8 @@ public static class FuelPriceConfirmer
             }
 
             agreedFuels++;
-            var reading = candidates[0].Key;
-            var agreedDomains = candidates[0].Select(entry => entry.Table.Domain).Distinct().ToList();
+            var reading = candidates[0].Reading;
+            var agreedDomains = candidates[0].Members.Select(entry => entry.Table.Domain).Distinct().ToList();
             if (heldStale is not null && heldStale.TryGetValue(reading.FuelKey, out var stale) && SamePrice(stale, reading))
             {
                 continue;
@@ -129,6 +129,23 @@ public static class FuelPriceConfirmer
 
         return new FuelConfirmation(confirmed, heldBack, agreedFuels, domains);
     }
+
+    /// <summary>
+    /// Các "phe" giá của một loại: cùng vùng 1 và không nói ngược nhau về vùng 2. Nguồn không đăng giá vùng 2 (thông cáo) đứng cùng phe với nguồn có,
+    /// và phe lấy giá vùng 2 từ nguồn có đăng. Hai giá vùng 2 khác nhau là hai phe.
+    /// </summary>
+    private static List<(FuelReading Reading, List<(SourceFuelTable Table, FuelReading Reading)> Members)> Agreements(
+        IReadOnlyList<(SourceFuelTable Table, FuelReading Reading)> entries)
+        => entries.GroupBy(entry => entry.Reading.Region1PriceCents)
+            .SelectMany(sameRegion1 =>
+            {
+                var region2 = sameRegion1.Select(entry => entry.Reading.Region2PriceCents).Where(price => price is not null).Distinct()
+                    .DefaultIfEmpty(null);
+                return region2.Select(price => (
+                    Reading: sameRegion1.First().Reading with { Region2PriceCents = price },
+                    Members: sameRegion1.Where(entry => entry.Reading.Region2PriceCents is null || entry.Reading.Region2PriceCents == price).ToList()));
+            })
+            .ToList();
 
     /// <summary>Nguồn không có giá vùng 2 thì chỉ so vùng 1, để đổi từ bảng giá sang thông cáo không tạo ra một "lần đổi giá" giả.</summary>
     private static bool SamePrice(FuelReading stored, FuelReading reading)
