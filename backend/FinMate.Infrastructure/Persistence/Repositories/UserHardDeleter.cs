@@ -137,9 +137,12 @@ public class UserHardDeleter : IUserHardDeleter
         // Phase 85 (D13, kịch bản h): cộng cả khoản chi từ quỹ. Dòng quỹ của người bị xoá ở lại (chỉ mất tên), nên nếu chỉ cộng giao dịch thì kỳ này
         // mất luôn phần chi từ quỹ của cả nhóm.
         var scope = BudgetSpendScope.GroupAll(period.GroupId, period.CategoryId, period.GroupCategoryId, period.Start, period.End);
-        var spent = Math.Max(0, await new GroupFinanceRepository(_context).SumGroupNetSpendAsync(scope, [], [], ct));
+        // Greptile PR #55: lưu tổng THÔ vào net_spent_cents, chỉ chặn ở 0 cho spent_cents (cùng luật với BudgetPeriod.SetNetSpend), để một khoản hoàn
+        // còn lại của người ở lại vẫn được nhớ cho các khoản chi sau.
+        var net = await new GroupFinanceRepository(_context).SumGroupNetSpendAsync(scope, [], [], ct);
+        var spent = BudgetPeriod.Displayed(net);
         await _context.BudgetPeriods.Where(p => p.Id == period.PeriodId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SpentCents, spent).SetProperty(p => p.NetSpentCents, (long?)null).SetProperty(p => p.UpdatedAt, DateTimeOffset.UtcNow), ct);   // chi ròng về "chưa biết" (G10)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SpentCents, spent).SetProperty(p => p.NetSpentCents, (long?)net).SetProperty(p => p.UpdatedAt, DateTimeOffset.UtcNow), ct);
     }
 
     /// <summary>Trạng thái hoàn thành giữ nguyên: nhóm đã đạt mục tiêu thì đó vẫn là sự thật, chỉ số tiền phản ánh phần còn lại.</summary>

@@ -31,12 +31,18 @@ public class BudgetPeriod
         SpentCents = Math.Max(0, SpentCents + deltaCents);
     }
 
-    /// <summary>Chi ròng vừa tính lại từ giao dịch: nhớ nó, và hiển thị phần chặn ở 0 (BR-RF-06).</summary>
+    /// <summary>
+    /// Chi ròng vừa tính lại từ giao dịch: nhớ nó, và hiển thị phần chặn ở 0 (BR-RF-06). MỌI chỗ tính lại một kỳ từ giao dịch (tính lại khi có hoàn,
+    /// tạo kỳ giữa tháng, xoá cứng một thành viên) phải đi qua đây hoặc <see cref="Displayed"/>, với tổng THÔ chưa chặn (Greptile PR #55).
+    /// </summary>
     public void SetNetSpend(long netCents)
     {
         NetSpentCents = netCents;
-        SpentCents = Math.Max(0, netCents);
+        SpentCents = Displayed(netCents);
     }
+
+    /// <summary>Số chi hiển thị của một chi ròng: chặn dưới ở 0. Dùng cho lệnh UPDATE hàng loạt không nạp entity (xoá cứng).</summary>
+    public static long Displayed(long netCents) => Math.Max(0, netCents);
 
     // 3 mức cảnh báo theo Core Flow 3 (ARCHITECTURE.md §0 quyết định #2). Mỗi mức là một dấu
     // vết riêng vì mỗi mức chỉ được bắn đúng 1 lần trong 1 chu kỳ. Đặt tên theo MỨC chứ không theo

@@ -68,8 +68,8 @@ public class CreateBudgetCommandHandlerTests
             .ReturnsAsync(category);
         _budgetRepository.Setup(r => r.ExistsAsync(userId, category.Id, BudgetPeriodType.Monthly, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        _transactionRepository.Setup(r => r.SumConfirmedSpendAsync(
-                userId, category.Id, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.SumNetSpendAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Transaction, bool>>>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(320_000);
 
         BudgetPeriod? added = null;
@@ -92,8 +92,8 @@ public class CreateBudgetCommandHandlerTests
 
         _budgetRepository.Setup(r => r.ExistsAsync(userId, null, BudgetPeriodType.Monthly, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        _transactionRepository.Setup(r => r.SumConfirmedSpendAsync(
-                userId, null, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.SumNetSpendAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Transaction, bool>>>(), It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
 
         var result = await _handler.HandleAsync(new CreateBudgetCommand(userId, null, 5_000_000));
