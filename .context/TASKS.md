@@ -1967,3 +1967,31 @@ Gộp `main` (PR #50) vào `dev/tuan` và sửa theo review Greptile của PR #4
 - [x] Đổi khoá Redis của mốc thu hồi (`auth:revoked-before-ms`): mốc ghi theo khoá cũ trong 16 phút trước lần triển khai bị bỏ qua. Quyết định không thêm code chuyển tiếp; xử lý bằng bước vận hành khi deploy (`docs/ops-runbook.md`, mục "Triển khai bản đổi khoá mốc thu hồi access token", và mô tả PR #51).
 - [ ] **Test phụ thuộc giờ chạy cần đồng hồ giả:** `GoalsAndReportsExtrasControllerTests.Monthly_summary_has_previous_month_income_and_change` và `.Category_breakdown_has_prev_saved_count_and_budget` lấy tháng theo UTC trong khi server tính theo giờ VN, nên đỏ từ 00:00 tới 07:00 sáng ngày 1 (đã thấy đỏ cả trên `cea9641a`); `ChatControllerTests.ADetailRequestListsMyOwnTransactionsOfThePeriodNewestFirst_AndLeavesOutLoans` tạo giao dịch "90 phút trước", rơi sang tháng trước quanh nửa đêm VN đầu tháng. Cùng loại với `TransferAggregatesTests.EverythingThisMonth_SeesNoSpendingAndNoIncome` ("1 giờ trước") và `LoanBookScenarioTests.C_BorrowFromHoa…` (ngày cuối tháng).
 - [ ] **OutOfMemory khi chạy full suite với `--memory=6g`:** `GroupPrivacyTests.InvitationTokensAndSharedAmountsDoNotReachTheLogs` ném `OutOfMemoryException` trong cả hai lượt full suite 2026-12-01 (chạy riêng thì xanh); `TransferAggregatesTests` cũng cần xem trong cùng lượt. Nghi bộ thu log của cả lượt chạy (xem mục test chập chờn ở Phase 101) giữ quá nhiều bản ghi.
+
+## Phase 103 — Sửa lỗi review giao dịch + số dư (2026-12-01, nhánh `fix/transactions-review`, chưa push)
+
+Review chỉ-để-review PR #53 (ghi tiền, số dư) và #54 (liên kết giữa giao dịch); đối chiếu, quyết định của chủ sản phẩm và thiết kế vị từ "số ngân hàng đã gồm" ở `docs/superpowers/plans/2026-12-01-transactions-review.md`. Mỗi lỗi một commit, TDD.
+- [x] TP1: nháp không còn trỏ được tới ví của người khác; hai hàm repository lọc theo user (`e5318786`).
+- [x] G11: chốt lại `daily_summaries` của ngày đã chốt sau xác nhận, sửa, xoá, tạo tay, chuyển ví (`6f1021fb`).
+- [x] Khoá sự kiện ngân hàng + mốc dạng cặp (migration `AddBankEventKey`, `AddBankEventIndex`), `BankEvent`, `FinancialAccount.Covers/Adopt` (`4bc9aeb4`, `5f85aef5`, `17b72f0a`).
+- [x] Vị từ trên mọi đường đổi số dư: G1, G2, G4, G5, G6, G13, G14, G15 (`40ac4247`).
+- [x] G3: trần 100 tỷ ở đường thông báo + CHECK `NOT VALID` (`21abe963`).
+- [x] Xoá `TransactionConfirmationEffects` (code chết) (`abc1955c`).
+- [x] `POST /financial-accounts/{id}/balance-adjustments` (`77c0a3d1`), tài liệu `docs/financial-accounts-api.md`, runbook.
+- [x] TP3 (`d535f954`), G17 (`b946431a`), G16 (`b2c09de3`), G9 (`7c1ad2e7`), G7 (`4779fc58`), G10 (`bcaba049`).
+- [ ] **Việc khi deploy:** đếm trước trên DB thật (mô tả PR), rồi `ALTER TABLE transactions VALIDATE CONSTRAINT chk_transactions_amount_range`.
+- [ ] **TP1, truy vấn chỉ đếm** trên DB demo/staging (câu lệnh trong tài liệu review): chưa chạy, không có quyền truy cập từ máy dev.
+- [ ] **Báo nhóm Flutter:** màn điều chỉnh số dư ở chi tiết ví; không tự tính số dư từ danh sách giao dịch; xác nhận nháp cũ có thể trả 422 `TRANSACTION_AMOUNT_TOO_LARGE`.
+- [ ] **Giới hạn đã biết (không sửa):**
+  - Vế đích của chuyển ví không bao giờ "đã gồm" trong số ngân hàng: xoá một chuyển ví đã gộp thông báo tiền vào ở ví đích vẫn trừ ví đích.
+  - Nhập tay đã xác nhận trước lần lấy số ngân hàng bị số đó "nuốt": xoá hay gộp nó vẫn đổi ví; người dùng sửa bằng điều chỉnh tay.
+  - Mốc cũ không tìm lại được giao dịch tạo mốc (backfill để NULL): so sánh nghiêm như trước, chuyển giao dịch tạo mốc cũ sang ví khác không bỏ mốc.
+  - Không có CHECK "giao dịch nguồn notification phải có khoá sự kiện" (dữ liệu cũ và test chèn thẳng); test kiến trúc thay thế.
+  - Kỳ ngân sách đã bị chặn ở 0 với chi ròng âm thật trước bản này vẫn sai tới lần tính lại sau.
+  - G8: hai giao dịch giống hệt trong cùng một phút, không mã tham chiếu, không số dư → lần sau bị coi là gửi lại (không sửa app).
+  - G12: xoá ví đua với tạo nháp từ thông báo của chính ví đó → nháp trỏ vào ví đã xoá.
+  - TP2: việc sau lưu (push, hộp thư, phản hồi AI) chạy trước commit của decorator `RowLocked*`.
+  - TP4: khoản nhập tay có ngày tương lai gần chặn việc lấy số ngân hàng tới khi qua ngày đó.
+  - Độ chính xác dự báo đo "số thực tế" bằng số dư lúc chụp + Σ giao dịch: lệch khi lấy số ngân hàng, khi xoá/sửa giao dịch đã gồm và khi điều chỉnh số dư. Về sau: chụp số dư ví lúc tới hạn.
+- [ ] **Câu hỏi còn mở:** ghi chú của điều chỉnh số dư hiện không lưu ở đâu; có muốn giữ trong metadata audit (Admin đọc) không.
+

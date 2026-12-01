@@ -266,3 +266,62 @@ Mỗi hàng là một test đỏ trước khi sửa; T25 và T10/T18/T23/T24 là
 - **Q1. Điều chỉnh số dư thủ công chưa tồn tại.** Đề xuất: `POST /financial-accounts/{id}/balance-adjustments { targetBalanceCents, note }`. Đường này ghi số dư mới, xoá mốc ngân hàng (ba cột về NULL, để thông báo sau lấy số lại từ đầu) và ghi một dòng audit; không tạo giao dịch, nên không là chi hay thu ở báo cáo nào. Phương án khác là tạo một giao dịch "điều chỉnh" loại `Transfer` không ví đích, nhưng như vậy sẽ hiện trong sổ và xuất dữ liệu. Chọn phương án nào?
 - **Q2. Vế đích của Transfer** (rủi ro 4): ghi giới hạn, hay thêm khoá sự kiện thứ hai ngay trong đợt này?
 - **Q3. Rủi ro 3**: chấp nhận số dư khác tổng sổ, và ghi vào `docs/` (API ví + runbook)?
+
+## Quyết định lượt 2 (chủ sản phẩm, 2026-12-01)
+
+Thiết kế vị từ được duyệt.
+- **Q1:** làm `POST /financial-accounts/{id}/balance-adjustments`.
+- **Q2:** vế đích của chuyển ví ghi là giới hạn đã biết.
+- **Q3:** chấp nhận số dư khác tổng sổ, và rà mọi chỗ giả định ngược lại (kết quả ở mục dưới).
+- Xoá `TransactionConfirmationEffects`.
+
+## Bước C: đã làm (2026-12-01)
+
+| Việc | Commit | Ghi chú |
+|---|---|---|
+| 1. Migration `AddBankEventKey` (5 cột) + backfill bước 1–4 | `4bc9aeb4` | Test trên DB ở trạng thái `main` có thông báo, có ví đã có mốc (`AddBankEventKeyMigrationTests`); bỏ backfill thì test đỏ. **Bước 5 (CHECK nguồn notification phải có khoá) bỏ**: các helper của test tích hợp chèn thẳng giao dịch nguồn notification không có log, nên đếm trên DB test ra khác 0. Ghi là giới hạn |
+| 2. `BankEvent` (Stamp / CopyKey / DetachLog / AttachLog / In) | `5f85aef5` | Gắn ở đường tạo nháp và job thử lại; gộp và chuyển đổi chép khoá trước khi tính số dư; lãi tách chép khoá của gốc (`LoanLinkSync`, `LoanService`); phí chuyển ví chép khoá của chiều tiền ra (`40ac4247`). Test kiến trúc cấm gán `NotificationLogId` hay ba cột khoá ngoài `BankEvent` |
+| 3. `FinancialAccount.Covers` / `Adopt` / `ClearBankAnchor` / `ReleaseAnchorOf` + `HasConfirmedNewerAsync` + index `ix_transactions_account_bank_event` | `17b72f0a` | Unit T1–T7 (`FinancialAccountCoversTests`). Test kiến trúc: chỉ `FinancialAccount` đọc và ghi ba cột mốc. Số dư ngân hàng ngoài `[0, 100 tỷ]` không được lấy |
+| 4. Áp vị từ cho từng đường | `40ac4247` | `BankCoverageTests` T1, T2, T4–T6, T8–T26. Chạy trên code trước khi sửa: T10, T18, T20, T23, T24, T25 xanh (cùng T1, T2, T5, T6, sửa ở bước 3); T8, T9, T11–T14, T16, T17, T19, T21, T22, T26 đỏ đúng con số dự kiến. Sau khi sửa: tất cả xanh |
+| 5. G3: trần 100 tỷ ở đường thông báo, job thử lại, xác nhận (`TRANSACTION_AMOUNT_TOO_LARGE`) + CHECK `chk_transactions_amount_range` | `21abe963` | CHECK thêm `NOT VALID` (dòng cũ chưa kiểm, dòng mới có); VALIDATE sau khi đếm trên DB thật |
+| Xoá `TransactionConfirmationEffects` | `abc1955c` | |
+| 6. Điều chỉnh số dư (Q1) | `77c0a3d1` | `BalanceAdjustmentTests` (10). Tài liệu `docs/financial-accounts-api.md` (quy tắc số dư, endpoint, "Báo nhóm Flutter"), runbook "số dư ví không khớp ngân hàng" |
+| 7. TP3 | `d535f954` | Unique của `client_request_id` thành lỗi thử lại được; lần thử lại trả bản đã lưu |
+| 7. G17 | `b946431a` | Thêm điều kiện cùng ví. **Không xảy ra được với dữ liệu hiện tại**: `uq_financial_accounts_user_package` cho mỗi người một ví cho mỗi app ngân hàng |
+| 7. G16 | `b2c09de3` | Thêm `RowLockedLink/Unlink`; test đua bắt được lỗi ngay lượt đầu trên code cũ |
+| 7. G9 | `7c1ad2e7` | Job thử lại nhận log `Pending` cũ hơn 10 phút; log đã có nháp thì chỉ đóng; xoá kết quả AI cũ trước khi ghi lại |
+| 7. G7 | `4779fc58` | Unique `uq_notification_logs_user_content_hash` (trừ Ignored); migration tách bản trùng cũ, không xoá log nào; code cũ trên index mới ra 500 trong test đua |
+| 7. G10 | `bcaba049` | Cột `budget_periods.net_spent_cents` (NULL = chưa biết), chỉ đường tính lại (có hoàn) ghi; sửa cả ngân sách cá nhân lẫn nhóm |
+
+Khác với thiết kế đã duyệt (đã cân nhắc, ghi lại để duyệt):
+- **G14, dòng phí:** thông báo đã gồm thì dòng "Phí giao dịch" **vẫn được tạo** (là chi tiêu thật, báo cáo phải thấy) nhưng không trừ ví. Thiết kế ghi "không trừ phí"; T22 kiểm cả hai điều.
+- **T7 (cùng package, ví khác) không dựng được**: `uq_financial_accounts_user_package`. Nhánh thiếu package của vị từ có unit test. G5 vì vậy chỉ còn ca "khác ngân hàng" (T6).
+- **T20 xanh cả trước lẫn sau**: khi nhập tay có ngày **sau** lần lấy số, code cũ cũng ra đúng 800.000 do hai lỗi bù nhau. Test giữ lại để bảo vệ.
+- **T21 dựng qua "không trùng"**: nháp đang nghi trùng không gắn khoản vay được (`LoanPolicy.IsEligible`), nên ca G15 chỉ xảy ra khi người dùng bấm "không trùng", gắn khoản vay, rồi lại gộp. Vẫn là P2.
+- **G10 không lưu số ròng cho mọi kỳ**: kỳ của tháng cũ được tạo lười với gốc 0, nên "số ròng" của nó không đúng; chặn ở 0 sau mỗi delta đang che đúng trường hợp đó.
+- **`note` của điều chỉnh số dư không được lưu ở đâu**: anh/chị dặn audit ghi số dư cũ/mới và không ghi ghi chú vào log, nên ghi chú chỉ được kiểm. Nếu muốn giữ nó (ví dụ trong metadata audit, chỉ Admin đọc được) thì chỉ cần thêm một trường.
+
+## Q3: những chỗ ngầm giả định "số dư = tổng sổ"
+
+| Chỗ | Có giả định không | Ảnh hưởng của quy tắc mới |
+|---|---|---|
+| Dự báo dòng tiền (`ForecastService.cs:139, 258`, `CashflowEngine`) | **Không.** Điểm xuất phát là số dư ví hiện tại (`a.BalanceCents`), rồi chiếu tới bằng thói quen và khoản định kỳ. Không dựng lại số dư từ giao dịch | **Không bị ảnh hưởng**, và còn đúng hơn: số dư khởi đầu bám số ngân hàng thay vì bị lệch sau mỗi lần xoá/sửa |
+| Dựng số dư quá khứ của dự báo (`GetRawTransactionsAsync`) | Chỉ dùng ở `ForecastAccuracyService.FillActualsAsync` | Xem dòng dưới |
+| Độ chính xác dự báo (`ForecastAccuracyService.cs:106-115`) | **Có.** "Số thực tế" = số dư lúc chụp + Σ dòng tiền giao dịch trong cửa sổ | **Bị ảnh hưởng, chỉ ở số đo nội bộ** (trang Ops, không hiện cho người dùng). Ba nguồn lệch: lấy số ngân hàng trong cửa sổ (có từ trước), xoá/sửa một giao dịch đã gồm (mới), điều chỉnh số dư (mới, không có giao dịch). Đề xuất về sau: chụp số dư ví lúc tới hạn thay vì cộng giao dịch. Ghi vào TASKS |
+| Backtest (`FinMate.Backtest`) | Có, nhưng trên dữ liệu tổng hợp | **Không bị ảnh hưởng**: thế giới tổng hợp không có thông báo, không có mốc ngân hàng |
+| Kiểm tra nhất quán | **Không có** job nào đối chiếu số dư ví với tổng sổ (chỉ có đối soát thanh toán thuê bao) | Không có gì để sửa |
+| Xuất dữ liệu | CSV giao dịch **không** có cột số dư; gói ZIP xuất `balanceCents` của ví và giao dịch riêng rẽ, không có chỗ nào tính lại | Không sai; người dùng tự cộng giao dịch trong bảng tính sẽ không khớp số dư ví. Đã ghi trong `docs/financial-accounts-api.md`. Ba cột khoá sự kiện, hai cột mốc và `net_spent_cents` **không** được đưa vào gói (dữ liệu kỹ thuật, không phải nội dung người dùng nhập) |
+| Báo cáo tháng, cơ cấu danh mục, ngân sách | Tính từ giao dịch, không đọc số dư ví | Không bị ảnh hưởng |
+| Tài sản ròng, chi tiêu an toàn, kiểm tra trước khi mua, cảnh báo số dư thấp | Đọc số dư ví | Không bị ảnh hưởng (dùng số dư làm sự thật) |
+| `DemoUserSeeder.cs:91` | Đặt số dư = số đầu + Σ giao dịch | Chỉ dữ liệu demo, không có thông báo; đúng |
+
+## Giới hạn đã biết (cũng ghi ở TASKS Phase 103)
+
+- Vế **đích** của chuyển ví không bao giờ "đã gồm" (Q2).
+- Nhập tay đã xác nhận **trước** lần lấy số ngân hàng bị "nuốt": xoá hay gộp nó vẫn đổi ví (Quyết định 1). Sửa bằng điều chỉnh tay.
+- Mốc cũ không tìm lại được giao dịch tạo mốc (backfill để NULL) dùng so sánh nghiêm như trước; chuyển giao dịch tạo mốc cũ sang ví khác không bỏ mốc.
+- Không có CHECK "giao dịch nguồn notification phải có khoá sự kiện"; test kiến trúc thay thế.
+- `chk_transactions_amount_range` là `NOT VALID` cho tới khi VALIDATE trên DB thật.
+- Kỳ ngân sách cũ đã bị chặn ở 0 với số ròng âm thật (trước bản này) vẫn sai cho tới lần tính lại sau (bất kỳ thao tác hoàn nào chạm kỳ đó).
+- G8 (hai giao dịch giống hệt trong cùng phút), G12 (xoá ví đua với tạo nháp), TP2 (việc sau lưu chạy trước commit), TP4 (khoản nhập tay ngày tương lai chặn việc lấy số ngân hàng): không sửa.
+- Độ chính xác dự báo đo "số thực tế" bằng tổng giao dịch (mục Q3).
