@@ -347,6 +347,24 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
     }
 
     [Fact]
+    public async Task T22b_TheFeeRowOfACoveredNotice_IsCoveredToo_DeletingOrEditingItLeavesTheBank()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 500_000, _t0.AddMinutes(-10));
+        var notice = await _api.NotifyAsync(w, 510_000, _t0, _t0, 490_000);
+        await _api.ConfirmAsync(w, notice);
+        await MergeAsync(w, transfer, notice);
+        var fee = await Base.WithDbAsync(db => db.Transactions.Where(t => t.UserId == w.UserId && t.Description == "Phí giao dịch").Select(t => t.Id).SingleAsync());
+        (await Vcb(w)).Should().Be(490_000);
+
+        await PatchAsync(w, fee, amount: 7_000);
+        (await Vcb(w)).Should().Be(490_000, "sửa số tiền phí đã gồm trong số ngân hàng không đổi ví");
+
+        await DeleteAsync(w, fee);
+        (await Vcb(w)).Should().Be(490_000, "xoá phí đã gồm trong số ngân hàng không đổi ví");
+    }
+
+    [Fact]
     public async Task T23_MergingAnUnadoptedConfirmedNotice_ChargesTheFee()
     {
         var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
