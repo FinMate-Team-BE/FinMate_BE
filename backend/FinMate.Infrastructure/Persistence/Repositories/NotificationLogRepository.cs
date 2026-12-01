@@ -38,6 +38,14 @@ public class NotificationLogRepository : INotificationLogRepository
             .Where(n => n.Status == NotificationLogStatus.Failed && n.RetryCount < maxRetryCount)
             .ToListAsync(ct);
 
+    public Task<int> MarkAbandonedPendingAsFailedAsync(DateTimeOffset createdBefore, CancellationToken ct = default)
+        => _context.NotificationLogs
+            .Where(n => n.Status == NotificationLogStatus.Pending && n.CreatedAt < createdBefore)
+            .ExecuteUpdateAsync(set => set.SetProperty(n => n.Status, NotificationLogStatus.Failed), ct);
+
+    public Task DeleteAiResultAsync(Guid notificationLogId, CancellationToken ct = default)
+        => _context.AiResults.Where(a => a.NotificationLogId == notificationLogId).ExecuteDeleteAsync(ct);
+
     public Task<int> PurgeBodiesOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct = default)
         => _context.NotificationLogs
             .Where(n => n.CreatedAt < cutoff && n.NotificationBody != null)

@@ -26,6 +26,15 @@ public interface INotificationLogRepository
     Task<List<NotificationLog>> GetFailedForRetryAsync(int maxRetryCount, CancellationToken ct = default);
 
     /// <summary>
+    /// Review 2026-12-01 (G9): log còn <c>Pending</c> tạo trước <paramref name="createdBefore"/> là của một request đã chết giữa chừng. Chuyển sang
+    /// <c>Failed</c> trong MỘT câu UPDATE có điều kiện trạng thái, để job thử lại nhận nó đúng một lần. Trả số log đã chuyển.
+    /// </summary>
+    Task<int> MarkAbandonedPendingAsFailedAsync(DateTimeOffset createdBefore, CancellationToken ct = default);
+
+    /// <summary>Xoá kết quả AI cũ của log (nếu có) trước khi job ghi kết quả mới: <c>ai_results.notification_log_id</c> là duy nhất.</summary>
+    Task DeleteAiResultAsync(Guid notificationLogId, CancellationToken ct = default);
+
+    /// <summary>
     /// Xóa nội dung gốc (<c>notification_body</c>) của mọi log ghi trước <paramref name="cutoff"/> (NFR-SEC-23), trả số dòng đã xóa.
     /// Chỉ cột nội dung: tiêu đề, <c>content_hash</c> (dedup vẫn chạy), trạng thái, kết quả AI và giao dịch giữ nguyên.
     /// Đo theo <c>CreatedAt</c> (giờ server ghi), không theo <c>ReceivedAt</c> do client gửi lên.

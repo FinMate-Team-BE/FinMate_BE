@@ -15,6 +15,9 @@ public class RetryFailedNotificationJob
 {
     private const int MaxRetryCount = 3;
 
+    /// <summary>Request phân tích chờ AI tối đa 35 giây; một log còn Pending sau ngần này là của tiến trình đã chết (review 2026-12-01, G9).</summary>
+    private static readonly TimeSpan AbandonedAfter = TimeSpan.FromMinutes(10);
+
     private readonly INotificationLogRepository _notificationLogRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly ITransactionRepository _transactionRepository;
@@ -37,10 +40,21 @@ public class RetryFailedNotificationJob
 
     public async Task RunAsync(CancellationToken ct = default)
     {
+        await _notificationLogRepository.MarkAbandonedPendingAsFailedAsync(DateTimeOffset.UtcNow - AbandonedAfter, ct);
         var failed = await _notificationLogRepository.GetFailedForRetryAsync(MaxRetryCount, ct);
 
         foreach (var log in failed)
         {
+            // Tiến trình cũ có thể đã chết SAU khi tạo nháp: chỉ đóng log, không tạo nháp thứ hai.
+            if (await _transactionRepository.GetByNotificationLogIdAsync(log.UserId, log.Id, ct) is not null)
+            {
+                log.Status = NotificationLogStatus.Processed;
+                log.ProcessedAt = DateTimeOffset.UtcNow;
+                log.ErrorMessage = null;
+                await _notificationLogRepository.UpdateAsync(log, ct);
+                continue;
+            }
+
             log.RetryCount++;
 
             try
@@ -75,6 +89,7 @@ public class RetryFailedNotificationJob
                 };
                 // Phase 81/83: như đường chính; job không gửi push, nháp dựng gợi ý khi app đọc nó.
                 (aiResult.RelationHint, aiResult.TransferKind, aiResult.DebtHintStrength) = Application.Notifications.NotificationHints.Parse(response.Extraction, aiResult.TransactionType);
+                await _notificationLogRepository.DeleteAiResultAsync(log.Id, ct);   // kết quả của tiến trình đã chết (G9)
                 await _notificationLogRepository.AddAiResultAsync(aiResult, ct);
 
                 // Phase 82: như đường chính, cờ trùng của AI không còn làm mất thông báo; job không gửi push, nháp nghi trùng chờ trong tab Chờ duyệt.
