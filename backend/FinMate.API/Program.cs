@@ -857,8 +857,8 @@ public class Program
         builder.Services.AddScoped<CreateRefundCommandHandler>();
         builder.Services.AddScoped<ICreateRefundCommandHandler>(sp => new RetryingCreateRefundCommandHandler(sp.GetRequiredService<CreateRefundCommandHandler>(), sp.GetRequiredService<IConcurrencyRetry>()));
         builder.Services.AddScoped<RelatedTransactionCommandHandler>();
-        builder.Services.AddScoped<ILinkRelatedTransactionCommandHandler>(sp => new RetryingLinkRelatedTransactionCommandHandler(sp.GetRequiredService<RelatedTransactionCommandHandler>(), sp.GetRequiredService<IConcurrencyRetry>()));
-        builder.Services.AddScoped<IUnlinkRelatedTransactionCommandHandler>(sp => new RetryingUnlinkRelatedTransactionCommandHandler(sp.GetRequiredService<RelatedTransactionCommandHandler>(), sp.GetRequiredService<IConcurrencyRetry>()));
+        builder.Services.AddScoped<ILinkRelatedTransactionCommandHandler>(sp => new RetryingLinkRelatedTransactionCommandHandler(new RowLockedLinkRelatedTransactionCommandHandler(sp.GetRequiredService<RelatedTransactionCommandHandler>(), sp.GetRequiredService<ITransactionRepository>()), sp.GetRequiredService<IConcurrencyRetry>()));
+        builder.Services.AddScoped<IUnlinkRelatedTransactionCommandHandler>(sp => new RetryingUnlinkRelatedTransactionCommandHandler(new RowLockedUnlinkRelatedTransactionCommandHandler(sp.GetRequiredService<RelatedTransactionCommandHandler>(), sp.GetRequiredService<ITransactionRepository>()), sp.GetRequiredService<IConcurrencyRetry>()));
         builder.Services.AddScoped<UpdateTransactionCommandHandler>();
         builder.Services.AddScoped<IUpdateTransactionCommandHandler>(sp => new RetryingUpdateTransactionCommandHandler(new RowLockedUpdateTransactionCommandHandler(sp.GetRequiredService<UpdateTransactionCommandHandler>(), sp.GetRequiredService<ITransactionRepository>()), sp.GetRequiredService<IConcurrencyRetry>()));
         builder.Services.AddScoped<DeleteTransactionCommandHandler>();

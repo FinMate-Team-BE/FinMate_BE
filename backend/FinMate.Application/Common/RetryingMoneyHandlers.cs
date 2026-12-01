@@ -130,3 +130,21 @@ public sealed class RowLockedDeleteTransactionCommandHandler(IDeleteTransactionC
             return true;
         }, ct);
 }
+
+// Review 2026-12-01 (G16): liên kết / gỡ liên kết hoàn-đảo trước đây chỉ khoá khoản gốc. Hai lượt liên kết CÙNG một khoản tiền vào với hai khoản gốc
+// khác nhau khoá hai dòng khác nhau, cùng qua chốt "đang liên kết với khoản khác" và cùng đánh dấu đảo. Khoá dòng khoản tiền vào trước (rồi handler
+// khoá khoản gốc), cùng thứ tự với xác nhận / xoá một khoản hoàn: dòng giao dịch → khoản gốc → ví → kỳ ngân sách.
+
+public sealed class RowLockedLinkRelatedTransactionCommandHandler(ILinkRelatedTransactionCommandHandler inner, ITransactionRepository transactions)
+    : ILinkRelatedTransactionCommandHandler
+{
+    public Task<TransactionDto> HandleAsync(LinkRelatedTransactionCommand command, CancellationToken ct = default)
+        => transactions.RunWithTransactionsLockedAsync(command.UserId, [command.TransactionId], _ => inner.HandleAsync(command, ct), ct);
+}
+
+public sealed class RowLockedUnlinkRelatedTransactionCommandHandler(IUnlinkRelatedTransactionCommandHandler inner, ITransactionRepository transactions)
+    : IUnlinkRelatedTransactionCommandHandler
+{
+    public Task<TransactionDto> HandleAsync(UnlinkRelatedTransactionCommand command, CancellationToken ct = default)
+        => transactions.RunWithTransactionsLockedAsync(command.UserId, [command.TransactionId], _ => inner.HandleAsync(command, ct), ct);
+}
