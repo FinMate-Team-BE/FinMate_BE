@@ -1,0 +1,54 @@
+using FinMate.Domain.Entities;
+
+namespace FinMate.Application.Transactions;
+
+/// <summary>
+/// Khoá sự kiện ngân hàng của một giao dịch (review 2026-12-01): log thông báo, thời điểm ngân hàng báo, lúc nhận, package. Nơi DUY NHẤT gán
+/// <see cref="Transaction.NotificationLogId"/> và ba cột khoá (test kiến trúc giữ điều này). Thiếu một cột ở một đường là giao dịch đó rơi về
+/// nhánh "dòng cũ" của vị từ <c>FinancialAccount.Covers</c> và lỗi cộng/trừ hai lần quay lại lặng lẽ.
+/// </summary>
+public static class BankEvent
+{
+    /// <summary>Nháp mới từ thông báo: gắn log và ghi khoá. <paramref name="bankTransactedAt"/> là thời điểm AI đọc được, hoặc lúc nhận.</summary>
+    public static void Stamp(Transaction transaction, NotificationLog log, DateTimeOffset bankTransactedAt)
+    {
+        transaction.NotificationLogId = log.Id;
+        transaction.BankTransactedAt = bankTransactedAt;
+        transaction.BankReceivedAt = log.ReceivedAt;
+        transaction.BankPackageName = log.PackageName;
+    }
+
+    /// <summary>
+    /// Gộp / chuyển đổi: bên giữ lại nhận khoá của bên bị gộp khi chính nó chưa có (bên giữ lại là bản nhập tay, bên kia là thông báo). Gọi TRƯỚC khi
+    /// tính số dư, để vị từ "đã gồm" thấy đúng sự kiện ngân hàng. Bên bị gộp giữ nguyên khoá của nó (đã xoá mềm, chỉ để đối chiếu).
+    /// </summary>
+    public static void CopyKey(Transaction from, Transaction to)
+    {
+        if (to.BankTransactedAt is not null || from.BankTransactedAt is null)
+        {
+            return;
+        }
+
+        to.BankTransactedAt = from.BankTransactedAt;
+        to.BankReceivedAt = from.BankReceivedAt;
+        to.BankPackageName = from.BankPackageName;
+    }
+
+    /// <summary>
+    /// Bước 1 của chuyển log: <c>notification_log_id</c> là duy nhất, nên gỡ khỏi bên bị gộp (caller lưu bên đó) rồi mới <see cref="AttachLog"/>.
+    /// Trả null khi không có gì để chuyển.
+    /// </summary>
+    public static Guid? DetachLog(Transaction loser, Transaction survivor)
+    {
+        if (survivor.NotificationLogId is not null || loser.NotificationLogId is not { } log)
+        {
+            return null;
+        }
+
+        loser.NotificationLogId = null;
+        return log;
+    }
+
+    /// <summary>Bước 2 của chuyển log, sau khi bên bị gộp đã được lưu.</summary>
+    public static void AttachLog(Transaction survivor, Guid log) => survivor.NotificationLogId = log;
+}

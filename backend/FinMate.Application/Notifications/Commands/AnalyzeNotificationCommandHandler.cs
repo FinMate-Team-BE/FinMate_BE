@@ -260,7 +260,6 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             UserId = command.UserId,
             FinancialAccountId = account.Id,
             CategoryId = category?.Id,
-            NotificationLogId = log.Id,
             AmountCents = aiResult.AmountCents!.Value,
             TransactionType = aiResult.TransactionType!.Value,
             Source = TransactionSource.Notification,
@@ -272,6 +271,7 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             CreatedAt = now,
             UpdatedAt = now,
         };
+        BankEvent.Stamp(transaction, log, transaction.TransactedAt);
 
         var duplicates = _duplicates is null
             ? DuplicateMatch.None

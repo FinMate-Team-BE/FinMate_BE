@@ -179,6 +179,11 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         var rowsBefore = sides.Select(SnapshotRow.Of).ToList();
         var hintKind = await HintedKindAsync(userId, sides, ct);
 
+        if (loser is not null)
+        {
+            BankEvent.CopyKey(loser, survivor);   // review 2026-12-01: Transfer giữ lại mang khoá sự kiện ngân hàng của chiều bị gộp
+        }
+
         foreach (var (accountId, delta) in plan.BalanceDeltas.Where(d => d.Value != 0))
         {
             var account = await _accounts.GetByIdAsync(accountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", accountId);
@@ -305,11 +310,10 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
     /// <summary><c>notification_log_id</c> là duy nhất: chuyển sang survivor thì phải gỡ khỏi bản bị gộp và lưu trước (như Phase 82).</summary>
     private async Task SaveAsync(Transaction survivor, Transaction? loser, Transaction? fee, CancellationToken ct)
     {
-        if (loser is not null && survivor.NotificationLogId is null && loser.NotificationLogId is { } log)
+        if (loser is not null && BankEvent.DetachLog(loser, survivor) is { } log)
         {
-            loser.NotificationLogId = null;
             await _transactions.UpdateAsync(loser, ct);
-            survivor.NotificationLogId = log;
+            BankEvent.AttachLog(survivor, log);
         }
 
         if (fee is not null)

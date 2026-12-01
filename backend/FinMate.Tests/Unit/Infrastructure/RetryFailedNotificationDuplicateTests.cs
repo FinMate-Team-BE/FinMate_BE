@@ -93,4 +93,19 @@ public class RetryFailedNotificationDuplicateTests
         draft.DuplicateOfTransactionId.Should().Be(other);
         draft.DuplicateStatus.Should().Be(DuplicateStatus.Suspected);
     }
+
+    /// <summary>Review 2026-12-01: nháp do job thử lại tạo cũng mang khoá sự kiện ngân hàng như nháp của đường thường.</summary>
+    [Fact]
+    public async Task ARetriedDraft_CarriesTheBankEventKey()
+    {
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        var draft = _saved.Should().ContainSingle().Subject;
+        draft.NotificationLogId.Should().Be(_log.Id);
+        draft.BankTransactedAt.Should().Be(draft.TransactedAt);
+        draft.BankReceivedAt.Should().Be(_log.ReceivedAt);
+        draft.BankPackageName.Should().Be("com.VCB");
+    }
 }

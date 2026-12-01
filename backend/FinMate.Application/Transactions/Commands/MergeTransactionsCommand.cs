@@ -161,6 +161,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             : (await _loanSync.SplitInterestOfAsync(command.UserId, a.Id, ct), await _loanSync.SplitInterestOfAsync(command.UserId, b.Id, ct));
         MergePolicy.EnsureMergeable(
             a, b, survivor, new MergeFacts(loserRefunded, qrA is not null, qrB is not null, transfers.MaxFeeCents, transfers.MaxFeePercent, interestA, interestB));
+
+        // Review 2026-12-01: bên giữ lại mang khoá sự kiện ngân hàng của bên bị gộp (nếu chính nó chưa có), TRƯỚC khi tính số dư, để vị từ "đã gồm"
+        // nhìn thấy đúng sự kiện ngân hàng của cặp này.
+        BankEvent.CopyKey(loser, survivor);
         if (survivor.TransactionType == TransactionType.Transfer)
         {
             if (_loanSync is not null)
@@ -476,11 +480,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
     /// </summary>
     private async Task SaveAsync(Guid userId, Transaction survivor, Transaction loser, CancellationToken ct)
     {
-        if (survivor.NotificationLogId is null && loser.NotificationLogId is { } log)
+        if (BankEvent.DetachLog(loser, survivor) is { } log)
         {
-            loser.NotificationLogId = null;
             await _transactions.UpdateAsync(loser, ct);
-            survivor.NotificationLogId = log;
+            BankEvent.AttachLog(survivor, log);
         }
 
         await _transactions.UpdateAsync(survivor, ct);

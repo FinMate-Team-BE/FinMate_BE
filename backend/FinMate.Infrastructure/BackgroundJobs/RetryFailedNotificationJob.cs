@@ -1,3 +1,4 @@
+using FinMate.Application.Transactions;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -111,7 +112,6 @@ public class RetryFailedNotificationJob
             UserId = log.UserId,
             FinancialAccountId = log.FinancialAccountId!.Value,
             CategoryId = category?.Id,
-            NotificationLogId = log.Id,
             AmountCents = aiResult.AmountCents!.Value,
             TransactionType = aiResult.TransactionType!.Value,
             Source = TransactionSource.Notification,
@@ -123,6 +123,7 @@ public class RetryFailedNotificationJob
             CreatedAt = now,
             UpdatedAt = now,
         };
+        BankEvent.Stamp(transaction, log, transaction.TransactedAt);
 
         if (_duplicates is not null
             && (await _duplicates.MarkSuspectedAsync(transaction, log.PackageName, aiResult.DuplicateRequestId, ct)).SameEventId is { } sameEvent)
