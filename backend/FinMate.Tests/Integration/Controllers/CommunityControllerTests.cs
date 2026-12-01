@@ -145,7 +145,7 @@ public class CommunityControllerTests : IClassFixture<AuthApiFactory>, IAsyncLif
         }
 
         db.FinancialAccounts.Add(account);
-        db.Transactions.Add(transaction);
+        db.Transactions.Add(transaction.WithBankEventKey());
         await db.SaveChangesAsync();
         return transaction.Id;
     }

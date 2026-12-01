@@ -38,7 +38,7 @@ public class DataExportCsvTests : IClassFixture<AuthApiFactory>
             Id = Guid.NewGuid(), UserId = api.UserId, FinancialAccountId = wallet, AmountCents = amount, TransactionType = TransactionType.Debit,
             Source = TransactionSource.Notification, Status = TransactionStatus.Draft, TransactedAt = DateTimeOffset.UtcNow, MerchantName = "Nháp",
             CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, DeletedAt = deletedAt,
-        });
+        }.WithBankEventKey());
         return await db.SaveChangesAsync();
     });
 

@@ -112,4 +112,24 @@ public class BankEventKeyTests : IClassFixture<RefundApiFactory>
         interest.BankReceivedAt.Should().Be((await _api.RowAsync(draft)).BankReceivedAt);
         interest.BankPackageName.Should().Be(BankBalanceApi.Vcb);
     }
+
+    [Fact]
+    public async Task TheDatabase_RefusesANotificationRowWithoutAKey()
+    {
+        var w = await _api.StartAsync();
+
+        var insert = () => _api.Base.WithDbAsync(async db =>
+        {
+            db.Transactions.Add(new FinMate.Domain.Entities.Transaction
+            {
+                Id = Guid.NewGuid(), UserId = w.UserId, FinancialAccountId = w.Vcb, AmountCents = 1_000, TransactionType = TransactionType.Debit,
+                Source = TransactionSource.Notification, Status = TransactionStatus.Draft, TransactedAt = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
+            });
+            return await db.SaveChangesAsync();
+        });
+
+        (await insert.Should().ThrowAsync<Microsoft.EntityFrameworkCore.DbUpdateException>())
+            .Which.InnerException!.Message.Should().Contain("chk_transactions_bank_event_key");
+    }
 }

@@ -64,7 +64,7 @@ public class LoanTransactionPathTests : IClassFixture<AuthApiFactory>
                 Id = Guid.NewGuid(), UserId = api.UserId, FinancialAccountId = wallet, AmountCents = amount, TransactionType = type, Source = source,
                 Status = TransactionStatus.Draft, MerchantName = "NAM TRA NO", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey());
             await db.SaveChangesAsync();
             return draft.Id;
         });

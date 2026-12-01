@@ -42,6 +42,10 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             // dòng mới thì có; VALIDATE sau khi đã đếm trên DB thật (mô tả PR, "Việc cần làm khi deploy").
             t.HasCheckConstraint("chk_transactions_amount_range", "amount_cents > 0 AND amount_cents <= 100000000000");
 
+            // Review 2026-12-01: giao dịch nguồn notification luôn mang khoá sự kiện ngân hàng (BankEvent.Stamp), để vị từ "số ngân hàng đã gồm"
+            // không rơi về nhánh dòng cũ. Migration điền khoá cho dòng cũ trước (bằng transacted_at, đúng như nhánh dòng cũ vẫn đọc) rồi thêm NOT VALID.
+            t.HasCheckConstraint("chk_transactions_bank_event_key", "source <> 'notification' OR bank_transacted_at IS NOT NULL");
+
             // Chuyển khoản nội bộ không phải chi tiêu nên không có gì để chia sẻ.
             t.HasCheckConstraint("chk_transactions_group_shareable", "group_id IS NULL OR transaction_type <> 'transfer'");
             t.HasCheckConstraint("chk_transactions_group_category", "group_category_id IS NULL OR group_id IS NOT NULL");

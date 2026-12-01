@@ -28,8 +28,9 @@ public class AiStatsDuplicateTests : IClassFixture<ReceiptScanDbFixture>
         DateTimeOffset? deletedAt = mergedInto is null ? null : Now;
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO transactions (id, user_id, financial_account_id, amount_cents, transaction_type, source, status, transacted_at, created_at, updated_at,
-                                      duplicate_of_transaction_id, duplicate_status, merged_into_transaction_id, deleted_at)
-            VALUES ({id}, {user}, {account}, 50000, 'debit', {source}, 'draft', now(), {createdAt ?? Now}, now(), {duplicateOf}, {status}, {mergedInto}, {deletedAt})
+                                      duplicate_of_transaction_id, duplicate_status, merged_into_transaction_id, deleted_at, bank_transacted_at)
+            VALUES ({id}, {user}, {account}, 50000, 'debit', {source}, 'draft', now(), {createdAt ?? Now}, now(), {duplicateOf}, {status}, {mergedInto}, {deletedAt},
+                    {(source == "notification" ? createdAt ?? Now : (DateTimeOffset?)null)})
             """);
         return id;
     }
@@ -97,8 +98,8 @@ public class AiStatsDuplicateTests : IClassFixture<ReceiptScanDbFixture>
         await LogAsync("transfer", "atm_withdrawal");
         var dismissedLog = await LogAsync("transfer", "wallet_topup");
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO transactions (id, user_id, financial_account_id, notification_log_id, amount_cents, transaction_type, source, status, transacted_at, created_at, updated_at, transfer_dismissed_at)
-            VALUES ({Guid.NewGuid()}, {user}, {account}, {dismissedLog}, 500000, 'debit', 'notification', 'draft', now(), now(), now(), now())
+            INSERT INTO transactions (id, user_id, financial_account_id, notification_log_id, amount_cents, transaction_type, source, status, transacted_at, bank_transacted_at, created_at, updated_at, transfer_dismissed_at)
+            VALUES ({Guid.NewGuid()}, {user}, {account}, {dismissedLog}, 500000, 'debit', 'notification', 'draft', now(), now(), now(), now(), now())
             """);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO transaction_merge_snapshots (id, user_id, survivor_id, kind, transfer_kind, before, created_at)

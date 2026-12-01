@@ -174,12 +174,12 @@ public class CursorPagingRepositoryTests : IClassFixture<PagingDbFixture>
         foreach (var at in Times)
         {
             var t = NewTransaction(user, wallet, at);
-            db.Transactions.Add(t);
+            db.Transactions.Add(t.WithBankEventKey());
             rows.Add(Anomaly(user, t, at));
         }
 
         var otherTx = NewTransaction(other, otherWallet, Base);
-        db.Transactions.Add(otherTx);
+        db.Transactions.Add(otherTx.WithBankEventKey());
         db.TransactionAnomalies.AddRange(rows);
         db.TransactionAnomalies.Add(Anomaly(other, otherTx, Base));
         await db.SaveChangesAsync();

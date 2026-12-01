@@ -47,6 +47,8 @@ public class AddBankEventKeyMigrationTests : IClassFixture<ReceiptScanDbFixture>
         // Ví "unsure" có mốc nhưng không thông báo nào khớp đúng mốc: phải để trống.
         var other = await NotificationAsync(db, user, unsure, "com.tcb", received: At.AddMinutes(3), aiAt: null, transactedAt: At.AddMinutes(3), balance: 500_000);
         var manual = await TransactionAsync(db, user, cash, "manual", At, logId: null, balance: null);
+        // Dòng notification cũ không có log (chèn tay, hoặc dữ liệu trước khi có log): migration RequireBankEventKeyOnNotifications điền khoá = transacted_at.
+        var orphan = await TransactionAsync(db, user, anchored, "notification", At.AddDays(-1), logId: null, balance: null);
 
         // Khoản vay: gốc là n2-like thông báo riêng, lãi tách ra mang nguồn notification, không có log.
         var principal = await NotificationAsync(db, user, anchored, "com.vcb", received: At.AddMinutes(-30), aiAt: At.AddMinutes(-31), transactedAt: At.AddMinutes(-31), balance: null);
@@ -68,6 +70,7 @@ public class AddBankEventKeyMigrationTests : IClassFixture<ReceiptScanDbFixture>
         rows[n2].Should().Be(new Row(n2, At, At.AddSeconds(40), "com.vcb"));
         rows[other].Should().Be(new Row(other, At.AddMinutes(3), At.AddMinutes(3), "com.tcb"), "AI không đọc được thời điểm thì lùi về lúc nhận");
         rows[manual].Should().Be(new Row(manual, null, null, null));
+        rows[orphan].Should().Be(new Row(orphan, At.AddDays(-1), null, null), "khoá của dòng notification cũ không log = transacted_at");
         rows[interest].Should().Be(new Row(interest, At.AddMinutes(-31), At.AddMinutes(-30), "com.vcb"), "lãi tách chép khoá của giao dịch gốc");
 
         var wallets = await db.Database.SqlQuery<Wallet>($"""

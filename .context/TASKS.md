@@ -1987,12 +1987,12 @@ Review chỉ-để-review PR #53 (ghi tiền, số dư) và #54 (liên kết gi�
   - Vế đích của chuyển ví không bao giờ "đã gồm" trong số ngân hàng: xoá một chuyển ví đã gộp thông báo tiền vào ở ví đích vẫn trừ ví đích.
   - Nhập tay đã xác nhận trước lần lấy số ngân hàng bị số đó "nuốt": xoá hay gộp nó vẫn đổi ví; người dùng sửa bằng điều chỉnh tay.
   - Mốc cũ không tìm lại được giao dịch tạo mốc (backfill để NULL): so sánh nghiêm như trước, chuyển giao dịch tạo mốc cũ sang ví khác không bỏ mốc.
-  - Không có CHECK "giao dịch nguồn notification phải có khoá sự kiện" (dữ liệu cũ và test chèn thẳng); test kiến trúc thay thế.
   - Kỳ ngân sách đã bị chặn ở 0 với chi ròng âm thật trước bản này vẫn sai tới lần tính lại sau.
   - G8: hai giao dịch giống hệt trong cùng một phút, không mã tham chiếu, không số dư → lần sau bị coi là gửi lại (không sửa app).
   - G12: xoá ví đua với tạo nháp từ thông báo của chính ví đó → nháp trỏ vào ví đã xoá.
   - TP2: việc sau lưu (push, hộp thư, phản hồi AI) chạy trước commit của decorator `RowLocked*`.
   - TP4: khoản nhập tay có ngày tương lai gần chặn việc lấy số ngân hàng tới khi qua ngày đó.
   - Độ chính xác dự báo đo "số thực tế" bằng số dư lúc chụp + Σ giao dịch: lệch khi lấy số ngân hàng, khi xoá/sửa giao dịch đã gồm và khi điều chỉnh số dư. Về sau: chụp số dư ví lúc tới hạn.
+- [x] Helper test tích hợp gắn khoá sự kiện cho mọi giao dịch nguồn notification chèn thẳng (`TestBankEvent.WithBankEventKey`, SQL thô thêm `bank_transacted_at`); migration `RequireBankEventKeyOnNotifications` điền khoá = `transacted_at` cho dòng notification cũ không có log rồi thêm CHECK `chk_transactions_bank_event_key` dạng `NOT VALID`.
 - [x] Điều chỉnh số dư không nhận ghi chú (quyết định 2026-12-01): bỏ trường `note` khỏi API; audit chỉ ghi ví, số dư cũ, số dư mới.
 

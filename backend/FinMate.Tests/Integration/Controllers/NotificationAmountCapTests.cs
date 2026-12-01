@@ -67,7 +67,7 @@ public class NotificationAmountCapTests : IClassFixture<RefundApiFactory>
                 Source = TransactionSource.Manual, Status = TransactionStatus.Draft, TransactedAt = DateTimeOffset.UtcNow,
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             };
-            db.Transactions.Add(row);
+            db.Transactions.Add(row.WithBankEventKey());
             await db.SaveChangesAsync();
             return row.Id;
         });

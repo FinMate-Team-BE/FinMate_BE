@@ -213,7 +213,7 @@ public class GroupFinanceControllerTests : IClassFixture<AuthApiFactory>, IAsync
                 CreatedAt = DateTimeOffset.UtcNow,
                 UpdatedAt = DateTimeOffset.UtcNow,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey());
             await db.SaveChangesAsync();
             draftId = draft.Id;
         }

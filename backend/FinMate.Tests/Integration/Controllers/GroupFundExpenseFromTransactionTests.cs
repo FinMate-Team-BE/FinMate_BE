@@ -57,7 +57,7 @@ public class GroupFundExpenseFromTransactionTests : IClassFixture<AuthApiFactory
                 TransactionType = TransactionType.Debit, Source = TransactionSource.Notification, Status = TransactionStatus.Draft,
                 MerchantName = "EVN", Description = "Tiền điện tháng 11", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey());
             await db.SaveChangesAsync();
             return draft.Id;
         });
@@ -174,7 +174,7 @@ public class GroupFundExpenseFromTransactionTests : IClassFixture<AuthApiFactory
                 Id = Guid.NewGuid(), UserId = s.Keeper.Id, FinancialAccountId = s.Keeper.AccountId, CategoryId = s.Bills, AmountCents = 1, TransactionType = TransactionType.Debit,
                 Source = TransactionSource.Notification, Status = TransactionStatus.Draft, TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(t);
+            db.Transactions.Add(t.WithBankEventKey());
             await db.SaveChangesAsync();
             return t.Id;
         });

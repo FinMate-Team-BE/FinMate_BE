@@ -320,7 +320,7 @@ Khác với thiết kế đã duyệt (đã cân nhắc, ghi lại để duyệt
 - Vế **đích** của chuyển ví không bao giờ "đã gồm" (Q2).
 - Nhập tay đã xác nhận **trước** lần lấy số ngân hàng bị "nuốt": xoá hay gộp nó vẫn đổi ví (Quyết định 1). Sửa bằng điều chỉnh tay.
 - Mốc cũ không tìm lại được giao dịch tạo mốc (backfill để NULL) dùng so sánh nghiêm như trước; chuyển giao dịch tạo mốc cũ sang ví khác không bỏ mốc.
-- Không có CHECK "giao dịch nguồn notification phải có khoá sự kiện"; test kiến trúc thay thế.
+- CHECK "giao dịch nguồn notification phải có khoá sự kiện" (`chk_transactions_bank_event_key`) thêm ở lượt 3 dạng `NOT VALID`, sau khi helper test được sửa và migration điền khoá = `transacted_at` cho dòng cũ không có log.
 - `chk_transactions_amount_range` là `NOT VALID` cho tới khi VALIDATE trên DB thật.
 - Kỳ ngân sách cũ đã bị chặn ở 0 với số ròng âm thật (trước bản này) vẫn sai cho tới lần tính lại sau (bất kỳ thao tác hoàn nào chạm kỳ đó).
 - G8 (hai giao dịch giống hệt trong cùng phút), G12 (xoá ví đua với tạo nháp), TP2 (việc sau lưu chạy trước commit), TP4 (khoản nhập tay ngày tương lai chặn việc lấy số ngân hàng): không sửa.

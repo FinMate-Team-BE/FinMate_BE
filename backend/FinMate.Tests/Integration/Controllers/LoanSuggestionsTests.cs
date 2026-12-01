@@ -51,7 +51,7 @@ public class LoanSuggestionsTests : IClassFixture<AuthApiFactory>
                 Source = TransactionSource.Notification, Status = TransactionStatus.Draft, MerchantName = text, NotificationLogId = log.Id,
                 TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey());
             await db.SaveChangesAsync();
             return draft.Id;
         });
