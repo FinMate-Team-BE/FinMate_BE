@@ -171,4 +171,59 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
         (await _api.BalanceAsync(w.Vcb)).Should().Be(650_000);
         (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(later)).Should().BeTrue("thông báo sau điều chỉnh thành mốc mới");
     }
+
+    // ---- Greptile PR #55: giờ ngân hàng chỉ có ngày hoặc chỉ tới phút, so với mốc điều chỉnh (một điểm) ----
+
+    private static readonly TimeSpan Vn = TimeSpan.FromHours(7);
+
+    /// <summary>Điều chỉnh về 750.000 và trả lúc điều chỉnh (mốc của ví); chờ để "lúc nhận" của thông báo sau đó chắc chắn muộn hơn.</summary>
+    private async Task<(TransferApi.Wallets W, DateTimeOffset At)> AdjustedAsync()
+    {
+        var w = await _api.StartAsync();
+        (await AdjustAsync(w, w.Vcb, 750_000)).StatusCode.Should().Be(HttpStatusCode.OK);
+        var at = (await _api.WalletAsync(w.Vcb)).BankBalanceAsOf!.Value;
+        await Task.Delay(1100);
+        return (w, at);
+    }
+
+    private static DateTimeOffset DateOnlyOf(DateTimeOffset at)
+    {
+        var vn = at.ToOffset(Vn);
+        return new DateTimeOffset(vn.Year, vn.Month, vn.Day, 0, 0, 0, Vn);
+    }
+
+    [Fact]
+    public async Task A_ADateOnlyNoticeReceivedAfterTheAdjustment_IsApplied_AndAdoptsTheNewBankBalance()
+    {
+        var (w, at) = await AdjustedAsync();
+        var later = await _api.NotifyAsync(w, 100_000, DateOnlyOf(at), DateTimeOffset.UtcNow, 650_000);
+
+        await _api.ConfirmAsync(w, later);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(650_000, "thông báo chỉ ghi ngày, nhận sau điều chỉnh: có thể là sự kiện sau đó");
+    }
+
+    [Fact]
+    public async Task B_AMinuteOnlyNoticeInTheAdjustmentsMinute_ReceivedAfter_IsApplied()
+    {
+        var (w, at) = await AdjustedAsync();
+        var vn = at.ToOffset(Vn);
+        var minute = new DateTimeOffset(vn.Year, vn.Month, vn.Day, vn.Hour, vn.Minute, 0, Vn);
+        var later = await _api.NotifyAsync(w, 100_000, minute, DateTimeOffset.UtcNow, 650_000);
+
+        await _api.ConfirmAsync(w, later);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(650_000);
+    }
+
+    [Fact]
+    public async Task C_ADateOnlyNoticeReceivedBeforeTheAdjustment_IsNotAppliedAgain()
+    {
+        var (w, at) = await AdjustedAsync();
+        var earlier = await _api.NotifyAsync(w, 100_000, DateOnlyOf(at), at.AddMinutes(-1), 900_000);
+
+        await _api.ConfirmAsync(w, earlier);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(750_000, "nhận trước lúc điều chỉnh: số vừa đặt đã gồm nó");
+    }
 }
