@@ -94,6 +94,19 @@ public class Transaction
     public bool IsBankReported => Source == TransactionSource.Notification || MergedSources?.Contains("notification") == true;
 
     /// <summary>
+    /// Khoá sự kiện ngân hàng (review 2026-12-01): thời điểm giao dịch ngân hàng báo, ghi một lần lúc tạo nháp từ thông báo và KHÔNG đổi khi người
+    /// dùng sửa <see cref="TransactedAt"/>. Cùng <see cref="BankReceivedAt"/> tạo thành khoá so với mốc số dư ngân hàng của ví. Chỉ ghi qua
+    /// <c>BankEvent</c>.
+    /// </summary>
+    public DateTimeOffset? BankTransactedAt { get; set; }
+
+    /// <summary>Lúc điện thoại nhận thông báo (<c>notification_logs.received_at</c>): phân định hai thông báo cùng thời điểm giao dịch.</summary>
+    public DateTimeOffset? BankReceivedAt { get; set; }
+
+    /// <summary>Package của app ngân hàng đã báo: một sự kiện của ngân hàng này không thể nằm trong số dư ngân hàng khác báo.</summary>
+    public string? BankPackageName { get; set; }
+
+    /// <summary>
     /// Người dùng đã nói "không phải chuyển ví" (Phase 83, BR-TRF-12, S2): chỉ tắt GỢI Ý chuyển ví có dính giao dịch này. Chuyển đổi tay vẫn được,
     /// và chuyển đổi thành công thì cột này được xoá.
     /// </summary>

@@ -19,6 +19,12 @@ public class FinancialAccount
     /// </summary>
     public DateTimeOffset? BankBalanceAsOf { get; set; }
 
+    /// <summary>Nửa sau của mốc: lúc nhận thông báo đã tạo mốc. Null với mốc cũ (trước review 2026-12-01) không tìm lại được.</summary>
+    public DateTimeOffset? BankBalanceReceivedAt { get; set; }
+
+    /// <summary>Giao dịch đã tạo mốc. Không FK: chỉ để chẩn đoán và làm đường lui cho dòng cũ thiếu giờ nhận.</summary>
+    public Guid? BankBalanceTransactionId { get; set; }
+
     /// <summary>Có cộng số dư ví này vào dự báo dòng tiền và số tiền có thể chi không (ví tiết kiệm dài hạn thường tắt).</summary>
     public bool IncludeInForecast { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }

@@ -1745,6 +1745,14 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bank_balance_as_of");
 
+                    b.Property<DateTimeOffset?>("BankBalanceReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_balance_received_at");
+
+                    b.Property<Guid?>("BankBalanceTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_balance_transaction_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -6513,6 +6521,19 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.Property<long?>("BalanceAfterCents")
                         .HasColumnType("bigint")
                         .HasColumnName("balance_after_cents");
+
+                    b.Property<string>("BankPackageName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("bank_package_name");
+
+                    b.Property<DateTimeOffset?>("BankReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_received_at");
+
+                    b.Property<DateTimeOffset?>("BankTransactedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_transacted_at");
 
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")

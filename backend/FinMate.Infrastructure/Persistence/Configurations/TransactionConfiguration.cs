@@ -108,6 +108,9 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.Property(t => t.Description).HasColumnName("description").HasMaxLength(500);
         builder.Property(t => t.TransactedAt).HasColumnName("transacted_at").IsRequired();
         builder.Property(t => t.BalanceAfterCents).HasColumnName("balance_after_cents");
+        builder.Property(t => t.BankTransactedAt).HasColumnName("bank_transacted_at");
+        builder.Property(t => t.BankReceivedAt).HasColumnName("bank_received_at");
+        builder.Property(t => t.BankPackageName).HasColumnName("bank_package_name").HasMaxLength(255);
         builder.Property(t => t.ProviderReference).HasColumnName("provider_reference").HasMaxLength(64);
         builder.Property(t => t.ExcludeFromForecast).HasColumnName("exclude_from_forecast").HasDefaultValue(false);
         builder.Property(t => t.ForecastExclusionReason)
