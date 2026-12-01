@@ -34,7 +34,7 @@ Tiền là số nguyên đồng. Phép chia làm tròn xuống. "Tháng" là th�
 
 **BR-SAFE-03 (thu nhập).** A là tiền **thực nhận**. Người có thu nhập không ổn định thì lấy số **nhỏ hơn** giữa thu nhập đã khai và mức thận trọng tính từ lịch sử (khi có lịch sử). Không có nguồn nào thì không tính được.
 
-**BR-SAFE-04 (trả nợ).** Chỉ tính gốc còn lại của khoản **đi vay** có hạn đến hết tháng. Khoản cho vay không được cộng vào A. Khoản vay không có hạn không tính, nhưng phải nhắc người dùng đặt hạn. Một lần trả có cả trong sổ vay lẫn khoản định kỳ thì chỉ trừ một lần, ở cả B và phần "Phải trả" của trần (BR-SAFE-14). Luật ghép: khoản vay có gốc còn lại bằng đúng một kỳ trả góp và hạn nằm trong cửa sổ trả của kỳ đó (`SafeSpendComponents.IsSameRepayment`); với trần, chỉ ghép với khoản trả góp có lần trả trước kỳ thu nhập kế tiếp.
+**BR-SAFE-04 (trả nợ).** Chỉ tính gốc còn lại của khoản **đi vay** có hạn đến hết tháng. Khoản cho vay không được cộng vào A. Khoản vay không có hạn không tính, nhưng phải nhắc người dùng đặt hạn. Một lần trả có cả trong sổ vay lẫn khoản định kỳ thì chỉ trừ một lần, ở cả B và phần "Phải trả" của trần (BR-SAFE-14). Luật ghép: khoản vay có gốc còn lại bằng đúng một kỳ trả góp và hạn nằm trong cửa sổ trả của kỳ đó (`SafeSpendComponents.IsSameRepayment`). Ghép theo **từng lần trả**, không theo cả khoản: ở B, một khoản trả góp hấp thụ tối đa số lần đến hạn của nó trong tháng (khoản tuần 4–5, khoản tháng hoặc năm 1); ở trần, mỗi khoản vay ghép với một lần chi chưa ghép của khoản trả góp trước kỳ thu nhập kế tiếp, lần chi đó không ghép được lần nữa.
 
 **BR-SAFE-05 (chi cố định).** Khoản hằng tháng tính đúng số tiền; khoản hằng tuần quy đổi `số tiền × 52 ÷ 12`. Tính cả kỳ đã trả và kỳ chưa trả trong tháng. Khoản đã nằm ở B không tính lại ở C.
 

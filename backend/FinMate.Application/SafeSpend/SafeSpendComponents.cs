@@ -27,17 +27,19 @@ public static class SafeSpendComponents
         var installments = counted.Where(i => i.TotalOccurrences is not null).ToList();
         var debt = installments.Sum(Monthly);
         var duplicate = false;
-        var unmatched = installments.ToList();
+        // B tính khoản trả góp theo mức quy về một tháng (khoản tuần ≈ 4,33 lần), nên mỗi khoản hấp thụ được tối đa số lần đến hạn của nó trong
+        // tháng: khoản tuần 4–5 khoản vay khớp, khoản tháng / năm một. Ghép cả khoản một lần thì khoản vay khớp thứ hai của khoản tuần bị cộng thêm.
+        var capacity = installments.ToDictionary(i => i.Id, i => Math.Max(1, DuesWithin(i, monthStart, monthEnd)));
         foreach (var loan in LoanForecast.DueForSpendable(openLoans, monthEnd))
         {
-            var same = unmatched.FirstOrDefault(i => IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
+            var same = installments.FirstOrDefault(i => capacity[i.Id] > 0 && IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
             if (same is null)
             {
                 debt += loan.AmountCents;
                 continue;
             }
 
-            unmatched.Remove(same);
+            capacity[same.Id]--;
             duplicate = true;
         }
 
@@ -51,30 +53,60 @@ public static class SafeSpendComponents
 
     /// <summary>
     /// "Phải trả trước kỳ thu nhập kế tiếp" của trần tiền thật (BR-SAFE-14): mọi lần chi định kỳ trong kỳ cộng khoản đi vay đến hạn, nhưng một lần trả có cả
-    /// trong sổ vay lẫn khoản trả góp chỉ tính một lần (BR-SAFE-04), theo đúng luật ghép của <see cref="MonthlyCosts"/>. Chỉ khoản trả góp CÓ lần chi trong
-    /// <paramref name="recurringEvents"/> mới ghép được: lần trả góp rơi sau kỳ thì khoản vay đến hạn trong kỳ vẫn phải trả.
+    /// trong sổ vay lẫn khoản trả góp chỉ tính một lần (BR-SAFE-04). Ghép theo từng LẦN chi, không theo cả khoản: mỗi khoản vay đến hạn ghép với một lần chi
+    /// chưa ghép của khoản trả góp có đúng số tiền và có cửa sổ trả (<see cref="RecurringSchedule.PaymentWindow"/>, theo <paramref name="graceDays"/>) chứa hạn
+    /// của khoản vay, gần hạn nhất trước; lần chi đó bị tiêu thụ. Không khớp lần nào thì khoản vay là một lần trả riêng và được cộng.
     /// </summary>
     public static long PayableBeforeIncome(
         IReadOnlyList<CashflowEvent> recurringEvents, IReadOnlyList<RecurringItem> items, IReadOnlyList<SpendableLoanDto> dueLoans, int graceDays)
     {
         var outflows = recurringEvents.Where(e => e.AmountCents < 0).ToList();
         var payable = -outflows.Sum(e => e.AmountCents);
-        var unmatched = items
-            .Where(i => i.TotalOccurrences is not null && outflows.Any(e => e.RecurringItemId == i.Id))
+        var installments = items.Where(i => i.TotalOccurrences is not null).ToDictionary(i => i.Id);
+        var unmatched = outflows
+            .Where(e => e.RecurringItemId is { } id && installments.ContainsKey(id))
+            .Select(e => (Event: e, Item: installments[e.RecurringItemId!.Value]))
             .ToList();
-        foreach (var loan in dueLoans)
+
+        foreach (var loan in dueLoans.OrderBy(l => l.DueDate))
         {
-            var same = unmatched.FirstOrDefault(i => IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
-            if (same is null)
+            var match = unmatched
+                .Where(o => -o.Event.AmountCents == loan.AmountCents && Within(RecurringSchedule.PaymentWindow(o.Event.Date, o.Item.Cadence, graceDays), loan.DueDate))
+                .OrderBy(o => Math.Abs(o.Event.Date.DayNumber - loan.DueDate.DayNumber))
+                .ThenBy(o => o.Event.Date)
+                .Select(o => (Found: true, o))
+                .FirstOrDefault();
+            if (!match.Found)
             {
                 payable += loan.AmountCents;
                 continue;
             }
 
-            unmatched.Remove(same);
+            unmatched.Remove(match.o);
         }
 
         return payable;
+    }
+
+    private static bool Within((DateOnly From, DateOnly To) window, DateOnly date) => date >= window.From && date <= window.To;
+
+    /// <summary>Số lần đến hạn của khoản trong [from, to], tính lùi và tiến từ <see cref="RecurringItem.NextDueDate"/>.</summary>
+    private static int DuesWithin(RecurringItem item, DateOnly from, DateOnly to)
+    {
+        var day = RecurringSchedule.DayOf(item);
+        var due = item.NextDueDate;
+        while (due >= from)
+        {
+            due = RecurringSchedule.Previous(due, item.Cadence, day);
+        }
+
+        var count = 0;
+        for (due = RecurringSchedule.Next(due, item.Cadence, day); due <= to; due = RecurringSchedule.Next(due, item.Cadence, day))
+        {
+            count += due >= from ? 1 : 0;
+        }
+
+        return count;
     }
 
     /// <summary>E — BR-SAFE-07. Số người dùng khai chỉ dùng khi không có mục tiêu và phương pháp không có tỷ lệ.</summary>

@@ -103,6 +103,58 @@ public class SafeSpendComponentsTests
     }
 
     [Fact]
+    public void AWeeklyInstallmentAbsorbsEveryMatchingLoanThisMonth_NotJustTheFirst()
+    {
+        // Greptile #51: khoản tuần đã quy đủ 4–5 lần trả vào B (2 triệu × 52 / 12), nên hai khoản vay khớp hai lần trả trong tháng không được cộng thêm.
+        var weekly = Item(2_000_000, RecurringCadence.Weekly, total: 12, next: new DateOnly(2026, 11, 22));
+
+        var costs = Costs([weekly], Loan(2_000_000, new DateOnly(2026, 11, 22)), Loan(2_000_000, new DateOnly(2026, 11, 29)));
+
+        (costs.Debt, costs.PossibleDuplicateDebt).Should().Be((2_000_000L * 52 / 12, true));
+    }
+
+    [Fact]
+    public void AMonthlyInstallmentAbsorbsOnlyOneLoan()
+    {
+        // Khoản tháng chỉ có một lần trả trong tháng: khoản vay thứ hai cùng số tiền là một lần trả khác.
+        var costs = Costs([Item(2_000_000, total: 12)], Loan(2_000_000, new DateOnly(2026, 11, 26)), Loan(2_000_000, new DateOnly(2026, 11, 27)));
+
+        costs.Debt.Should().Be(4_000_000);
+    }
+
+    // ---- "Phải trả" của trần tiền thật (BR-SAFE-14): ghép khoản vay với từng LẦN chi của khoản trả góp, không với cả khoản. ----
+
+    private static readonly RecurringItem WeeklyInstallment = Item(2_000_000, RecurringCadence.Weekly, total: 12, next: new DateOnly(2026, 11, 22));
+
+    private static readonly CashflowEvent[] TwoWeeklyPayments =
+    [
+        new(new DateOnly(2026, 11, 22), -2_000_000, "Trả góp", CashflowEventKinds.RecurringOutflow, WeeklyInstallment.Id),
+        new(new DateOnly(2026, 11, 29), -2_000_000, "Trả góp", CashflowEventKinds.RecurringOutflow, WeeklyInstallment.Id),
+    ];
+
+    private static SpendableLoanDto DueLoan(DateOnly due, long amount = 2_000_000) => new(Guid.NewGuid(), due, "Trả nợ", amount);
+
+    private static long Payable(params SpendableLoanDto[] loans)
+        => SafeSpendComponents.PayableBeforeIncome(TwoWeeklyPayments, [WeeklyInstallment], loans, GraceDays);
+
+    [Fact]
+    public void TwoWeeklyPaymentsAndTwoMatchingLoans_ArePayableOnce()
+        => Payable(DueLoan(new DateOnly(2026, 11, 22)), DueLoan(new DateOnly(2026, 11, 29))).Should().Be(4_000_000, "không phải 6 triệu");
+
+    [Fact]
+    public void OneMatchingLoan_LeavesTheOtherPaymentAsIs()
+        => Payable(DueLoan(new DateOnly(2026, 11, 22))).Should().Be(4_000_000);
+
+    [Fact]
+    public void AThirdLoanWithNoPaymentLeftToMatch_IsAdded()
+        => Payable(DueLoan(new DateOnly(2026, 11, 22)), DueLoan(new DateOnly(2026, 11, 29)), DueLoan(new DateOnly(2026, 11, 29)))
+            .Should().Be(6_000_000);
+
+    [Fact]
+    public void ALoanDueOutsideEveryPaymentsWindow_IsAdded()
+        => Payable(DueLoan(new DateOnly(2026, 12, 15))).Should().Be(6_000_000);
+
+    [Fact]
     public void ADifferentAmountIsNotTreatedAsTheSameRepayment()
     {
         var costs = Costs([Item(2_000_000, total: 12)], Loan(2_000_001, new DateOnly(2026, 11, 26)));
