@@ -371,9 +371,14 @@ Covers(w, t) =  t.bank_transacted_at IS NOT NULL
              ∧  w là một vế của t (t.financial_account_id = w.id ∨ t.counter_account_id = w.id)
              ∧  w có mốc (bank_balance_as_of IS NOT NULL)
              ∧  ( t.id = w.bank_balance_transaction_id
-                ∨ (t.bank_transacted_at, t.bank_received_at) ≤ (w.bank_balance_as_of, w.bank_balance_received_at)   -- khi cả hai lúc nhận có giá trị
-                ∨ t.bank_transacted_at < w.bank_balance_as_of )                                                         -- khi thiếu một lúc nhận
+                ∨ hết(khoảng(t.bank_transacted_at)) ≤ đầu(khoảng(w.bank_balance_as_of))                    -- chắc chắn sớm hơn
+                ∨ ( khoảng(t) chồng khoảng(mốc)                                                              -- không chắc
+                    ∧ t.bank_received_at ≤ w.bank_balance_received_at ) )                                    -- cả hai lúc nhận có giá trị
+
+khoảng(x), giờ Việt Nam, nửa mở:  đúng 00:00:00 → cả ngày;  giây (và phần lẻ) = 0 → cả phút;  còn lại → một điểm
 ```
+
+**Cập nhật 2026-12-02 (Greptile PR #55):** so theo khoảng thay vì so điểm, vì ngân hàng có khi chỉ ghi ngày hoặc phút (ai-service dựng thành 00:00:00 hoặc giây 0). Bắt đầu sau khi khoảng của mốc kết thúc → không gồm. Một quy tắc cho mọi mốc; mốc điều chỉnh tay là một điểm (`AnchorAtAdjustment` thêm 1 µs khi rơi đúng giây 0). Với giờ có giây (mọi test cũ) kết quả giống hệt bản trước: T1–T26, T22b, Path1_*, test ZaloPay và T7 xanh, không đổi kỳ vọng.
 
 **Bất biến dựa vào:** mỗi user có tối đa một ví **sống** cho mỗi package: unique index `uq_financial_accounts_user_package` trên `(user_id, package_name)` lọc `package_name IS NOT NULL AND deleted_at IS NULL` (`FinancialAccountConfiguration.cs`). Package của ví chỉ lấy từ provider lúc tạo và không đổi được; `provider_configs.package_name` cũng duy nhất. Test giữ bất biến: `WalletPackageUniquenessTests`. Nhờ đó package của khoá chỉ ra đúng một ví, nên điều kiện cùng package vừa chọn đúng vế của một chuyển ví, vừa loại sự kiện của ngân hàng khác. Bỏ ràng buộc này thì phải xem lại vị từ.
 
@@ -431,4 +436,13 @@ Bốn test trong `SwallowedManualEntryMergeTests` (để Skip "đo F1/F2, chờ 
 Hai bên là ảnh gương: không bên nào đúng cả bốn.
 
 **Có mốc thời gian xác nhận không:** không. `transactions` không có cột thời điểm xác nhận (`Transaction.cs`: chỉ `TransactedAt`, `BankTransactedAt`, `BankReceivedAt`, `CreatedAt`, `UpdatedAt`, …). Xác nhận nháp chỉ đặt `Status` và `UpdatedAt` (`ConfirmTransactionCommandHandler.cs:139-140`, `:252-253`), và mọi lần sửa sau đó ghi đè `UpdatedAt`. Khoản tạo thẳng `Confirmed` có `CreatedAt = UpdatedAt = now` (`CreateManualTransactionCommandHandler.cs:129-135`, `CreateTransferCommandHandler.cs:98-106`), nên với riêng chúng `CreatedAt` là lúc xác nhận; với nháp được xác nhận sau thì không có. Ví cũng không ghi lúc lấy số: `bank_balance_as_of` là giờ ngân hàng của sự kiện, không phải giờ server. Sửa tận gốc cần cả hai cột: `transactions.confirmed_at` và `financial_accounts.bank_balance_adopted_at`.
+
+## Greptile PR #55, lượt sau ultrareview (2026-12-02)
+
+| Nhận xét | Kết luận | Xử lý |
+|---|---|---|
+| 4757268434: gộp hai dòng ngân hàng không trừ ví nhờ khoá đã gồm của bên bị gộp, nhưng bên giữ lại giữ khoá chưa gồm của nó; xoá nó cộng lại 100.000 | Đúng (test mở rộng tới bước xoá: 1.000.000 thay vì 900.000) | Bên giữ lại nhận khoá đã quyết định không trừ (`BankEvent.KeepCoveredKey`) (`c6b25bd2`) |
+| 4757268457: mốc điều chỉnh là giờ chính xác, thông báo chỉ ghi ngày hay phút bị đọc thành sớm hơn nên bị nuốt | Đúng (test (a), (b) đỏ; (c) xanh cả trước lẫn sau, giữ hành vi) | So theo khoảng, một quy tắc cho mọi mốc (`fd352ec8`) |
+
+Kèm theo: test EXPLAIN của F7 dựng bảng tạm chỉ mang index đang kiểm (chép định nghĩa từ `pg_indexes`), seqscan tắt, nên không phụ thuộc việc planner chọn index; đỏ khi bỏ điều kiện `>=` (`e42e703e`).
 
