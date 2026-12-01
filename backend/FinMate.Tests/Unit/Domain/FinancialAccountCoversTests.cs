@@ -139,4 +139,26 @@ public class FinancialAccountCoversTests
         w.Covers(n).Should().BeFalse();
         w.BalanceCents.Should().Be(900_000, "xoá mốc không đổi số dư");
     }
+
+    /// <summary>
+    /// PR #55 (Greptile, BankEvent.In bỏ TransactionType): một quy tắc thay cho chốt chặn theo loại: KHÔNG có khoá sự kiện thì KHÔNG BAO GIỜ "đã gồm",
+    /// bất kể loại giao dịch hay nguồn, kể cả khi ngày cũ hơn mốc.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionType.Debit, null)]
+    [InlineData(TransactionType.Credit, TransactionRelation.Refund)]
+    [InlineData(TransactionType.Transfer, null)]
+    public void ABankReportedRowWithoutAKey_IsNeverCovered(TransactionType type, TransactionRelation? relation)
+    {
+        var w = Wallet();
+        w.Adopt(Bank(w, Ten.AddHours(2), Ten.AddHours(2), 1_000_000), 1_000_000);
+        var keyless = new Transaction
+        {
+            Id = Guid.NewGuid(), FinancialAccountId = w.Id, Source = TransactionSource.Notification, TransactionType = type, Relation = relation,
+            TransactedAt = Ten, MergedSources = ["notification"],
+        };
+
+        keyless.IsBankReported.Should().BeTrue();
+        w.Covers(keyless).Should().BeFalse();
+    }
 }

@@ -72,6 +72,7 @@ public static class BankEvent
     public static Transaction In(Transaction transaction, Guid accountId) => new()
     {
         Id = transaction.Id,
+        TransactionType = transaction.TransactionType,
         Source = transaction.Source,
         MergedSources = transaction.MergedSources,
         FinancialAccountId = accountId,

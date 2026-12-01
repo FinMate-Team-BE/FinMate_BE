@@ -395,8 +395,9 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         await AdjustAsync(userId, survivorApplied.AccountId, -survivorApplied.Delta, now, ct);
 
         var wallet = await _accounts.GetByIdAsync(targetAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", targetAccountId);
-        var bank = survivor.IsBankReported ? survivor : loser.IsBankReported ? loser : null;
-        var inBankBalance = bank is not null && wallet.Covers(BankEvent.In(bank, targetAccountId));
+        // Sự kiện ngân hàng của cặp (bên nào cũng được) đã nằm trong số dư lấy từ ngân hàng của ví đích chưa: chỉ hỏi Covers, không tự chọn "bên ngân
+        // hàng" bằng IsBankReported (PR #55).
+        var inBankBalance = wallet.Covers(BankEvent.In(survivor, targetAccountId)) || wallet.Covers(BankEvent.In(loser, targetAccountId));
 
         var target = await AdjustAsync(userId, targetAccountId, inBankBalance ? 0 : Signed(survivor), now, ct);
         survivor.FinancialAccount = target;

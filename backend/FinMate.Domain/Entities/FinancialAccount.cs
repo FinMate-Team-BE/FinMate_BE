@@ -39,14 +39,15 @@ public class FinancialAccount
     /// </summary>
     public bool Covers(Transaction transaction)
     {
-        if (!transaction.IsBankReported || transaction.FinancialAccountId != Id || BankBalanceAsOf is not { } asOf)
+        // Quy tắc đầu tiên (PR #55): KHÔNG có khoá sự kiện thì KHÔNG BAO GIỜ "đã gồm", bất kể loại giao dịch hay nguồn. Mọi dòng do ngân hàng báo
+        // đều có khoá (BankEvent.Stamp, CHECK chk_transactions_bank_event_key, backfill dòng cũ); một Transfer chỉ nhận khoá của thông báo tiền ra.
+        // Không còn nhánh nào rơi về so sánh theo ngày người dùng nhập.
+        if (transaction.BankTransactedAt is not { } at)
         {
             return false;
         }
 
-        // Transfer: vế nguồn chỉ "do ngân hàng báo" khi đã nhận khoá của thông báo tiền ra (BankEvent.UseKeyOf). Không có khoá nghĩa là chỉ thông báo
-        // tiền vào (của ví đích) được gộp, hoặc chưa có thông báo nào: không được rơi về so sánh theo ngày (Greptile PR #55).
-        if (transaction.TransactionType == TransactionType.Transfer && transaction.BankTransactedAt is null)
+        if (!transaction.IsBankReported || transaction.FinancialAccountId != Id || BankBalanceAsOf is not { } asOf)
         {
             return false;
         }
@@ -62,8 +63,7 @@ public class FinancialAccount
             return true;
         }
 
-        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4); dòng cũ không có khoá thì dùng ngày hiện có như trước.
-        var at = transaction.BankTransactedAt ?? transaction.TransactedAt;
+        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4). Dòng cũ có khoá nhưng thiếu lúc nhận thì so nghiêm.
         if (transaction.BankReceivedAt is { } received && BankBalanceReceivedAt is { } anchorReceived)
         {
             // So theo cặp (Quyết định 2). Bằng nhau = cùng một thông báo: chính giao dịch tạo mốc, hoặc phần lãi tách ra từ nó.

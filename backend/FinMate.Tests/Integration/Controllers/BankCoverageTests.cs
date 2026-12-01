@@ -450,6 +450,30 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await Vcb(w)).Should().Be(750_000, "số VCB đã gồm khoản chuyển đi");
     }
 
+    /// <summary>
+    /// PR #55 (Greptile): chuyển khoản tay chỉ gộp thông báo tiền vào thì vế nguồn không có khoá sự kiện. Chuyển vế nguồn sang một ví ngân hàng khác
+    /// có mốc muộn hơn: ví cũ được hoàn, ví mới bị trừ đúng số tiền (không có khoá thì không bao giờ "đã gồm").
+    /// </summary>
+    [Fact]
+    public async Task MovingTheSourceOfAKeylessTransfer_ToAnAnchoredWallet_ChargesTheNewWallet()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var zalo = await _api.Transfer.AccountAsync(w.S, "ZaloPay", AccountType.EWallet, "zalopay", 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 200_000, _t0.AddMinutes(-10));
+        await MergeAsync(w, transfer, await _api.NotifyAsync(w, 200_000, _t0, _t0, 200_000, type: "credit", package: BankBalanceApi.Momo));
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 300_000, _t0.AddHours(1), _t0.AddHours(1), 300_000, type: "credit", package: "vn.com.vng.zalopay"));
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(zalo)).Should().Be(300_000);
+
+        var row = await _api.RowAsync(transfer);
+        var response = await Base.SendAsync(HttpMethod.Patch, $"/api/v1/transactions/{transfer}", w.S.Token, new UpdateTransactionRequest(
+            zalo, w.Momo, null, row.AmountCents, TransactionType.Transfer, row.TransactedAt, row.MerchantName, row.Description));
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+
+        (await Vcb(w)).Should().Be(1_000_000, "ví nguồn cũ được hoàn");
+        (await _api.BalanceAsync(zalo)).Should().Be(100_000, "ví nguồn mới bị trừ: số ZaloPay không thể gồm khoản chuyển này");
+    }
+
     [Fact]
     public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
     {
