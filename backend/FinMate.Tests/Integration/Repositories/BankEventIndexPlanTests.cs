@@ -10,7 +10,8 @@ namespace FinMate.Tests.Integration.Repositories;
 
 /// <summary>
 /// Ultrareview PR #55 (F7): câu SQL thật của <c>HasConfirmedNewerAsync</c> phải tìm theo index biểu thức <c>COALESCE(bank_transacted_at,
-/// transacted_at)</c> theo cả ví lẫn thời điểm, ở vế nguồn và vế đích (mỗi vế một câu). EXPLAIN với seqscan tắt, để kế hoạch không phụ thuộc cỡ bảng test.
+/// transacted_at)</c> theo cả ví lẫn thời điểm, ở vế nguồn và vế đích (mỗi vế một câu). EXPLAIN trên bảng tạm chỉ mang index đang kiểm, seqscan
+/// tắt, nên kết quả không phụ thuộc cỡ bảng test hay việc planner chọn index nào khác.
 /// </summary>
 [Collection("Integration")]
 public class BankEventIndexPlanTests : IClassFixture<RefundApiFactory>
@@ -32,11 +33,21 @@ public class BankEventIndexPlanTests : IClassFixture<RefundApiFactory>
                 Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, withReceivedAt ? DateTimeOffset.UtcNow : null, Guid.NewGuid(), counterLeg).Select(t => t.Id).ToQueryString());
 
             await using var tx = await db.Database.BeginTransactionAsync();
+            // Không phụ thuộc lựa chọn của planner: bảng tạm cùng cột, mang DUY NHẤT index đang kiểm (chép nguyên định nghĩa của migration từ
+            // pg_indexes), seqscan tắt. Index dùng được thì kế hoạch phải đi qua nó; không dùng được thì chỉ còn Seq Scan và test đỏ. Bảng thật
+            // không bị khoá, và mọi thứ rollback.
+            var definition = await db.Database
+                .SqlQueryRaw<string>("SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename = 'transactions' AND indexname = {0}", index)
+                .SingleAsync();
+            definition.Should().Contain("COALESCE(bank_transacted_at, transacted_at)").And.Contain("status").And.Contain("deleted_at IS NULL");
+            await db.Database.ExecuteSqlRawAsync("CREATE TEMP TABLE probe_tx (LIKE transactions) ON COMMIT DROP");
+            await db.Database.ExecuteSqlRawAsync(Regex.Replace(definition, @"^CREATE INDEX \w+ ON [\w.]*transactions ", "CREATE INDEX probe_idx ON probe_tx "));
             await db.Database.ExecuteSqlRawAsync("SET LOCAL enable_seqscan = off");
+            sql.Should().Contain("FROM transactions AS t");
             var connection = db.Database.GetDbConnection();
             await using var command = connection.CreateCommand();
             command.Transaction = tx.GetDbTransaction();
-            command.CommandText = "EXPLAIN " + sql;
+            command.CommandText = "EXPLAIN " + sql.Replace("FROM transactions AS t", "FROM probe_tx AS t");
             var lines = new List<string>();
             await using (var reader = await command.ExecuteReaderAsync())
             {
@@ -50,7 +61,7 @@ public class BankEventIndexPlanTests : IClassFixture<RefundApiFactory>
             return string.Join('\n', lines);
         });
 
-        plan.Should().Contain(index);
+        plan.Should().Contain("probe_idx", "chỉ index đang kiểm có trên bảng tạm:\n" + plan);
         Regex.IsMatch(plan, $@"Index Cond: .*\({column} = .*COALESCE\(bank_transacted_at, transacted_at\) >=")
             .Should().BeTrue("index được tìm theo cả ví lẫn thời điểm, không chỉ một trong hai:\n" + plan);
     }
