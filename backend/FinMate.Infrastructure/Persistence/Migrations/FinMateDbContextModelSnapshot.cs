@@ -4188,7 +4188,8 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("idx_notification_logs_status_retry_count");
 
                     b.HasIndex("UserId", "ContentHash")
-                        .HasDatabaseName("idx_notification_logs_user_content_hash");
+                        .HasDatabaseName("idx_notification_logs_user_content_hash")
+                        .HasFilter("status = 'ignored'");
 
                     b.HasIndex(new[] { "UserId", "ContentHash" }, "uq_notification_logs_user_content_hash")
                         .IsUnique()
@@ -6737,10 +6738,6 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("uq_transactions_user_client_request_id")
                         .HasFilter("client_request_id IS NOT NULL");
-
-                    b.HasIndex("FinancialAccountId", "BankTransactedAt", "BankReceivedAt")
-                        .HasDatabaseName("ix_transactions_account_bank_event")
-                        .HasFilter("status = 'confirmed' AND deleted_at IS NULL");
 
                     b.HasIndex("UserId", "TransactedAt", "Id")
                         .HasDatabaseName("idx_transactions_user_transacted_at");

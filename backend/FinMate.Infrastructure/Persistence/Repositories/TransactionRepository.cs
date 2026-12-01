@@ -167,14 +167,29 @@ public class TransactionRepository : ITransactionRepository
             t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId),
             ct);
 
-    public Task<bool> HasConfirmedNewerAsync(
+    public async Task<bool> HasConfirmedNewerAsync(
         Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default)
-        => _context.Transactions.AnyAsync(
-            t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId)
-                 && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
+        => await ConfirmedNewerQuery(userId, financialAccountId, bankAt, receivedAt, excludeId, counterLeg: false).AnyAsync(ct)
+           || await ConfirmedNewerQuery(userId, financialAccountId, bankAt, receivedAt, excludeId, counterLeg: true).AnyAsync(ct);
+
+    /// <summary>
+    /// Một vế của <see cref="HasConfirmedNewerAsync"/> (ultrareview PR #55, F7). Hai câu riêng thay vì "nguồn OR đích": với OR, Postgres chỉ tìm theo
+    /// thời gian và lọc ví sau. Mỗi câu tìm trong index của nó (<c>ix_transactions_account_bank_event</c> / <c>ix_transactions_counter_bank_event</c>,
+    /// theo ví và <c>COALESCE(bank_transacted_at, transacted_at)</c>). Tách ra để test EXPLAIN đúng câu SQL thật.
+    /// </summary>
+    internal IQueryable<Transaction> ConfirmedNewerQuery(
+        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, bool counterLeg)
+    {
+        var leg = counterLeg
+            ? _context.Transactions.Where(t => t.CounterAccountId == financialAccountId)
+            : _context.Transactions.Where(t => t.FinancialAccountId == financialAccountId);
+        return leg.Where(
+            t => t.UserId == userId && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
+                 // Thừa về logic (hai nhánh dưới đều kéo theo >=), nhưng là điều kiện thời gian duy nhất index tìm theo được: OR không thành Index Cond.
+                 && (t.BankTransactedAt ?? t.TransactedAt) >= bankAt
                  && ((t.BankTransactedAt ?? t.TransactedAt) > bankAt
-                     || (receivedAt != null && (t.BankTransactedAt ?? t.TransactedAt) == bankAt && t.BankReceivedAt != null && t.BankReceivedAt > receivedAt)),
-            ct);
+                     || (receivedAt != null && (t.BankTransactedAt ?? t.TransactedAt) == bankAt && t.BankReceivedAt != null && t.BankReceivedAt > receivedAt)));
+    }
 
     public Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(t => t.CategoryId == categoryId, ct);

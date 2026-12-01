@@ -46,7 +46,10 @@ public class NotificationLogConfiguration : IEntityTypeConfiguration<Notificatio
         builder.Property(n => n.ErrorMessage).HasColumnName("error_message");
         builder.Property(n => n.CreatedAt).HasColumnName("created_at").IsRequired();
 
+        // Chỉ phục vụ tra log Ignored (GetRecentIgnoredByContentHashAsync); log khác tra qua uq_notification_logs_user_content_hash bên dưới
+        // (ultrareview PR #55, F8: trước đây hai index trùng cột trên mọi dòng).
         builder.HasIndex(n => new { n.UserId, n.ContentHash })
+            .HasFilter("status = 'ignored'")
             .HasDatabaseName("idx_notification_logs_user_content_hash");
 
         // Review 2026-12-01 (G7): một thông báo (cùng hash) chỉ có một log không phải Ignored, kể cả khi app gửi hai lần cùng lúc. Log Ignored không

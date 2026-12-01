@@ -225,10 +225,10 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
 
         builder.HasIndex(t => t.FinancialAccountId).HasDatabaseName("idx_transactions_financial_account_id");
 
-        // Review 2026-12-01: truy vấn "giao dịch đã xác nhận mới hơn" (HasConfirmedNewerAsync) mỗi lần xác nhận một thông báo có số dư.
-        builder.HasIndex(t => new { t.FinancialAccountId, t.BankTransactedAt, t.BankReceivedAt })
-            .HasFilter("status = 'confirmed' AND deleted_at IS NULL")
-            .HasDatabaseName("ix_transactions_account_bank_event");
+        // HasConfirmedNewerAsync (chạy mỗi lần xác nhận một thông báo có số dư) so COALESCE(bank_transacted_at, transacted_at) trên vế nguồn HOẶC
+        // vế đích. Hai index theo biểu thức đó (ix_transactions_account_bank_event, ix_transactions_counter_bank_event) được tạo bằng SQL trong
+        // migration 20261201152811_BankEventExpressionIndexes (ultrareview PR #55, F7): EF không mô tả được index theo biểu thức, nên chúng không nằm
+        // trong model và migration sau không đụng tới.
         builder.HasIndex(t => t.CounterAccountId).HasDatabaseName("idx_transactions_counter_account_id");
         builder.HasIndex(t => t.CategoryId).HasDatabaseName("idx_transactions_category_id");
 
