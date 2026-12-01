@@ -133,7 +133,7 @@ public static class SafeSpendComponents
 
     /// <summary>
     /// Khoản vay còn <paramref name="loanRemaining"/>, hạn <paramref name="loanDue"/>, có phải chính là một lần trả của khoản trả góp này không:
-    /// bằng đúng một kỳ và hạn nằm trong cửa sổ trả. Chi an toàn và tài sản ròng cùng dùng.
+    /// bằng đúng một kỳ và hạn nằm trong cửa sổ trả. Chỉ tài sản ròng dùng; chi an toàn ghép theo từng lần đến hạn qua <see cref="RepaymentMatcher"/>.
     /// </summary>
     public static bool IsSameRepayment(RecurringItem item, long loanRemaining, DateOnly loanDue, int graceDays)
         => item.AmountCents == loanRemaining && DueNear(item, loanDue, graceDays);

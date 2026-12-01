@@ -130,6 +130,8 @@ Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-reques
 
 PR #51 đổi mốc thu hồi access token sang mili giây và chuyển sang khoá Redis mới (`auth:revoked-before-ms:{userId}`). Mốc ghi theo khoá cũ (`auth:revoked-before:{userId}`) trong **16 phút trước lúc chuyển bản** (`JWT_ACCESS_TTL_MINUTES` + 1) không còn được đọc. Access token đã bị thu hồi trong khoảng đó dùng lại được tới hết hạn (tối đa 15 phút). Refresh token của họ vẫn bị thu hồi (DB), nên không gia hạn được. Chỉ xảy ra **một lần**, quanh lần triển khai này; không có code chuyển tiếp.
 
+**Khoảng cần soát:** từ 16 phút trước lúc **bắt đầu** chuyển bản tới khi instance chạy bản cũ **tắt hẳn**, vì trong lúc hai bản cùng chạy, instance cũ vẫn ghi mốc theo khoá cũ. Production hiện chỉ một instance backend (`docker-compose.prod.yml`), nên khoảng chồng lấn bằng 0 và khoảng soát là đúng 16 phút trước lúc chuyển; triển khai lăn (nhiều instance) thì soát thêm tới lúc instance cũ cuối cùng tắt.
+
 **Trước khi chuyển bản**, xem audit 16 phút gần nhất:
 
 ```sql

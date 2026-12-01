@@ -10,8 +10,10 @@ public sealed record InstallmentOccurrence(Guid ItemId, DateOnly DueDate, long A
 public sealed record RepaymentMatch(IReadOnlyList<SpendableLoanDto> UnmatchedLoans, int MatchedCount);
 
 /// <summary>
-/// BR-SAFE-04: luật ghép DUY NHẤT giữa khoản đi vay đến hạn và lần đến hạn của khoản trả góp, dùng cho cả B (<see cref="SafeSpendComponents.MonthlyCosts"/>)
-/// lẫn "Phải trả" của trần (<see cref="SafeSpendComponents.PayableBeforeIncome"/>). Mỗi khoản vay, theo hạn tăng dần, ghép với MỘT lần chưa ghép có đúng số
+/// Luật ghép của chi an toàn (BR-SAFE-04/14) giữa khoản đi vay đến hạn và lần đến hạn của khoản trả góp, dùng cho cả B (<see cref="SafeSpendComponents.MonthlyCosts"/>)
+/// lẫn "Phải trả" của trần (<see cref="SafeSpendComponents.PayableBeforeIncome"/>). Tài sản ròng (<c>GetNetWorthQueryHandler</c>) dùng
+/// <see cref="SafeSpendComponents.IsSameRepayment"/> riêng, vì nó so DƯ NỢ CÒN LẠI của khoản vay với khoản trả góp để không báo nợ hai lần, một câu hỏi khác
+/// với "lần trả nào rơi vào tháng / trước kỳ thu nhập" của chi an toàn. Mỗi khoản vay, theo hạn tăng dần, ghép với MỘT lần chưa ghép có đúng số
 /// tiền và có cửa sổ trả (<see cref="RecurringSchedule.PaymentWindow"/> quanh ngày đến hạn gốc, theo <c>graceDays</c>) chứa hạn của khoản vay; gần hạn nhất
 /// trước, bằng nhau lấy lần sớm hơn. Lần đó bị tiêu thụ. Hàm thuần.
 /// </summary>
