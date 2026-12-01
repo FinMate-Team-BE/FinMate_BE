@@ -384,3 +384,36 @@ Câu đếm chỉ đọc trên DB đã deploy (số dòng có khoá nhưng khôn
 ```sql
 SELECT count(*) FROM transactions WHERE bank_transacted_at IS NOT NULL AND bank_package_name IS NULL AND deleted_at IS NULL;
 ```
+
+## Ultrareview PR #55 (2026-12-01)
+
+Chạy trên nhánh tạm `review-head/pr55` → `review-base/pr55` (cây giống hệt `fix/transactions-review` ở `5a59d621`). 8 phát hiện, đối chiếu với code rồi chủ sản phẩm quyết.
+
+| # | Phát hiện | Kết luận | Xử lý |
+|---|---|---|---|
+| F1 | Gộp thông báo tiền ra vào chuyển ví tay, thông báo đã nằm trong số ngân hàng: không hoàn vế nguồn của chuyển ví | Đúng một phần | Không sửa: giới hạn "nhập tay bị nuốt" (dưới) |
+| F2 | Gộp thường: nhập tay đã bị số ngân hàng nuốt vẫn được hoàn, ví cao hơn ngân hàng | Đúng | Không sửa: cùng giới hạn |
+| F3 | Điều chỉnh số dư xoá mốc → xác nhận nháp cũ hơn ghi đè số vừa đặt | Đúng, P1 | Điều chỉnh đặt mốc = (lúc điều chỉnh, lúc điều chỉnh), không id giao dịch; `Covers` không đổi (`15a0c6f8`) |
+| F4 | Chốt lại `daily_summaries` chạy trong transaction khoá dòng; upsert đọc-rồi-thêm đua nhau ra 23505 và làm hỏng transaction | Đúng | `INSERT … ON CONFLICT DO UPDATE`; trong `RunWith*Locked` thì hoãn tới sau commit (`AfterCommitQueue`), lỗi chỉ ghi loại exception (`4edd5d45`) |
+| F5 | Job thử lại nhận mọi log Pending, kể cả log đã mất nội dung sau 90 ngày | Đúng | Chỉ log trong `notifications.retryMaxAgeHours` (mặc định 48, 1–720); cũ hơn đóng lại `abandoned_too_old`, không gửi AI (`67b15534`) |
+| F6 | `SumConfirmedSpendAsync`, `SumSharedSpendAsync` không còn ai gọi | Đúng | Xoá (`ca9e5162`) |
+| F7 | `ix_transactions_account_bank_event` chỉ dùng được cột đầu | Đúng | Migration mới `BankEventExpressionIndexes`: hai index theo `COALESCE(bank_transacted_at, transacted_at)` (vế nguồn, vế đích); truy vấn tách hai câu + cận `>=`; test EXPLAIN (`ce5c55ee`) |
+| F8 | Hai index trùng cột trên `notification_logs` | Đúng một phần (index cũ còn phục vụ log Ignored) | Cùng migration: thu hẹp index cũ về `WHERE status = 'ignored'` (`ce5c55ee`) |
+
+### Giới hạn "nhập tay bị nuốt" (F1, F2)
+
+Code không biết một khoản nhập tay đã xác nhận có nằm trong số ngân hàng hay không: điều đó phụ thuộc nó được xác nhận **trước** hay **sau** lần ví lấy số ngân hàng, và dữ liệu hiện có không ghi lần lấy số xảy ra lúc nào. Mỗi đường gộp vì vậy phải chọn một giả định, và giả định nào cũng sai ở một trong hai thứ tự.
+
+Ví dụ: ví đang có số ngân hàng B, sự kiện ngân hàng D (đã gồm trong B theo mốc), khoản nhập tay M cùng tiền với D.
+
+| Đường | Thứ tự | `main` | PR #55 |
+|---|---|---|---|
+| Gộp thường (`MoveMoneyAsync`, F2): M đã xác nhận giữ lại, thông báo D là nháp | M xác nhận **trước** khi lấy số (bị nuốt) | Đúng (hoàn M rồi áp lại M: ví không đổi) | **Sai**: hoàn M, áp 0 → ví cao hơn ngân hàng đúng bằng M |
+| | M xác nhận **sau** khi lấy số | Sai: ví thấp hơn ngân hàng đúng bằng M | Đúng (hoàn M, áp 0 → ví = B) |
+| Gộp vào chuyển ví tay (`MergeIntoTransferAsync`, F1): chuyển ví tay T, thông báo tiền ra D = T + phí đã xác nhận | T ghi **trước** khi lấy số (bị nuốt, T22) | Sai: ví cao hơn ngân hàng đúng bằng T | Đúng (không hoàn D, không trừ phí) |
+| | T ghi **sau** khi lấy số | Đúng (cộng lại D, trừ phí → ví = B) | **Sai**: ví thấp hơn ngân hàng đúng bằng T |
+
+Cả hai đường PR #55 đều đổi chiều so với `main`: đúng ở thứ tự `main` sai và ngược lại. Với F1 đây là **regression có chủ đích**: PR chọn giả định "đã nằm trong số ngân hàng" để mọi đường dùng chung một vị từ `Covers`. F2 cũng đổi chiều như vậy (bảng trên, đọc từ `origin/main` `MoveMoneyAsync`: survivor đã xác nhận thì hoàn rồi áp lại đúng số đó). Chưa đo được thứ tự nào hay gặp hơn. Người dùng sửa bằng điều chỉnh số dư tay (sau F3 điều chỉnh đặt mốc mới nên không bị nháp cũ ghi đè).
+
+**Hướng sửa tận gốc (PR sau, cùng "khoá thứ hai"):** ghi thời điểm server lấy số ngân hàng trên ví (`bank_balance_adopted_at`, đặt ở `Adopt` và ở điều chỉnh tay). Một khoản nhập tay được xác nhận (cần thêm thời điểm xác nhận cho nháp) **trước** `bank_balance_adopted_at` và có thời điểm giao dịch không sau mốc thì đã bị nuốt (tác động 0); còn lại là đã trừ ví. Hai đường gộp, xoá và sửa dùng chung câu hỏi đó, nên F1, F2 và giới hạn "xoá nhập tay bị nuốt vẫn đổi ví" cùng được sửa. Dòng cũ không có thời điểm lấy số giữ hành vi hiện tại.
+
