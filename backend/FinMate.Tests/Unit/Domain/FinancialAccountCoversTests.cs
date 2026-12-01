@@ -93,16 +93,16 @@ public class FinancialAccountCoversTests
     }
 
     [Fact]
-    public void T7_TheSameBank_OrAnUnknownPackage_IsCovered()
+    public void T7_TheSameBank_IsCovered_AMissingPackageOnEitherSide_IsNot()
     {
         var b = Wallet("com.VCB");
         b.Adopt(Bank(b, Ten.AddHours(2), Ten.AddHours(2), 1_000_000), 1_000_000);
 
         b.Covers(Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000)).Should().BeTrue();
-        b.Covers(Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000, package: null)).Should().BeTrue();
+        b.Covers(Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000, package: null)).Should().BeFalse("khoá không có package: không biết là của ví nào");
         var noPackage = Wallet(package: null);
         noPackage.Adopt(Bank(noPackage, Ten.AddHours(2), Ten.AddHours(2), 1_000_000), 1_000_000);
-        noPackage.Covers(Bank(noPackage, Ten.AddHours(1), Ten.AddHours(1), 900_000)).Should().BeTrue();
+        noPackage.Covers(Bank(noPackage, Ten.AddHours(1), Ten.AddHours(1), 900_000)).Should().BeFalse("ví không có package: không có ngân hàng nào báo cho nó");
     }
 
     [Fact]

@@ -53,17 +53,15 @@ public class FinancialAccount
             return false;
         }
 
-        var isSource = transaction.FinancialAccountId == Id;
-        var isCounter = transaction.CounterAccountId == Id;
-        if (!transaction.IsBankReported || (!isSource && !isCounter) || BankBalanceAsOf is not { } asOf)
+        // Một quy tắc cho mọi vế (PR #55): khoá là của ví này khi package của khoá và package của ví đều có giá trị và bằng nhau. Mỗi user có tối
+        // đa một ví sống cho mỗi package (uq_financial_accounts_user_package), nên điều kiện này vừa chọn đúng vế (nguồn hay đích của một Transfer)
+        // vừa loại sự kiện của ngân hàng khác (G5). Thiếu package ở bất kỳ bên nào thì không bao giờ "đã gồm" (dòng cũ không log giữ hành vi trước PR).
+        if (transaction.BankPackageName is not { } package || PackageName is not { } mine || !string.Equals(package, mine, StringComparison.Ordinal))
         {
             return false;
         }
 
-        // G5: số dư của ngân hàng này không thể gồm sự kiện ngân hàng khác báo. Vế nguồn: thiếu một bên thì không loại (dòng cũ giữ hành vi cũ).
-        // Vế đích: package của khoá PHẢI có và trùng package của ví, vì khoá có thể là của vế nguồn (PR #55).
-        var samePackage = transaction.BankPackageName is { } package && PackageName is { } mine && string.Equals(package, mine, StringComparison.Ordinal);
-        if (!samePackage && (!isSource || (transaction.BankPackageName is not null && PackageName is not null)))
+        if (!transaction.IsBankReported || (transaction.FinancialAccountId != Id && transaction.CounterAccountId != Id) || BankBalanceAsOf is not { } asOf)
         {
             return false;
         }

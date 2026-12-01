@@ -137,7 +137,7 @@ internal sealed class RefundApi
                 TransactionType = TransactionType.Credit, Source = TransactionSource.Notification, Status = TransactionStatus.Draft,
                 MerchantName = merchant, TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft.WithBankEventKey());
+            db.Transactions.Add(draft.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return draft.Id;
         });

@@ -165,9 +165,10 @@ public class ConfirmTransactionCommandHandlerTests
         (older.TransactedAt, newer.TransactedAt) = (DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1));
         (older.Source, newer.Source) = (TransactionSource.Notification, TransactionSource.Notification);
         (older.BalanceAfterCents, newer.BalanceAfterCents) = (900, 700);
-        foreach (var t in new[] { older, newer })   // như BankEvent.Stamp lúc tạo nháp: dòng do ngân hàng báo luôn có khoá sự kiện
+        account.PackageName = "com.VCB";
+        foreach (var t in new[] { older, newer })   // như BankEvent.Stamp lúc tạo nháp: dòng do ngân hàng báo luôn có khoá sự kiện, package của ví
         {
-            (t.BankTransactedAt, t.BankReceivedAt) = (t.TransactedAt, t.TransactedAt);
+            (t.BankTransactedAt, t.BankReceivedAt, t.BankPackageName) = (t.TransactedAt, t.TransactedAt, account.PackageName);
         }
         var all = new[] { older, newer };
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);

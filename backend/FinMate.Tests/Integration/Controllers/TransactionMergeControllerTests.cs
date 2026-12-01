@@ -71,6 +71,8 @@ public class TransactionMergeControllerTests : IClassFixture<AuthApiFactory>
     {
         var s = await _api.Base.StartAsync();
         var vcb = await _api.Base.CreateAccountAsync(s.Token, "VCB", 2_000_000);
+        // Ví có mốc ngân hàng luôn là ví theo dõi một app (có package); nháp chèn sau đó mang package của ví như BankEvent.Stamp.
+        await _api.Base.WithDbAsync(db => db.FinancialAccounts.Where(a => a.Id == vcb).ExecuteUpdateAsync(x => x.SetProperty(a => a.PackageName, "com.VCB")));
         var at = DateTimeOffset.UtcNow.AddMinutes(-10);
         var first = await _api.InsertAsync(s, Price, at, account: vcb, category: s.Shopping);
         var second = await _api.InsertAsync(s, Price, at.AddSeconds(20), account: vcb, category: s.Shopping, duplicateOf: first,

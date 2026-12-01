@@ -179,7 +179,7 @@ public class DailySummaryAfterWriteTests : IClassFixture<AuthApiFactory>
                 TransactionType = TransactionType.Debit, Source = TransactionSource.Notification, Status = TransactionStatus.Draft,
                 MerchantName = "Shopee", TransactedAt = at, CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             };
-            db.Transactions.Add(draft.WithBankEventKey());
+            db.Transactions.Add(draft.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return draft.Id;
         });

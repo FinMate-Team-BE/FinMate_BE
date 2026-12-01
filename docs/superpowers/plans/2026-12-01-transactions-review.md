@@ -359,3 +359,28 @@ GROUP BY 1, 2;
 - **Một khoá cho hai vế của chuyển ví.** Transfer mang đúng một khoá sự kiện: khoá của thông báo tiền ra nếu đã gộp, nếu không thì của thông báo tiền vào. Vị từ hỏi cả hai vế và phân biệt bằng package (mỗi user một ví sống cho mỗi package, `uq_financial_accounts_user_package`). Khi cả hai chiều đều đã được ngân hàng báo (chuyển đổi cặp, hoặc gộp đủ hai thông báo vào chuyển ví tay) và ví ĐÍCH đã lấy số từ thông báo tiền vào, sửa số tiền hay xoá chuyển ví vẫn tính lại ví đích. Test đánh dấu Skip: `BankCoverageTests.PairConversion_EditingTheAmount_LeavesBothAnchoredWallets`, `PairConversion_Deleting_LeavesBothAnchoredWallets`. Sửa: thêm khoá thứ hai cho vế đích (ba cột `counter_bank_*`), chép từ thông báo tiền vào ở chuyển đổi và gộp.
 - **Rủi ro ngoài phạm vi: một app ngân hàng, hai tài khoản → số dư nhảy.** Mỗi user chỉ một ví theo dõi được một package, nên mọi thông báo của app dồn vào ví đó. Nếu app gửi thông báo của hai tài khoản (ví dụ tài khoản thanh toán và tài khoản tiết kiệm trong cùng app VCB), ví lấy số dư của tài khoản nào báo sau cùng, nên số dư nhảy qua lại. Muốn sửa phải phân biệt tài khoản trong nội dung thông báo (ví dụ số tài khoản rút gọn) và cho nhiều ví cùng package; khi đó phải xem lại vị từ (dựa trên bất biến một package, một ví).
 
+
+## Vị từ Covers (bản cuối)
+
+`FinancialAccount.Covers(w, t)`, trả lời "sự kiện ngân hàng của `t` đã nằm trong số dư ví `w` lấy từ ngân hàng chưa". Một quy tắc, không phân biệt vế nguồn / vế đích:
+
+```
+Covers(w, t) =  t.bank_transacted_at IS NOT NULL
+             ∧  t.bank_package_name IS NOT NULL ∧ w.package_name IS NOT NULL ∧ t.bank_package_name = w.package_name
+             ∧  t do ngân hàng báo (source = 'notification' hoặc merged_sources chứa 'notification')
+             ∧  w là một vế của t (t.financial_account_id = w.id ∨ t.counter_account_id = w.id)
+             ∧  w có mốc (bank_balance_as_of IS NOT NULL)
+             ∧  ( t.id = w.bank_balance_transaction_id
+                ∨ (t.bank_transacted_at, t.bank_received_at) ≤ (w.bank_balance_as_of, w.bank_balance_received_at)   -- khi cả hai lúc nhận có giá trị
+                ∨ t.bank_transacted_at < w.bank_balance_as_of )                                                         -- khi thiếu một lúc nhận
+```
+
+**Bất biến dựa vào:** mỗi user có tối đa một ví **sống** cho mỗi package: unique index `uq_financial_accounts_user_package` trên `(user_id, package_name)` lọc `package_name IS NOT NULL AND deleted_at IS NULL` (`FinancialAccountConfiguration.cs`). Package của ví chỉ lấy từ provider lúc tạo và không đổi được; `provider_configs.package_name` cũng duy nhất. Test giữ bất biến: `WalletPackageUniquenessTests`. Nhờ đó package của khoá chỉ ra đúng một ví, nên điều kiện cùng package vừa chọn đúng vế của một chuyển ví, vừa loại sự kiện của ngân hàng khác. Bỏ ràng buộc này thì phải xem lại vị từ.
+
+**Vì sao không điền package từ ví cho dòng cũ:** migration `RequireBankEventKeyOnNotifications` điền `bank_transacted_at = transacted_at` cho dòng notification cũ không có log nhưng **để package null**. Dòng đó có thể đã được chuyển sang ví khác sau khi tạo; điền package của ví hiện tại có thể khiến nó thành "đã gồm" nhầm ở ví đó. Để null thì dòng không bao giờ "đã gồm", tức giữ đúng hành vi trước PR (xoá/sửa vẫn đổi ví). Test: `BankCoverageTests.ALegacyNotificationRowWithoutAPackage_IsNeverCovered_EditingItAppliesTheDifference`.
+
+Câu đếm chỉ đọc trên DB đã deploy (số dòng có khoá nhưng không có package, tức các dòng cũ không log ở trên):
+
+```sql
+SELECT count(*) FROM transactions WHERE bank_transacted_at IS NOT NULL AND bank_package_name IS NULL AND deleted_at IS NULL;
+```

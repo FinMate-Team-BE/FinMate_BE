@@ -137,7 +137,7 @@ public sealed class KpiScenario
                 Source = source, Status = status, TransactedAt = At(day), CreatedAt = At(day), UpdatedAt = At(day),
                 DeletedAt = deleted ? At(day, 13) : null, NotificationLogId = log,
             };
-            db.Transactions.Add(t.WithBankEventKey());
+            db.Transactions.Add(t.WithBankEventKey(db));
             return t;
         }
 

@@ -140,7 +140,7 @@ public class GroupFundPersonalSyncTests : IClassFixture<AuthApiFactory>, IAsyncL
                 Id = Guid.NewGuid(), UserId = member.Id, FinancialAccountId = member.AccountId, AmountCents = 500_000, TransactionType = TransactionType.Debit,
                 Source = TransactionSource.Notification, Status = TransactionStatus.Draft, MerchantName = "CK quy phong", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft.WithBankEventKey());
+            db.Transactions.Add(draft.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return draft.Id;
         });

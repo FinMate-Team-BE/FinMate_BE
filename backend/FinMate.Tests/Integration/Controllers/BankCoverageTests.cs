@@ -583,6 +583,37 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
     }
 
+    /// <summary>
+    /// PR #55, có chủ đích: dòng notification CŨ không có log được migration điền khoá nhưng KHÔNG điền package (dòng có thể đã đổi ví; điền package
+    /// từ ví hiện tại có thể biến nó thành "đã gồm" nhầm). Thiếu package thì không bao giờ "đã gồm", nên sửa số tiền vẫn áp chênh lệch như trước PR,
+    /// kể cả khi ví có mốc muộn hơn.
+    /// </summary>
+    [Fact]
+    public async Task ALegacyNotificationRowWithoutAPackage_IsNeverCovered_EditingItAppliesTheDifference()
+    {
+        var w = await _api.StartAsync();
+        var legacy = await Base.WithDbAsync(async db =>
+        {
+            var row = new FinMate.Domain.Entities.Transaction
+            {
+                Id = Guid.NewGuid(), UserId = w.UserId, FinancialAccountId = w.Vcb, CategoryId = w.S.Shopping, AmountCents = 100_000,
+                TransactionType = TransactionType.Debit, Source = TransactionSource.Notification, Status = TransactionStatus.Confirmed,
+                TransactedAt = _t0, CreatedAt = _t0, UpdatedAt = _t0,
+            }.WithLegacyBankEventKey();
+            db.Transactions.Add(row);
+            await db.SaveChangesAsync();
+            return row.Id;
+        });
+        await _api.Transfer.ApplyAsync(w.Vcb, -100_000);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0.AddHours(1), _t0.AddHours(1), 850_000));   // mốc VCB muộn hơn dòng cũ
+        (await Vcb(w)).Should().Be(850_000);
+        (await _api.RowAsync(legacy)).BankPackageName.Should().BeNull();
+
+        await PatchAsync(w, legacy, amount: 120_000);
+
+        (await Vcb(w)).Should().Be(830_000, "dòng cũ không có package không bao giờ 'đã gồm': áp chênh lệch −20.000 như trước PR");
+    }
+
     [Fact]
     public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
     {

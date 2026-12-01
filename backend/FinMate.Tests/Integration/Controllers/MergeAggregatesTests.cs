@@ -183,7 +183,7 @@ public class MergeAggregatesTests : IClassFixture<AuthApiFactory>, IAsyncLifetim
                 Id = draftRefund, UserId = userId, FinancialAccountId = s.Account, CategoryId = s.Shopping, AmountCents = 100_000,
                 TransactionType = TransactionType.Credit, Source = TransactionSource.Notification, Status = TransactionStatus.Draft,
                 Relation = TransactionRelation.Refund, RelatedTransactionId = newer.Id, TransactedAt = now, CreatedAt = now, UpdatedAt = now,
-            }.WithBankEventKey());
+            }.WithBankEventKey(db));
             return await db.SaveChangesAsync();
         });
         await _api.Base.WithDbAsync(db => new ReceiptScanRepository(db).LinkToTransactionAsync(scan, userId, newer.Id, "shopping"));

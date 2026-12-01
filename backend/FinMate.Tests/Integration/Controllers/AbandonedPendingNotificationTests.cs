@@ -57,7 +57,7 @@ public class AbandonedPendingNotificationTests : IClassFixture<RefundApiFactory>
                 CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow,
             };
             FinMate.Application.Transactions.BankEvent.Stamp(draft, log, log.ReceivedAt);
-            db.Transactions.Add(draft.WithBankEventKey());
+            db.Transactions.Add(draft.WithBankEventKey(db));
             return await db.SaveChangesAsync();
         });
 

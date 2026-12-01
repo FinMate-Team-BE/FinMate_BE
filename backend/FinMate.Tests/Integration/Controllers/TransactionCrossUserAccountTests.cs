@@ -101,7 +101,7 @@ public class TransactionCrossUserAccountTests : IClassFixture<AuthApiFactory>
                 CreatedAt = at,
                 UpdatedAt = at,
             };
-            db.Transactions.Add(row.WithBankEventKey());
+            db.Transactions.Add(row.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return row.Id;
         });
