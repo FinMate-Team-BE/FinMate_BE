@@ -188,18 +188,44 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
             // ví đích cũng phải được trả về trạng thái cũ trước khi cộng theo giá trị mới.
             var accounts = new Dictionary<Guid, FinancialAccount>();
 
+            // Review 2026-12-01 (Quyết định 1): vế nguồn mà số dư lấy từ ngân hàng đã gồm thì không hoàn, không áp; sửa số tiền, chiều hay ngày của
+            // một sự kiện ngân hàng đã gồm không đổi được tiền thật. Hỏi TRƯỚC khi ghi đè entity. Chuyển sang ví khác: ví mới tự hỏi vị từ của nó.
+            var oldSource = await LoadAccountAsync(accounts, command.UserId, transaction.FinancialAccountId, ct);
+            var newSource = await LoadAccountAsync(accounts, command.UserId, command.FinancialAccountId, ct);
+            var moved = command.FinancialAccountId != transaction.FinancialAccountId;
+            var oldCovered = oldSource.Covers(transaction);
+            var newCovered = moved ? newSource.Covers(BankEvent.In(transaction, command.FinancialAccountId)) : oldCovered;
+
             foreach (var leg in TransferLegs.Of(transaction))
             {
+                if (oldCovered && leg.AccountId == transaction.FinancialAccountId)
+                {
+                    continue;
+                }
+
                 await ApplyBalanceAsync(accounts, command.UserId, leg.AccountId, -leg.DeltaCents, now, ct);
             }
 
             foreach (var leg in TransferLegs.Of(command.TransactionType, command.FinancialAccountId, command.CounterAccountId, command.AmountCents))
             {
+                if (newCovered && leg.AccountId == command.FinancialAccountId)
+                {
+                    continue;
+                }
+
                 await ApplyBalanceAsync(accounts, command.UserId, leg.AccountId, leg.DeltaCents, now, ct);
             }
 
-            // Luôn là số dư ví NGUỒN, thống nhất với lúc tạo.
-            transaction.BalanceAfterCents = accounts[command.FinancialAccountId].BalanceCents;
+            if (moved)
+            {
+                oldSource.ReleaseAnchorOf(transaction);   // giao dịch tạo mốc rời ví: số đang giữ là số của ví khác
+            }
+
+            // Số dư ví NGUỒN, thống nhất với lúc tạo; riêng dòng do ngân hàng báo giữ nguyên số ngân hàng đã báo.
+            if (!transaction.IsBankReported)
+            {
+                transaction.BalanceAfterCents = newSource.BalanceCents;
+            }
         }
 
         // Hoàn phần của nhóm theo giá trị CŨ, trước khi ghi đè entity. Vẫn chạy khi chủ giao dịch đã rời nhóm để số của nhóm luôn đúng.
@@ -479,6 +505,18 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
         account.BalanceCents += deltaCents;
         account.UpdatedAt = now;
+    }
+
+    private async Task<FinancialAccount> LoadAccountAsync(Dictionary<Guid, FinancialAccount> loaded, Guid userId, Guid accountId, CancellationToken ct)
+    {
+        if (!loaded.TryGetValue(accountId, out var account))
+        {
+            account = await _financialAccountRepository.GetByIdAsync(accountId, userId, ct)
+                ?? throw new NotFoundException("FinancialAccount", accountId);
+            loaded[accountId] = account;
+        }
+
+        return account;
     }
 
     private async Task EnsureOwnedAccountAsync(Guid accountId, Guid userId, CancellationToken ct)

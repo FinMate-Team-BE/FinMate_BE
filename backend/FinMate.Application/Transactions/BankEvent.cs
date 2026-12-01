@@ -49,6 +49,22 @@ public static class BankEvent
         return log;
     }
 
+    /// <summary>
+    /// Cùng sự kiện ngân hàng của <paramref name="transaction"/> nhưng đặt ở ví <paramref name="accountId"/> (một bản tạm, không lưu): để ví khác hỏi
+    /// <c>FinancialAccount.Covers</c> trước khi entity thật bị ghi đè.
+    /// </summary>
+    public static Transaction In(Transaction transaction, Guid accountId) => new()
+    {
+        Id = transaction.Id,
+        Source = transaction.Source,
+        MergedSources = transaction.MergedSources,
+        FinancialAccountId = accountId,
+        TransactedAt = transaction.TransactedAt,
+        BankTransactedAt = transaction.BankTransactedAt,
+        BankReceivedAt = transaction.BankReceivedAt,
+        BankPackageName = transaction.BankPackageName,
+    };
+
     /// <summary>Bước 2 của chuyển log, sau khi bên bị gộp đã được lưu.</summary>
     public static void AttachLog(Transaction survivor, Guid log) => survivor.NotificationLogId = log;
 }

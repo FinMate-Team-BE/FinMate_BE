@@ -1,0 +1,410 @@
+using System.Net;
+using FinMate.API.Controllers;
+using FinMate.Domain.Enums;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FinMate.Tests.Integration.Controllers;
+
+/// <summary>
+/// Review 2026-12-01, bước 4: vị từ "số ngân hàng đã gồm" trên từng đường (bảng trong <c>docs/superpowers/plans/2026-12-01-transactions-review.md</c>).
+/// Quyết định 1: sự kiện do ngân hàng báo mà số dư lấy từ ngân hàng đã gồm thì không thao tác nào đổi số dư ví theo nó nữa. Ngân sách không đổi luật.
+/// T10, T18, T23, T24, T25 bảo vệ hành vi đúng sẵn có: phải xanh cả trước lẫn sau khi áp vị từ.
+/// </summary>
+[Collection("Integration")]
+public class BankCoverageTests : IClassFixture<RefundApiFactory>
+{
+    private readonly BankBalanceApi _api;
+    private readonly DateTimeOffset _t0 = DateTimeOffset.UtcNow.AddHours(-3);
+
+    public BankCoverageTests(RefundApiFactory factory)
+    {
+        _api = new BankBalanceApi(factory);
+    }
+
+    private RefundApi Base => _api.Base;
+
+    // ---- thao tác ----
+
+    private async Task<Guid> SpendAsync(TransferApi.Wallets w, Guid account, long amount, DateTimeOffset at)
+    {
+        var response = await Base.SendAsync(HttpMethod.Post, "/api/v1/transactions", w.S.Token,
+            new CreateManualTransactionRequest(account, w.S.Shopping, amount, TransactionType.Debit, at, "Ghi tay", null));
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return (await RefundApi.DataAsync(response)).Id;
+    }
+
+    private async Task DeleteAsync(TransferApi.Wallets w, Guid id)
+        => (await Base.SendAsync(HttpMethod.Delete, $"/api/v1/transactions/{id}", w.S.Token)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+    private async Task PatchAsync(TransferApi.Wallets w, Guid id, long? amount = null, TransactionType? type = null, DateTimeOffset? at = null, Guid? account = null)
+    {
+        var row = await _api.RowAsync(id);
+        var newType = type ?? row.TransactionType;
+        var response = await Base.SendAsync(HttpMethod.Patch, $"/api/v1/transactions/{id}", w.S.Token, new UpdateTransactionRequest(
+            account ?? row.FinancialAccountId, null, newType == TransactionType.Credit ? w.S.Income : row.CategoryId, amount ?? row.AmountCents, newType,
+            at ?? row.TransactedAt, row.MerchantName, row.Description));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task MergeAsync(TransferApi.Wallets w, Guid a, Guid b)
+    {
+        var response = await _api.Transfer.Dup.MergeAsync(w.S, a, b);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
+
+    private Task<long> Vcb(TransferApi.Wallets w) => _api.BalanceAsync(w.Vcb);
+
+    // ---- xác nhận ----
+
+    [Fact]
+    public async Task T1_SameBankTime_ConfirmedInReverse_KeepsTheLaterBalance()
+    {
+        var w = await _api.StartAsync();
+        var n1 = await _api.NotifyAsync(w, 100_000, _t0, _t0.AddSeconds(5), 900_000);
+        var n2 = await _api.NotifyAsync(w, 50_000, _t0, _t0.AddSeconds(40), 850_000);
+
+        await _api.ConfirmAsync(w, n2);
+        (await Vcb(w)).Should().Be(850_000);
+        await _api.ConfirmAsync(w, n1);
+
+        (await Vcb(w)).Should().Be(850_000, "N1 nhận trước N2 nên số 850.000 đã gồm nó");
+    }
+
+    [Fact]
+    public async Task T2_SameBankTime_ConfirmedInOrder_FollowsTheBank()
+    {
+        var w = await _api.StartAsync();
+        var n1 = await _api.NotifyAsync(w, 100_000, _t0, _t0.AddSeconds(5), 900_000);
+        var n2 = await _api.NotifyAsync(w, 50_000, _t0, _t0.AddSeconds(40), 850_000);
+
+        await _api.ConfirmAsync(w, n1);
+        (await Vcb(w)).Should().Be(900_000);
+        await _api.ConfirmAsync(w, n2);
+
+        (await Vcb(w)).Should().Be(850_000);
+    }
+
+    [Fact]
+    public async Task T4_AnOlderHandEntry_AfterABankBalance_IsStillApplied()
+    {
+        var w = await _api.StartAsync();
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 200_000, _t0, _t0, 800_000));
+
+        await SpendAsync(w, w.Vcb, 100_000, _t0.AddHours(-1));
+
+        (await Vcb(w)).Should().Be(700_000, "ngân hàng không xác nhận khoản nhập tay (Quyết định 1)");
+    }
+
+    [Fact]
+    public async Task T5_EditingTheDateOfAnOlderDraft_DoesNotMakeItsBalanceNewer()
+    {
+        var w = await _api.StartAsync();
+        var n1 = await _api.NotifyAsync(w, 100_000, _t0, _t0.AddSeconds(5), 900_000);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0.AddHours(1), _t0.AddHours(1), 850_000));
+
+        await PatchAsync(w, n1, at: _t0.AddHours(2));
+        await _api.ConfirmAsync(w, n1);
+
+        (await Vcb(w)).Should().Be(850_000);
+    }
+
+    [Fact]
+    public async Task T6_ADraftMovedToAnotherBanksWallet_IsApplied()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 300_000, _t0.AddHours(2), _t0.AddHours(2), 300_000, type: "credit", package: BankBalanceApi.Momo));
+        var draft = await _api.NotifyAsync(w, 100_000, _t0.AddHours(1), _t0.AddHours(1), 900_000);
+
+        await PatchAsync(w, draft, account: w.Momo);
+        await _api.ConfirmAsync(w, draft);
+
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000, "số dư MoMo không thể gồm sự kiện VCB báo");
+    }
+
+    // T7 (cùng package, ví khác) không dựng được: uq_financial_accounts_user_package cho mỗi người một ví cho mỗi app ngân hàng. Nhánh thiếu package
+    // của vị từ có ở unit test FinancialAccountCoversTests.T7.
+
+    // ---- xoá ----
+
+    /// <summary>T8/T13–T17 dùng chung: N10 (10:00, chi 200.000, còn 800.000) tạo mốc; N955 (09:55, chi 100.000) đến trễ, đã gồm.</summary>
+    private async Task<(TransferApi.Wallets W, Guid N10, Guid N955)> AnchoredAsync()
+    {
+        var w = await _api.StartAsync();
+        var n10 = await _api.NotifyAsync(w, 200_000, _t0, _t0.AddSeconds(1), 800_000);
+        await _api.ConfirmAsync(w, n10);
+        var n955 = await _api.NotifyAsync(w, 100_000, _t0.AddMinutes(-5), _t0.AddMinutes(2), 900_000);
+        await _api.ConfirmAsync(w, n955);
+        (await Vcb(w)).Should().Be(800_000);
+        return (w, n10, n955);
+    }
+
+    [Fact]
+    public async Task T8_DeletingACoveredTransaction_LeavesTheBankBalance()
+    {
+        var (w, _, n955) = await AnchoredAsync();
+
+        await DeleteAsync(w, n955);
+
+        (await Vcb(w)).Should().Be(800_000);
+    }
+
+    [Fact]
+    public async Task T9_DeletingTheAnchoringTransaction_LeavesTheBankBalanceAndTheAnchor()
+    {
+        var (w, n10, _) = await AnchoredAsync();
+
+        await DeleteAsync(w, n10);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(n10)).Should().BeTrue("mốc giữ nguyên");
+    }
+
+    /// <summary>T10/T18: thông báo xác nhận khi đã có giao dịch mới hơn → cộng/trừ thường, không mốc.</summary>
+    private async Task<(TransferApi.Wallets W, Guid N)> UnanchoredAsync()
+    {
+        var w = await _api.StartAsync();
+        await SpendAsync(w, w.Vcb, 50_000, _t0.AddHours(1));
+        var n = await _api.NotifyAsync(w, 100_000, _t0, _t0, 900_000);
+        await _api.ConfirmAsync(w, n);
+        (await Vcb(w)).Should().Be(850_000);
+        return (w, n);
+    }
+
+    [Fact]
+    public async Task T10_DeletingAnUncoveredBankTransaction_ReversesIt()
+    {
+        var (w, n) = await UnanchoredAsync();
+
+        await DeleteAsync(w, n);
+
+        (await Vcb(w)).Should().Be(950_000);
+    }
+
+    [Fact]
+    public async Task T11_DeletingACoveredRefund_LeavesTheBankBalance()
+    {
+        var w = await _api.StartAsync();
+        var shoes = await SpendAsync(w, w.Vcb, 300_000, _t0.AddHours(-1));
+        var refund = await _api.NotifyAsync(w, 300_000, _t0, _t0, 1_000_000, type: "credit");
+        await _api.ConfirmAsync(w, refund, new { relatedTransactionId = shoes, relation = "Refund" });
+        (await Vcb(w)).Should().Be(1_000_000);
+
+        await DeleteAsync(w, refund);
+
+        (await Vcb(w)).Should().Be(1_000_000);
+    }
+
+    [Fact]
+    public async Task T12_DeletingTheSplitInterestOfACoveredRepayment_LeavesTheBankBalance()
+    {
+        var w = await _api.StartAsync(vcb: 10_000_000);
+        var loan = await _api.BorrowAsync(w);
+        var repay = await _api.NotifyAsync(w, 2_060_000, _t0, _t0, 7_940_000, hint: "debt_repayment");
+        await _api.ConfirmAsync(w, repay, new { loanId = loan });
+        (await Vcb(w)).Should().Be(7_940_000);
+
+        await DeleteAsync(w, await _api.InterestOfAsync(repay));
+
+        (await Vcb(w)).Should().Be(7_940_000);
+    }
+
+    // ---- sửa ----
+
+    [Fact]
+    public async Task T13_ChangingTheAmountOfACoveredTransaction_LeavesTheBankBalanceAndItsBankNumber()
+    {
+        var (w, _, n955) = await AnchoredAsync();
+
+        await PatchAsync(w, n955, amount: 90_000);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.RowAsync(n955)).BalanceAfterCents.Should().Be(900_000, "số ngân hàng báo trên dòng không bị ghi đè");
+    }
+
+    [Fact]
+    public async Task T14_ChangingTheDirectionOfACoveredTransaction_LeavesTheBankBalance()
+    {
+        var (w, _, n955) = await AnchoredAsync();
+
+        await PatchAsync(w, n955, type: TransactionType.Credit);
+
+        (await Vcb(w)).Should().Be(800_000);
+    }
+
+    [Fact]
+    public async Task T15_ChangingTheDateOfACoveredTransaction_LeavesTheBankBalance()
+    {
+        var (w, _, n955) = await AnchoredAsync();
+
+        await PatchAsync(w, n955, at: _t0.AddHours(2));
+
+        (await Vcb(w)).Should().Be(800_000);
+    }
+
+    [Fact]
+    public async Task T16_MovingACoveredTransactionToCash_LeavesTheBankAndChargesTheCash()
+    {
+        var (w, _, n955) = await AnchoredAsync();
+        var cash = await _api.BalanceAsync(w.Cash);
+
+        await PatchAsync(w, n955, account: w.Cash);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(w.Cash)).Should().Be(cash - 100_000);
+    }
+
+    [Fact]
+    public async Task T17_MovingTheAnchoringTransaction_LeavesTheBankAndDropsItsAnchor()
+    {
+        var (w, n10, n955) = await AnchoredAsync();
+        var cash = await _api.BalanceAsync(w.Cash);
+
+        await PatchAsync(w, n10, account: w.Cash);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(n955)).Should().BeFalse("mốc của ví cũ đã bị xoá");
+        (await _api.BalanceAsync(w.Cash)).Should().Be(cash - 200_000);
+    }
+
+    [Fact]
+    public async Task T18_EditingAnUncoveredBankTransaction_RevertsAndApplies()
+    {
+        var (w, n) = await UnanchoredAsync();
+
+        await PatchAsync(w, n, amount: 120_000);
+
+        (await Vcb(w)).Should().Be(830_000);
+    }
+
+    // ---- gộp ----
+
+    [Fact]
+    public async Task T19_MergingACashEntryWithACoveredBankDraft_DoesNotChargeTheBankAgain()
+    {
+        var w = await _api.StartAsync();
+        var cash = await _api.BalanceAsync(w.Cash);
+        var manual = await SpendAsync(w, w.Cash, 100_000, _t0.AddMinutes(-10));
+        var notice = await _api.NotifyAsync(w, 100_000, _t0.AddMinutes(-10), _t0.AddMinutes(-9), 900_000);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0, _t0, 850_000));   // mốc mới hơn đã gồm khoản 100.000
+
+        await MergeAsync(w, manual, notice);
+
+        (await _api.BalanceAsync(w.Cash)).Should().Be(cash, "khoản nhập nhầm vào tiền mặt được trả lại");
+        (await Vcb(w)).Should().Be(850_000, "số ngân hàng đã gồm khoản này");
+    }
+
+    [Fact]
+    public async Task T20_MergingAnEntryAfterTheBankBalanceWithItsCoveredNotice_EndsAtTheBankBalance()
+    {
+        var w = await _api.StartAsync();
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 200_000, _t0, _t0, 800_000));
+        var manual = await SpendAsync(w, w.Vcb, 100_000, _t0.AddMinutes(-10));
+        var notice = await _api.NotifyAsync(w, 100_000, _t0.AddMinutes(-10), _t0.AddMinutes(1), 900_000);
+        await _api.ConfirmAsync(w, notice);
+        (await Vcb(w)).Should().Be(700_000);
+
+        await MergeAsync(w, manual, notice);
+
+        (await Vcb(w)).Should().Be(800_000);
+    }
+
+    [Fact]
+    public async Task T21_MergingWithALoanRowThatSplitInterest_GivesBackTheFullAmount()
+    {
+        var w = await _api.StartAsync();
+        var loan = await _api.BorrowAsync(w, principal: 100_000);
+        var first = await _api.NotifyAsync(w, 110_000, _t0, _t0, balanceAfter: null);
+        await _api.ConfirmAsync(w, first);
+        var second = await _api.NotifyAsync(w, 110_000, _t0.AddMinutes(1), _t0.AddMinutes(1), balanceAfter: null, hint: "debt_repayment");
+        // Người dùng nói "không trùng" để gắn được khoản vay, rồi sau đó lại gộp hai dòng (G15).
+        (await _api.Transfer.Dup.NotDuplicateAsync(w.S, second)).StatusCode.Should().Be(HttpStatusCode.OK);
+        await _api.ConfirmAsync(w, second, new { loanId = loan });
+        (await Vcb(w)).Should().Be(780_000);
+
+        await MergeAsync(w, first, second);
+
+        (await Vcb(w)).Should().Be(890_000, "một sự kiện ngân hàng 110.000 = gốc 100.000 + lãi 10.000");
+    }
+
+    // ---- gộp vào chuyển ví ----
+
+    [Fact]
+    public async Task T22_MergingAnAdoptedNoticeIntoAHandTransfer_KeepsTheBankBalance()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 500_000, _t0.AddMinutes(-10));
+        var notice = await _api.NotifyAsync(w, 510_000, _t0, _t0, 490_000);
+        await _api.ConfirmAsync(w, notice);
+        (await Vcb(w)).Should().Be(490_000);
+
+        await MergeAsync(w, transfer, notice);
+
+        (await Vcb(w)).Should().Be(490_000);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(500_000);
+        (await FeesAsync(w)).Should().Be(1, "phí vẫn là chi tiêu thật, chỉ không trừ ví lần nữa vì số ngân hàng đã gồm nó");
+    }
+
+    [Fact]
+    public async Task T23_MergingAnUnadoptedConfirmedNotice_ChargesTheFee()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 500_000, _t0.AddMinutes(10));
+        var notice = await _api.NotifyAsync(w, 510_000, _t0, _t0, 490_000);
+        await _api.ConfirmAsync(w, notice);
+        (await Vcb(w)).Should().Be(-10_000);
+
+        await MergeAsync(w, transfer, notice);
+
+        (await Vcb(w)).Should().Be(490_000);
+        (await FeesAsync(w)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task T24_MergingAnUncoveredDraftNotice_ChargesTheFee()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 500_000, _t0.AddMinutes(-10));
+        var notice = await _api.NotifyAsync(w, 510_000, _t0, _t0, 490_000);
+
+        await MergeAsync(w, transfer, notice);
+
+        (await Vcb(w)).Should().Be(490_000);
+        (await FeesAsync(w)).Should().Be(1);
+    }
+
+    private Task<int> FeesAsync(TransferApi.Wallets w)
+        => Base.WithDbAsync(db => db.Transactions.CountAsync(t => t.UserId == w.UserId && t.Description == "Phí giao dịch"));
+
+    // ---- chuyển đổi, khoản vay ----
+
+    [Fact]
+    public async Task T25_ConvertingACoveredDebitWithACreditDraft_LeavesTheSourceAndCreditsTheTarget()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var debit = await _api.NotifyAsync(w, 200_000, _t0, _t0, 800_000, hint: "transfer");
+        await _api.ConfirmAsync(w, debit);
+        var credit = await _api.NotifyAsync(w, 200_000, _t0, _t0.AddSeconds(30), 200_000, type: "credit", package: BankBalanceApi.Momo, hint: "transfer");
+
+        (await _api.Transfer.ConvertAsync(w.S, debit, w.Momo, credit)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
+    }
+
+    [Fact]
+    public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
+    {
+        var w = await _api.StartAsync(vcb: 10_000_000);
+        var loan = await _api.BorrowAsync(w);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0.AddHours(1), _t0.AddHours(1), 9_950_000));
+        var repay = await _api.NotifyAsync(w, 2_060_000, _t0, _t0, 7_940_000, hint: "debt_repayment");
+
+        await _api.ConfirmAsync(w, repay, new { loanId = loan });
+        (await Vcb(w)).Should().Be(9_950_000);
+
+        await DeleteAsync(w, await _api.InterestOfAsync(repay));
+        (await Vcb(w)).Should().Be(9_950_000);
+    }
+}

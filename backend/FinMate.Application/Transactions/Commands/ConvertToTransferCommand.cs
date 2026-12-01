@@ -160,7 +160,9 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         {
             var wallet = await _accounts.GetByIdAsync(t.FinancialAccountId, command.UserId, ct)
                 ?? throw new NotFoundException("FinancialAccount", t.FinancialAccountId);
-            return Side(t) with { CoveredByBank = t.Status == TransactionStatus.Draft && wallet.Covers(t) };
+            // Vị từ chung cho mọi trạng thái (review 2026-12-01). Kết quả không đổi so với trước: TransferConversion vốn coi vế đã xác nhận là
+            // "đang tác động", nên một vế đã xác nhận mà đã gồm vẫn ra delta 0.
+            return Side(t) with { CoveredByBank = wallet.Covers(t) };
         }
 
         var plan = other is null

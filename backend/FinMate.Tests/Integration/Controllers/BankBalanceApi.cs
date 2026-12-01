@@ -56,7 +56,10 @@ internal sealed class BankBalanceApi
     }
 
     public async Task ConfirmAsync(TransferApi.Wallets w, Guid draft, object? body = null)
-        => (await Base.ConfirmAsync(w.S, draft, body)).StatusCode.Should().Be(HttpStatusCode.OK);
+    {
+        var response = await Base.ConfirmAsync(w.S, draft, body);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    }
 
     public Task<Transaction> RowAsync(Guid id)
         => Base.WithDbAsync(db => db.Transactions.IgnoreQueryFilters().AsNoTracking().SingleAsync(t => t.Id == id));
@@ -67,11 +70,11 @@ internal sealed class BankBalanceApi
     public Task<long> BalanceAsync(Guid id) => Base.BalanceAsync(id);
 
     /// <summary>Khoản vay 2.000.000, lãi 12%/năm, bắt đầu 90 ngày trước: trả 2.060.000 hôm nay thì tách 60.000 tiền lãi.</summary>
-    public async Task<Guid> BorrowAsync(TransferApi.Wallets w)
+    public async Task<Guid> BorrowAsync(TransferApi.Wallets w, long principal = 2_000_000)
     {
         var response = await Base.SendAsync(HttpMethod.Post, "/api/v1/loans", w.S.Token, new
         {
-            direction = "borrow", title = "Vay", counterparty = "Nam", principalCents = 2_000_000, interestRatePercentYear = 12,
+            direction = "borrow", title = "Vay", counterparty = "Nam", principalCents = principal, interestRatePercentYear = 12,
             startDate = FinMate.Application.Common.VietnamTime.Today().AddDays(-90),
         });
         response.StatusCode.Should().Be(HttpStatusCode.Created);

@@ -75,6 +75,18 @@ public class FinancialAccount
         BankBalanceTransactionId = transaction.Id;
     }
 
+    /// <summary>
+    /// <paramref name="transaction"/> rời ví này (chuyển sang ví khác): nếu chính nó tạo mốc thì bỏ mốc, vì số dư đang giữ thật ra là số ngân hàng báo
+    /// cho một ví khác. Số dư không đổi; người dùng sửa bằng điều chỉnh tay. Mốc cũ không có id giao dịch thì không nhận ra được (giới hạn đã biết).
+    /// </summary>
+    public void ReleaseAnchorOf(Transaction transaction)
+    {
+        if (BankBalanceTransactionId == transaction.Id)
+        {
+            ClearBankAnchor();
+        }
+    }
+
     /// <summary>Bỏ mốc (số dư không đổi): điều chỉnh tay, hoặc giao dịch tạo mốc bị chuyển sang ví khác. Thông báo sau lấy số lại từ đầu.</summary>
     public void ClearBankAnchor()
     {
