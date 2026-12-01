@@ -35,7 +35,7 @@ public class AdjustBalanceCommandHandler : IAdjustBalanceCommandHandler
             ?? throw new NotFoundException("FinancialAccount", command.AccountId);
 
         var oldBalance = account.BalanceCents;
-        account.BalanceCents = command.TargetBalanceCents;
+        account.BalanceCents = command.TargetBalanceCents!.Value;   // validator đã chặn null
         account.ClearBankAnchor();
         account.UpdatedAt = DateTimeOffset.UtcNow;
 

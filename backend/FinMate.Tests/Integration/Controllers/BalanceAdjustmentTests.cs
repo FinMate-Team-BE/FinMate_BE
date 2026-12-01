@@ -108,4 +108,38 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
         (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         (await Adjust(second)).StatusCode.Should().Be(HttpStatusCode.OK, "người khác có hạn mức riêng");
     }
+
+    /// <summary>Greptile PR #55: thiếu trường (hoặc gõ sai tên) không được hiểu là số dư 0, vì đó là ghi đè số dư và bỏ mốc ngân hàng.</summary>
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"targetBalanceCent\": 5000}")]
+    [InlineData("{\"targetBalanceCents\": null}")]
+    public async Task AMissingOrMisspelledTarget_Returns400_AndChangesNothing(string body)
+    {
+        var w = await _api.StartAsync();
+        var anchor = await _api.NotifyAsync(w, 200_000, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(-1), 800_000);
+        await _api.ConfirmAsync(w, anchor);
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/financial-accounts/{w.Vcb}/balance-adjustments")
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", w.S.Token);
+
+        var response = await _api.Base.Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("VALIDATION_ERROR").And.ContainEquivalentOf("targetBalanceCents", "lỗi nói rõ thiếu trường nào");
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(800_000);
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(anchor)).Should().BeTrue("mốc ngân hàng giữ nguyên");
+    }
+
+    [Fact]
+    public async Task AnExplicitZero_IsAccepted()
+    {
+        var w = await _api.StartAsync();
+
+        (await AdjustAsync(w, w.Vcb, 0)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(0);
+    }
 }

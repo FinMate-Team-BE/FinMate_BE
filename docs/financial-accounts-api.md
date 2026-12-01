@@ -41,7 +41,7 @@ Lỗi:
 
 | HTTP | `error.code` | Khi nào |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | `targetBalanceCents` ngoài ±100 tỷ |
+| 400 | `VALIDATION_ERROR` | `targetBalanceCents` thiếu, `null`, gõ sai tên, hoặc ngoài ±100 tỷ. Thiếu trường **không** bao giờ được hiểu là 0; muốn đặt 0 thì gửi rõ `0` |
 | 404 | `NOT_FOUND` | Ví không có, đã xoá, hoặc của người khác |
 | 409 | `CONCURRENT_UPDATE` | Ví đang được ghi ở request khác và đã thử lại 3 lần không được (hiếm) |
 | 429 | | Vượt giới hạn tần suất |

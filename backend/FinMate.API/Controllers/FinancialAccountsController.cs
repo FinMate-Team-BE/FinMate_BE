@@ -129,4 +129,4 @@ public record CreateFinancialAccountRequest(
 public record UpdateFinancialAccountRequest(string AccountName);
 public record ToggleMonitoringRequest(bool IsMonitored);
 
-public record AdjustBalanceRequest(long TargetBalanceCents);
+public record AdjustBalanceRequest(long? TargetBalanceCents);
