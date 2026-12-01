@@ -155,6 +155,45 @@ public class SafeSpendComponentsTests
         => Payable(DueLoan(new DateOnly(2026, 12, 15))).Should().Be(6_000_000);
 
     [Fact]
+    public void GreptileOne_TwoLoansOnTheSameDayNextToOneWeeklyDueDate_OnlyOneIsTheInstallment()
+    {
+        // Trả góp tuần 2 triệu đến hạn 22/11, grace 5, hai khoản vay 2 triệu cùng hạn 23/11: chỉ lần 22/11 khớp, khoản vay kia phải vào B.
+        var weekly = Item(2_000_000, RecurringCadence.Weekly, total: 12, next: new DateOnly(2026, 11, 22));
+
+        var costs = Costs([weekly], Loan(2_000_000, new DateOnly(2026, 11, 23)), Loan(2_000_000, new DateOnly(2026, 11, 23)));
+
+        (costs.Debt, costs.PossibleDuplicateDebt).Should().Be((2_000_000L * 52 / 12 + 2_000_000, true));
+    }
+
+    [Fact]
+    public void GreptileTwo_AnOverdueInstallmentMovedToTomorrow_StillMatchesItsLoanByTheOriginalDueDate()
+    {
+        // Hôm nay 20/11, trả góp tháng chưa trả và khoản vay cùng hạn 1/11. Engine dời lần chi sang 21/11 (Phase 92, S1) nhưng giữ ngày gốc để ghép.
+        var overdue = Item(2_000_000, total: 12, next: new DateOnly(2026, 11, 1));
+        var events = CashflowEngine.RecurringEvents([overdue.ToView()], [], Today, new DateOnly(2026, 11, 30), Rules);
+        var loan = new SpendableLoanDto(Guid.NewGuid(), new DateOnly(2026, 11, 1), "Trả nợ", 2_000_000);
+
+        events.Should().ContainSingle().Which.Should().Match<CashflowEvent>(e => e.Date == new DateOnly(2026, 11, 21) && e.DueDate == new DateOnly(2026, 11, 1));
+        SafeSpendComponents.PayableBeforeIncome(events, [overdue], [loan], GraceDays).Should().Be(2_000_000, "không cộng hai lần");
+        Costs([overdue], Loan(2_000_000, new DateOnly(2026, 11, 1))).Debt.Should().Be(2_000_000);
+    }
+
+    [Fact]
+    public void BothFunctionsMatchTheSameLoansOnTheSameData()
+    {
+        // Cùng khoản tuần (22/11, 29/11 trước kỳ thu nhập) và cùng ba khoản vay: hai hàm phải ghép đúng như nhau (khoản 23/11 không ghép được).
+        var weekly = Item(2_000_000, RecurringCadence.Weekly, total: 12, next: new DateOnly(2026, 11, 22));
+        var events = CashflowEngine.RecurringEvents([weekly.ToView()], [], Today, new DateOnly(2026, 11, 30), Rules);
+        var dates = new[] { new DateOnly(2026, 11, 22), new DateOnly(2026, 11, 23), new DateOnly(2026, 11, 29) };
+
+        var monthlyUnmatched = Costs([weekly], dates.Select(d => Loan(2_000_000, d)).ToArray()).Debt - 2_000_000L * 52 / 12;
+        var payableUnmatched = SafeSpendComponents.PayableBeforeIncome(events, [weekly], dates.Select(d => new SpendableLoanDto(Guid.NewGuid(), d, "Trả nợ", 2_000_000)).ToList(), GraceDays)
+            + events.Sum(e => e.AmountCents);
+
+        (monthlyUnmatched, payableUnmatched).Should().Be((2_000_000L, 2_000_000L));
+    }
+
+    [Fact]
     public void ADifferentAmountIsNotTreatedAsTheSameRepayment()
     {
         var costs = Costs([Item(2_000_000, total: 12)], Loan(2_000_001, new DateOnly(2026, 11, 26)));

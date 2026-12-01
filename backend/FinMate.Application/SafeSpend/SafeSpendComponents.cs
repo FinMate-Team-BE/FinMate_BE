@@ -15,7 +15,7 @@ public static class SafeSpendComponents
 
     /// <summary>
     /// B (trả nợ), C (chi cố định) và D (khoản năm quy về tháng) — BR-SAFE-04, 05, 06. Khoản định kỳ có tổng số kỳ là trả góp (B).
-    /// Khoản vay bằng đúng một kỳ trả góp, hạn nằm trong cửa sổ trả của kỳ đó, được coi là một lần trả và chỉ trừ một lần.
+    /// Khoản vay ghép được với một lần đến hạn của khoản trả góp trong tháng (<see cref="RepaymentMatcher"/>, theo ngày gốc) là một lần trả, chỉ trừ một lần.
     /// </summary>
     public static SafeSpendCosts MonthlyCosts(
         IReadOnlyList<RecurringItem> items, IReadOnlyList<Loan> openLoans, DateOnly today, int graceDays)
@@ -25,23 +25,14 @@ public static class SafeSpendComponents
         var counted = items.Where(i => i.Direction == RecurringDirection.Outflow && CountsThisMonth(i, monthStart, monthEnd)).ToList();
 
         var installments = counted.Where(i => i.TotalOccurrences is not null).ToList();
-        var debt = installments.Sum(Monthly);
-        var duplicate = false;
-        // B tính khoản trả góp theo mức quy về một tháng (khoản tuần ≈ 4,33 lần), nên mỗi khoản hấp thụ được tối đa số lần đến hạn của nó trong
-        // tháng: khoản tuần 4–5 khoản vay khớp, khoản tháng / năm một. Ghép cả khoản một lần thì khoản vay khớp thứ hai của khoản tuần bị cộng thêm.
-        var capacity = installments.ToDictionary(i => i.Id, i => Math.Max(1, DuesWithin(i, monthStart, monthEnd)));
-        foreach (var loan in LoanForecast.DueForSpendable(openLoans, monthEnd))
-        {
-            var same = installments.FirstOrDefault(i => capacity[i.Id] > 0 && IsSameRepayment(i, loan.AmountCents, loan.DueDate, graceDays));
-            if (same is null)
-            {
-                debt += loan.AmountCents;
-                continue;
-            }
-
-            capacity[same.Id]--;
-            duplicate = true;
-        }
+        // B tính khoản trả góp theo mức quy về một tháng; khoản vay ghép với từng lần đến hạn TRONG THÁNG (ngày gốc) qua luật chung, khoản không ghép được
+        // là lần trả riêng và cộng vào B.
+        var occurrences = installments
+            .SelectMany(i => DueDatesWithin(i, monthStart, monthEnd).Select(d => new InstallmentOccurrence(i.Id, d, i.AmountCents, i.Cadence)))
+            .ToList();
+        var match = RepaymentMatcher.Match(occurrences, LoanForecast.DueForSpendable(openLoans, monthEnd), graceDays);
+        var debt = installments.Sum(Monthly) + match.UnmatchedLoans.Sum(l => l.AmountCents);
+        var duplicate = match.MatchedCount > 0;
 
         var rest = counted.Where(i => i.TotalOccurrences is null).ToList();
         return new SafeSpendCosts(
@@ -53,45 +44,23 @@ public static class SafeSpendComponents
 
     /// <summary>
     /// "Phải trả trước kỳ thu nhập kế tiếp" của trần tiền thật (BR-SAFE-14): mọi lần chi định kỳ trong kỳ cộng khoản đi vay đến hạn, nhưng một lần trả có cả
-    /// trong sổ vay lẫn khoản trả góp chỉ tính một lần (BR-SAFE-04). Ghép theo từng LẦN chi, không theo cả khoản: mỗi khoản vay đến hạn ghép với một lần chi
-    /// chưa ghép của khoản trả góp có đúng số tiền và có cửa sổ trả (<see cref="RecurringSchedule.PaymentWindow"/>, theo <paramref name="graceDays"/>) chứa hạn
-    /// của khoản vay, gần hạn nhất trước; lần chi đó bị tiêu thụ. Không khớp lần nào thì khoản vay là một lần trả riêng và được cộng.
+    /// trong sổ vay lẫn khoản trả góp chỉ tính một lần (BR-SAFE-04). Ghép qua <see cref="RepaymentMatcher"/> theo ngày đến hạn GỐC của từng lần chi
+    /// (<see cref="CashflowEvent.DueDate"/>); lần quá hạn bị dời sang ngày mai vẫn ghép theo ngày gốc. Khoản vay không ghép được thì cộng.
     /// </summary>
     public static long PayableBeforeIncome(
         IReadOnlyList<CashflowEvent> recurringEvents, IReadOnlyList<RecurringItem> items, IReadOnlyList<SpendableLoanDto> dueLoans, int graceDays)
     {
         var outflows = recurringEvents.Where(e => e.AmountCents < 0).ToList();
-        var payable = -outflows.Sum(e => e.AmountCents);
         var installments = items.Where(i => i.TotalOccurrences is not null).ToDictionary(i => i.Id);
-        var unmatched = outflows
+        var occurrences = outflows
             .Where(e => e.RecurringItemId is { } id && installments.ContainsKey(id))
-            .Select(e => (Event: e, Item: installments[e.RecurringItemId!.Value]))
+            .Select(e => new InstallmentOccurrence(e.RecurringItemId!.Value, e.DueDate ?? e.Date, -e.AmountCents, installments[e.RecurringItemId!.Value].Cadence))
             .ToList();
-
-        foreach (var loan in dueLoans.OrderBy(l => l.DueDate))
-        {
-            var match = unmatched
-                .Where(o => -o.Event.AmountCents == loan.AmountCents && Within(RecurringSchedule.PaymentWindow(o.Event.Date, o.Item.Cadence, graceDays), loan.DueDate))
-                .OrderBy(o => Math.Abs(o.Event.Date.DayNumber - loan.DueDate.DayNumber))
-                .ThenBy(o => o.Event.Date)
-                .Select(o => (Found: true, o))
-                .FirstOrDefault();
-            if (!match.Found)
-            {
-                payable += loan.AmountCents;
-                continue;
-            }
-
-            unmatched.Remove(match.o);
-        }
-
-        return payable;
+        return -outflows.Sum(e => e.AmountCents) + RepaymentMatcher.Match(occurrences, dueLoans, graceDays).UnmatchedLoans.Sum(l => l.AmountCents);
     }
 
-    private static bool Within((DateOnly From, DateOnly To) window, DateOnly date) => date >= window.From && date <= window.To;
-
-    /// <summary>Số lần đến hạn của khoản trong [from, to], tính lùi và tiến từ <see cref="RecurringItem.NextDueDate"/>.</summary>
-    private static int DuesWithin(RecurringItem item, DateOnly from, DateOnly to)
+    /// <summary>Các ngày đến hạn GỐC của khoản trong [from, to], tính lùi và tiến từ <see cref="RecurringItem.NextDueDate"/>.</summary>
+    private static List<DateOnly> DueDatesWithin(RecurringItem item, DateOnly from, DateOnly to)
     {
         var day = RecurringSchedule.DayOf(item);
         var due = item.NextDueDate;
@@ -100,13 +69,16 @@ public static class SafeSpendComponents
             due = RecurringSchedule.Previous(due, item.Cadence, day);
         }
 
-        var count = 0;
+        var dates = new List<DateOnly>();
         for (due = RecurringSchedule.Next(due, item.Cadence, day); due <= to; due = RecurringSchedule.Next(due, item.Cadence, day))
         {
-            count += due >= from ? 1 : 0;
+            if (due >= from)
+            {
+                dates.Add(due);
+            }
         }
 
-        return count;
+        return dates;
     }
 
     /// <summary>E — BR-SAFE-07. Số người dùng khai chỉ dùng khi không có mục tiêu và phương pháp không có tỷ lệ.</summary>

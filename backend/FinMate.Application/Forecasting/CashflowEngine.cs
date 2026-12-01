@@ -31,8 +31,12 @@ public enum CashflowBand
 }
 
 /// <summary>Một khoản tiền vào/ra đã biết ngày. <paramref name="AmountCents"/> có dấu: dương là tiền vào, âm là tiền ra.</summary>
+/// <param name="Date">Ngày đặt lên trục dự báo (lần quá hạn chưa trả đã bị dời sang hôm nay / ngày mai).</param>
+/// <param name="DueDate">Ngày đến hạn GỐC của lần định kỳ, trước khi dời; null với sự kiện không phải lần định kỳ. Ghép khoản vay dùng ngày này
+/// (<see cref="SafeSpend.RepaymentMatcher"/>), không dùng <paramref name="Date"/>.</param>
 public sealed record CashflowEvent(
-    DateOnly Date, long AmountCents, string Label, string Kind, Guid? RecurringItemId, CashflowBand Band = CashflowBand.All, Guid? LoanId = null);
+    DateOnly Date, long AmountCents, string Label, string Kind, Guid? RecurringItemId, CashflowBand Band = CashflowBand.All, Guid? LoanId = null,
+    DateOnly? DueDate = null);
 
 public sealed record CashflowInput(
     DateOnly Today,
@@ -190,7 +194,7 @@ public static class CashflowEngine
                     continue;
                 }
 
-                events.Add(new CashflowEvent(OverdueDate(item, due, today), signed, item.Name, kind, item.Id));
+                events.Add(new CashflowEvent(OverdueDate(item, due, today), signed, item.Name, kind, item.Id, DueDate: due));
             }
         }
 
