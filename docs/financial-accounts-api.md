@@ -25,7 +25,8 @@ Body:
 | Trường | Kiểu | Bắt buộc | Ràng buộc |
 |---|---|---|---|
 | `targetBalanceCents` | long | có | Số dư mới, đơn vị đồng, từ −100 tỷ đến 100 tỷ (âm được, ví dụ thẻ tín dụng) |
-| `note` | string | có | 3–200 ký tự sau khi bỏ khoảng trắng hai đầu. Chỉ để người dùng tự xác nhận lý do: **không lưu, không ghi log** |
+
+Không có trường ghi chú: endpoint không nhận và không lưu chữ tự do nào (trường lạ trong body bị bỏ qua).
 
 Hành vi:
 - Không tạo giao dịch nào, nên không là chi hay thu ở báo cáo, ngân sách, dự báo thói quen.
@@ -40,7 +41,7 @@ Lỗi:
 
 | HTTP | `error.code` | Khi nào |
 |---|---|---|
-| 400 | `VALIDATION_ERROR` | `targetBalanceCents` ngoài ±100 tỷ, `note` thiếu, quá ngắn hoặc quá dài |
+| 400 | `VALIDATION_ERROR` | `targetBalanceCents` ngoài ±100 tỷ |
 | 404 | `NOT_FOUND` | Ví không có, đã xoá, hoặc của người khác |
 | 409 | `CONCURRENT_UPDATE` | Ví đang được ghi ở request khác và đã thử lại 3 lần không được (hiếm) |
 | 429 | | Vượt giới hạn tần suất |
@@ -53,6 +54,6 @@ Lỗi:
 
 ## Báo nhóm Flutter
 
-- **Màn điều chỉnh số dư ở chi tiết ví**: ô số dư mới (cho nhập âm), ô ghi chú bắt buộc 3–200 ký tự, gọi `POST /financial-accounts/{id}/balance-adjustments`, cập nhật số dư từ `data.balanceCents`. Gợi ý đặt nút "Số dư không khớp ngân hàng?" ở chi tiết ví.
+- **Màn điều chỉnh số dư ở chi tiết ví**: một ô số dư mới (cho nhập âm), **không có ô ghi chú**, gọi `POST /financial-accounts/{id}/balance-adjustments` với `{ targetBalanceCents }`, cập nhật số dư từ `data.balanceCents`. Gợi ý đặt nút "Số dư không khớp ngân hàng?" ở chi tiết ví.
 - **Không tự tính số dư từ danh sách giao dịch**: sau khi xoá hoặc sửa một giao dịch ngân hàng đã báo, số dư có thể không đổi. Luôn đọc lại số dư từ API.
 - Xác nhận nháp có thể trả `422 TRANSACTION_AMOUNT_TOO_LARGE` (chỉ nháp cũ): hiện thông báo và gợi ý xoá nháp.

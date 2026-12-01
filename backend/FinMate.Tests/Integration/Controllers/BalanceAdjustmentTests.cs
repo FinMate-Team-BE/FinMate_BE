@@ -23,9 +23,9 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
         _api = new BankBalanceApi(factory);
     }
 
-    private Task<HttpResponseMessage> AdjustAsync(TransferApi.Wallets w, Guid account, long target, string? note = "Đối chiếu sao kê")
+    private Task<HttpResponseMessage> AdjustAsync(TransferApi.Wallets w, Guid account, long target)
         => _api.Base.SendAsync(HttpMethod.Post, $"/api/v1/financial-accounts/{account}/balance-adjustments", w.S.Token,
-            new { targetBalanceCents = target, note });
+            new { targetBalanceCents = target });
 
     [Fact]
     public async Task Adjusting_SetsTheBalance_DropsTheBankAnchor_AndCreatesNoTransaction()
@@ -44,15 +44,21 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
     }
 
     [Fact]
-    public async Task Adjusting_WritesAnAuditOfTheOldAndNewBalance_WithoutTheNote()
+    public async Task Adjusting_WritesAnAuditOfTheWalletAndTheOldAndNewBalance_Only()
     {
         var w = await _api.StartAsync();
 
-        (await AdjustAsync(w, w.Vcb, -5_000, "ghi chú riêng tư 123")).StatusCode.Should().Be(HttpStatusCode.OK);
+        // Một trường "note" do app cũ gửi lên bị bỏ qua: không nhận, không lưu.
+        var response = await _api.Base.SendAsync(HttpMethod.Post, $"/api/v1/financial-accounts/{w.Vcb}/balance-adjustments", w.S.Token,
+            new { targetBalanceCents = -5_000, note = "ghi chú riêng tư 123" });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var audit = await _api.Base.WithDbAsync(db => db.AuditLogs.AsNoTracking()
             .SingleAsync(a => a.UserId == w.UserId && a.EventType == AuditEvents.FinancialAccountBalanceAdjusted));
-        audit.Metadata.Should().Contain("1000000").And.Contain("-5000").And.Contain(w.Vcb.ToString());
+        var metadata = System.Text.Json.JsonDocument.Parse(audit.Metadata!).RootElement;
+        metadata.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo("accountId", "oldBalanceCents", "newBalanceCents");
+        metadata.GetProperty("oldBalanceCents").GetInt64().Should().Be(1_000_000);
+        metadata.GetProperty("newBalanceCents").GetInt64().Should().Be(-5_000);
         audit.Metadata.Should().NotContain("ghi chú riêng tư");
     }
 
@@ -68,27 +74,24 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
     }
 
     [Theory]
-    [InlineData(MoneyLimits.MaxAmountCents + 1, "Đối chiếu")]
-    [InlineData(-MoneyLimits.MaxAmountCents - 1, "Đối chiếu")]
-    [InlineData(1_000, "ab")]
-    [InlineData(1_000, "   ")]
-    [InlineData(1_000, null)]
-    public async Task OutOfRangeTargets_OrABadNote_Return400(long target, string? note)
+    [InlineData(MoneyLimits.MaxAmountCents + 1)]
+    [InlineData(-MoneyLimits.MaxAmountCents - 1)]
+    public async Task OutOfRangeTargets_Return400(long target)
     {
         var w = await _api.StartAsync();
 
-        (await AdjustAsync(w, w.Vcb, target, note)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await AdjustAsync(w, w.Vcb, target)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         (await _api.BalanceAsync(w.Vcb)).Should().Be(1_000_000);
     }
 
     [Fact]
-    public async Task ANoteOf201Characters_IsRefused_And200IsAccepted()
+    public async Task TheCapsThemselves_AreAccepted()
     {
         var w = await _api.StartAsync();
 
-        (await AdjustAsync(w, w.Vcb, 1, new string('a', 201))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await AdjustAsync(w, w.Vcb, MoneyLimits.MaxAmountCents, new string('a', 200))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await AdjustAsync(w, w.Vcb, MoneyLimits.MaxAmountCents)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await AdjustAsync(w, w.Vcb, -MoneyLimits.MaxAmountCents)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -98,7 +101,7 @@ public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
         var api = new RefundApi(limited);
         var (first, second) = (await api.StartAsync(), await api.StartAsync());
         Task<HttpResponseMessage> Adjust(RefundApi.Session s) => api.SendAsync(HttpMethod.Post, $"/api/v1/financial-accounts/{s.Account}/balance-adjustments", s.Token,
-            new { targetBalanceCents = 1_000, note = "Đối chiếu" });
+            new { targetBalanceCents = 1_000 });
 
         (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.OK);

@@ -1994,5 +1994,5 @@ Review chỉ-để-review PR #53 (ghi tiền, số dư) và #54 (liên kết gi�
   - TP2: việc sau lưu (push, hộp thư, phản hồi AI) chạy trước commit của decorator `RowLocked*`.
   - TP4: khoản nhập tay có ngày tương lai gần chặn việc lấy số ngân hàng tới khi qua ngày đó.
   - Độ chính xác dự báo đo "số thực tế" bằng số dư lúc chụp + Σ giao dịch: lệch khi lấy số ngân hàng, khi xoá/sửa giao dịch đã gồm và khi điều chỉnh số dư. Về sau: chụp số dư ví lúc tới hạn.
-- [ ] **Câu hỏi còn mở:** ghi chú của điều chỉnh số dư hiện không lưu ở đâu; có muốn giữ trong metadata audit (Admin đọc) không.
+- [x] Điều chỉnh số dư không nhận ghi chú (quyết định 2026-12-01): bỏ trường `note` khỏi API; audit chỉ ghi ví, số dư cũ, số dư mới.
 

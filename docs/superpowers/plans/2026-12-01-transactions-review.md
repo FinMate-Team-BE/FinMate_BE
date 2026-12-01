@@ -299,7 +299,7 @@ Khác với thiết kế đã duyệt (đã cân nhắc, ghi lại để duyệt
 - **T20 xanh cả trước lẫn sau**: khi nhập tay có ngày **sau** lần lấy số, code cũ cũng ra đúng 800.000 do hai lỗi bù nhau. Test giữ lại để bảo vệ.
 - **T21 dựng qua "không trùng"**: nháp đang nghi trùng không gắn khoản vay được (`LoanPolicy.IsEligible`), nên ca G15 chỉ xảy ra khi người dùng bấm "không trùng", gắn khoản vay, rồi lại gộp. Vẫn là P2.
 - **G10 không lưu số ròng cho mọi kỳ**: kỳ của tháng cũ được tạo lười với gốc 0, nên "số ròng" của nó không đúng; chặn ở 0 sau mỗi delta đang che đúng trường hợp đó.
-- **`note` của điều chỉnh số dư không được lưu ở đâu**: anh/chị dặn audit ghi số dư cũ/mới và không ghi ghi chú vào log, nên ghi chú chỉ được kiểm. Nếu muốn giữ nó (ví dụ trong metadata audit, chỉ Admin đọc được) thì chỉ cần thêm một trường.
+- **`note` của điều chỉnh số dư**: lượt 3 quyết định bỏ hẳn trường này khỏi API (không nhận, không lưu); audit chỉ ghi ví, số dư cũ, số dư mới.
 
 ## Q3: những chỗ ngầm giả định "số dư = tổng sổ"
 
