@@ -208,6 +208,21 @@ public class DuplicateMatcherTests
 
     // ---- BR-DUP-05 + D5: số dư sau giao dịch ----
 
+    /// <summary>
+    /// Review 2026-12-01, G17: cùng package, cùng số tiền, cùng số dư sau nhưng ở hai ví khác nhau là hai sự kiện thật, không được bỏ thông báo sau.
+    /// Hiện mỗi người chỉ có một ví cho mỗi package (uq_financial_accounts_user_package) nên ca này không xảy ra; luật vẫn phải đúng nếu ràng buộc đó đổi.
+    /// </summary>
+    [Fact]
+    public void SameProviderSameBalance_InAnotherWallet_IsNotTheSameEvent()
+    {
+        var first = Probe(balance: 300_000, package: "com.VCB", account: Guid.NewGuid(), offset: TimeSpan.FromMinutes(-10));
+        var other = Probe(balance: 300_000, package: "com.VCB");
+
+        var match = Match(other, [first]);
+
+        match.SameEventId.Should().BeNull();
+    }
+
     [Fact]
     public void SameProviderSameBalance_IsTheSameEvent()
     {
