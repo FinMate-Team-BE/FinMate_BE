@@ -417,3 +417,18 @@ Cả hai đường PR #55 đều đổi chiều so với `main`: đúng ở th�
 
 **Hướng sửa tận gốc (PR sau, cùng "khoá thứ hai"):** ghi thời điểm server lấy số ngân hàng trên ví (`bank_balance_adopted_at`, đặt ở `Adopt` và ở điều chỉnh tay). Một khoản nhập tay được xác nhận (cần thêm thời điểm xác nhận cho nháp) **trước** `bank_balance_adopted_at` và có thời điểm giao dịch không sau mốc thì đã bị nuốt (tác động 0); còn lại là đã trừ ví. Hai đường gộp, xoá và sửa dùng chung câu hỏi đó, nên F1, F2 và giới hạn "xoá nhập tay bị nuốt vẫn đổi ví" cùng được sửa. Dòng cũ không có thời điểm lấy số giữ hành vi hiện tại.
 
+### Đo F1/F2 (2026-12-02)
+
+Bốn test trong `SwallowedManualEntryMergeTests` (để Skip "đo F1/F2, chờ quyết định"), kỳ vọng là số đúng (ví = số ngân hàng). Chạy trên PR #55 (`0452eaff`) và trên `origin/main` (`8ebcec23`, worktree tạm, chép thêm helper `BankBalanceApi`).
+
+| Đường | Khoản nhập tay xác nhận | PR #55 | `origin/main` |
+|---|---|---|---|
+| `MoveMoneyAsync` (F2) | trước khi ví lấy số | ✗ 950.000 (cao hơn ngân hàng 100.000) | ✓ 850.000 |
+| `MoveMoneyAsync` (F2) | sau khi ví lấy số | ✓ 800.000 | ✗ 700.000 (thấp hơn 100.000) |
+| `MergeIntoTransferAsync` (F1) | trước khi ví lấy số (= T22) | ✓ 490.000 | ✗ 990.000 (cao hơn 500.000) |
+| `MergeIntoTransferAsync` (F1) | sau khi ví lấy số | ✗ 195.000 (thấp hơn 400.000) | ✓ 595.000 |
+
+Hai bên là ảnh gương: không bên nào đúng cả bốn.
+
+**Có mốc thời gian xác nhận không:** không. `transactions` không có cột thời điểm xác nhận (`Transaction.cs`: chỉ `TransactedAt`, `BankTransactedAt`, `BankReceivedAt`, `CreatedAt`, `UpdatedAt`, …). Xác nhận nháp chỉ đặt `Status` và `UpdatedAt` (`ConfirmTransactionCommandHandler.cs:139-140`, `:252-253`), và mọi lần sửa sau đó ghi đè `UpdatedAt`. Khoản tạo thẳng `Confirmed` có `CreatedAt = UpdatedAt = now` (`CreateManualTransactionCommandHandler.cs:129-135`, `CreateTransferCommandHandler.cs:98-106`), nên với riêng chúng `CreatedAt` là lúc xác nhận; với nháp được xác nhận sau thì không có. Ví cũng không ghi lúc lấy số: `bank_balance_as_of` là giờ ngân hàng của sự kiện, không phải giờ server. Sửa tận gốc cần cả hai cột: `transactions.confirmed_at` và `financial_accounts.bank_balance_adopted_at`.
+
