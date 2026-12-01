@@ -35,6 +35,22 @@ public static class BankEvent
     }
 
     /// <summary>
+    /// Vế NGUỒN của một Transfer mang khoá của thông báo TIỀN RA (Greptile PR #55), ghi đè khoá đang có: dòng được giữ lại có thể là chiều tiền vào
+    /// (khoá của ngân hàng nhận), còn vế nguồn là ví chuyển đi. Không làm gì khi <paramref name="debit"/> không có khoá.
+    /// </summary>
+    public static void UseKeyOf(Transaction debit, Transaction transfer)
+    {
+        if (debit.BankTransactedAt is null)
+        {
+            return;
+        }
+
+        transfer.BankTransactedAt = debit.BankTransactedAt;
+        transfer.BankReceivedAt = debit.BankReceivedAt;
+        transfer.BankPackageName = debit.BankPackageName;
+    }
+
+    /// <summary>
     /// Bước 1 của chuyển log: <c>notification_log_id</c> là duy nhất, nên gỡ khỏi bên bị gộp (caller lưu bên đó) rồi mới <see cref="AttachLog"/>.
     /// Trả null khi không có gì để chuyển.
     /// </summary>

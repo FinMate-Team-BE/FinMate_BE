@@ -44,6 +44,13 @@ public class FinancialAccount
             return false;
         }
 
+        // Transfer: vế nguồn chỉ "do ngân hàng báo" khi đã nhận khoá của thông báo tiền ra (BankEvent.UseKeyOf). Không có khoá nghĩa là chỉ thông báo
+        // tiền vào (của ví đích) được gộp, hoặc chưa có thông báo nào: không được rơi về so sánh theo ngày (Greptile PR #55).
+        if (transaction.TransactionType == TransactionType.Transfer && transaction.BankTransactedAt is null)
+        {
+            return false;
+        }
+
         // G5: số dư của ngân hàng này không thể gồm sự kiện ngân hàng khác báo. Thiếu một bên thì không loại (dòng cũ giữ hành vi cũ).
         if (transaction.BankPackageName is { } package && PackageName is { } mine && !string.Equals(package, mine, StringComparison.Ordinal))
         {

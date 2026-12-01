@@ -411,6 +411,45 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
     }
 
+    /// <summary>Greptile PR #55: chuyển khoản luôn mang khoá của thông báo TIỀN RA ở vế nguồn, dù dòng nào được giữ lại.</summary>
+    [Fact]
+    public async Task ConvertingWhenTheEarlierCreditSurvives_TheTransferCarriesTheDebitsKey()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var credit = await _api.NotifyAsync(w, 200_000, _t0, _t0, 200_000, type: "credit", package: BankBalanceApi.Momo, hint: "transfer");
+        await _api.ConfirmAsync(w, credit);
+        var debit = await _api.NotifyAsync(w, 200_000, _t0, _t0.AddSeconds(30), 800_000, hint: "transfer");
+        await _api.ConfirmAsync(w, debit);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0.AddHours(1), _t0.AddHours(1), 750_000));   // mốc VCB mới hơn: đã gồm khoản 200.000
+        (await Vcb(w)).Should().Be(750_000);
+
+        var response = await _api.Transfer.ConvertAsync(w.S, debit, w.Momo, credit);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var transfer = (await TransferApi.ConversionAsync(response)).Transfer.Id;
+        transfer.Should().Be(credit, "bên tiền vào tạo trước, cả hai đã xác nhận: nó được giữ");
+
+        await DeleteAsync(w, transfer);
+
+        (await Vcb(w)).Should().Be(750_000, "số VCB đã gồm khoản chuyển đi");
+    }
+
+    [Fact]
+    public async Task AHandTransferMergedWithTheCreditNoticeFirst_TakesTheDebitsKeyFromTheLaterDebitNotice()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 200_000, _t0.AddMinutes(-10));
+        var credit = await _api.NotifyAsync(w, 200_000, _t0, _t0, 200_000, type: "credit", package: BankBalanceApi.Momo);
+        await MergeAsync(w, transfer, credit);
+        var debit = await _api.NotifyAsync(w, 200_000, _t0, _t0.AddSeconds(30), 800_000);
+        await MergeAsync(w, transfer, debit);
+        await _api.ConfirmAsync(w, await _api.NotifyAsync(w, 50_000, _t0.AddHours(1), _t0.AddHours(1), 750_000));
+        (await Vcb(w)).Should().Be(750_000);
+
+        await DeleteAsync(w, transfer);
+
+        (await Vcb(w)).Should().Be(750_000, "số VCB đã gồm khoản chuyển đi");
+    }
+
     [Fact]
     public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
     {

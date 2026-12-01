@@ -162,9 +162,6 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         MergePolicy.EnsureMergeable(
             a, b, survivor, new MergeFacts(loserRefunded, qrA is not null, qrB is not null, transfers.MaxFeeCents, transfers.MaxFeePercent, interestA, interestB));
 
-        // Review 2026-12-01: bên giữ lại mang khoá sự kiện ngân hàng của bên bị gộp (nếu chính nó chưa có), TRƯỚC khi tính số dư, để vị từ "đã gồm"
-        // nhìn thấy đúng sự kiện ngân hàng của cặp này.
-        BankEvent.CopyKey(loser, survivor);
         if (survivor.TransactionType == TransactionType.Transfer)
         {
             if (_loanSync is not null)
@@ -180,6 +177,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             var (transferQr, otherQr) = ReferenceEquals(survivor, a) ? (qrA, qrB) : (qrB, qrA);
             return await MergeIntoTransferAsync(command.UserId, survivor, loser, otherQr, transferQr, ct);
         }
+
+        // Review 2026-12-01: bên giữ lại mang khoá sự kiện ngân hàng của bên bị gộp (nếu chính nó chưa có), TRƯỚC khi tính số dư, để vị từ "đã gồm"
+        // nhìn thấy đúng sự kiện ngân hàng của cặp này. Gộp vào chuyển ví có luật riêng (MergeIntoTransferAsync).
+        BankEvent.CopyKey(loser, survivor);
 
         var chosen = await ChosenCategoryAsync(command, ct);
         var before = new[] { survivor, loser }.Where(t => t.Status == TransactionStatus.Confirmed).Select(RefundScopeSnapshot.Of).ToList();
@@ -245,6 +246,13 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
     private async Task<Outcome> MergeIntoTransferAsync(
         Guid userId, Transaction transfer, Transaction notice, QrTransferIntent? noticeQr, QrTransferIntent? transferQr, CancellationToken ct)
     {
+        // Vế nguồn của chuyển ví mang khoá của thông báo TIỀN RA (Greptile PR #55), kể cả khi một thông báo tiền vào đã gộp vào trước. Thông báo tiền
+        // vào là của ví đích: không mang khoá của nó (giới hạn đã biết).
+        if (notice.TransactionType == TransactionType.Debit)
+        {
+            BankEvent.UseKeyOf(notice, transfer);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var before = new[] { transfer, notice }.Where(t => t.Status == TransactionStatus.Confirmed).Select(RefundScopeSnapshot.Of).ToList();
         var rowsBefore = new[] { transfer, notice }.Select(SnapshotRow.Of).ToList();

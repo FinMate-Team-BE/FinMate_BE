@@ -181,9 +181,12 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         var rowsBefore = sides.Select(SnapshotRow.Of).ToList();
         var hintKind = await HintedKindAsync(userId, sides, ct);
 
-        if (loser is not null)
+        // Vế nguồn của Transfer = chiều tiền ra (Greptile PR #55): mang khoá của thông báo tiền ra dù dòng nào được giữ. Chuyển một chiều tiền vào
+        // (không có chiều tiền ra) giữ khoá của chính nó: dòng vẫn là nguồn notification (CHECK chk_transactions_bank_event_key), và vị từ không thể
+        // coi nó "đã gồm" ở ví nguồn vì package khác (ví có mốc luôn có package riêng; ví tiền mặt không có mốc). Vế đích: giới hạn đã biết.
+        if (debit is not null)
         {
-            BankEvent.CopyKey(loser, survivor);   // review 2026-12-01: Transfer giữ lại mang khoá sự kiện ngân hàng của chiều bị gộp
+            BankEvent.UseKeyOf(debit, survivor);
         }
 
         foreach (var (accountId, delta) in plan.BalanceDeltas.Where(d => d.Value != 0))
