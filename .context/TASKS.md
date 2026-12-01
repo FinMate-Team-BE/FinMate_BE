@@ -1979,6 +1979,7 @@ Review chỉ-để-review PR #53 (ghi tiền, số dư) và #54 (liên kết gi�
 - [x] Xoá `TransactionConfirmationEffects` (code chết) (`abc1955c`).
 - [x] `POST /financial-accounts/{id}/balance-adjustments` (`77c0a3d1`), tài liệu `docs/financial-accounts-api.md`, runbook.
 - [x] TP3 (`d535f954`), G17 (`b946431a`), G16 (`b2c09de3`), G9 (`7c1ad2e7`), G7 (`4779fc58`), G10 (`bcaba049`).
+- [x] Test backend: full suite trên cây cuối (`--memory=6g`, `xUnit.MaxParallelThreads=2`): **5339/5346**. File kết quả không được ghi ra; lần chạy lại in tên hai đỏ đã biết (`MethodSelectionOnSeedDataTests…CashFlowBudget…`, `GroupPrivacyTests…DoNotReachTheLogs` OOM) rồi dừng không tổng kết. Số 7 khớp mức nền (2 đã biết + 5 `AssumptionReviewTests` chỉ đỏ khi chạy chung); chạy riêng `AssumptionReviewTests` + `GroupPrivacyTests` xanh 17/17.
 - [ ] **Việc khi deploy:** đếm trước trên DB thật (mô tả PR), rồi `ALTER TABLE transactions VALIDATE CONSTRAINT chk_transactions_amount_range`.
 - [ ] **TP1, truy vấn chỉ đếm** trên DB demo/staging (câu lệnh trong tài liệu review): chưa chạy, không có quyền truy cập từ máy dev.
 - [ ] **Báo nhóm Flutter:** màn điều chỉnh số dư ở chi tiết ví; không tự tính số dư từ danh sách giao dịch; xác nhận nháp cũ có thể trả 422 `TRANSACTION_AMOUNT_TOO_LARGE`.
