@@ -124,14 +124,17 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
             {
                 // SAU commit (ghi Redis không rollback được) và TRƯỚC khi handler cấp phiên mới: mốc tính theo mili giây nên access token
                 // của kẻ đăng ký trước bị chặn ngay, còn phiên mới cấp ngay sau đây cho chủ email vẫn dùng được.
-                await _revocation.RevokeAllAsync(byEmail.Id, ct);
+                // CancellationToken.None: liên kết đã commit nên lần đăng nhập Google sau đi nhánh google_id và không thu hồi lại; request bị huỷ
+                // đúng lúc này (kho thu hồi nuốt lỗi huỷ) thì access token của kẻ đăng ký trước sống tới hết TTL.
+                await _revocation.RevokeAllAsync(byEmail.Id, CancellationToken.None);
             }
 
             if (unverifiedPasswordRemoved && _emailSender is not null)
             {
                 // Chỉ gửi SAU khi liên kết đã commit. Kết quả gửi bị bỏ qua có chủ ý: IEmailSender trả false thay vì ném lỗi.
+                // CancellationToken.None: báo bảo mật cho chủ email chỉ có một cơ hội (lần sau không vào nhánh này nữa), không được bỏ dở vì request bị huỷ.
                 var (subject, body) = OtpMessages.GoogleLinked();
-                await _emailSender.SendAsync(byEmail.Email, subject, body, ct);
+                await _emailSender.SendAsync(byEmail.Email, subject, body, CancellationToken.None);
             }
 
             return byEmail;

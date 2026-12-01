@@ -48,9 +48,9 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
             // khẩu, xóa tài khoản) — hợp lệ và chủ động từ người dùng, không phải tấn công.
             if (existing.ReplacedByTokenHash is not null)
             {
-                await RevokeEverySessionAsync(existing.UserId, ct);
+                await RevokeEverySessionAsync(existing.UserId);
                 await _auditLogService.LogAsync(
-                    AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: ct);
+                    AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: CancellationToken.None);
                 throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
             }
 
@@ -90,8 +90,8 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
         if (!await _refreshTokenRepository.RotateAsync(existing, newToken, ct))
         {
             // Một lượt khác vừa đổi chính token này (G2): hai bên cùng cầm một token là dấu hiệu token bị lộ, xử lý như dùng lại.
-            await RevokeEverySessionAsync(existing.UserId, ct);
-            await _auditLogService.LogAsync(AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: ct);
+            await RevokeEverySessionAsync(existing.UserId);
+            await _auditLogService.LogAsync(AuditEvents.TokenReuseDetected, existing.UserId, command.IpAddress, ct: CancellationToken.None);
             throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
         }
 
@@ -99,12 +99,14 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
     }
 
     /// <summary>Token bị lộ: kẻ cầm bản sao có thể đã đổi được access token, nên thu hồi cả access token đang sống, không chỉ refresh token.</summary>
-    private async Task RevokeEverySessionAsync(Guid userId, CancellationToken ct)
+    private async Task RevokeEverySessionAsync(Guid userId)
     {
-        await _refreshTokenRepository.RevokeAllForUserAsync(userId, ct);
+        // CancellationToken.None cho cả ba bước (thu hồi DB, mốc access token, rồi audit ở nơi gọi): phản ứng với token bị lộ không được bỏ dở giữa chừng
+        // vì request bị huỷ (kho thu hồi nuốt lỗi huỷ nên mốc sẽ mất mà không ai biết). Request đã được trả lỗi; ba bước này ngắn.
+        await _refreshTokenRepository.RevokeAllForUserAsync(userId, CancellationToken.None);
         if (_revocation is not null)
         {
-            await _revocation.RevokeAllAsync(userId, ct);
+            await _revocation.RevokeAllAsync(userId, CancellationToken.None);
         }
     }
 }
