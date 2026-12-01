@@ -1,0 +1,64 @@
+using FinMate.Application.Common;
+using FinMate.Application.Common.Exceptions;
+using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Common.Models;
+using FluentValidation;
+
+namespace FinMate.Application.FinancialAccounts.Commands;
+
+/// <summary>
+/// Ghi số dư mới, bỏ mốc số dư ngân hàng (thông báo sau lấy số lại từ đầu), ghi audit số dư cũ và mới, tất cả trong MỘT lần lưu. Ghi chú chỉ được
+/// kiểm, không lưu và không ghi log: nó là chữ tự do của người dùng. Ví có <c>xmin</c>: một lượt đổi số dư khác chạy cùng lúc làm lượt này thử lại
+/// trên số mới (<c>RetryingAdjustBalanceCommandHandler</c>).
+/// </summary>
+public class AdjustBalanceCommandHandler : IAdjustBalanceCommandHandler
+{
+    private readonly IFinancialAccountRepository _accounts;
+    private readonly IAuditLogService _audit;
+    private readonly IValidator<AdjustBalanceCommand> _validator;
+    private readonly IForecastAlertTrigger? _forecastAlerts;
+
+    public AdjustBalanceCommandHandler(
+        IFinancialAccountRepository accounts, IAuditLogService audit, IValidator<AdjustBalanceCommand> validator, IForecastAlertTrigger? forecastAlerts = null)
+    {
+        _accounts = accounts;
+        _audit = audit;
+        _validator = validator;
+        _forecastAlerts = forecastAlerts;
+    }
+
+    public async Task<FinancialAccountDto> HandleAsync(AdjustBalanceCommand command, CancellationToken ct = default)
+    {
+        await _validator.ValidateAndThrowAsync(command, ct);
+
+        var account = await _accounts.GetByIdAsync(command.AccountId, command.UserId, ct)
+            ?? throw new NotFoundException("FinancialAccount", command.AccountId);
+
+        var oldBalance = account.BalanceCents;
+        account.BalanceCents = command.TargetBalanceCents;
+        account.ClearBankAnchor();
+        account.UpdatedAt = DateTimeOffset.UtcNow;
+
+        // LogAsync gọi SaveChanges của cùng DbContext: số dư, mốc và dòng audit vào DB cùng một lần.
+        await _audit.LogAsync(
+            AuditEvents.FinancialAccountBalanceAdjusted,
+            command.UserId,
+            metadata: new { accountId = account.Id, oldBalanceCents = oldBalance, newBalanceCents = account.BalanceCents },
+            ct: ct);
+
+        if (_forecastAlerts is not null)
+        {
+            await _forecastAlerts.UserChangedAsync(command.UserId, ct);
+        }
+
+        return new FinancialAccountDto(
+            account.Id,
+            account.AccountType.ToString(),
+            account.AccountName,
+            account.PackageName,
+            account.IsMonitored,
+            account.BalanceCents,
+            account.ProviderConfig?.DisplayName,
+            account.CreatedAt);
+    }
+}

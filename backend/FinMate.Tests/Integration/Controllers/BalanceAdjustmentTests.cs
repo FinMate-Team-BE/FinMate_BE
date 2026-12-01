@@ -1,0 +1,108 @@
+using System.Net;
+using FinMate.Application.Common;
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FinMate.Tests.Integration.Controllers;
+
+/// <summary>
+/// Review 2026-12-01, Q1: <c>POST /financial-accounts/{id}/balance-adjustments</c>. Không tạo giao dịch; ghi số dư mới, bỏ mốc số dư ngân hàng (thông
+/// báo sau lấy số lại từ đầu), ghi audit số dư cũ và mới (không ghi ghi chú). Chủ ví mới gọi được.
+/// </summary>
+[Collection("Integration")]
+public class BalanceAdjustmentTests : IClassFixture<RefundApiFactory>
+{
+    private readonly RefundApiFactory _factory;
+    private readonly BankBalanceApi _api;
+
+    public BalanceAdjustmentTests(RefundApiFactory factory)
+    {
+        _factory = factory;
+        _api = new BankBalanceApi(factory);
+    }
+
+    private Task<HttpResponseMessage> AdjustAsync(TransferApi.Wallets w, Guid account, long target, string? note = "Đối chiếu sao kê")
+        => _api.Base.SendAsync(HttpMethod.Post, $"/api/v1/financial-accounts/{account}/balance-adjustments", w.S.Token,
+            new { targetBalanceCents = target, note });
+
+    [Fact]
+    public async Task Adjusting_SetsTheBalance_DropsTheBankAnchor_AndCreatesNoTransaction()
+    {
+        var w = await _api.StartAsync();
+        var anchor = await _api.NotifyAsync(w, 200_000, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(-1), 800_000);
+        await _api.ConfirmAsync(w, anchor);
+        var before = await _api.Base.WithDbAsync(db => db.Transactions.CountAsync(t => t.UserId == w.UserId));
+
+        var response = await AdjustAsync(w, w.Vcb, 812_345);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(812_345);
+        (await _api.WalletAsync(w.Vcb)).Covers(await _api.RowAsync(anchor)).Should().BeFalse("mốc ngân hàng bị bỏ");
+        (await _api.Base.WithDbAsync(db => db.Transactions.CountAsync(t => t.UserId == w.UserId))).Should().Be(before, "không tạo giao dịch");
+    }
+
+    [Fact]
+    public async Task Adjusting_WritesAnAuditOfTheOldAndNewBalance_WithoutTheNote()
+    {
+        var w = await _api.StartAsync();
+
+        (await AdjustAsync(w, w.Vcb, -5_000, "ghi chú riêng tư 123")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var audit = await _api.Base.WithDbAsync(db => db.AuditLogs.AsNoTracking()
+            .SingleAsync(a => a.UserId == w.UserId && a.EventType == AuditEvents.FinancialAccountBalanceAdjusted));
+        audit.Metadata.Should().Contain("1000000").And.Contain("-5000").And.Contain(w.Vcb.ToString());
+        audit.Metadata.Should().NotContain("ghi chú riêng tư");
+    }
+
+    [Fact]
+    public async Task AnotherUsersWallet_Returns404_AndChangesNothing()
+    {
+        var owner = await _api.StartAsync();
+        var stranger = await _api.StartAsync();
+
+        (await AdjustAsync(stranger, owner.Vcb, 1)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        (await _api.BalanceAsync(owner.Vcb)).Should().Be(1_000_000);
+    }
+
+    [Theory]
+    [InlineData(MoneyLimits.MaxAmountCents + 1, "Đối chiếu")]
+    [InlineData(-MoneyLimits.MaxAmountCents - 1, "Đối chiếu")]
+    [InlineData(1_000, "ab")]
+    [InlineData(1_000, "   ")]
+    [InlineData(1_000, null)]
+    public async Task OutOfRangeTargets_OrABadNote_Return400(long target, string? note)
+    {
+        var w = await _api.StartAsync();
+
+        (await AdjustAsync(w, w.Vcb, target, note)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        (await _api.BalanceAsync(w.Vcb)).Should().Be(1_000_000);
+    }
+
+    [Fact]
+    public async Task ANoteOf201Characters_IsRefused_And200IsAccepted()
+    {
+        var w = await _api.StartAsync();
+
+        (await AdjustAsync(w, w.Vcb, 1, new string('a', 201))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await AdjustAsync(w, w.Vcb, MoneyLimits.MaxAmountCents, new string('a', 200))).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task TheRateLimit_IsPerUser()
+    {
+        await using var limited = _factory.WithWebHostBuilder(b => b.UseSetting("RATE_LIMIT_BALANCE_ADJUSTMENT_PER_MINUTE", "2"));
+        var api = new RefundApi(limited);
+        var (first, second) = (await api.StartAsync(), await api.StartAsync());
+        Task<HttpResponseMessage> Adjust(RefundApi.Session s) => api.SendAsync(HttpMethod.Post, $"/api/v1/financial-accounts/{s.Account}/balance-adjustments", s.Token,
+            new { targetBalanceCents = 1_000, note = "Đối chiếu" });
+
+        (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Adjust(first)).StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        (await Adjust(second)).StatusCode.Should().Be(HttpStatusCode.OK, "người khác có hạn mức riêng");
+    }
+}

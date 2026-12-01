@@ -819,6 +819,8 @@ public class Program
 
         builder.Services.AddScoped<ICreateFinancialAccountCommandHandler, CreateFinancialAccountCommandHandler>();
         builder.Services.AddScoped<IUpdateFinancialAccountCommandHandler, UpdateFinancialAccountCommandHandler>();
+        builder.Services.AddScoped<AdjustBalanceCommandHandler>();
+        builder.Services.AddScoped<IAdjustBalanceCommandHandler>(sp => new RetryingAdjustBalanceCommandHandler(sp.GetRequiredService<AdjustBalanceCommandHandler>(), sp.GetRequiredService<IConcurrencyRetry>()));
         builder.Services.AddScoped<IToggleAccountMonitoringCommandHandler, ToggleAccountMonitoringCommandHandler>();
         builder.Services.AddScoped<IDeleteFinancialAccountCommandHandler, DeleteFinancialAccountCommandHandler>();
         builder.Services.AddScoped<IGetAccountListQueryHandler, GetAccountListQueryHandler>();

@@ -80,6 +80,13 @@ public sealed class RetryingDeleteTransactionCommandHandler(IDeleteTransactionCo
             ct);
 }
 
+public sealed class RetryingAdjustBalanceCommandHandler(FinancialAccounts.Commands.IAdjustBalanceCommandHandler inner, IConcurrencyRetry retry)
+    : FinancialAccounts.Commands.IAdjustBalanceCommandHandler
+{
+    public Task<Models.FinancialAccountDto> HandleAsync(FinancialAccounts.Commands.AdjustBalanceCommand command, CancellationToken ct = default)
+        => retry.ExecuteAsync(token => inner.HandleAsync(command, token), ct);
+}
+
 public sealed class RetryingCreateTransferCommandHandler(ICreateTransferCommandHandler inner, IConcurrencyRetry retry)
     : ICreateTransferCommandHandler
 {

@@ -22,6 +22,7 @@ public static class AuditEventLabels
         ["Auth.Google.Linked"] = "Liên kết tài khoản Google",
         ["Auth.Google.Linked.PasswordRemoved"] = "Liên kết Google vào tài khoản chưa xác minh email: xoá mật khẩu cũ, thu hồi mọi phiên",
         ["Auth.Google.Registered"] = "Đăng ký bằng Google",
+        ["FinancialAccount.BalanceAdjusted"] = "Điều chỉnh số dư ví thủ công",
 
         ["Admin.User.Locked"] = "Khóa tài khoản người dùng",
         ["Admin.User.Unlocked"] = "Mở khóa tài khoản người dùng",
