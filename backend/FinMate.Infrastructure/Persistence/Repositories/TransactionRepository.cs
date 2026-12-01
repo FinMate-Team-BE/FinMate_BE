@@ -164,10 +164,13 @@ public class TransactionRepository : ITransactionRepository
             t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId),
             ct);
 
-    public Task<bool> HasConfirmedAfterAsync(Guid userId, Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default)
+    public Task<bool> HasConfirmedNewerAsync(
+        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(
             t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId)
-                 && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null && t.TransactedAt > after,
+                 && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
+                 && ((t.BankTransactedAt ?? t.TransactedAt) > bankAt
+                     || (receivedAt != null && (t.BankTransactedAt ?? t.TransactedAt) == bankAt && t.BankReceivedAt != null && t.BankReceivedAt > receivedAt)),
             ct);
 
     public Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default)

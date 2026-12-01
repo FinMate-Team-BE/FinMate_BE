@@ -80,8 +80,14 @@ public interface ITransactionRepository
     /// <summary>Ví có giao dịch nào (chưa xoá mềm) CỦA <paramref name="userId"/> không, ở vế nguồn hoặc vế đích.</summary>
     Task<bool> HasAnyForAccountAsync(Guid userId, Guid financialAccountId, CancellationToken ct = default);
 
-    /// <summary>Ví có giao dịch ĐÃ XÁC NHẬN, chưa xoá, xảy ra sau <paramref name="after"/> (không tính <paramref name="excludeId"/>)? Dùng để biết số dư ngân hàng ghi trong một thông báo còn là số dư mới nhất của ví hay không.</summary>
-    Task<bool> HasConfirmedAfterAsync(Guid userId, Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default);
+    /// <summary>
+    /// Ví có giao dịch ĐÃ XÁC NHẬN, chưa xoá, của <paramref name="userId"/>, MỚI HƠN sự kiện (<paramref name="bankAt"/>, <paramref name="receivedAt"/>)
+    /// không (không tính <paramref name="excludeId"/>)? Dùng để biết số dư ngân hàng ghi trên một thông báo còn là số mới nhất của ví hay không.
+    /// "Mới hơn" so theo thời điểm ngân hàng (lùi về <c>transacted_at</c> với dòng không có khoá); trùng thời điểm thì theo lúc nhận, và một dòng
+    /// không có lúc nhận (nhập tay) không bao giờ được coi là mới hơn khi trùng (review 2026-12-01, Quyết định 2).
+    /// </summary>
+    Task<bool> HasConfirmedNewerAsync(
+        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default);
     Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default);
 
     /// <summary>

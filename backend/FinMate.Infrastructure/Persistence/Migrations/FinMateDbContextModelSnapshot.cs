@@ -6730,6 +6730,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("uq_transactions_user_client_request_id")
                         .HasFilter("client_request_id IS NOT NULL");
 
+                    b.HasIndex("FinancialAccountId", "BankTransactedAt", "BankReceivedAt")
+                        .HasDatabaseName("ix_transactions_account_bank_event")
+                        .HasFilter("status = 'confirmed' AND deleted_at IS NULL");
+
                     b.HasIndex("UserId", "TransactedAt", "Id")
                         .HasDatabaseName("idx_transactions_user_transacted_at");
 

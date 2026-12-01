@@ -88,7 +88,7 @@ public sealed class LoanLinkSync(ILoanRepository loans, ICategoryRepository cate
             var interestCategory = await categories.GetSystemBySlugAsync(LoanTransactionLink.InterestCategorySlug(loan.Direction), ct);
             interestTransaction = LoanTransactionLink.NewInterest(
                 userId, loan, entry.Id, interest, account, interestCategory, transaction.TransactedAt,
-                moveBalance: !account.BankBalanceCovers(transaction), transaction.Source, now);   // số ngân hàng đã gồm cả gốc lẫn lãi
+                moveBalance: !account.Covers(transaction), transaction.Source, now);   // số ngân hàng đã gồm cả gốc lẫn lãi
             interestTransaction.BalanceAfterCents = null;   // số dư ngân hàng báo nằm trên giao dịch gốc
             Transactions.BankEvent.CopyKey(transaction, interestTransaction);   // cùng một sự kiện ngân hàng với phần gốc (review 2026-12-01)
             entry.InterestTransactionId = interestTransaction.Id;

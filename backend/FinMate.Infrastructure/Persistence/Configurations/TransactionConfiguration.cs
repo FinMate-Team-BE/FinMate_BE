@@ -216,6 +216,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .HasDatabaseName("idx_transactions_user_transacted_at");
 
         builder.HasIndex(t => t.FinancialAccountId).HasDatabaseName("idx_transactions_financial_account_id");
+
+        // Review 2026-12-01: truy vấn "giao dịch đã xác nhận mới hơn" (HasConfirmedNewerAsync) mỗi lần xác nhận một thông báo có số dư.
+        builder.HasIndex(t => new { t.FinancialAccountId, t.BankTransactedAt, t.BankReceivedAt })
+            .HasFilter("status = 'confirmed' AND deleted_at IS NULL")
+            .HasDatabaseName("ix_transactions_account_bank_event");
         builder.HasIndex(t => t.CounterAccountId).HasDatabaseName("idx_transactions_counter_account_id");
         builder.HasIndex(t => t.CategoryId).HasDatabaseName("idx_transactions_category_id");
 

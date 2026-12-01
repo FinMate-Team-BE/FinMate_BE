@@ -369,7 +369,7 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         // Có bản đã xác nhận thì phần nó đang tác động được chuyển sang survivor như thường.
         var wallet = await _accounts.GetByIdAsync(targetAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", targetAccountId);
         var inBankBalance = survivor.Status == TransactionStatus.Draft && loser.Status != TransactionStatus.Confirmed
-            && (wallet.BankBalanceCovers(survivor) || wallet.BankBalanceCovers(loser));
+            && (wallet.Covers(survivor) || wallet.Covers(loser));
 
         var target = await AdjustAsync(userId, targetAccountId, inBankBalance ? 0 : Signed(survivor), now, ct);
         survivor.FinancialAccount = target;

@@ -160,7 +160,7 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         {
             var wallet = await _accounts.GetByIdAsync(t.FinancialAccountId, command.UserId, ct)
                 ?? throw new NotFoundException("FinancialAccount", t.FinancialAccountId);
-            return Side(t) with { CoveredByBank = t.Status == TransactionStatus.Draft && wallet.BankBalanceCovers(t) };
+            return Side(t) with { CoveredByBank = t.Status == TransactionStatus.Draft && wallet.Covers(t) };
         }
 
         var plan = other is null

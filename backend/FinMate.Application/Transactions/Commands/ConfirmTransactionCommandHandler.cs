@@ -265,17 +265,19 @@ public class ConfirmTransactionCommandHandler : IConfirmTransactionCommandHandle
     private async Task ApplyToBalanceAsync(FinancialAccount account, Transaction transaction, long deltaCents, CancellationToken ct)
     {
         // Số ngân hàng đã lấy trước đó gồm sẵn khoản này (người dùng xác nhận nháp cũ sau nháp mới, hoặc thông báo cũ đến muộn): không động ví.
-        if (account.BankBalanceCovers(transaction))
+        if (account.Covers(transaction))
         {
             return;
         }
 
+        // Mới nhất so theo thời điểm NGÂN HÀNG và lúc nhận (review 2026-12-01: G4 sửa ngày không làm số cũ thành "mới"; G6 trùng thời điểm).
+        // Số ngân hàng ngoài [0, trần] không bao giờ được lấy (G3).
         if (transaction.Source == TransactionSource.Notification
-            && transaction.BalanceAfterCents is >= 0 and var bankBalance
-            && !await _transactionRepository.HasConfirmedAfterAsync(account.UserId, account.Id, transaction.TransactedAt, transaction.Id, ct))
+            && transaction.BalanceAfterCents is >= 0 and <= Common.MoneyLimits.MaxAmountCents and var bankBalance
+            && !await _transactionRepository.HasConfirmedNewerAsync(
+                account.UserId, account.Id, transaction.BankTransactedAt ?? transaction.TransactedAt, transaction.BankReceivedAt, transaction.Id, ct))
         {
-            account.BalanceCents = bankBalance;
-            account.BankBalanceAsOf = transaction.TransactedAt;
+            account.Adopt(transaction, bankBalance);
             return;
         }
 

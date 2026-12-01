@@ -1,0 +1,142 @@
+using FinMate.Domain.Entities;
+using FinMate.Domain.Enums;
+using FluentAssertions;
+using Xunit;
+
+namespace FinMate.Tests.Unit.Domain;
+
+/// <summary>
+/// Review 2026-12-01, vị từ "số ngân hàng đã gồm": <see cref="FinancialAccount.Covers"/> so khoá sự kiện (thời điểm ngân hàng, lúc nhận) với mốc dạng
+/// cặp của ví; trùng thời điểm thì phân định theo lúc nhận (Quyết định 2); thời điểm là của ngân hàng, không phải ngày người dùng đã sửa (G4); khác
+/// package thì không thể đã gồm (G5).
+/// </summary>
+public class FinancialAccountCoversTests
+{
+    private static readonly DateTimeOffset Ten = new(2026, 11, 20, 3, 0, 0, TimeSpan.Zero);
+
+    private static FinancialAccount Wallet(string? package = "com.VCB") => new() { Id = Guid.NewGuid(), BalanceCents = 1_000_000, PackageName = package };
+
+    private static Transaction Bank(FinancialAccount w, DateTimeOffset bankAt, DateTimeOffset? receivedAt, long balanceAfter, string? package = "com.VCB")
+        => new()
+        {
+            Id = Guid.NewGuid(), FinancialAccountId = w.Id, Source = TransactionSource.Notification, TransactionType = TransactionType.Debit,
+            TransactedAt = bankAt, BankTransactedAt = bankAt, BankReceivedAt = receivedAt, BankPackageName = package, BalanceAfterCents = balanceAfter,
+        };
+
+    [Fact]
+    public void T1_SameBankTime_TheEarlierReceivedIsCoveredByTheLaterAnchor()
+    {
+        var w = Wallet();
+        var n1 = Bank(w, Ten, Ten.AddSeconds(5), 900_000);
+        var n2 = Bank(w, Ten, Ten.AddSeconds(40), 850_000);
+
+        w.Adopt(n2, 850_000);
+
+        w.BalanceCents.Should().Be(850_000);
+        w.Covers(n1).Should().BeTrue("N1 nhận trước N2 nên số 850.000 đã gồm nó");
+        w.Covers(n2).Should().BeTrue("giao dịch tạo mốc nằm trong chính số đó");
+    }
+
+    [Fact]
+    public void T2_SameBankTime_TheLaterReceivedIsNotCoveredByTheEarlierAnchor()
+    {
+        var w = Wallet();
+        var n1 = Bank(w, Ten, Ten.AddSeconds(5), 900_000);
+        var n2 = Bank(w, Ten, Ten.AddSeconds(40), 850_000);
+
+        w.Adopt(n1, 900_000);
+
+        w.Covers(n2).Should().BeFalse();
+    }
+
+    [Fact]
+    public void T3_AnOldRowWithoutAReceivedTime_FallsBackToTheStrictComparison()
+    {
+        var w = Wallet();
+        w.Adopt(Bank(w, Ten, Ten.AddSeconds(40), 850_000), 850_000);
+
+        w.Covers(Bank(w, Ten, receivedAt: null, 900_000)).Should().BeFalse("cùng thời điểm mà không có lúc nhận thì không biết trước sau");
+        w.Covers(Bank(w, Ten.AddMinutes(-1), receivedAt: null, 900_000)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void T4_AHandEnteredRow_IsNeverCovered()
+    {
+        var w = Wallet();
+        w.Adopt(Bank(w, Ten, Ten, 800_000), 800_000);
+        var manual = new Transaction { Id = Guid.NewGuid(), FinancialAccountId = w.Id, Source = TransactionSource.Manual, TransactedAt = Ten.AddHours(-1) };
+
+        w.Covers(manual).Should().BeFalse("ngân hàng không xác nhận khoản nhập tay (Quyết định 1)");
+    }
+
+    [Fact]
+    public void T5_TheBankTimeCounts_NotTheEditedDate()
+    {
+        var w = Wallet();
+        var n1 = Bank(w, Ten, Ten.AddSeconds(5), 900_000);
+        w.Adopt(Bank(w, Ten.AddHours(1), Ten.AddHours(1), 850_000), 850_000);
+
+        n1.TransactedAt = Ten.AddHours(2);   // người dùng sửa ngày hiển thị
+
+        w.Covers(n1).Should().BeTrue();
+    }
+
+    [Fact]
+    public void T6_AnotherBanksEvent_IsNotCovered()
+    {
+        var b = Wallet("com.tcb");
+        b.Adopt(Bank(b, Ten.AddHours(2), Ten.AddHours(2), 1_000_000, "com.tcb"), 1_000_000);
+
+        var moved = Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000, "com.VCB");
+
+        b.Covers(moved).Should().BeFalse("số dư của ngân hàng khác không thể gồm sự kiện này");
+    }
+
+    [Fact]
+    public void T7_TheSameBank_OrAnUnknownPackage_IsCovered()
+    {
+        var b = Wallet("com.VCB");
+        b.Adopt(Bank(b, Ten.AddHours(2), Ten.AddHours(2), 1_000_000), 1_000_000);
+
+        b.Covers(Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000)).Should().BeTrue();
+        b.Covers(Bank(b, Ten.AddHours(1), Ten.AddHours(1), 900_000, package: null)).Should().BeTrue();
+        var noPackage = Wallet(package: null);
+        noPackage.Adopt(Bank(noPackage, Ten.AddHours(2), Ten.AddHours(2), 1_000_000), 1_000_000);
+        noPackage.Covers(Bank(noPackage, Ten.AddHours(1), Ten.AddHours(1), 900_000)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ASplitInterestRow_WithTheKeyOfTheAnchor_IsCovered()
+    {
+        var w = Wallet();
+        var principal = Bank(w, Ten, Ten.AddSeconds(5), 7_940_000);
+        w.Adopt(principal, 7_940_000);
+        var interest = Bank(w, Ten, Ten.AddSeconds(5), 0);
+        interest.BalanceAfterCents = null;
+
+        w.Covers(interest).Should().BeTrue("cùng khoá sự kiện với giao dịch tạo mốc");
+    }
+
+    [Fact]
+    public void AnotherWalletsRow_OrNoAnchor_IsNeverCovered()
+    {
+        var w = Wallet();
+        var other = Wallet();
+        w.Covers(Bank(w, Ten, Ten, 1)).Should().BeFalse("chưa có mốc");
+        w.Adopt(Bank(w, Ten.AddHours(1), Ten.AddHours(1), 1), 1);
+        w.Covers(Bank(other, Ten, Ten, 1)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ClearingTheAnchor_StopsCovering()
+    {
+        var w = Wallet();
+        var n = Bank(w, Ten, Ten, 900_000);
+        w.Adopt(n, 900_000);
+
+        w.ClearBankAnchor();
+
+        w.Covers(n).Should().BeFalse();
+        w.BalanceCents.Should().Be(900_000, "xoá mốc không đổi số dư");
+    }
+}

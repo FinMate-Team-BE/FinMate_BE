@@ -46,4 +46,21 @@ public class BankEventUsageTests
 
         offenders.Should().BeEmpty("log thông báo và khoá sự kiện chỉ được gán qua BankEvent");
     }
+
+    [Fact]
+    public void OnlyCoversAndAdopt_TouchTheBankAnchor()
+    {
+        var allowed = new[]
+        {
+            "FinMate.Domain/Entities/FinancialAccount.cs",   // Covers / Adopt / ClearBankAnchor
+            "FinMate.Infrastructure/Persistence/Configurations/FinancialAccountConfiguration.cs",
+        };
+        var offenders = ProductionFiles()
+            .Where(f => !allowed.Contains(f.Path))
+            .Where(f => Regex.IsMatch(f.Text, @"\bBankBalance(AsOf|ReceivedAt|TransactionId)\b"))
+            .Select(f => f.Path)
+            .ToList();
+
+        offenders.Should().BeEmpty("mốc số dư ngân hàng chỉ được đọc / ghi qua FinancialAccount.Covers / Adopt / ClearBankAnchor");
+    }
 }

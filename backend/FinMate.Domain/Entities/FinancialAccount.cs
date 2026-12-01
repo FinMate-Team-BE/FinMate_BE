@@ -32,11 +32,56 @@ public class FinancialAccount
     public DateTimeOffset? DeletedAt { get; set; }
 
     /// <summary>
-    /// <paramref name="transaction"/> (do ngân hàng báo, của ví này) đã nằm trong số dư lấy từ ngân hàng chưa: có thì xác nhận nó KHÔNG được cộng/trừ
-    /// ví lần nữa. Khoản nhập tay không tính: ngân hàng không xác nhận nó. Mọi đường biến nháp thành đã xác nhận phải hỏi hàm này.
+    /// Vị từ "số ngân hàng đã gồm" (review 2026-12-01): sự kiện ngân hàng <paramref name="transaction"/> đã nằm trong số dư ví lấy từ ngân hàng chưa.
+    /// Đã gồm thì MỌI thao tác (xác nhận, sửa, xoá, gộp, chuyển đổi) không được đổi số dư ví theo vế này nữa: ví chỉ đổi lại ở lần lấy số ngân hàng sau
+    /// (Quyết định 1). Hỏi tại thời điểm thao tác, không phải lúc xác nhận. Chỉ vế nguồn: vế đích của một Transfer không bao giờ "đã gồm" (giới hạn đã
+    /// biết). Nhập tay không bao giờ "đã gồm": ngân hàng không xác nhận nó.
     /// </summary>
-    public bool BankBalanceCovers(Transaction transaction)
-        => transaction.IsBankReported && transaction.FinancialAccountId == Id && transaction.TransactedAt < BankBalanceAsOf;
+    public bool Covers(Transaction transaction)
+    {
+        if (!transaction.IsBankReported || transaction.FinancialAccountId != Id || BankBalanceAsOf is not { } asOf)
+        {
+            return false;
+        }
+
+        // G5: số dư của ngân hàng này không thể gồm sự kiện ngân hàng khác báo. Thiếu một bên thì không loại (dòng cũ giữ hành vi cũ).
+        if (transaction.BankPackageName is { } package && PackageName is { } mine && !string.Equals(package, mine, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (transaction.Id == BankBalanceTransactionId)
+        {
+            return true;
+        }
+
+        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4); dòng cũ không có khoá thì dùng ngày hiện có như trước.
+        var at = transaction.BankTransactedAt ?? transaction.TransactedAt;
+        if (transaction.BankReceivedAt is { } received && BankBalanceReceivedAt is { } anchorReceived)
+        {
+            // So theo cặp (Quyết định 2). Bằng nhau = cùng một thông báo: chính giao dịch tạo mốc, hoặc phần lãi tách ra từ nó.
+            return at < asOf || (at == asOf && received <= anchorReceived);
+        }
+
+        return at < asOf;
+    }
+
+    /// <summary>Lấy số ngân hàng báo trên <paramref name="transaction"/> làm số dư ví và dời mốc tới sự kiện đó. Caller đã kiểm nó là mới nhất.</summary>
+    public void Adopt(Transaction transaction, long bankBalanceCents)
+    {
+        BalanceCents = bankBalanceCents;
+        BankBalanceAsOf = transaction.BankTransactedAt ?? transaction.TransactedAt;
+        BankBalanceReceivedAt = transaction.BankReceivedAt;
+        BankBalanceTransactionId = transaction.Id;
+    }
+
+    /// <summary>Bỏ mốc (số dư không đổi): điều chỉnh tay, hoặc giao dịch tạo mốc bị chuyển sang ví khác. Thông báo sau lấy số lại từ đầu.</summary>
+    public void ClearBankAnchor()
+    {
+        BankBalanceAsOf = null;
+        BankBalanceReceivedAt = null;
+        BankBalanceTransactionId = null;
+    }
 
     public User? User { get; set; }
     public ProviderConfig? ProviderConfig { get; set; }
