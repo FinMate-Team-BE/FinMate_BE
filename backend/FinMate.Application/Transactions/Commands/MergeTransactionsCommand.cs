@@ -246,11 +246,15 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
     private async Task<Outcome> MergeIntoTransferAsync(
         Guid userId, Transaction transfer, Transaction notice, QrTransferIntent? noticeQr, QrTransferIntent? transferQr, CancellationToken ct)
     {
-        // Vế nguồn của chuyển ví mang khoá của thông báo TIỀN RA (Greptile PR #55), kể cả khi một thông báo tiền vào đã gộp vào trước. Thông báo tiền
-        // vào là của ví đích: không mang khoá của nó (giới hạn đã biết).
+        // Chuyển ví mang khoá của thông báo TIỀN RA (Greptile PR #55), kể cả khi một thông báo tiền vào đã gộp vào trước. Chưa có thông báo tiền ra thì
+        // mang khoá của thông báo tiền vào (CopyKey, như chuyển đổi một chiều): package của nó chỉ ra ví đích, nên vị từ nhận đúng vế đích (PR #55).
         if (notice.TransactionType == TransactionType.Debit)
         {
             BankEvent.UseKeyOf(notice, transfer);
+        }
+        else
+        {
+            BankEvent.CopyKey(notice, transfer);
         }
 
         var now = DateTimeOffset.UtcNow;

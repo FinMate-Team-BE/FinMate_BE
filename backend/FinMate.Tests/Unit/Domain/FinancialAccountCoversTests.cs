@@ -161,4 +161,26 @@ public class FinancialAccountCoversTests
         keyless.IsBankReported.Should().BeTrue();
         w.Covers(keyless).Should().BeFalse();
     }
+
+    /// <summary>
+    /// PR #55: vế ĐÍCH của một Transfer được hỏi như vế nguồn, nhưng chỉ "đã gồm" khi package của khoá có giá trị và trùng package của ví (mỗi user
+    /// một ví sống cho mỗi package, uq_financial_accounts_user_package): khoá của thông báo tiền vào chỉ có thể thuộc đúng ví nhận.
+    /// </summary>
+    [Fact]
+    public void TheCounterLeg_IsCovered_OnlyByTheSamePackage()
+    {
+        var momo = Wallet("com.mservice.momotransfer");
+        var credit = Bank(momo, Ten, Ten, 200_000, "com.mservice.momotransfer");
+        momo.Adopt(credit, 200_000);
+        Transaction Transfer(string? package) => new()
+        {
+            Id = Guid.NewGuid(), FinancialAccountId = Guid.NewGuid(), CounterAccountId = momo.Id, TransactionType = TransactionType.Transfer,
+            Source = TransactionSource.Manual, MergedSources = ["notification"], TransactedAt = Ten,
+            BankTransactedAt = Ten, BankReceivedAt = Ten, BankPackageName = package,
+        };
+
+        momo.Covers(Transfer("com.mservice.momotransfer")).Should().BeTrue("khoá của thông báo tiền vào MoMo, trước hoặc bằng mốc MoMo");
+        momo.Covers(Transfer("com.VCB")).Should().BeFalse("khoá của chiều tiền ra VCB không nói gì về số MoMo");
+        momo.Covers(Transfer(null)).Should().BeFalse("vế đích không có package thì không đoán");
+    }
 }

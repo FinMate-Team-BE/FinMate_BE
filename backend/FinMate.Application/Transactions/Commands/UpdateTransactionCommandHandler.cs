@@ -188,17 +188,18 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
             // ví đích cũng phải được trả về trạng thái cũ trước khi cộng theo giá trị mới.
             var accounts = new Dictionary<Guid, FinancialAccount>();
 
-            // Review 2026-12-01 (Quyết định 1): vế nguồn mà số dư lấy từ ngân hàng đã gồm thì không hoàn, không áp; sửa số tiền, chiều hay ngày của
-            // một sự kiện ngân hàng đã gồm không đổi được tiền thật. Hỏi TRƯỚC khi ghi đè entity. Chuyển sang ví khác: ví mới tự hỏi vị từ của nó.
+            // Review 2026-12-01 (Quyết định 1): vế mà số dư lấy từ ngân hàng đã gồm thì không hoàn, không áp; sửa số tiền, chiều hay ngày của một sự
+            // kiện ngân hàng đã gồm không đổi được tiền thật. Hỏi vị từ cho TỪNG vế (nguồn và đích, PR #55), TRƯỚC khi ghi đè entity; chuyển sang ví
+            // khác thì ví mới tự hỏi vị từ của nó (BankEvent.In đặt sự kiện vào đúng ví nguồn / ví đích mới).
             var oldSource = await LoadAccountAsync(accounts, command.UserId, transaction.FinancialAccountId, ct);
             var newSource = await LoadAccountAsync(accounts, command.UserId, command.FinancialAccountId, ct);
             var moved = command.FinancialAccountId != transaction.FinancialAccountId;
-            var oldCovered = oldSource.Covers(transaction);
-            var newCovered = moved ? newSource.Covers(BankEvent.In(transaction, command.FinancialAccountId)) : oldCovered;
+            var newShape = BankEvent.In(transaction, command.FinancialAccountId, command.CounterAccountId);
 
             foreach (var leg in TransferLegs.Of(transaction))
             {
-                if (oldCovered && leg.AccountId == transaction.FinancialAccountId)
+                var account = await LoadAccountAsync(accounts, command.UserId, leg.AccountId, ct);
+                if (account.Covers(transaction))
                 {
                     continue;
                 }
@@ -208,7 +209,8 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
             foreach (var leg in TransferLegs.Of(command.TransactionType, command.FinancialAccountId, command.CounterAccountId, command.AmountCents))
             {
-                if (newCovered && leg.AccountId == command.FinancialAccountId)
+                var account = await LoadAccountAsync(accounts, command.UserId, leg.AccountId, ct);
+                if (account.Covers(newShape))
                 {
                     continue;
                 }

@@ -495,6 +495,94 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await Vcb(w)).Should().Be(900_000, "sự kiện đã nằm trong số 900.000 qua thông báo có khoá sớm hơn mốc");
     }
 
+    /// <summary>
+    /// Đường ① (gộp thông báo tiền vào vào chuyển ví tay, không mang khoá): ví ĐÍCH đã lấy số ngân hàng từ chính thông báo đó (nó là giao dịch tạo mốc
+    /// của MoMo). Sau khi gộp, sửa số tiền hay xoá chuyển ví thì số MoMo ngân hàng báo vẫn là sự thật, nên ví đích không được tính lại.
+    /// Chuyển ví mang khoá của thông báo tiền vào (CopyKey); vị từ phân biệt vế bằng package (mỗi user một ví sống cho mỗi package).
+    /// </summary>
+    private async Task<(TransferApi.Wallets W, Guid Transfer)> TransferWhoseCreditAnchorsTheTargetAsync()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var transfer = await _api.Transfer.ManualTransferAsync(w, w.Vcb, w.Momo, 200_000, _t0.AddMinutes(-10));
+        var credit = await _api.NotifyAsync(w, 200_000, _t0, _t0, 200_000, type: "credit", package: BankBalanceApi.Momo);
+        await _api.ConfirmAsync(w, credit);
+        (await _api.WalletAsync(w.Momo)).Covers(await _api.RowAsync(credit)).Should().BeTrue("thông báo tiền vào tạo mốc của MoMo");
+        await MergeAsync(w, transfer, credit);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
+        (await Vcb(w)).Should().Be(800_000);
+        return (w, transfer);
+    }
+
+    [Fact]
+    public async Task Path1_EditingTheAmountOfATransferWhoseCreditAnchorsTheTarget_LeavesTheTarget()
+    {
+        var (w, transfer) = await TransferWhoseCreditAnchorsTheTargetAsync();
+        var row = await _api.RowAsync(transfer);
+
+        var response = await Base.SendAsync(HttpMethod.Patch, $"/api/v1/transactions/{transfer}", w.S.Token, new UpdateTransactionRequest(
+            w.Vcb, w.Momo, null, 150_000, TransactionType.Transfer, row.TransactedAt, row.MerchantName, row.Description));
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000, "số MoMo ngân hàng đã báo gồm khoản 200.000 thật");
+        (await Vcb(w)).Should().Be(850_000, "VCB chưa có thông báo nào: áp chênh lệch 200.000 → 150.000");
+    }
+
+    [Fact]
+    public async Task Path1_DeletingATransferWhoseCreditAnchorsTheTarget_LeavesTheTarget()
+    {
+        var (w, transfer) = await TransferWhoseCreditAnchorsTheTargetAsync();
+
+        await DeleteAsync(w, transfer);
+
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000, "số MoMo ngân hàng đã báo gồm khoản 200.000 thật");
+        (await Vcb(w)).Should().Be(1_000_000, "VCB chưa có thông báo nào: được hoàn");
+    }
+
+    /// <summary>
+    /// Chuyển đổi CẶP (có cả thông báo tiền ra VCB lẫn tiền vào MoMo, MoMo đã lấy số từ thông báo tiền vào): Transfer chỉ mang MỘT khoá (của chiều tiền
+    /// ra), nên vế đích MoMo không được nhận ra là "đã gồm" khi sửa số tiền hay xoá.
+    /// </summary>
+    private async Task<(TransferApi.Wallets W, Guid Transfer)> PairConversionWithAnchoredTargetAsync()
+    {
+        var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
+        var credit = await _api.NotifyAsync(w, 200_000, _t0, _t0, 200_000, type: "credit", package: BankBalanceApi.Momo, hint: "transfer");
+        await _api.ConfirmAsync(w, credit);
+        var debit = await _api.NotifyAsync(w, 200_000, _t0, _t0.AddSeconds(30), 800_000, hint: "transfer");
+        await _api.ConfirmAsync(w, debit);
+        var response = await _api.Transfer.ConvertAsync(w.S, debit, w.Momo, credit);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
+        return (w, (await TransferApi.ConversionAsync(response)).Transfer.Id);
+    }
+
+    private const string OneKeyForTwoLegs = "Một khoá cho hai vế: Transfer chỉ mang khoá của chiều tiền ra, vế đích đã lấy số từ thông báo tiền vào không được nhận ra. Xử lý ở PR riêng (khoá thứ hai).";
+
+    [Fact(Skip = OneKeyForTwoLegs)]
+    public async Task PairConversion_EditingTheAmount_LeavesBothAnchoredWallets()
+    {
+        var (w, transfer) = await PairConversionWithAnchoredTargetAsync();
+        var row = await _api.RowAsync(transfer);
+
+        var response = await Base.SendAsync(HttpMethod.Patch, $"/api/v1/transactions/{transfer}", w.S.Token, new UpdateTransactionRequest(
+            w.Vcb, w.Momo, null, 150_000, TransactionType.Transfer, row.TransactedAt, row.MerchantName, row.Description));
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
+    }
+
+    [Fact(Skip = OneKeyForTwoLegs)]
+    public async Task PairConversion_Deleting_LeavesBothAnchoredWallets()
+    {
+        var (w, transfer) = await PairConversionWithAnchoredTargetAsync();
+
+        await DeleteAsync(w, transfer);
+
+        (await Vcb(w)).Should().Be(800_000);
+        (await _api.BalanceAsync(w.Momo)).Should().Be(200_000);
+    }
+
     [Fact]
     public async Task T26_ConfirmingACoveredRepaymentWithALoan_LeavesTheWallet_AndItsInterestIsCovered()
     {

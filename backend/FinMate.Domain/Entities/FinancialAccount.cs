@@ -34,8 +34,14 @@ public class FinancialAccount
     /// <summary>
     /// Vị từ "số ngân hàng đã gồm" (review 2026-12-01): sự kiện ngân hàng <paramref name="transaction"/> đã nằm trong số dư ví lấy từ ngân hàng chưa.
     /// Đã gồm thì MỌI thao tác (xác nhận, sửa, xoá, gộp, chuyển đổi) không được đổi số dư ví theo vế này nữa: ví chỉ đổi lại ở lần lấy số ngân hàng sau
-    /// (Quyết định 1). Hỏi tại thời điểm thao tác, không phải lúc xác nhận. Chỉ vế nguồn: vế đích của một Transfer không bao giờ "đã gồm" (giới hạn đã
-    /// biết). Nhập tay không bao giờ "đã gồm": ngân hàng không xác nhận nó.
+    /// (Quyết định 1). Hỏi tại thời điểm thao tác, không phải lúc xác nhận, và hỏi cho TỪNG vế (ví nguồn, ví đích của một Transfer). Nhập tay không
+    /// bao giờ "đã gồm": ngân hàng không xác nhận nó.
+    /// <para>
+    /// Bất biến dựa vào: mỗi user có tối đa MỘT ví sống cho mỗi package (unique index <c>uq_financial_accounts_user_package</c> trên
+    /// <c>(user_id, package_name)</c>, lọc <c>package_name IS NOT NULL AND deleted_at IS NULL</c>; test <c>WalletPackageUniquenessTests</c>). Nhờ đó
+    /// package của khoá chỉ ra đúng một ví: khoá là của vế nào thì chỉ ví đó có thể "đã gồm". Bỏ ràng buộc này thì phải xem lại vị từ.
+    /// </para>
+    /// <para>Một Transfer mang một khoá: của chiều tiền ra nếu đã gộp, nếu không thì của chiều tiền vào. Vế kia không được nhận ra (giới hạn đã biết).</para>
     /// </summary>
     public bool Covers(Transaction transaction)
     {
@@ -47,13 +53,17 @@ public class FinancialAccount
             return false;
         }
 
-        if (!transaction.IsBankReported || transaction.FinancialAccountId != Id || BankBalanceAsOf is not { } asOf)
+        var isSource = transaction.FinancialAccountId == Id;
+        var isCounter = transaction.CounterAccountId == Id;
+        if (!transaction.IsBankReported || (!isSource && !isCounter) || BankBalanceAsOf is not { } asOf)
         {
             return false;
         }
 
-        // G5: số dư của ngân hàng này không thể gồm sự kiện ngân hàng khác báo. Thiếu một bên thì không loại (dòng cũ giữ hành vi cũ).
-        if (transaction.BankPackageName is { } package && PackageName is { } mine && !string.Equals(package, mine, StringComparison.Ordinal))
+        // G5: số dư của ngân hàng này không thể gồm sự kiện ngân hàng khác báo. Vế nguồn: thiếu một bên thì không loại (dòng cũ giữ hành vi cũ).
+        // Vế đích: package của khoá PHẢI có và trùng package của ví, vì khoá có thể là của vế nguồn (PR #55).
+        var samePackage = transaction.BankPackageName is { } package && PackageName is { } mine && string.Equals(package, mine, StringComparison.Ordinal);
+        if (!samePackage && (!isSource || (transaction.BankPackageName is not null && PackageName is not null)))
         {
             return false;
         }

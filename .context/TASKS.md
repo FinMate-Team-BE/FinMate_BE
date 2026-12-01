@@ -1990,7 +1990,8 @@ Review chỉ-để-review PR #53 (ghi tiền, số dư) và #54 (liên kết gi�
 - [ ] **TP1, truy vấn chỉ đếm** trên DB demo/staging (câu lệnh trong tài liệu review): chưa chạy, không có quyền truy cập từ máy dev.
 - [ ] **Báo nhóm Flutter:** màn điều chỉnh số dư ở chi tiết ví; không tự tính số dư từ danh sách giao dịch; xác nhận nháp cũ có thể trả 422 `TRANSACTION_AMOUNT_TOO_LARGE`.
 - [ ] **Giới hạn đã biết (không sửa):**
-  - Vế đích của chuyển ví không bao giờ "đã gồm" trong số ngân hàng: xoá một chuyển ví đã gộp thông báo tiền vào ở ví đích vẫn trừ ví đích.
+  - Một khoá cho hai vế của chuyển ví: khi cả hai chiều đều đã được ngân hàng báo và ví đích đã lấy số từ thông báo tiền vào, sửa hay xoá chuyển ví vẫn tính lại ví đích (hai test Skip trong `BankCoverageTests`; PR riêng: khoá thứ hai cho vế đích). Chuyển ví chỉ gộp thông báo tiền vào thì đã đúng từ PR #55.
+  - Ngoài phạm vi: một app ngân hàng gửi thông báo của hai tài khoản → một ví, số dư nhảy qua lại.
   - Nhập tay đã xác nhận trước lần lấy số ngân hàng bị số đó "nuốt": xoá hay gộp nó vẫn đổi ví; người dùng sửa bằng điều chỉnh tay.
   - Mốc cũ không tìm lại được giao dịch tạo mốc (backfill để NULL): so sánh nghiêm như trước, chuyển giao dịch tạo mốc cũ sang ví khác không bỏ mốc.
   - Kỳ ngân sách đã bị chặn ở 0 với chi ròng âm thật trước bản này vẫn sai tới lần tính lại sau.

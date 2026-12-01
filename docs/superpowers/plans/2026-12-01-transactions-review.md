@@ -353,3 +353,9 @@ WHERE (source = 'notification' OR 'notification' = ANY(merged_sources)) AND bank
 GROUP BY 1, 2;
 -- Mong đợi: chỉ có dòng ('transfer', 'manual'). Một dòng source = 'notification' nào ở đây là lỗi (CHECK chk_transactions_bank_event_key phải chặn nó).
 ```
+
+## Giới hạn còn lại sau PR #55 (ghi để làm ở PR riêng)
+
+- **Một khoá cho hai vế của chuyển ví.** Transfer mang đúng một khoá sự kiện: khoá của thông báo tiền ra nếu đã gộp, nếu không thì của thông báo tiền vào. Vị từ hỏi cả hai vế và phân biệt bằng package (mỗi user một ví sống cho mỗi package, `uq_financial_accounts_user_package`). Khi cả hai chiều đều đã được ngân hàng báo (chuyển đổi cặp, hoặc gộp đủ hai thông báo vào chuyển ví tay) và ví ĐÍCH đã lấy số từ thông báo tiền vào, sửa số tiền hay xoá chuyển ví vẫn tính lại ví đích. Test đánh dấu Skip: `BankCoverageTests.PairConversion_EditingTheAmount_LeavesBothAnchoredWallets`, `PairConversion_Deleting_LeavesBothAnchoredWallets`. Sửa: thêm khoá thứ hai cho vế đích (ba cột `counter_bank_*`), chép từ thông báo tiền vào ở chuyển đổi và gộp.
+- **Rủi ro ngoài phạm vi: một app ngân hàng, hai tài khoản → số dư nhảy.** Mỗi user chỉ một ví theo dõi được một package, nên mọi thông báo của app dồn vào ví đó. Nếu app gửi thông báo của hai tài khoản (ví dụ tài khoản thanh toán và tài khoản tiết kiệm trong cùng app VCB), ví lấy số dư của tài khoản nào báo sau cùng, nên số dư nhảy qua lại. Muốn sửa phải phân biệt tài khoản trong nội dung thông báo (ví dụ số tài khoản rút gọn) và cho nhiều ví cùng package; khi đó phải xem lại vị từ (dựa trên bất biến một package, một ví).
+

@@ -69,13 +69,14 @@ public static class BankEvent
     /// Cùng sự kiện ngân hàng của <paramref name="transaction"/> nhưng đặt ở ví <paramref name="accountId"/> (một bản tạm, không lưu): để ví khác hỏi
     /// <c>FinancialAccount.Covers</c> trước khi entity thật bị ghi đè.
     /// </summary>
-    public static Transaction In(Transaction transaction, Guid accountId) => new()
+    public static Transaction In(Transaction transaction, Guid accountId, Guid? counterAccountId = null) => new()
     {
         Id = transaction.Id,
         TransactionType = transaction.TransactionType,
         Source = transaction.Source,
         MergedSources = transaction.MergedSources,
         FinancialAccountId = accountId,
+        CounterAccountId = counterAccountId,
         TransactedAt = transaction.TransactedAt,
         BankTransactedAt = transaction.BankTransactedAt,
         BankReceivedAt = transaction.BankReceivedAt,
