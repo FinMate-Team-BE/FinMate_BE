@@ -126,6 +126,36 @@ Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-reques
 - Kiểm tra sau khi triển khai: gửi 11 lần `POST /api/v1/auth/login` sai từ một máy, rồi từ máy khác đăng nhập đúng; máy khác phải vào được. Nếu cũng bị 429 thì `TRUSTED_PROXIES` chưa đúng.
 - Người dùng thật bị 429 thì chờ hết phút; không cần can thiệp DB hay Redis.
 
+### Triển khai bản đổi khoá mốc thu hồi access token (PR #51, một lần)
+
+PR #51 đổi mốc thu hồi access token sang mili giây và chuyển sang khoá Redis mới (`auth:revoked-before-ms:{userId}`). Mốc ghi theo khoá cũ (`auth:revoked-before:{userId}`) trong **16 phút trước lúc chuyển bản** (`JWT_ACCESS_TTL_MINUTES` + 1) không còn được đọc. Access token đã bị thu hồi trong khoảng đó dùng lại được tới hết hạn (tối đa 15 phút). Refresh token của họ vẫn bị thu hồi (DB), nên không gia hạn được. Chỉ xảy ra **một lần**, quanh lần triển khai này; không có code chuyển tiếp.
+
+**Trước khi chuyển bản**, xem audit 16 phút gần nhất:
+
+```sql
+SELECT event_type,
+       COALESCE((metadata->>'targetUserId')::uuid, user_id) AS affected_user,
+       metadata->>'from' AS role_from, metadata->>'to' AS role_to,
+       created_at
+FROM audit_logs
+WHERE created_at >= now() - interval '16 minutes'
+  AND event_type IN ('Admin.User.Locked', 'Admin.User.RoleChanged', 'Auth.LogoutAllDevices',
+                     'Auth.PasswordChanged', 'Auth.PasswordReset', 'Auth.Google.Linked.PasswordRemoved',
+                     'Auth.TokenReuse.Detected', 'Auth.AccountDeletionRequested')
+ORDER BY created_at;
+```
+
+(Với `Admin.User.RoleChanged`, chỉ các dòng hạ quyền mới cần xử lý: `role_to` thấp hơn `role_from`. Khoá khẩn cấp của Ops cũng ghi `Admin.User.Locked`.)
+
+- **Không có dòng nào:** chuyển bản.
+- **Có:** chọn một trong hai cách.
+  - **Chờ.** Chuyển bản khi đã qua 16 phút kể từ dòng cuối cùng. Cách này đơn giản nhất và áp được cho mọi trường hợp.
+  - **Làm lại thao tác thu hồi sau khi chuyển bản**, để mốc được ghi theo khoá mới (`PATCH /api/v1/admin/users/{id}/lock`):
+    - Tài khoản **đang bị khoá**: mở khoá rồi khoá lại ngay. Khoá lại tài khoản đang khoá thì không ghi gì, nên phải mở trước.
+    - Tài khoản **bị hạ quyền**, hoặc người dùng tự **đổi / đặt lại mật khẩu, đăng xuất mọi thiết bị**, **liên kết Google xoá mật khẩu**, hoặc bị phát hiện **dùng lại refresh token**: khoá rồi mở khoá ngay. Khoá thu hồi mọi phiên, kể cả phiên họ mở lại sau thao tác, nên họ phải đăng nhập lại một lần.
+    - Tài khoản **đang chờ xoá** (`Auth.AccountDeletionRequested`): không làm lại được qua API (tài khoản bị ẩn khỏi trang quản trị). Muốn chặn ngay thì dùng cách "Chờ".
+- Ghi lại trong nhật ký triển khai: đã kiểm gì và đã làm gì.
+
 ### `TRUSTED_PROXIES: "*"` trong `docker-compose.prod.yml` (đánh giá 2026-12-01, review Greptile PR #49)
 
 Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Với cách triển khai trong repo thì **không khai thác được**:
