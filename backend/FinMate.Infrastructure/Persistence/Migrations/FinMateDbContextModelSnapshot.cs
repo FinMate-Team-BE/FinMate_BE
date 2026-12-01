@@ -4186,6 +4186,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "ContentHash")
                         .HasDatabaseName("idx_notification_logs_user_content_hash");
 
+                    b.HasIndex(new[] { "UserId", "ContentHash" }, "uq_notification_logs_user_content_hash")
+                        .IsUnique()
+                        .HasFilter("status <> 'ignored'");
+
                     b.ToTable("notification_logs", null, t =>
                         {
                             t.HasCheckConstraint("chk_notification_logs_status", "status IN ('pending','processed','failed','ignored','duplicate')");

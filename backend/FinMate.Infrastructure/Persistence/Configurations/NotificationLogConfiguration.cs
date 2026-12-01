@@ -49,6 +49,12 @@ public class NotificationLogConfiguration : IEntityTypeConfiguration<Notificatio
         builder.HasIndex(n => new { n.UserId, n.ContentHash })
             .HasDatabaseName("idx_notification_logs_user_content_hash");
 
+        // Review 2026-12-01 (G7): một thông báo (cùng hash) chỉ có một log không phải Ignored, kể cả khi app gửi hai lần cùng lúc. Log Ignored không
+        // nằm trong ràng buộc: nó phải được xét lại nếu người dùng thêm ví rồi đồng bộ lại.
+        builder.HasIndex(n => new { n.UserId, n.ContentHash }, "uq_notification_logs_user_content_hash")
+            .IsUnique()
+            .HasFilter("status <> 'ignored'");
+
         builder.HasIndex(n => new { n.Status, n.RetryCount })
             .HasDatabaseName("idx_notification_logs_status_retry_count");
 

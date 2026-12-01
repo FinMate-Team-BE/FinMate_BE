@@ -42,6 +42,12 @@ public interface INotificationLogRepository
     Task<int> PurgeBodiesOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct = default);
 
     Task AddAsync(NotificationLog log, CancellationToken ct = default);
+
+    /// <summary>
+    /// Review 2026-12-01 (G7): ghi log; nếu một request khác vừa ghi log cùng hash (unique <c>uq_notification_logs_user_content_hash</c>) thì bỏ log
+    /// này và trả log của request kia. Trả null khi chính log này được ghi.
+    /// </summary>
+    Task<NotificationLog?> AddOrGetExistingAsync(NotificationLog log, CancellationToken ct = default);
     Task UpdateAsync(NotificationLog log, CancellationToken ct = default);
     Task AddAiResultAsync(AiResult result, CancellationToken ct = default);
 

@@ -147,7 +147,13 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             Status = NotificationLogStatus.Pending,
             CreatedAt = now,
         };
-        await _notificationLogRepository.AddAsync(log, ct);
+
+        // G7 (review 2026-12-01): một request khác cùng thông báo vừa ghi log trước (hai lần gửi cùng lúc): trả đúng như nhánh "đã xử lý" ở trên.
+        if (await _notificationLogRepository.AddOrGetExistingAsync(log, ct) is { } winner)
+        {
+            var winnerDraft = await _transactionRepository.GetByNotificationLogIdAsync(command.UserId, winner.Id, ct);
+            return new NotificationAnalysisResultDto(winner.Id, winner.Status.ToString(), winnerDraft?.Id);
+        }
 
         var response = await AnalyzeOrMarkFailedAsync(command, log, ct);
 

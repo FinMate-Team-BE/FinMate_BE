@@ -57,6 +57,21 @@ public class NotificationLogRepository : INotificationLogRepository
         await _context.SaveChangesAsync(ct);
     }
 
+    public async Task<NotificationLog?> AddOrGetExistingAsync(NotificationLog log, CancellationToken ct = default)
+    {
+        _context.NotificationLogs.Add(log);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: "uq_notification_logs_user_content_hash" })
+        {
+            _context.Entry(log).State = EntityState.Detached;
+            return await GetProcessedByContentHashAsync(log.UserId, log.ContentHash, ct);
+        }
+    }
+
     public async Task UpdateAsync(NotificationLog log, CancellationToken ct = default)
     {
         _context.NotificationLogs.Update(log);
