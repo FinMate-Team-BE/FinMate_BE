@@ -67,6 +67,35 @@ public class AbandonedPendingNotificationTests : IClassFixture<RefundApiFactory>
         (await _api.Base.WithDbAsync(db => db.Transactions.CountAsync(t => t.UserId == w.UserId && t.AmountCents == 70_000))).Should().Be(1);
     }
 
+    /// <summary>Greptile PR #55: nháp đã tạo rồi người dùng xoá, trước khi job đóng log. Job phải thấy cả dòng đã xoá mềm, không phân tích lại.</summary>
+    [Fact]
+    public async Task AnAbandonedLogWhoseDraftWasDeleted_IsClosed_WithoutANewDraft()
+    {
+        var w = await _api.StartAsync();
+        Scenario(70_000);
+        var old = await PendingAsync(w, minutesAgo: 20, withAiResult: true);
+        var draftId = Guid.NewGuid();
+        await _api.Base.WithDbAsync(async db =>
+        {
+            var log = await db.NotificationLogs.SingleAsync(l => l.Id == old);
+            var draft = new Transaction
+            {
+                Id = draftId, UserId = w.UserId, FinancialAccountId = w.Vcb, AmountCents = 70_000, TransactionType = TransactionType.Debit,
+                Source = TransactionSource.Notification, Status = TransactionStatus.Draft, TransactedAt = log.ReceivedAt,
+                CreatedAt = DateTimeOffset.UtcNow, UpdatedAt = DateTimeOffset.UtcNow, DeletedAt = DateTimeOffset.UtcNow,
+            };
+            FinMate.Application.Transactions.BankEvent.Stamp(draft, log, log.ReceivedAt);
+            db.Transactions.Add(draft);
+            return await db.SaveChangesAsync();
+        });
+
+        await RunJobAsync();
+
+        (await LogAsync(old)).Status.Should().Be(NotificationLogStatus.Processed);
+        (await _api.Base.WithDbAsync(db => db.Transactions.IgnoreQueryFilters().CountAsync(t => t.UserId == w.UserId && t.AmountCents == 70_000)))
+            .Should().Be(1, "không tạo nháp thứ hai cho cùng một thông báo");
+    }
+
     private static void Scenario(long amount)
         => FakeAIServiceClient.SetScenario(BankBalanceApi.Vcb, new AnalyzeResponse(
             "financial", new ClassifierResult("financial", 0.97),

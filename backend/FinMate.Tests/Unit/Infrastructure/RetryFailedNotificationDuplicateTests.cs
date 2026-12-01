@@ -128,4 +128,25 @@ public class RetryFailedNotificationDuplicateTests
 
         _saved.Should().BeEmpty();
     }
+
+    /// <summary>Greptile PR #55: một log lỗi (lỗi bất ngờ, không phải AI ngừng) được ghi lại và job đi tiếp; log sau vẫn được xử lý.</summary>
+    [Fact]
+    public async Task OneFailingLog_DoesNotBlockTheNextOne()
+    {
+        var broken = new NotificationLog
+        {
+            Id = Guid.NewGuid(), UserId = _log.UserId, FinancialAccountId = _log.FinancialAccountId, PackageName = "com.VCB",
+            Status = NotificationLogStatus.Failed, ReceivedAt = DateTimeOffset.UtcNow,
+        };
+        _logs.Setup(r => r.GetFailedForRetryAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([broken, _log]);
+        _ai.Setup(c => c.AnalyzeAsync(It.Is<AnalyzeRequest>(r => r.BackendRequestId == broken.Id), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        _saved.Should().ContainSingle().Which.NotificationLogId.Should().Be(_log.Id);
+        _log.Status.Should().Be(NotificationLogStatus.Processed);
+        broken.Status.Should().Be(NotificationLogStatus.Failed);
+    }
 }

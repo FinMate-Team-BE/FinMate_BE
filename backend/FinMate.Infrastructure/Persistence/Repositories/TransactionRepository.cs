@@ -56,6 +56,9 @@ public class TransactionRepository : ITransactionRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public Task<bool> AnyForNotificationLogAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default)
+        => _context.Transactions.IgnoreQueryFilters().AnyAsync(t => t.UserId == userId && t.NotificationLogId == notificationLogId, ct);
+
     public Task<Transaction?> GetByNotificationLogIdAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default)
         => _context.Transactions
             .Include(t => t.Category)

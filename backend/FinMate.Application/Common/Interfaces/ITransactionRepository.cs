@@ -72,6 +72,12 @@ public interface ITransactionRepository
     /// được lấy dữ liệu của người dùng chỉ bằng id (`CLAUDE.md`).
     /// </summary>
     Task<Transaction?> GetByNotificationLogIdAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Đã từng có giao dịch nào của <paramref name="userId"/> tạo từ log này chưa, KỂ CẢ đã xoá mềm (Greptile PR #55): <c>notification_log_id</c> là
+    /// duy nhất, nên một nháp đã tạo rồi bị người dùng xoá vẫn chặn việc tạo lại.
+    /// </summary>
+    Task<bool> AnyForNotificationLogAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
     /// <summary>Kết quả AI của thông báo đã sinh ra một giao dịch của <paramref name="userId"/>, hoặc null.</summary>
     Task<AiResult?> GetNotificationAiResultAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
     Task<TransactionListResult> GetListAsync(TransactionListFilter filter, CancellationToken ct = default);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Transactions;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Exceptions;
@@ -23,15 +24,21 @@ public class RetryFailedNotificationJob
     private readonly ITransactionRepository _transactionRepository;
     private readonly IAIServiceClient _aiServiceClient;
     private readonly IDuplicateDetector? _duplicates;  // null: không so trùng (test cũ)
+    private readonly Persistence.FinMateDbContext? _context;   // null (test unit): không dọn change tracker sau một log lỗi
+    private readonly Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? _logger;
 
     public RetryFailedNotificationJob(
         INotificationLogRepository notificationLogRepository,
         ICategoryRepository categoryRepository,
         ITransactionRepository transactionRepository,
         IAIServiceClient aiServiceClient,
-        IDuplicateDetector? duplicates = null)
+        IDuplicateDetector? duplicates = null,
+        Persistence.FinMateDbContext? context = null,
+        Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? logger = null)
     {
         _duplicates = duplicates;
+        _context = context;
+        _logger = logger;
         _notificationLogRepository = notificationLogRepository;
         _categoryRepository = categoryRepository;
         _transactionRepository = transactionRepository;
@@ -45,14 +52,47 @@ public class RetryFailedNotificationJob
 
         foreach (var log in failed)
         {
-            // Tiến trình cũ có thể đã chết SAU khi tạo nháp: chỉ đóng log, không tạo nháp thứ hai.
-            if (await _transactionRepository.GetByNotificationLogIdAsync(log.UserId, log.Id, ct) is not null)
+            // Greptile PR #55: mỗi log một try riêng. Một log hỏng (lỗi bất ngờ) được ghi lại và job đi tiếp; trước đây exception thoát vòng lặp và
+            // chặn mọi log sau nó ở mọi lần chạy.
+            try
+            {
+                await RetryOneAsync(log, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                _logger?.LogWarning("Retrying notification log {LogId} failed: {ExceptionType}", log.Id, ex.GetType().Name);
+                await MarkFailedQuietlyAsync(log, ex, ct);
+            }
+        }
+    }
+
+    private async Task MarkFailedQuietlyAsync(NotificationLog log, Exception ex, CancellationToken ct)
+    {
+        try
+        {
+            _context?.ChangeTracker.Clear();   // bỏ các thay đổi dở của log hỏng, kẻo lượt lưu của log sau mang chúng theo
+            log.Status = NotificationLogStatus.Failed;
+            log.ErrorMessage = ex.GetType().Name;   // không lưu Exception.Message: có thể chứa nội dung thông báo
+            await _notificationLogRepository.UpdateAsync(log, ct);
+        }
+        catch (Exception inner) when (inner is not OperationCanceledException)
+        {
+            _logger?.LogWarning("Could not record the failure of notification log {LogId}: {ExceptionType}", log.Id, inner.GetType().Name);
+            _context?.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task RetryOneAsync(NotificationLog log, CancellationToken ct)
+    {
+        {
+            // Tiến trình cũ có thể đã chết SAU khi tạo nháp: chỉ đóng log, không tạo nháp thứ hai. Tính cả nháp đã bị xoá mềm (Greptile PR #55).
+            if (await _transactionRepository.AnyForNotificationLogAsync(log.UserId, log.Id, ct))
             {
                 log.Status = NotificationLogStatus.Processed;
                 log.ProcessedAt = DateTimeOffset.UtcNow;
                 log.ErrorMessage = null;
                 await _notificationLogRepository.UpdateAsync(log, ct);
-                continue;
+                return;
             }
 
             log.RetryCount++;
