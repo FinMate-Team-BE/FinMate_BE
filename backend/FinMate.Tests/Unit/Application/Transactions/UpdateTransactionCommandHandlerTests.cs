@@ -34,6 +34,10 @@ public class UpdateTransactionCommandHandlerTests
             new Mock<IReceiptScanRepository>().Object,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<UpdateTransactionCommandHandler>.Instance,
             new UpdateTransactionCommandValidator());
+
+        // Mặc định mọi ví được hỏi đều là của người gọi (TP1: handler luôn đọc ví mới, kể cả với nháp). Test nào cần ví cụ thể thì Setup đè lên.
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, Guid userId, CancellationToken _) => new FinancialAccount { Id = id, UserId = userId });
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public class UpdateTransactionCommandHandlerTests
         await _handler.HandleAsync(command);
 
         account.BalanceCents.Should().Be(500_000);
-        _financialAccountRepository.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _transactionRepository.Verify(r => r.UpdateAsync(It.Is<FinMate.Domain.Entities.Transaction>(t => t.BalanceAfterCents == null), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

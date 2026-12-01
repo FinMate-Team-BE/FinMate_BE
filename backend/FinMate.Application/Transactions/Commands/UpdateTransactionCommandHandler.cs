@@ -113,6 +113,14 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
             }
         }
 
+        // Review 2026-12-01 (TP1): ví mới (và ví đích) phải là của người gọi, KỂ CẢ khi giao dịch còn là nháp. Đường nháp không chạm số dư nên
+        // trước đây không đọc ví nào, và một nháp trỏ tới ví người khác chặn được họ xoá ví lẫn xoá cứng tài khoản (FK Restrict).
+        await EnsureOwnedAccountAsync(command.FinancialAccountId, command.UserId, ct);
+        if (command.CounterAccountId is { } counterAccountId)
+        {
+            await EnsureOwnedAccountAsync(counterAccountId, command.UserId, ct);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var wasConfirmed = transaction.Status == TransactionStatus.Confirmed;
         var oldTransactedAt = transaction.TransactedAt;
@@ -472,6 +480,12 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
         account.BalanceCents += deltaCents;
         account.UpdatedAt = now;
+    }
+
+    private async Task EnsureOwnedAccountAsync(Guid accountId, Guid userId, CancellationToken ct)
+    {
+        _ = await _financialAccountRepository.GetByIdAsync(accountId, userId, ct)
+            ?? throw new NotFoundException("FinancialAccount", accountId);
     }
 
     /// <summary>Kiểm tra số dư thấp / vượt ngân sách sớm ngoài request (Flow 6). Gọi SAU khi đã lưu; trigger tự nuốt lỗi.</summary>

@@ -158,14 +158,15 @@ public class TransactionRepository : ITransactionRepository
 
     // Phải xét cả counter_account_id: ví chỉ từng đứng ở vế ĐÍCH của một transfer vẫn là ví
     // đang có giao dịch. Bỏ sót vế này thì guard xóa ví lọt, và FK Restrict sẽ ném lỗi DB thô.
-    public Task<bool> HasAnyForAccountAsync(Guid financialAccountId, CancellationToken ct = default)
+    // Lọc theo user (review 2026-12-01, TP1): một dòng của người khác trỏ nhầm vào ví này không được chặn chủ ví xoá nó.
+    public Task<bool> HasAnyForAccountAsync(Guid userId, Guid financialAccountId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(
-            t => t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId,
+            t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId),
             ct);
 
-    public Task<bool> HasConfirmedAfterAsync(Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default)
+    public Task<bool> HasConfirmedAfterAsync(Guid userId, Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(
-            t => (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId)
+            t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId)
                  && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null && t.TransactedAt > after,
             ct);
 

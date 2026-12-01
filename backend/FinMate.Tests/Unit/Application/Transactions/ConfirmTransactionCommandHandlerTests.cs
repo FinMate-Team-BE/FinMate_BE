@@ -145,7 +145,7 @@ public class ConfirmTransactionCommandHandlerTests
         transaction.Source = source;
         transaction.BalanceAfterCents = bankBalance;
         _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
-        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(account.Id, transaction.TransactedAt, transaction.Id, It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(It.IsAny<Guid>(), account.Id, transaction.TransactedAt, transaction.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(newerConfirmedExists);
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
 
@@ -172,8 +172,8 @@ public class ConfirmTransactionCommandHandlerTests
             _transactionRepository.Setup(r => r.GetByIdAsync(t.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(t);
         }
 
-        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(account.Id, It.IsAny<DateTimeOffset>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid _, DateTimeOffset after, Guid except, CancellationToken _) =>
+        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(It.IsAny<Guid>(), account.Id, It.IsAny<DateTimeOffset>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, Guid _, DateTimeOffset after, Guid except, CancellationToken _) =>
                 all.Any(t => t.Id != except && t.Status == TransactionStatus.Confirmed && t.TransactedAt > after));
         return (account, t => _handler.HandleAsync(new ConfirmTransactionCommand(userId, t.Id)), older, newer);
     }

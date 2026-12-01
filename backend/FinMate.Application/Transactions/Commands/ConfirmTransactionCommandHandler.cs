@@ -272,7 +272,7 @@ public class ConfirmTransactionCommandHandler : IConfirmTransactionCommandHandle
 
         if (transaction.Source == TransactionSource.Notification
             && transaction.BalanceAfterCents is >= 0 and var bankBalance
-            && !await _transactionRepository.HasConfirmedAfterAsync(account.Id, transaction.TransactedAt, transaction.Id, ct))
+            && !await _transactionRepository.HasConfirmedAfterAsync(account.UserId, account.Id, transaction.TransactedAt, transaction.Id, ct))
         {
             account.BalanceCents = bankBalance;
             account.BankBalanceAsOf = transaction.TransactedAt;
