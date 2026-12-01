@@ -401,7 +401,15 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         var wallet = await _accounts.GetByIdAsync(targetAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", targetAccountId);
         // Sự kiện ngân hàng của cặp (bên nào cũng được) đã nằm trong số dư lấy từ ngân hàng của ví đích chưa: chỉ hỏi Covers, không tự chọn "bên ngân
         // hàng" bằng IsBankReported (PR #55).
-        var inBankBalance = wallet.Covers(BankEvent.In(survivor, targetAccountId)) || wallet.Covers(BankEvent.In(loser, targetAccountId));
+        var survivorCovered = wallet.Covers(BankEvent.In(survivor, targetAccountId));
+        var loserCovered = !survivorCovered && wallet.Covers(BankEvent.In(loser, targetAccountId));
+        var inBankBalance = survivorCovered || loserCovered;
+        if (loserCovered)
+        {
+            // Greptile PR #55: không trừ ví nhờ khoá của bên bị gộp, nên bên giữ lại phải mang chính khoá đó; xoá hay sửa nó sau này mới không hoàn
+            // lại khoản chưa từng trừ.
+            BankEvent.KeepCoveredKey(loser, survivor);
+        }
 
         var target = await AdjustAsync(userId, targetAccountId, inBankBalance ? 0 : Signed(survivor), now, ct);
         survivor.FinancialAccount = target;

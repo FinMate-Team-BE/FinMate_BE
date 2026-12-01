@@ -493,6 +493,10 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
 
         (await _api.RowAsync(later)).DeletedAt.Should().BeNull("bên tạo trước được giữ lại");
         (await Vcb(w)).Should().Be(900_000, "sự kiện đã nằm trong số 900.000 qua thông báo có khoá sớm hơn mốc");
+
+        // Greptile PR #55: bên giữ lại phải mang khoá đã làm gộp không trừ ví; nếu không, xoá nó cộng lại 100.000.
+        await DeleteAsync(w, later);
+        (await Vcb(w)).Should().Be(900_000, "bên giữ lại mang khoá đã gồm của bên bị gộp, nên xoá nó không đổi ví");
     }
 
     /// <summary>

@@ -35,6 +35,12 @@ public static class BankEvent
     }
 
     /// <summary>
+    /// Gộp hai dòng mà ví đích KHÔNG bị trừ vì khoá của bên bị gộp đã nằm trong số ngân hàng (Greptile PR #55): bên giữ lại nhận đúng khoá đó, ghi
+    /// đè khoá của chính nó. Nếu không, bên giữ lại mang khoá chưa gồm, và xoá hay sửa nó sau này hoàn lại một khoản chưa từng trừ.
+    /// </summary>
+    public static void KeepCoveredKey(Transaction covered, Transaction survivor) => UseKeyOf(covered, survivor);
+
+    /// <summary>
     /// Vế NGUỒN của một Transfer mang khoá của thông báo TIỀN RA (Greptile PR #55), ghi đè khoá đang có: dòng được giữ lại có thể là chiều tiền vào
     /// (khoá của ngân hàng nhận), còn vế nguồn là ví chuyển đi. Không làm gì khi <paramref name="debit"/> không có khoá.
     /// </summary>
