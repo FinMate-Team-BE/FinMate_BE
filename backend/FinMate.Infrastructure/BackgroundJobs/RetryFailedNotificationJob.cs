@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Transactions;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Exceptions;
@@ -26,6 +27,7 @@ public class RetryFailedNotificationJob
     private readonly IDuplicateDetector? _duplicates;  // null: không so trùng (test cũ)
     private readonly Persistence.FinMateDbContext? _context;   // null (test unit): không dọn change tracker sau một log lỗi
     private readonly Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? _logger;
+    private readonly ISystemConfigProvider? _config;   // null (test unit): cửa sổ mặc định
 
     public RetryFailedNotificationJob(
         INotificationLogRepository notificationLogRepository,
@@ -34,8 +36,10 @@ public class RetryFailedNotificationJob
         IAIServiceClient aiServiceClient,
         IDuplicateDetector? duplicates = null,
         Persistence.FinMateDbContext? context = null,
-        Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? logger = null)
+        Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? logger = null,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _duplicates = duplicates;
         _context = context;
         _logger = logger;
@@ -47,7 +51,10 @@ public class RetryFailedNotificationJob
 
     public async Task RunAsync(CancellationToken ct = default)
     {
-        await _notificationLogRepository.MarkAbandonedPendingAsFailedAsync(DateTimeOffset.UtcNow - AbandonedAfter, ct);
+        // F5: chỉ nhận log bỏ dở trong cửa sổ notifications.retryMaxAgeHours; cũ hơn thì đóng lại mà không phân tích.
+        var maxAgeHours = _config is null ? new NotificationSettings().RetryMaxAgeHours : (await _config.GetAsync(ct)).Document.Notifications.RetryMaxAgeHours;
+        var now = DateTimeOffset.UtcNow;
+        await _notificationLogRepository.MarkAbandonedPendingAsFailedAsync(now - AbandonedAfter, now.AddHours(-maxAgeHours), MaxRetryCount, ct);
         var failed = await _notificationLogRepository.GetFailedForRetryAsync(MaxRetryCount, ct);
 
         foreach (var log in failed)

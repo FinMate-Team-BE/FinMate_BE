@@ -96,6 +96,26 @@ public class AbandonedPendingNotificationTests : IClassFixture<RefundApiFactory>
             .Should().Be(1, "không tạo nháp thứ hai cho cùng một thông báo");
     }
 
+    /// <summary>
+    /// Ultrareview PR #55 (F5): chỉ log Pending trong <c>notifications.retryMaxAgeHours</c> (mặc định 48 giờ) mới được phân tích lại. Log cũ hơn (có
+    /// thể đã mất nội dung sau 90 ngày) được đóng lại, không gửi AI và không tạo nháp cho một sự kiện đã quá cũ.
+    /// </summary>
+    [Fact]
+    public async Task APendingLogThreeDaysOld_IsClosed_WithoutBeingAnalysed()
+    {
+        var w = await _api.StartAsync();
+        Scenario(70_000);
+        var stale = await PendingAsync(w, minutesAgo: 3 * 24 * 60, withAiResult: false);
+
+        await RunJobAsync();
+        await RunJobAsync();
+
+        var log = await LogAsync(stale);
+        log.Status.Should().Be(NotificationLogStatus.Failed);
+        log.ErrorMessage.Should().Be("abandoned_too_old");
+        (await _api.Base.WithDbAsync(db => db.Transactions.IgnoreQueryFilters().CountAsync(t => t.NotificationLogId == stale))).Should().Be(0, "kịch bản AI trả về một khoản chi: được phân tích thì đã có nháp");
+    }
+
     private static void Scenario(long amount)
         => FakeAIServiceClient.SetScenario(BankBalanceApi.Vcb, new AnalyzeResponse(
             "financial", new ClassifierResult("financial", 0.97),

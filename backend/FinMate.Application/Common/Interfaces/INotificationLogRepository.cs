@@ -29,7 +29,11 @@ public interface INotificationLogRepository
     /// Review 2026-12-01 (G9): log còn <c>Pending</c> tạo trước <paramref name="createdBefore"/> là của một request đã chết giữa chừng. Chuyển sang
     /// <c>Failed</c> trong MỘT câu UPDATE có điều kiện trạng thái, để job thử lại nhận nó đúng một lần. Trả số log đã chuyển.
     /// </summary>
-    Task<int> MarkAbandonedPendingAsFailedAsync(DateTimeOffset createdBefore, CancellationToken ct = default);
+    /// <summary>
+    /// F5: log Pending tạo trong [<paramref name="createdAfter"/>, <paramref name="createdBefore"/>) thành Failed để được phân tích lại; log Pending cũ
+    /// hơn <paramref name="createdAfter"/> được đóng lại (Failed, hết lượt thử, <c>abandoned_too_old</c>) và không bao giờ được phân tích.
+    /// </summary>
+    Task<int> MarkAbandonedPendingAsFailedAsync(DateTimeOffset createdBefore, DateTimeOffset createdAfter, int closedRetryCount, CancellationToken ct = default);
 
     /// <summary>Xoá kết quả AI cũ của log (nếu có) trước khi job ghi kết quả mới: <c>ai_results.notification_log_id</c> là duy nhất.</summary>
     Task DeleteAiResultAsync(Guid notificationLogId, CancellationToken ct = default);
