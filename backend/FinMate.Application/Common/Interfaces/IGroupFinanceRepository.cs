@@ -38,12 +38,6 @@ public interface IGroupFinanceRepository
     void AddBudget(Budget budget);
 
     /// <summary>
-    /// Chi tiêu nhóm khớp đúng phạm vi ngân sách: giao dịch đã xác nhận, đã chia sẻ (<see cref="Budgets.BudgetSpendScope.Group"/>: chi − hoàn, bỏ cặp
-    /// đảo và cho vay/mượn) cộng khoản chi từ quỹ (<see cref="Budgets.BudgetSpendScope.GroupFund"/>), chặn dưới ở 0. Không truyền danh mục là ngân sách tổng.
-    /// </summary>
-    Task<long> SumSharedSpendAsync(Guid groupId, Guid? systemCategoryId, Guid? groupCategoryId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default);
-
-    /// <summary>
     /// Chi tiêu nhóm ròng của một phạm vi = phần giao dịch đã chia sẻ (như trên, KHÔNG chặn ở 0) + phần chi từ quỹ (Phase 85, D13). Bỏ các giao dịch
     /// và dòng quỹ đang sửa trong bộ nhớ: caller tự cộng phần của chúng. Đây là chỗ duy nhất cộng hai nguồn; mọi nơi tính lại ngân sách nhóm đi qua đây.
     /// </summary>

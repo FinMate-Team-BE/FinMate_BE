@@ -47,10 +47,10 @@ public class TransactionDuplicateQueriesTests : IClassFixture<ReceiptScanDbFixtu
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO transactions (id, user_id, financial_account_id, counter_account_id, amount_cents, transaction_type, source, status, merchant_name,
                                       transacted_at, created_at, updated_at, deleted_at, relation, related_transaction_id,
-                                      duplicate_of_transaction_id, duplicate_status, notification_log_id, balance_after_cents)
+                                      duplicate_of_transaction_id, duplicate_status, notification_log_id, balance_after_cents, bank_transacted_at)
             VALUES ({id}, {s.User}, {s.Account}, {counter}, {amount}, {type}, {source}, 'confirmed', 'Highlands',
                     {at ?? Now}, now(), now(), {(deleted ? Now : (DateTimeOffset?)null)}, {relation}, {related},
-                    {duplicateOf}, {duplicateStatus}, {notificationLog}, {balance})
+                    {duplicateOf}, {duplicateStatus}, {notificationLog}, {balance}, {(source == "notification" ? at ?? Now : (DateTimeOffset?)null)})
             """);
         return id;
     }

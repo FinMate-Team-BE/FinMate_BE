@@ -52,7 +52,7 @@ public class BudgetPeriodService : IBudgetPeriodService
 
             // Clamp ở 0: một revert lệch (ví dụ giao dịch được tạo trước khi budget tồn tại
             // rồi bị xóa sau đó) không được đẩy spent_cents xuống âm.
-            period.SpentCents = Math.Max(0, period.SpentCents + spentDeltaCents);
+            period.AddSpend(spentDeltaCents);   // review 2026-12-01 (G10): đã biết chi ròng (sau một lần tính lại có hoàn) thì cộng vào chi ròng
             period.UpdatedAt = now;
 
             // Chỉ xét cảnh báo khi chi tiêu TĂNG. Delta âm là hoàn lại (sửa/xoá giao dịch)
@@ -97,7 +97,7 @@ public class BudgetPeriodService : IBudgetPeriodService
                     + pending.Sum(t => BudgetSpendScope.ContributionOf(t, scope));
                 var period = await GetOrAddPeriodAsync(budget, periodStart, periodEnd, now, ct);
                 var before = period.SpentCents;
-                period.SpentCents = Math.Max(0, spent);
+                period.SetNetSpend(spent);
                 period.UpdatedAt = now;
 
                 if (period.SpentCents > before)

@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using FinMate.API.Middleware;
 using FinMate.Application.Common.Models;
 using FinMate.Application.FinancialAccounts.Commands;
 using FinMate.Application.FinancialAccounts.Queries;
 using FinMate.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FinMate.API.Controllers;
 
@@ -97,6 +99,19 @@ public class FinancialAccountsController : ControllerBase
         return Ok(ApiResponse<AccountBalanceDto>.Ok(balance));
     }
 
+    /// <summary>
+    /// Điều chỉnh số dư thủ công (review 2026-12-01, Q1): đặt số dư ví về đúng số thật. Không tạo giao dịch; bỏ mốc số dư ngân hàng nên thông báo sau
+    /// lấy số lại từ đầu.
+    /// </summary>
+    [HttpPost("{id:guid}/balance-adjustments")]
+    [EnableRateLimiting(RateLimitingMiddleware.BalanceAdjustmentPolicy)]
+    public async Task<IActionResult> AdjustBalance(
+        Guid id, [FromBody] AdjustBalanceRequest request, [FromServices] IAdjustBalanceCommandHandler handler, CancellationToken ct)
+    {
+        var account = await handler.HandleAsync(new AdjustBalanceCommand(CurrentUserId, id, request.TargetBalanceCents), ct);
+        return Ok(ApiResponse<FinancialAccountDto>.Ok(account));
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
@@ -113,3 +128,5 @@ public record CreateFinancialAccountRequest(
 
 public record UpdateFinancialAccountRequest(string AccountName);
 public record ToggleMonitoringRequest(bool IsMonitored);
+
+public record AdjustBalanceRequest(long? TargetBalanceCents);

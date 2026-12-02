@@ -59,7 +59,7 @@ internal sealed class DuplicateApi
                 TransactionType = type, Source = source, Status = status, MerchantName = merchant, Description = description, TransactedAt = at,
                 DuplicateOfTransactionId = duplicateOf, DuplicateStatus = duplicateStatus, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(tx);
+            db.Transactions.Add(tx.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return tx.Id;
         });

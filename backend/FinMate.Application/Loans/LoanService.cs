@@ -304,6 +304,7 @@ public sealed class LoanService : ILoanService
                     ?? throw new NotFoundException("FinancialAccount", transaction.FinancialAccountId);
                 var interestTransaction = LoanTransactionLink.NewInterest(
                     userId, loan, entry.Id, interest, account, await InterestCategoryAsync(loan, ct), transaction.TransactedAt, moveBalance: false, transaction.Source, now);
+                Transactions.BankEvent.CopyKey(transaction, interestTransaction);   // cùng một sự kiện ngân hàng với phần gốc (review 2026-12-01)
                 entry.InterestTransactionId = interestTransaction.Id;
                 _loans.Track(interestTransaction);
                 moved = await _link.RecomputeForNewAsync(userId, interestTransaction, ct);

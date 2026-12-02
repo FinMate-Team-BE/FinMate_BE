@@ -64,7 +64,7 @@ public class LoanTransactionPathTests : IClassFixture<AuthApiFactory>
                 Id = Guid.NewGuid(), UserId = api.UserId, FinancialAccountId = wallet, AmountCents = amount, TransactionType = type, Source = source,
                 Status = TransactionStatus.Draft, MerchantName = "NAM TRA NO", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return draft.Id;
         });
@@ -248,6 +248,8 @@ public class LoanTransactionPathTests : IClassFixture<AuthApiFactory>
         var vcb = await api.WalletAsync(balance: 10_000_000);
         var today = DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
         var loan = await LoanAsync(api, "lend", 2_000_000, rate: 12, start: today.AddDays(-90));
+        // Ví có mốc ngân hàng luôn là ví theo dõi một app (có package); nháp chèn sau đó mang package của ví như BankEvent.Stamp.
+        await api.InDbAsync(db => db.FinancialAccounts.Where(a => a.Id == vcb).ExecuteUpdateAsync(s => s.SetProperty(a => a.PackageName, "com.VCB")));
         var draft = await DraftAsync(api, vcb, 2_060_000, TransactionType.Credit, TransactionSource.Notification);
         await api.InDbAsync(db => db.FinancialAccounts.Where(a => a.Id == vcb)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.BankBalanceAsOf, DateTimeOffset.UtcNow.AddMinutes(1))));

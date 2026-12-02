@@ -38,6 +38,25 @@ public class NotificationLogRepository : INotificationLogRepository
             .Where(n => n.Status == NotificationLogStatus.Failed && n.RetryCount < maxRetryCount)
             .ToListAsync(ct);
 
+    public async Task<int> MarkAbandonedPendingAsFailedAsync(
+        DateTimeOffset createdBefore, DateTimeOffset createdAfter, int closedRetryCount, CancellationToken ct = default)
+    {
+        // Cũ quá cửa sổ: đóng lại, hết lượt thử, không phân tích (F5). Chạy trước để một log không bao giờ vừa bị đóng vừa được nhận.
+        await _context.NotificationLogs
+            .Where(n => n.Status == NotificationLogStatus.Pending && n.CreatedAt < createdAfter)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(n => n.Status, NotificationLogStatus.Failed)
+                .SetProperty(n => n.RetryCount, closedRetryCount)
+                .SetProperty(n => n.ErrorMessage, "abandoned_too_old"), ct);
+
+        return await _context.NotificationLogs
+            .Where(n => n.Status == NotificationLogStatus.Pending && n.CreatedAt < createdBefore && n.CreatedAt >= createdAfter)
+            .ExecuteUpdateAsync(set => set.SetProperty(n => n.Status, NotificationLogStatus.Failed), ct);
+    }
+
+    public Task DeleteAiResultAsync(Guid notificationLogId, CancellationToken ct = default)
+        => _context.AiResults.Where(a => a.NotificationLogId == notificationLogId).ExecuteDeleteAsync(ct);
+
     public Task<int> PurgeBodiesOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct = default)
         => _context.NotificationLogs
             .Where(n => n.CreatedAt < cutoff && n.NotificationBody != null)
@@ -47,6 +66,21 @@ public class NotificationLogRepository : INotificationLogRepository
     {
         _context.NotificationLogs.Add(log);
         await _context.SaveChangesAsync(ct);
+    }
+
+    public async Task<NotificationLog?> AddOrGetExistingAsync(NotificationLog log, CancellationToken ct = default)
+    {
+        _context.NotificationLogs.Add(log);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: "uq_notification_logs_user_content_hash" })
+        {
+            _context.Entry(log).State = EntityState.Detached;
+            return await GetProcessedByContentHashAsync(log.UserId, log.ContentHash, ct);
+        }
     }
 
     public async Task UpdateAsync(NotificationLog log, CancellationToken ct = default)

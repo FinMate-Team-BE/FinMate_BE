@@ -21,7 +21,7 @@ public class DeleteFinancialAccountCommandHandler : IDeleteFinancialAccountComma
         var account = await _financialAccountRepository.GetByIdAsync(command.AccountId, command.UserId, ct)
             ?? throw new NotFoundException("FinancialAccount", command.AccountId);
 
-        if (await _transactionRepository.HasAnyForAccountAsync(account.Id, ct))
+        if (await _transactionRepository.HasAnyForAccountAsync(command.UserId, account.Id, ct))
         {
             throw new ConflictException(
                 FinancialAccountErrorCodes.HasTransactions,

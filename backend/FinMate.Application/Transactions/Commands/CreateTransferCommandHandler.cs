@@ -22,14 +22,17 @@ public class CreateTransferCommandHandler : ICreateTransferCommandHandler
     private readonly IValidator<CreateTransferCommand> _validator;
     private readonly IForecastAlertTrigger? _forecastAlerts;
     private readonly IUserNotificationService? _userNotifications;
+    private readonly IDailySummaryRefresher? _summaries;
 
     public CreateTransferCommandHandler(
         ITransactionRepository transactionRepository,
         IFinancialAccountRepository financialAccountRepository,
         IValidator<CreateTransferCommand> validator,
         IForecastAlertTrigger? forecastAlerts = null,
-        IUserNotificationService? userNotifications = null)
+        IUserNotificationService? userNotifications = null,
+        IDailySummaryRefresher? summaries = null)
     {
+        _summaries = summaries;
         _transactionRepository = transactionRepository;
         _financialAccountRepository = financialAccountRepository;
         _validator = validator;
@@ -106,6 +109,9 @@ public class CreateTransferCommandHandler : ICreateTransferCommandHandler
         // 2 account đã tracked cùng DbContext — AddAsync flush atomically,
         // xem ghi chú trong ConfirmTransactionCommandHandler.
         await _transactionRepository.AddAsync(transaction, ct);
+
+        // Chuyển ví không đổi ngân sách nên không có cache nào để xoá, nhưng ngày cũ đã chốt vẫn phải chốt lại (review 2026-12-01, G11).
+        await TransactionBudgetDelta.AfterWriteAsync(null, _summaries, command.UserId, ct, transaction.TransactedAt);
 
         await NotifyBalanceChangeAsync(transaction, ct);
         await NotifyForecastAsync(command.UserId, ct);

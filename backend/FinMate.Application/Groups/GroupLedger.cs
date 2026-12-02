@@ -144,7 +144,7 @@ public class GroupLedger : IGroupLedger
         foreach (var budget in budgets)
         {
             var period = await _budgets.GetPeriodAsync(budget.Id, periodStart, ct) ?? AddPeriod(budget, periodStart, periodEnd, now);
-            period.SpentCents = Math.Max(0, period.SpentCents + (sign * spend));
+            period.AddSpend(sign * spend);   // review 2026-12-01 (G10)
             period.UpdatedAt = now;
 
             if (alertsEnabled && await _alerts.EvaluateAndMarkAsync(budget, period, now, ct) is { } alert)
@@ -192,7 +192,7 @@ public class GroupLedger : IGroupLedger
                     + pendingBills.Sum(b => BudgetSpendScope.ContributionOf(b, scope.Bill!));
                 var period = await _budgets.GetPeriodAsync(budget.Id, periodStart, ct) ?? AddPeriod(budget, periodStart, periodEnd, now);
                 var before = period.SpentCents;
-                period.SpentCents = Math.Max(0, spent);
+                period.SetNetSpend(spent);
                 period.UpdatedAt = now;
 
                 if (period.SpentCents > before

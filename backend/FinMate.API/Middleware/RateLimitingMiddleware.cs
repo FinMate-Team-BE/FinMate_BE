@@ -19,9 +19,13 @@ public static class RateLimitingMiddleware
     /// <summary>Hạn mức riêng cho agent: mỗi lượt hỏi tốn token LLM nên chặt hơn mức chung; cộng dồn với GlobalLimiter như mọi policy.</summary>
     public const string AgentPolicy = "agent";
 
+    /// <summary>Điều chỉnh số dư thủ công (review 2026-12-01, Q1): theo người dùng, chặt hơn mức chung vì mỗi lượt ghi đè số dư và bỏ mốc ngân hàng.</summary>
+    public const string BalanceAdjustmentPolicy = "balance-adjustment";
+
     private const int DefaultPermitPerMinute = 120;
     private const int AuthPermitPerMinute = 10;
     private const int AgentPermitPerMinute = 20;
+    private const int BalanceAdjustmentPermitPerMinute = 5;
 
     public static IServiceCollection AddFinMateRateLimiting(
         this IServiceCollection services, IConfiguration configuration)
@@ -31,6 +35,7 @@ public static class RateLimitingMiddleware
         var defaultPermit = Read(configuration, "RATE_LIMIT_DEFAULT_PER_MINUTE", DefaultPermitPerMinute);
         var authPermit = Read(configuration, "RATE_LIMIT_AUTH_PER_MINUTE", AuthPermitPerMinute);
         var agentPermit = Read(configuration, "RATE_LIMIT_AGENT_PER_MINUTE", AgentPermitPerMinute);
+        var balanceAdjustmentPermit = Read(configuration, "RATE_LIMIT_BALANCE_ADJUSTMENT_PER_MINUTE", BalanceAdjustmentPermitPerMinute);
 
         services.AddRateLimiter(options =>
         {
@@ -68,6 +73,15 @@ public static class RateLimitingMiddleware
                     {
                         Window = TimeSpan.FromMinutes(1),
                         PermitLimit = agentPermit,
+                    }));
+
+            options.AddPolicy(BalanceAdjustmentPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: PartitionKeyFor(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        Window = TimeSpan.FromMinutes(1),
+                        PermitLimit = balanceAdjustmentPermit,
                     }));
         });
 

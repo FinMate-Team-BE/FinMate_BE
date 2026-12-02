@@ -38,6 +38,14 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
                 "source IN ('notification','manual','voice','receipt','support')");
             t.HasCheckConstraint("chk_transactions_status", "status IN ('draft','confirmed')");
 
+            // Review 2026-12-01 (G3): trần 100 tỷ (MoneyLimits.MaxAmountCents) cho mọi đường ghi. Migration thêm nó NOT VALID: dòng cũ không bị kiểm,
+            // dòng mới thì có; VALIDATE sau khi đã đếm trên DB thật (mô tả PR, "Việc cần làm khi deploy").
+            t.HasCheckConstraint("chk_transactions_amount_range", "amount_cents > 0 AND amount_cents <= 100000000000");
+
+            // Review 2026-12-01: giao dịch nguồn notification luôn mang khoá sự kiện ngân hàng (BankEvent.Stamp), để vị từ "số ngân hàng đã gồm"
+            // không rơi về nhánh dòng cũ. Migration điền khoá cho dòng cũ trước (bằng transacted_at, đúng như nhánh dòng cũ vẫn đọc) rồi thêm NOT VALID.
+            t.HasCheckConstraint("chk_transactions_bank_event_key", "source <> 'notification' OR bank_transacted_at IS NOT NULL");
+
             // Chuyển khoản nội bộ không phải chi tiêu nên không có gì để chia sẻ.
             t.HasCheckConstraint("chk_transactions_group_shareable", "group_id IS NULL OR transaction_type <> 'transfer'");
             t.HasCheckConstraint("chk_transactions_group_category", "group_category_id IS NULL OR group_id IS NOT NULL");
@@ -108,6 +116,9 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.Property(t => t.Description).HasColumnName("description").HasMaxLength(500);
         builder.Property(t => t.TransactedAt).HasColumnName("transacted_at").IsRequired();
         builder.Property(t => t.BalanceAfterCents).HasColumnName("balance_after_cents");
+        builder.Property(t => t.BankTransactedAt).HasColumnName("bank_transacted_at");
+        builder.Property(t => t.BankReceivedAt).HasColumnName("bank_received_at");
+        builder.Property(t => t.BankPackageName).HasColumnName("bank_package_name").HasMaxLength(255);
         builder.Property(t => t.ProviderReference).HasColumnName("provider_reference").HasMaxLength(64);
         builder.Property(t => t.ExcludeFromForecast).HasColumnName("exclude_from_forecast").HasDefaultValue(false);
         builder.Property(t => t.ForecastExclusionReason)
@@ -213,6 +224,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .HasDatabaseName("idx_transactions_user_transacted_at");
 
         builder.HasIndex(t => t.FinancialAccountId).HasDatabaseName("idx_transactions_financial_account_id");
+
+        // HasConfirmedNewerAsync (chạy mỗi lần xác nhận một thông báo có số dư) so COALESCE(bank_transacted_at, transacted_at) trên vế nguồn HOẶC
+        // vế đích. Hai index theo biểu thức đó (ix_transactions_account_bank_event, ix_transactions_counter_bank_event) được tạo bằng SQL trong
+        // migration 20261201152811_BankEventExpressionIndexes (ultrareview PR #55, F7): EF không mô tả được index theo biểu thức, nên chúng không nằm
+        // trong model và migration sau không đụng tới.
         builder.HasIndex(t => t.CounterAccountId).HasDatabaseName("idx_transactions_counter_account_id");
         builder.HasIndex(t => t.CategoryId).HasDatabaseName("idx_transactions_category_id");
 

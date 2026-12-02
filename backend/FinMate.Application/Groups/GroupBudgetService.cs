@@ -120,12 +120,13 @@ public class GroupBudgetService : IGroupBudgetService
             PeriodStart = periodStart,
             PeriodEnd = periodEnd,
             LimitCents = command.LimitCents,
-
-            // Ngân sách tạo giữa tháng vẫn phải phản ánh phần đã chi từ đầu kỳ.
-            SpentCents = await _finance.SumSharedSpendAsync(command.GroupId, command.CategoryId, command.GroupCategoryId, periodStart, periodEnd, ct),
             CreatedAt = now,
             UpdatedAt = now,
         };
+
+        // Ngân sách tạo giữa tháng vẫn phải phản ánh phần đã chi từ đầu kỳ: tổng THÔ qua SetNetSpend (Greptile PR #55, cùng gốc G10).
+        period.SetNetSpend(await _finance.SumGroupNetSpendAsync(
+            Budgets.BudgetSpendScope.GroupAll(command.GroupId, command.CategoryId, command.GroupCategoryId, periodStart, periodEnd), [], [], ct));
 
         _finance.AddBudget(budget);
         _budgets.AddPeriod(period);

@@ -145,7 +145,7 @@ public class ConfirmTransactionCommandHandlerTests
         transaction.Source = source;
         transaction.BalanceAfterCents = bankBalance;
         _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
-        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(account.Id, transaction.TransactedAt, transaction.Id, It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.HasConfirmedNewerAsync(It.IsAny<Guid>(), account.Id, transaction.TransactedAt, It.IsAny<DateTimeOffset?>(), transaction.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(newerConfirmedExists);
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
 
@@ -165,6 +165,11 @@ public class ConfirmTransactionCommandHandlerTests
         (older.TransactedAt, newer.TransactedAt) = (DateTimeOffset.UtcNow.AddHours(-2), DateTimeOffset.UtcNow.AddHours(-1));
         (older.Source, newer.Source) = (TransactionSource.Notification, TransactionSource.Notification);
         (older.BalanceAfterCents, newer.BalanceAfterCents) = (900, 700);
+        account.PackageName = "com.VCB";
+        foreach (var t in new[] { older, newer })   // như BankEvent.Stamp lúc tạo nháp: dòng do ngân hàng báo luôn có khoá sự kiện, package của ví
+        {
+            (t.BankTransactedAt, t.BankReceivedAt, t.BankPackageName) = (t.TransactedAt, t.TransactedAt, account.PackageName);
+        }
         var all = new[] { older, newer };
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
         foreach (var t in all)
@@ -172,8 +177,8 @@ public class ConfirmTransactionCommandHandlerTests
             _transactionRepository.Setup(r => r.GetByIdAsync(t.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(t);
         }
 
-        _transactionRepository.Setup(r => r.HasConfirmedAfterAsync(account.Id, It.IsAny<DateTimeOffset>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid _, DateTimeOffset after, Guid except, CancellationToken _) =>
+        _transactionRepository.Setup(r => r.HasConfirmedNewerAsync(It.IsAny<Guid>(), account.Id, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset?>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid _, Guid _, DateTimeOffset after, DateTimeOffset? _, Guid except, CancellationToken _) =>
                 all.Any(t => t.Id != except && t.Status == TransactionStatus.Confirmed && t.TransactedAt > after));
         return (account, t => _handler.HandleAsync(new ConfirmTransactionCommand(userId, t.Id)), older, newer);
     }
@@ -433,5 +438,21 @@ public class ConfirmTransactionCommandHandlerTests
             r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
         _merchantCategoryOverrides.Verify(
             r => r.AddAsync(It.IsAny<MerchantCategoryOverride>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Review 2026-12-01, G3: một nháp cũ vượt trần 100 tỷ (tạo trước khi có trần) không được xác nhận vào ví.</summary>
+    [Fact]
+    public async Task HandleAsync_ADraftAboveTheCap_IsRefusedAndTouchesNothing()
+    {
+        var userId = Guid.NewGuid();
+        var (transaction, account) = DraftDebit(userId, FinMate.Application.Common.MoneyLimits.MaxAmountCents + 1);
+        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(transaction);
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+
+        var act = () => _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
+
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(TransactionErrorCodes.AmountTooLarge);
+        account.BalanceCents.Should().Be(1_000_000);
+        transaction.Status.Should().Be(TransactionStatus.Draft);
     }
 }

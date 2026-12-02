@@ -17,7 +17,8 @@ public static class TransferFee
     public static Guid ClientRequestIdFor(Guid transferId) => DeterministicGuid.V5(transferId, KeyName);
 
     public static Transaction Build(Guid userId, Guid transferId, Transaction bankDebit, Guid fromAccountId, long feeCents, Category? other, DateTimeOffset now)
-        => new()
+    {
+        var fee = new Transaction
         {
             Id = Guid.NewGuid(),
             UserId = userId,
@@ -35,4 +36,9 @@ public static class TransferFee
             CreatedAt = now,
             UpdatedAt = now,
         };
+
+        // Phí là một phần của cùng sự kiện ngân hàng với chiều tiền ra: cùng khoá, nên "đã gồm" cùng lúc với nó (review 2026-12-01).
+        BankEvent.CopyKey(bankDebit, fee);
+        return fee;
+    }
 }

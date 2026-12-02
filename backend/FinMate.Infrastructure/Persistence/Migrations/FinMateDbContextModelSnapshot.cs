@@ -333,6 +333,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("limit_cents");
 
+                    b.Property<long?>("NetSpentCents")
+                        .HasColumnType("bigint")
+                        .HasColumnName("net_spent_cents");
+
                     b.Property<DateTimeOffset>("PeriodEnd")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("period_end");
@@ -1744,6 +1748,14 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("BankBalanceAsOf")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bank_balance_as_of");
+
+                    b.Property<DateTimeOffset?>("BankBalanceReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_balance_received_at");
+
+                    b.Property<Guid?>("BankBalanceTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_balance_transaction_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -4176,7 +4188,12 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("idx_notification_logs_status_retry_count");
 
                     b.HasIndex("UserId", "ContentHash")
-                        .HasDatabaseName("idx_notification_logs_user_content_hash");
+                        .HasDatabaseName("idx_notification_logs_user_content_hash")
+                        .HasFilter("status = 'ignored'");
+
+                    b.HasIndex(new[] { "UserId", "ContentHash" }, "uq_notification_logs_user_content_hash")
+                        .IsUnique()
+                        .HasFilter("status <> 'ignored'");
 
                     b.ToTable("notification_logs", null, t =>
                         {
@@ -6514,6 +6531,19 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("balance_after_cents");
 
+                    b.Property<string>("BankPackageName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("bank_package_name");
+
+                    b.Property<DateTimeOffset?>("BankReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_received_at");
+
+                    b.Property<DateTimeOffset?>("BankTransactedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bank_transacted_at");
+
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
@@ -6714,6 +6744,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.ToTable("transactions", null, t =>
                         {
+                            t.HasCheckConstraint("chk_transactions_amount_range", "amount_cents > 0 AND amount_cents <= 100000000000");
+
+                            t.HasCheckConstraint("chk_transactions_bank_event_key", "source <> 'notification' OR bank_transacted_at IS NOT NULL");
+
                             t.HasCheckConstraint("chk_transactions_duplicate_link", "(duplicate_status IS NULL) = (duplicate_of_transaction_id IS NULL)");
 
                             t.HasCheckConstraint("chk_transactions_duplicate_not_self", "duplicate_of_transaction_id IS NULL OR duplicate_of_transaction_id <> id");

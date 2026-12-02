@@ -19,6 +19,12 @@ public class FinancialAccount
     /// </summary>
     public DateTimeOffset? BankBalanceAsOf { get; set; }
 
+    /// <summary>Nửa sau của mốc: lúc nhận thông báo đã tạo mốc. Null với mốc cũ (trước review 2026-12-01) không tìm lại được.</summary>
+    public DateTimeOffset? BankBalanceReceivedAt { get; set; }
+
+    /// <summary>Giao dịch đã tạo mốc. Không FK: chỉ để chẩn đoán và làm đường lui cho dòng cũ thiếu giờ nhận.</summary>
+    public Guid? BankBalanceTransactionId { get; set; }
+
     /// <summary>Có cộng số dư ví này vào dự báo dòng tiền và số tiền có thể chi không (ví tiết kiệm dài hạn thường tắt).</summary>
     public bool IncludeInForecast { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
@@ -26,11 +32,97 @@ public class FinancialAccount
     public DateTimeOffset? DeletedAt { get; set; }
 
     /// <summary>
-    /// <paramref name="transaction"/> (do ngân hàng báo, của ví này) đã nằm trong số dư lấy từ ngân hàng chưa: có thì xác nhận nó KHÔNG được cộng/trừ
-    /// ví lần nữa. Khoản nhập tay không tính: ngân hàng không xác nhận nó. Mọi đường biến nháp thành đã xác nhận phải hỏi hàm này.
+    /// Vị từ "số ngân hàng đã gồm" (review 2026-12-01): sự kiện ngân hàng <paramref name="transaction"/> đã nằm trong số dư ví lấy từ ngân hàng chưa.
+    /// Đã gồm thì MỌI thao tác (xác nhận, sửa, xoá, gộp, chuyển đổi) không được đổi số dư ví theo vế này nữa: ví chỉ đổi lại ở lần lấy số ngân hàng sau
+    /// (Quyết định 1). Hỏi tại thời điểm thao tác, không phải lúc xác nhận, và hỏi cho TỪNG vế (ví nguồn, ví đích của một Transfer). Nhập tay không
+    /// bao giờ "đã gồm": ngân hàng không xác nhận nó.
+    /// <para>
+    /// Bất biến dựa vào: mỗi user có tối đa MỘT ví sống cho mỗi package (unique index <c>uq_financial_accounts_user_package</c> trên
+    /// <c>(user_id, package_name)</c>, lọc <c>package_name IS NOT NULL AND deleted_at IS NULL</c>; test <c>WalletPackageUniquenessTests</c>). Nhờ đó
+    /// package của khoá chỉ ra đúng một ví: khoá là của vế nào thì chỉ ví đó có thể "đã gồm". Bỏ ràng buộc này thì phải xem lại vị từ.
+    /// </para>
+    /// <para>Một Transfer mang một khoá: của chiều tiền ra nếu đã gộp, nếu không thì của chiều tiền vào. Vế kia không được nhận ra (giới hạn đã biết).</para>
     /// </summary>
-    public bool BankBalanceCovers(Transaction transaction)
-        => transaction.IsBankReported && transaction.FinancialAccountId == Id && transaction.TransactedAt < BankBalanceAsOf;
+    public bool Covers(Transaction transaction)
+    {
+        // Quy tắc đầu tiên (PR #55): KHÔNG có khoá sự kiện thì KHÔNG BAO GIỜ "đã gồm", bất kể loại giao dịch hay nguồn. Mọi dòng do ngân hàng báo
+        // đều có khoá (BankEvent.Stamp, CHECK chk_transactions_bank_event_key, backfill dòng cũ); một Transfer chỉ nhận khoá của thông báo tiền ra.
+        // Không còn nhánh nào rơi về so sánh theo ngày người dùng nhập.
+        if (transaction.BankTransactedAt is not { } at)
+        {
+            return false;
+        }
+
+        // Một quy tắc cho mọi vế (PR #55): khoá là của ví này khi package của khoá và package của ví đều có giá trị và bằng nhau. Mỗi user có tối
+        // đa một ví sống cho mỗi package (uq_financial_accounts_user_package), nên điều kiện này vừa chọn đúng vế (nguồn hay đích của một Transfer)
+        // vừa loại sự kiện của ngân hàng khác (G5). Thiếu package ở bất kỳ bên nào thì không bao giờ "đã gồm" (dòng cũ không log giữ hành vi trước PR).
+        if (transaction.BankPackageName is not { } package || PackageName is not { } mine || !string.Equals(package, mine, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!transaction.IsBankReported || (transaction.FinancialAccountId != Id && transaction.CounterAccountId != Id) || BankBalanceAsOf is not { } asOf)
+        {
+            return false;
+        }
+
+        if (transaction.Id == BankBalanceTransactionId)
+        {
+            return true;
+        }
+
+        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4), so bằng hàm thứ tự duy nhất BankEventOrder (khoảng theo độ chính xác,
+        // chồng nhau thì so lúc nhận). Một quy tắc cho mọi mốc (mốc lấy số ngân hàng lẫn mốc điều chỉnh tay).
+        return BankEventOrder.Compare(at, transaction.BankReceivedAt, asOf, BankBalanceReceivedAt) is BankEventOrdering.Before or BankEventOrdering.Same;
+    }
+
+    /// <summary>Lấy số ngân hàng báo trên <paramref name="transaction"/> làm số dư ví và dời mốc tới sự kiện đó. Caller đã kiểm nó là mới nhất.</summary>
+    public void Adopt(Transaction transaction, long bankBalanceCents)
+    {
+        BalanceCents = bankBalanceCents;
+        BankBalanceAsOf = transaction.BankTransactedAt ?? transaction.TransactedAt;
+        BankBalanceReceivedAt = transaction.BankReceivedAt;
+        BankBalanceTransactionId = transaction.Id;
+    }
+
+    /// <summary>
+    /// <paramref name="transaction"/> rời ví này (chuyển sang ví khác): nếu chính nó tạo mốc thì bỏ mốc, vì số dư đang giữ thật ra là số ngân hàng báo
+    /// cho một ví khác. Số dư không đổi; người dùng sửa bằng điều chỉnh tay. Mốc cũ không có id giao dịch thì không nhận ra được (giới hạn đã biết).
+    /// </summary>
+    public void ReleaseAnchorOf(Transaction transaction)
+    {
+        if (BankBalanceTransactionId == transaction.Id)
+        {
+            ClearBankAnchor();
+        }
+    }
+
+    /// <summary>
+    /// Điều chỉnh số dư tay (ultrareview PR #55, F3): số người dùng vừa đặt là sự thật tại <paramref name="at"/>, nên mọi sự kiện ngân hàng không muộn
+    /// hơn nó coi như đã gồm (một nháp cũ xác nhận sau đó không được đè số này). Mốc = (at, at), một điểm, không có giao dịch tạo mốc; vị từ chỉ còn
+    /// so thời điểm, với package của chính ví. Thông báo chỉ ghi ngày hay phút chồng lên lúc điều chỉnh thì lúc nhận quyết định.
+    /// </summary>
+    public void AnchorAtAdjustment(DateTimeOffset at)
+    {
+        // Mốc điều chỉnh là một ĐIỂM (Greptile PR #55): thêm một micro giây khi lúc điều chỉnh rơi đúng giây 0 (Postgres giữ tới micro giây), để
+        // BankEventOrder.SpanOf không đọc nó thành cả phút hay cả ngày. Thêm chứ không bớt: điểm vẫn nằm trong đúng phút, đúng ngày của lúc điều chỉnh.
+        if (at.Ticks % TimeSpan.TicksPerMinute == 0)
+        {
+            at = at.AddTicks(10);
+        }
+
+        BankBalanceAsOf = at;
+        BankBalanceReceivedAt = at;
+        BankBalanceTransactionId = null;
+    }
+
+    /// <summary>Bỏ mốc (số dư không đổi): giao dịch tạo mốc bị chuyển sang ví khác. Thông báo sau lấy số lại từ đầu.</summary>
+    public void ClearBankAnchor()
+    {
+        BankBalanceAsOf = null;
+        BankBalanceReceivedAt = null;
+        BankBalanceTransactionId = null;
+    }
 
     public User? User { get; set; }
     public ProviderConfig? ProviderConfig { get; set; }

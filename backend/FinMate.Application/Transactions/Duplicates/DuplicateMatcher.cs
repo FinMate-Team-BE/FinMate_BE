@@ -202,6 +202,7 @@ public static class DuplicateMatcher
     private static BalanceVerdict CompareBalances(DuplicateProbe subject, DuplicateProbe other, TimeSpan apart, DuplicateSettings settings)
     {
         if (!IsBankVerified(subject) || !IsBankVerified(other)
+            || subject.AccountId != other.AccountId   // review 2026-12-01 (G17): số dư của ví này không nói gì về ví kia
             || subject.PackageName is null || subject.PackageName != other.PackageName
             || subject.BalanceAfterCents is not { } a || other.BalanceAfterCents is not { } b)
         {

@@ -42,9 +42,9 @@ public class DuplicateLinkSchemaTests : IClassFixture<ReceiptScanDbFixture>
         var txId = id ?? Guid.NewGuid();
         DateTimeOffset? deletedAt = deleted ? DateTimeOffset.UtcNow : null;
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO transactions (id, user_id, financial_account_id, amount_cents, transaction_type, source, status, transacted_at, created_at, updated_at,
+            INSERT INTO transactions (id, user_id, financial_account_id, amount_cents, transaction_type, source, status, transacted_at, bank_transacted_at, created_at, updated_at,
                                       duplicate_of_transaction_id, duplicate_status, merged_into_transaction_id, merged_sources, deleted_at)
-            VALUES ({txId}, {user}, {account}, 50000, 'debit', 'notification', 'draft', now(), now(), now(),
+            VALUES ({txId}, {user}, {account}, 50000, 'debit', 'notification', 'draft', now(), now(), now(), now(),
                     {duplicateOf}, {duplicateStatus}, {mergedInto}, {mergedSources}, {deletedAt})
             """);
         return txId;

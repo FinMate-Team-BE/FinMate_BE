@@ -82,6 +82,8 @@ Khách bị khóa hoặc đã yêu cầu xóa thì không đăng nhập được
 
 **Tài khoản vừa liên kết Google bị mất mật khẩu.** Khi ai đó đăng nhập Google vào một tài khoản có email **chưa từng xác minh**, mật khẩu cũ bị xoá, mọi phiên cũ bị đăng xuất, và chủ email nhận email "Tài khoản của bạn vừa được liên kết với Google" (audit `Auth.Google.Linked.PasswordRemoved`). Lý do: mật khẩu đó có thể do người khác đặt khi đăng ký trước bằng email của khách. Khách muốn dùng lại mật khẩu thì chọn "Quên mật khẩu".
 
+**Khách báo "số dư ví không khớp ngân hàng".** Số dư ví theo số ngân hàng báo trên thông báo mới nhất đã xác nhận, không phải theo tổng các giao dịch (`docs/financial-accounts-api.md`). Sau khi khách xoá hay sửa một giao dịch ngân hàng đã báo, số dư cố ý **không** đổi; nếu số ngân hàng sai, hoặc một khoản khách nhập tay trước đó đã bị số ngân hàng "nuốt", khách tự sửa bằng **"Điều chỉnh số dư"** ở chi tiết ví (audit `FinancialAccount.BalanceAdjusted` ghi số dư cũ và mới). Staff không có thao tác chỉnh số dư thay khách và không hướng dẫn khách xoá rồi tạo lại giao dịch để "chữa" số dư.
+
 ## Yêu cầu dữ liệu cá nhân
 
 Mọi yêu cầu dữ liệu cá nhân nằm trong hàng chờ `/ops/data-requests` (Phase 98, `docs/ops-api.md`). Hạn tiếp nhận và hoàn thành do hệ thống tính từ cấu hình `dataRequests`. **Các mốc hiện là giá trị giữ chỗ** (tiếp nhận 2 ngày làm việc, cung cấp 10 ngày, xoá 20 ngày, khác 10 ngày lịch) theo cách nhóm hiểu Luật BVDLCN 91/2025/QH15 và Nghị định 356/2025/NĐ-CP, **chưa được người phụ trách pháp lý xác nhận**; đừng hứa với khách con số khác con số hệ thống hiện.

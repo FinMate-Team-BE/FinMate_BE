@@ -153,18 +153,19 @@ public class CategoryForecastService : ICategoryForecastService
         var (periodStart, periodEnd) = VietnamTime.MonthRange(now);
         if (await _budgets.GetPeriodAsync(budget.Id, periodStart, ct) is null)
         {
-            var spent = await _transactions.SumConfirmedSpendAsync(userId, budget.CategoryId, periodStart, periodEnd, ct);
-            _budgets.AddPeriod(new BudgetPeriod
+            // Tổng THÔ qua SetNetSpend (Greptile PR #55, cùng gốc G10).
+            var period = new BudgetPeriod
             {
                 Id = Guid.NewGuid(),
                 BudgetId = budget.Id,
                 PeriodStart = periodStart,
                 PeriodEnd = periodEnd,
                 LimitCents = budget.LimitCents,
-                SpentCents = spent,
                 CreatedAt = now,
                 UpdatedAt = now,
-            });
+            };
+            period.SetNetSpend(await _transactions.SumNetSpendAsync(Budgets.BudgetSpendScope.Personal(userId, budget.CategoryId, periodStart, periodEnd), [], ct));
+            _budgets.AddPeriod(period);
         }
 
         budget.LimitCents = limitCents;
