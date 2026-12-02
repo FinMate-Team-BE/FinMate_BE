@@ -8,13 +8,14 @@ namespace FinMate.Tests.Integration.Controllers;
 
 /// <summary>
 /// Đo F1/F2 của ultrareview PR #55 (giới hạn "nhập tay bị nuốt"): hai đường gộp × khoản nhập tay đã xác nhận TRƯỚC / SAU lần ví lấy số ngân hàng.
-/// Kỳ vọng ở đây là số đúng (ví = số ngân hàng); mỗi đường hiện chỉ đúng ở một thứ tự, nên cả bốn để Skip tới khi chủ sản phẩm quyết. Bảng kết quả
-/// trên PR #55 và trên origin/main ở docs/superpowers/plans/2026-12-01-transactions-review.md, mục "Đo F1/F2".
+/// Kỳ vọng ở đây là số đúng (ví = số ngân hàng); mỗi đường hiện chỉ đúng ở một thứ tự. Chủ sản phẩm chọn giữ nguyên ở PR #55 (2026-12-02); cả bốn
+/// để Skip tới PR sau (confirmed_at + bank_balance_adopted_at). Bảng kết quả trên PR #55 và trên origin/main ở
+/// docs/superpowers/plans/2026-12-01-transactions-review.md, mục "Đo F1/F2".
 /// </summary>
 [Collection("Integration")]
 public class SwallowedManualEntryMergeTests : IClassFixture<RefundApiFactory>
 {
-    private const string Pending = "đo F1/F2, chờ quyết định";
+    private const string Pending = "giới hạn đã biết, sửa bằng confirmed_at + bank_balance_adopted_at (PR sau)";
 
     private readonly BankBalanceApi _api;
     private readonly DateTimeOffset _t0 = DateTimeOffset.UtcNow.AddHours(-3);
