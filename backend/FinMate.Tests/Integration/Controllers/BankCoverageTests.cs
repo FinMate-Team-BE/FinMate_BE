@@ -278,6 +278,44 @@ public class BankCoverageTests : IClassFixture<RefundApiFactory>
         (await Vcb(w)).Should().Be(830_000);
     }
 
+    // ---- thứ tự sự kiện ngân hàng khi lấy số (Greptile PR #55, nhận xét 4759660272) ----
+
+    private static readonly TimeSpan Vn = TimeSpan.FromHours(7);
+
+    /// <summary>Hôm qua, giờ Việt Nam: giờ ngân hàng cố định để đúng độ chính xác (giây / chỉ ngày) mà không rơi vào tương lai.</summary>
+    private static DateTimeOffset YesterdayVn(int hour, int minute, int second)
+    {
+        var today = DateTimeOffset.UtcNow.ToOffset(Vn);
+        return new DateTimeOffset(today.Year, today.Month, today.Day, hour, minute, second, Vn).AddDays(-1);
+    }
+
+    [Fact]
+    public async Task T27_ADateOnlyNoticeReceivedAfterAConfirmedOne_IsAppliedAndAdoptsTheNewBankBalance()
+    {
+        var w = await _api.StartAsync();
+        var first = await _api.NotifyAsync(w, 100_000, YesterdayVn(10, 0, 30), YesterdayVn(10, 1, 0), 900_000);
+        await _api.ConfirmAsync(w, first);
+        var dateOnly = await _api.NotifyAsync(w, 50_000, YesterdayVn(0, 0, 0), YesterdayVn(11, 0, 0), 800_000);
+
+        await _api.ConfirmAsync(w, dateOnly);
+
+        (await Vcb(w)).Should().Be(800_000, "chỉ ghi ngày, nhận sau: là sự kiện mới hơn, nên lấy số ngân hàng mới");
+        (await _api.WalletAsync(w.Vcb)).BankBalanceTransactionId.Should().Be(dateOnly, "mốc chuyển sang thông báo mới");
+    }
+
+    [Fact]
+    public async Task T28_AGenuinelyOlderNotice_AfterANewerConfirmedEntry_IsAppliedButDoesNotAdopt()
+    {
+        var w = await _api.StartAsync();
+        await SpendAsync(w, w.Vcb, 30_000, YesterdayVn(10, 0, 30));   // nhập tay mới hơn, ví chưa có mốc
+        var older = await _api.NotifyAsync(w, 100_000, YesterdayVn(9, 0, 15), YesterdayVn(9, 1, 0), 900_000);
+
+        await _api.ConfirmAsync(w, older);
+
+        (await Vcb(w)).Should().Be(870_000, "khoảng của thông báo kết thúc trước khoản đã xác nhận: không lấy số cũ, chỉ trừ tiền");
+        (await _api.WalletAsync(w.Vcb)).BankBalanceAsOf.Should().BeNull();
+    }
+
     // ---- gộp ----
 
     [Fact]

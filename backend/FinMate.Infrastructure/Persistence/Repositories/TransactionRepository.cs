@@ -169,26 +169,37 @@ public class TransactionRepository : ITransactionRepository
 
     public async Task<bool> HasConfirmedNewerAsync(
         Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default)
-        => await ConfirmedNewerQuery(userId, financialAccountId, bankAt, receivedAt, excludeId, counterLeg: false).AnyAsync(ct)
-           || await ConfirmedNewerQuery(userId, financialAccountId, bankAt, receivedAt, excludeId, counterLeg: true).AnyAsync(ct);
+    {
+        // Greptile PR #55: thứ tự do BankEventOrder quyết (khoảng theo độ chính xác, chồng nhau thì so lúc nhận), không phải so timestamp thô trong
+        // SQL. SQL chỉ lọc ứng viên cùng ví có thể mới hơn (theo index), rồi so từng ứng viên bằng chính hàm đó.
+        var notBefore = BankEventOrder.EarliestStartOfAnythingAfter(bankAt);
+        foreach (var counterLeg in new[] { false, true })
+        {
+            var candidates = await ConfirmedNewerQuery(userId, financialAccountId, notBefore, excludeId, counterLeg)
+                .Select(t => new { At = t.BankTransactedAt ?? t.TransactedAt, t.BankReceivedAt })
+                .ToListAsync(ct);
+            if (candidates.Any(c => BankEventOrder.Compare(c.At, c.BankReceivedAt, bankAt, receivedAt) == BankEventOrdering.After))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
-    /// Một vế của <see cref="HasConfirmedNewerAsync"/> (ultrareview PR #55, F7). Hai câu riêng thay vì "nguồn OR đích": với OR, Postgres chỉ tìm theo
-    /// thời gian và lọc ví sau. Mỗi câu tìm trong index của nó (<c>ix_transactions_account_bank_event</c> / <c>ix_transactions_counter_bank_event</c>,
-    /// theo ví và <c>COALESCE(bank_transacted_at, transacted_at)</c>). Tách ra để test EXPLAIN đúng câu SQL thật.
+    /// Ứng viên một vế của <see cref="HasConfirmedNewerAsync"/>: đã xác nhận, cùng ví, bắt đầu không sớm hơn <paramref name="notBefore"/>. Hai câu
+    /// riêng thay vì "nguồn OR đích" (ultrareview PR #55, F7): với OR, Postgres chỉ tìm theo thời gian và lọc ví sau. Mỗi câu tìm trong index của nó
+    /// (<c>ix_transactions_account_bank_event</c> / <c>ix_transactions_counter_bank_event</c>, theo ví và <c>COALESCE(bank_transacted_at,
+    /// transacted_at)</c>). Tách ra để test EXPLAIN đúng câu SQL thật.
     /// </summary>
-    internal IQueryable<Transaction> ConfirmedNewerQuery(
-        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, bool counterLeg)
+    internal IQueryable<Transaction> ConfirmedNewerQuery(Guid userId, Guid financialAccountId, DateTimeOffset notBefore, Guid excludeId, bool counterLeg)
     {
         var leg = counterLeg
             ? _context.Transactions.Where(t => t.CounterAccountId == financialAccountId)
             : _context.Transactions.Where(t => t.FinancialAccountId == financialAccountId);
-        return leg.Where(
-            t => t.UserId == userId && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
-                 // Thừa về logic (hai nhánh dưới đều kéo theo >=), nhưng là điều kiện thời gian duy nhất index tìm theo được: OR không thành Index Cond.
-                 && (t.BankTransactedAt ?? t.TransactedAt) >= bankAt
-                 && ((t.BankTransactedAt ?? t.TransactedAt) > bankAt
-                     || (receivedAt != null && (t.BankTransactedAt ?? t.TransactedAt) == bankAt && t.BankReceivedAt != null && t.BankReceivedAt > receivedAt)));
+        return leg.Where(t => t.UserId == userId && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
+                              && (t.BankTransactedAt ?? t.TransactedAt) >= notBefore);
     }
 
     public Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default)

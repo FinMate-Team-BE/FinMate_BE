@@ -71,45 +71,9 @@ public class FinancialAccount
             return true;
         }
 
-        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4), so theo KHOẢNG (Greptile PR #55): ngân hàng có khi chỉ ghi ngày hoặc chỉ
-        // tới phút, ai-service dựng thành 00:00:00 hoặc giây 0 giờ Việt Nam. Một quy tắc cho mọi mốc (mốc lấy số ngân hàng lẫn mốc điều chỉnh tay).
-        var (start, end) = SpanOf(at);
-        var (anchorStart, anchorEnd) = SpanOf(asOf);
-        if (end <= anchorStart)
-        {
-            return true;    // hết khoảng trước khi khoảng của mốc bắt đầu: chắc chắn sớm hơn
-        }
-
-        if (start >= anchorEnd)
-        {
-            return false;   // bắt đầu sau khi khoảng của mốc kết thúc: chắc chắn muộn hơn
-        }
-
-        // Hai khoảng chồng nhau (cùng thời điểm, cùng phút, cùng ngày): thứ tự nhận thông báo quyết định (Quyết định 2). Bằng nhau = cùng một thông
-        // báo: chính giao dịch tạo mốc, hoặc phần lãi tách ra từ nó. Dòng cũ thiếu lúc nhận ở bên nào thì không gồm (như so nghiêm trước đây).
-        return transaction.BankReceivedAt is { } received && BankBalanceReceivedAt is { } anchorReceived && received <= anchorReceived;
-    }
-
-    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
-
-    /// <summary>
-    /// Khoảng thời gian một giờ ngân hàng có thể chỉ tới, theo giờ Việt Nam (không có giờ mùa hè): đúng 00:00:00 → cả ngày; giây (và phần lẻ) bằng 0 →
-    /// cả phút; còn lại → một điểm. Nửa mở [start, end); một điểm có end = start + 1 tick.
-    /// </summary>
-    private static (DateTimeOffset Start, DateTimeOffset End) SpanOf(DateTimeOffset at)
-    {
-        var vn = at.ToOffset(VietnamOffset);
-        if (vn.TimeOfDay == TimeSpan.Zero)
-        {
-            return (vn, vn.AddDays(1));
-        }
-
-        if (vn.Ticks % TimeSpan.TicksPerMinute == 0)
-        {
-            return (vn, vn.AddMinutes(1));
-        }
-
-        return (vn, vn.AddTicks(1));
+        // Thời điểm của ngân hàng, không phải ngày người dùng đã sửa (G4), so bằng hàm thứ tự duy nhất BankEventOrder (khoảng theo độ chính xác,
+        // chồng nhau thì so lúc nhận). Một quy tắc cho mọi mốc (mốc lấy số ngân hàng lẫn mốc điều chỉnh tay).
+        return BankEventOrder.Compare(at, transaction.BankReceivedAt, asOf, BankBalanceReceivedAt) is BankEventOrdering.Before or BankEventOrdering.Same;
     }
 
     /// <summary>Lấy số ngân hàng báo trên <paramref name="transaction"/> làm số dư ví và dời mốc tới sự kiện đó. Caller đã kiểm nó là mới nhất.</summary>
@@ -141,7 +105,7 @@ public class FinancialAccount
     public void AnchorAtAdjustment(DateTimeOffset at)
     {
         // Mốc điều chỉnh là một ĐIỂM (Greptile PR #55): thêm một micro giây khi lúc điều chỉnh rơi đúng giây 0 (Postgres giữ tới micro giây), để
-        // SpanOf không đọc nó thành cả phút hay cả ngày. Thêm chứ không bớt: điểm vẫn nằm trong đúng phút, đúng ngày của lúc điều chỉnh.
+        // BankEventOrder.SpanOf không đọc nó thành cả phút hay cả ngày. Thêm chứ không bớt: điểm vẫn nằm trong đúng phút, đúng ngày của lúc điều chỉnh.
         if (at.Ticks % TimeSpan.TicksPerMinute == 0)
         {
             at = at.AddTicks(10);

@@ -89,8 +89,9 @@ public interface ITransactionRepository
     /// <summary>
     /// Ví có giao dịch ĐÃ XÁC NHẬN, chưa xoá, của <paramref name="userId"/>, MỚI HƠN sự kiện (<paramref name="bankAt"/>, <paramref name="receivedAt"/>)
     /// không (không tính <paramref name="excludeId"/>)? Dùng để biết số dư ngân hàng ghi trên một thông báo còn là số mới nhất của ví hay không.
-    /// "Mới hơn" so theo thời điểm ngân hàng (lùi về <c>transacted_at</c> với dòng không có khoá); trùng thời điểm thì theo lúc nhận, và một dòng
-    /// không có lúc nhận (nhập tay) không bao giờ được coi là mới hơn khi trùng (review 2026-12-01, Quyết định 2).
+    /// "Mới hơn" = <see cref="Domain.Entities.BankEventOrder.Compare"/> trả <c>After</c>, theo thời điểm ngân hàng (lùi về <c>transacted_at</c> với
+    /// dòng không có khoá): khoảng theo độ chính xác, chồng nhau thì so lúc nhận; một dòng không có lúc nhận (nhập tay) chồng lên thì không bao giờ
+    /// được coi là mới hơn (Greptile PR #55, cùng hàm với <c>FinancialAccount.Covers</c>).
     /// </summary>
     Task<bool> HasConfirmedNewerAsync(
         Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default);

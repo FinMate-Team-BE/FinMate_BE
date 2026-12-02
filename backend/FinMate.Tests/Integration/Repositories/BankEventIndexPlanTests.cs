@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FinMate.Domain.Entities;
 using FinMate.Infrastructure.Persistence.Repositories;
 using FinMate.Tests.Integration.Controllers;
 using FluentAssertions;
@@ -21,16 +22,14 @@ public class BankEventIndexPlanTests : IClassFixture<RefundApiFactory>
     public BankEventIndexPlanTests(RefundApiFactory factory) => _api = new RefundApi(factory);
 
     [Theory]
-    [InlineData(false, true, "ix_transactions_account_bank_event", "financial_account_id")]
-    [InlineData(false, false, "ix_transactions_account_bank_event", "financial_account_id")]
-    [InlineData(true, true, "ix_transactions_counter_bank_event", "counter_account_id")]
-    [InlineData(true, false, "ix_transactions_counter_bank_event", "counter_account_id")]
-    public async Task HasConfirmedNewer_EachLegSearchesItsIndexByWalletAndTime(bool counterLeg, bool withReceivedAt, string index, string column)
+    [InlineData(false, "ix_transactions_account_bank_event", "financial_account_id")]
+    [InlineData(true, "ix_transactions_counter_bank_event", "counter_account_id")]
+    public async Task HasConfirmedNewer_EachLegSearchesItsIndexByWalletAndTime(bool counterLeg, string index, string column)
     {
         var plan = await _api.WithDbAsync(async db =>
         {
             var sql = Inline(new TransactionRepository(db).ConfirmedNewerQuery(
-                Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow, withReceivedAt ? DateTimeOffset.UtcNow : null, Guid.NewGuid(), counterLeg).Select(t => t.Id).ToQueryString());
+                Guid.NewGuid(), Guid.NewGuid(), BankEventOrder.EarliestStartOfAnythingAfter(DateTimeOffset.UtcNow), Guid.NewGuid(), counterLeg).Select(t => t.Id).ToQueryString());
 
             await using var tx = await db.Database.BeginTransactionAsync();
             // Không phụ thuộc lựa chọn của planner: bảng tạm cùng cột, mang DUY NHẤT index đang kiểm (chép nguyên định nghĩa của migration từ
