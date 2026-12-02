@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common;
@@ -11,6 +12,7 @@ namespace FinMate.Application.Auth.Commands;
 
 public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
 {
+    private readonly ILogger<GoogleLoginCommandHandler>? _logger;
     private readonly IUserRepository _userRepository;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly IGoogleTokenVerifier _googleTokenVerifier;
@@ -30,8 +32,10 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
         IValidator<GoogleLoginCommand> validator,
         IEmailSender? emailSender = null,
         IAccessTokenRevocationStore? revocation = null,
-        ICacheService? cache = null)
+        ICacheService? cache = null,
+        ILogger<GoogleLoginCommandHandler>? logger = null)
     {
+        _logger = logger;
         _cache = cache;
         _revocation = revocation;
         _emailSender = emailSender;
@@ -123,12 +127,6 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
                 }
             }, ct);
 
-            if (unverifiedPasswordRemoved && _cache is not null)
-            {
-                // Mobile handoff 2026-12-02: mật khẩu vừa bị gỡ, nên hasPassword trong hồ sơ đã đệm phải đổi ngay. Sau commit, không huỷ giữa chừng.
-                await _cache.RemoveAsync(CacheKeys.UserProfile(byEmail.Id), CancellationToken.None);
-            }
-
             if (unverifiedPasswordRemoved && _revocation is not null)
             {
                 // SAU commit (ghi Redis không rollback được) và TRƯỚC khi handler cấp phiên mới: mốc tính theo mili giây nên access token
@@ -136,6 +134,13 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
                 // CancellationToken.None: liên kết đã commit nên lần đăng nhập Google sau đi nhánh google_id và không thu hồi lại; request bị huỷ
                 // đúng lúc này (kho thu hồi nuốt lỗi huỷ) thì access token của kẻ đăng ký trước sống tới hết TTL.
                 await _revocation.RevokeAllAsync(byEmail.Id, CancellationToken.None);
+            }
+
+            if (unverifiedPasswordRemoved)
+            {
+                // Mobile handoff 2026-12-02: mật khẩu vừa bị gỡ, nên hasPassword trong hồ sơ đã đệm phải đổi. SAU khi đã thu hồi phiên và không ném
+                // lỗi (Greptile PR #56, P1): Redis hỏng ở đây không được bỏ dở việc thu hồi hay làm hỏng lần đăng nhập. Không huỷ giữa chừng.
+                await ProfileCache.TryInvalidateAsync(_cache, byEmail.Id, _logger, CancellationToken.None);
             }
 
             if (unverifiedPasswordRemoved && _emailSender is not null)
