@@ -19,7 +19,8 @@ public record UserProfileDto(
     bool ListenerHealthAlertsEnabled = true,
     int? TermsVersion = null,
     string? FinMateId = null,
-    bool LoanRemindersEnabled = true)
+    bool LoanRemindersEnabled = true,
+    bool HasPassword = false)
 {
     /// <param name="termsVersion">Phiên bản Điều khoản hiện hành (từ <c>ILegalVersionProvider</c>).</param>
     public static UserProfileDto From(User user, int termsVersion) => new(
@@ -39,5 +40,7 @@ public record UserProfileDto(
         user.NotificationPrefs.ListenerHealthAlertsEnabled,
         user.TermsVersion,
         user.FinMateId,
-        user.NotificationPrefs.LoanRemindersEnabled);
+        user.NotificationPrefs.LoanRemindersEnabled,
+        // Mobile handoff 2026-12-02: chỉ cho app biết xoá tài khoản bằng mật khẩu hay bằng OTP; không nói gì thêm về cách đăng nhập.
+        user.PasswordHash is not null);
 }

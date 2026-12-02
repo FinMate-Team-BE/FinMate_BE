@@ -102,6 +102,29 @@ public class DataExportPersonalDataTests : IClassFixture<DataExportApiFactory>
         await api.RequestExportAsync(_factory);
     }
 
+    /// <summary>
+    /// Mobile handoff 2026-12-02: giới hạn dài nhất (một gói mỗi 24 giờ) trả Retry-After bằng số giây thật tới lúc thử lại được, không cắt ở
+    /// 60 giây như cửa sổ của bộ giới hạn chung.
+    /// </summary>
+    [Fact]
+    public async Task TheDailyLimit_CarriesRetryAfter_InRealSecondsUntilTheWindowEnds()
+    {
+        var api = await UserAsync();
+        var ready = await api.RequestExportAsync(_factory);
+        await api.SetStatusAsync(ready, PersonalDataExportStatus.Ready);
+        await api.InDbAsync(async db =>
+        {
+            var row = await db.PersonalDataExports.SingleAsync(e => e.Id == ready);
+            row.RequestedAt = DateTimeOffset.UtcNow.AddHours(-1);
+            return await db.SaveChangesAsync();
+        });
+
+        var response = await api.SendAsync(HttpMethod.Post, $"{DataExportTestApi.Base}/otp");
+
+        response.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter!.Delta!.Value.Should().BeCloseTo(TimeSpan.FromHours(23), TimeSpan.FromMinutes(2));
+    }
+
     [Fact]
     public async Task AnotherUsersRequest_Is404()
     {

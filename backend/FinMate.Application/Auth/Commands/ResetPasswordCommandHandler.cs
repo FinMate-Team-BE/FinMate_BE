@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -8,6 +9,7 @@ namespace FinMate.Application.Auth.Commands;
 
 public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
 {
+    private readonly ILogger<ResetPasswordCommandHandler>? _logger;
     private readonly IUserRepository _userRepository;
     private readonly IOtpService _otpService;
     private readonly IPasswordHasher _passwordHasher;
@@ -15,6 +17,7 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<ResetPasswordCommand> _validator;
     private readonly IAccessTokenRevocationStore? _revocation;
+    private readonly ICacheService? _cache;
 
     public ResetPasswordCommandHandler(
         IUserRepository userRepository,
@@ -23,8 +26,12 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
         IValidator<ResetPasswordCommand> validator,
-        IAccessTokenRevocationStore? revocation = null)
+        IAccessTokenRevocationStore? revocation = null,
+        ICacheService? cache = null,
+        ILogger<ResetPasswordCommandHandler>? logger = null)
     {
+        _logger = logger;
+        _cache = cache;
         _revocation = revocation;
         _userRepository = userRepository;
         _otpService = otpService;
@@ -68,5 +75,9 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         }
 
         await _auditLogService.LogAsync(AuditEvents.PasswordReset, user.Id, ct: ct);
+
+        // Mobile handoff 2026-12-02: tài khoản chỉ có Google vừa có mật khẩu, nên hasPassword trong hồ sơ đã đệm phải đổi. Bước CUỐI và không
+        // ném lỗi (Greptile PR #56, P1): Redis hỏng ở đây không được bỏ dở việc thu hồi phiên ở trên.
+        await ProfileCache.TryInvalidateAsync(_cache, user.Id, _logger, ct);
     }
 }

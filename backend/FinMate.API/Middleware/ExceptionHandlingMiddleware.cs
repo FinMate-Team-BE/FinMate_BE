@@ -25,6 +25,14 @@ public class ExceptionHandlingMiddleware
         }
         catch (FinMateException ex)
         {
+            if (ex is TooManyRequestsException limited && !context.Response.HasStarted)
+            {
+                // Mobile handoff 2026-12-02: giới hạn nghiệp vụ có cửa sổ tới 24 giờ (gói dữ liệu cá nhân), nên trả số giây thật tới lúc thử lại
+                // được (làm tròn lên, ít nhất 1), không có trần.
+                var seconds = Math.Max(1, (long)Math.Ceiling((limited.RetryAt - DateTimeOffset.UtcNow).TotalSeconds));
+                context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
             await WriteErrorResponseAsync(context, ex.HttpStatusCode, ex.ErrorCode, ex.Message, null);
         }
         catch (ValidationException ex)

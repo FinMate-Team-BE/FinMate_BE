@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -6,11 +7,13 @@ namespace FinMate.Application.Auth.Commands;
 
 public class UpdateNotificationPrefsCommandHandler : IUpdateNotificationPrefsCommandHandler
 {
+    private readonly ILogger<UpdateNotificationPrefsCommandHandler>? _logger;
     private readonly IUserRepository _userRepository;
     private readonly ICacheService _cacheService;
 
-    public UpdateNotificationPrefsCommandHandler(IUserRepository userRepository, ICacheService cacheService)
+    public UpdateNotificationPrefsCommandHandler(IUserRepository userRepository, ICacheService cacheService, ILogger<UpdateNotificationPrefsCommandHandler>? logger = null)
     {
+        _logger = logger;
         _userRepository = userRepository;
         _cacheService = cacheService;
     }
@@ -35,6 +38,6 @@ public class UpdateNotificationPrefsCommandHandler : IUpdateNotificationPrefsCom
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _userRepository.UpdateAsync(user, ct);
 
-        await _cacheService.RemoveAsync(CacheKeys.UserProfile(user.Id), ct);
+        await ProfileCache.TryInvalidateAsync(_cacheService, user.Id, _logger, ct);
     }
 }

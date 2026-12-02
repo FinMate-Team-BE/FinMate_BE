@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -49,6 +50,7 @@ public interface IForecastSettingsService
 
 public class ForecastSettingsService : IForecastSettingsService
 {
+    private readonly ILogger<ForecastSettingsService>? _logger;
     private const long MaxAmountCents = 100_000_000_000;
 
     private readonly IUserRepository _users;
@@ -62,8 +64,10 @@ public class ForecastSettingsService : IForecastSettingsService
         IFinancialAccountRepository accounts,
         ITransactionRepository transactions,
         ISystemConfigProvider config,
-        ICacheService cache)
+        ICacheService cache,
+        ILogger<ForecastSettingsService>? logger = null)
     {
+        _logger = logger;
         _users = users;
         _accounts = accounts;
         _transactions = transactions;
@@ -124,7 +128,7 @@ public class ForecastSettingsService : IForecastSettingsService
         user.NotificationPrefs.ForecastAlertsEnabled = command.ForecastAlertsEnabled;
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _users.UpdateAsync(user, ct);
-        await _cache.RemoveAsync(CacheKeys.UserProfile(command.UserId), ct);
+        await ProfileCache.TryInvalidateAsync(_cache, command.UserId, _logger, ct);
         return await GetAsync(command.UserId, ct);
     }
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -8,6 +9,7 @@ namespace FinMate.Application.FinanceMethods;
 
 public class SurveyService : ISurveyService
 {
+    private readonly ILogger<SurveyService>? _logger;
     private readonly ISurveyRepository _surveys;
     private readonly IUserMethodRepository _userMethods;
     private readonly IUserRepository _users;
@@ -17,8 +19,10 @@ public class SurveyService : ISurveyService
         ISurveyRepository surveys,
         IUserMethodRepository userMethods,
         IUserRepository users,
-        ICacheService cache)
+        ICacheService cache,
+        ILogger<SurveyService>? logger = null)
     {
+        _logger = logger;
         _surveys = surveys;
         _userMethods = userMethods;
         _users = users;
@@ -152,7 +156,7 @@ public class SurveyService : ISurveyService
     {
         user.UpdatedAt = now;
         await _users.UpdateAsync(user, ct);
-        await _cache.RemoveAsync(CacheKeys.UserProfile(user.Id), ct);
+        await ProfileCache.TryInvalidateAsync(_cache, user.Id, _logger, ct);
     }
 
     private async Task<User> LoadUserAsync(Guid userId, CancellationToken ct)
