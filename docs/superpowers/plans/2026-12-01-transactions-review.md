@@ -463,3 +463,5 @@ T20 là thứ tự "sau" của F2 với thông báo đã xác nhận; main ra đ
 
 **Quyết định (chủ sản phẩm, 2026-12-02): (b) giữ nguyên code ở PR #55.** PR sửa G13, G15 và T20; đổi lại, gộp thường ở thứ tự "nhập tay xác nhận trước khi ví lấy số" làm ví cao hơn ngân hàng đúng bằng số tiền nhập tay, tự đúng lại khi xác nhận thông báo kế tiếp có số dư, hoặc người dùng điều chỉnh số dư. Sửa tận gốc ở PR sau (`transactions.confirmed_at` + `financial_accounts.bank_balance_adopted_at`, gộp chung "khoá thứ hai cho chuyển ví"); 4 test đo để Skip với lý do đó. Greptile thêm một nhận xét P2 (`HasConfirmedNewerAsync` đọc hết ứng viên sau cận dưới, không dừng sớm): không sửa ở PR #55 theo quyết định này, đưa vào cùng PR sau.
 
+Cập nhật 2026-12-02: `MergeIntoTransfer_TransferRecordedBeforeTheBankBalance_EndsAtTheBankBalance` xanh trên PR #55 nên bỏ Skip; chỉ ba test đỏ còn Skip.
+

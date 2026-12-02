@@ -8,8 +8,8 @@ namespace FinMate.Tests.Integration.Controllers;
 
 /// <summary>
 /// Đo F1/F2 của ultrareview PR #55 (giới hạn "nhập tay bị nuốt"): hai đường gộp × khoản nhập tay đã xác nhận TRƯỚC / SAU lần ví lấy số ngân hàng.
-/// Kỳ vọng ở đây là số đúng (ví = số ngân hàng); mỗi đường hiện chỉ đúng ở một thứ tự. Chủ sản phẩm chọn giữ nguyên ở PR #55 (2026-12-02); cả bốn
-/// để Skip tới PR sau (confirmed_at + bank_balance_adopted_at). Bảng kết quả trên PR #55 và trên origin/main ở
+/// Kỳ vọng ở đây là số đúng (ví = số ngân hàng); mỗi đường hiện chỉ đúng ở một thứ tự. Chủ sản phẩm chọn giữ nguyên ở PR #55 (2026-12-02); ba test
+/// đỏ để Skip tới PR sau (confirmed_at + bank_balance_adopted_at), test đang xanh chạy bình thường. Bảng kết quả trên PR #55 và trên origin/main ở
 /// docs/superpowers/plans/2026-12-01-transactions-review.md, mục "Đo F1/F2".
 /// </summary>
 [Collection("Integration")]
@@ -67,7 +67,7 @@ public class SwallowedManualEntryMergeTests : IClassFixture<RefundApiFactory>
     }
 
     /// <summary>F1, thứ tự 1 (= T22): chuyển ví tay 500.000 ghi trước; thông báo tiền ra 510.000 báo còn 490.000 được xác nhận sau.</summary>
-    [Fact(Skip = Pending)]
+    [Fact]   // xanh trên PR #55 (cùng ca với T22): chạy bình thường
     public async Task MergeIntoTransfer_TransferRecordedBeforeTheBankBalance_EndsAtTheBankBalance()
     {
         var w = await _api.StartAsync(vcb: 1_000_000, momo: 0);
