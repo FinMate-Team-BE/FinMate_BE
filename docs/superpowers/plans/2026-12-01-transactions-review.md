@@ -446,3 +446,18 @@ Hai bên là ảnh gương: không bên nào đúng cả bốn.
 
 Kèm theo: test EXPLAIN của F7 dựng bảng tạm chỉ mang index đang kiểm (chép định nghĩa từ `pg_indexes`), seqscan tắt, nên không phụ thuộc việc planner chọn index; đỏ khi bỏ điều kiện `>=` (`e42e703e`).
 
+## Greptile PR #55, nhận xét 4759660272 và thử hướng B (2026-12-02)
+
+**Một hàm thứ tự sự kiện ngân hàng** (`bdd9f0e3`). `Covers` đã so theo khoảng nhưng `HasConfirmedNewerAsync` (kiểm trước khi lấy số ngân hàng) vẫn so timestamp thô trong SQL: xác nhận thông báo 10:00:30 rồi một thông báo chỉ ghi ngày cùng ngày, nhận sau, thì `Covers` cho qua (trừ tiền) nhưng câu SQL coi 10:00:30 mới hơn 00:00 nên không lấy số mới (T27: 850.000 thay vì 800.000). Giờ `BankEventOrder.Compare` (Domain) là hàm duy nhất: khoảng theo độ chính xác, chồng nhau thì so lúc nhận, thiếu lúc nhận thì `Unknown`. `Covers` = `Before` hoặc `Same`; "có giao dịch đã xác nhận mới hơn" = có ứng viên `After`. SQL chỉ lọc ứng viên cùng ví bằng cận dưới `đầu khoảng − 1 ngày` (vẫn qua index biểu thức, test EXPLAIN giữ), rồi so từng ứng viên bằng chính hàm đó trong C#.
+
+Grep mọi chỗ so `bank_transacted_at` / `bank_received_at` / mốc trong `Domain`, `Application`, `Infrastructure`, `API` (bỏ migration): chỉ có hai, `FinancialAccount.Covers` và `TransactionRepository.HasConfirmedNewerAsync` (gọi từ `ConfirmTransactionCommandHandler.cs:283`); cả hai đã chuyển. `Adopt` không so gì. Migration `AddBankEventKey` chọn mốc bằng SQL lúc backfill; nó đã chạy nên giữ nguyên. Hệ quả cần biết: một dòng không có lúc nhận (nhập tay) chồng khoảng với thông báo (ví dụ nhập tay 10:00:30 và thông báo chỉ ghi ngày) giờ là `Unknown`, không chặn việc lấy số; trước đây so thô thì nhập tay 10:00:30 chặn. Với giờ có giây thì kết quả như cũ. Test vị từ không đổi kỳ vọng; T28 (thông báo cũ hơn thật, có nhập tay mới hơn, không lấy số) xanh cả trước lẫn sau.
+
+**Hướng B cho F1/F2: thử, dừng.** Yêu cầu: `MoveMoneyAsync` về hành vi main, `MergeIntoTransferAsync` giữ nguyên; hai test thứ tự "trước" phải xanh. Hai cách đã thử (chạy `SwallowedManualEntryMergeTests` bỏ Skip + `BankCoverageTests` + mọi lớp `Merge*`):
+
+| Cách | Hai test "trước" | Test cũ đỏ |
+|---|---|---|
+| H: cặp đã gồm thì phần nhập tay đã tác động lên chính ví đích coi như bị nuốt (không hoàn, không trừ lại) | xanh | **T20** (700.000 thay vì 800.000) |
+| Main nguyên văn (hoàn đủ số mọi bản đã xác nhận; chỉ bỏ trừ khi cả hai còn nháp; vị từ cũ thay bằng `Covers`) | xanh | **T19** (G13, 750.000 thay vì 850.000), **T21** (G15, 880.000 thay vì 890.000) |
+
+T20 là thứ tự "sau" của F2 với thông báo đã xác nhận; main ra đúng T20 chỉ vì hoàn số tiền của thông báo đã gồm (chưa từng trừ), cùng kiểu lỗi G13/G14. Không có cách nào cho cả "trước" xanh mà giữ T19, T20, T21 khi chưa có `confirmed_at` + `bank_balance_adopted_at`. Đã hoàn nguyên; chờ chủ sản phẩm quyết.
+
