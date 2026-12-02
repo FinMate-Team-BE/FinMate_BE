@@ -103,7 +103,9 @@ Không có thay đổi nào làm hỏng việc đọc JSON của bản app hiệ
 | `AUTH_ACCOUNT_LOCKED` | Tài khoản bị khoá | `POST /auth/login`, `/auth/google`, `/auth/refresh` | Về đăng nhập, báo bị khoá |
 | `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED`, `AUTH_TOKEN_REUSE_DETECTED` | Refresh token (hoặc Google ID token) không dùng được | `POST /auth/refresh`, `/auth/google` | Về đăng nhập |
 
-Quy tắc cho `AuthInterceptor`: **chỉ refresh khi 401 có `error.code == "UNAUTHORIZED"`**; mọi 401 khác trả thẳng lỗi cho màn hình. Phía Android native refresh cũng nên phân biệt `AUTH_ACCOUNT_LOCKED` với các mã còn lại để hiện đúng câu (§5.2).
+Quy tắc cho `AuthInterceptor`:
+- **Chỉ refresh khi 401 có `error.code == "UNAUTHORIZED"`**; mọi 401 khác trả thẳng lỗi cho màn hình.
+- Chính lời gọi `POST /auth/refresh` mà nhận `AUTH_TOKEN_INVALID`, `AUTH_TOKEN_EXPIRED` hoặc `AUTH_TOKEN_REUSE_DETECTED` (hoặc `AUTH_ACCOUNT_LOCKED`) thì xoá token và **về màn đăng nhập ngay, không thử refresh lại**: refresh token đó đã chết, gọi lại chỉ nhận cùng lỗi (và với `AUTH_TOKEN_REUSE_DETECTED`, mọi phiên đã bị thu hồi). Phía Android native refresh cũng nên phân biệt `AUTH_ACCOUNT_LOCKED` với các mã còn lại để hiện đúng câu (§5.2).
 
 ### 2.4. `AUTH_OTP_REQUESTED_TOO_SOON` bị bỏ
 
@@ -154,11 +156,13 @@ Quy tắc cho `AuthInterceptor`: **chỉ refresh khi 401 có `error.code == "UNA
 | `TRANSACTION_REQUEST_IN_PROGRESS` | 409 | `POST /transactions/chat` hoặc `/transactions/voice` với `clientRequestId` đang được xử lý | "Yêu cầu này đang được xử lý. Thử lại sau giây lát." |
 | `CACHE_UNAVAILABLE` | 503 | Redis không phản hồi ở các thao tác cần khoá nguyên tử (chat/voice có `clientRequestId`, OTP, một số thao tác thuê bao) | "Hệ thống đang bận. Vui lòng thử lại sau ít phút." |
 | `VALIDATION_ERROR` | 400 | `POST /financial-accounts/{id}/balance-adjustments`: `targetBalanceCents` thiếu, `null`, sai tên trường, hoặc ngoài ±100 tỷ | "Số dư phải từ −100 tỷ đến 100 tỷ." |
-| `RATE_LIMITED` | 429 | Mọi lần vượt giới hạn tần suất (chung 120 lần/phút mỗi người, đăng nhập 10 lần/phút mỗi IP, trợ lý 20 lần/phút). **Mới:** trước đây 429 không có body. Mới có giới hạn riêng ở `POST /auth/change-password` (giới hạn như đăng nhập) và `POST /financial-accounts/{id}/balance-adjustments` (5 lần/phút) | "Bạn thao tác quá nhanh. Vui lòng thử lại sau." |
+| `RATE_LIMITED` | 429 (+ `Retry-After`) | Mọi lần vượt giới hạn tần suất (chung 120 lần/phút mỗi người, đăng nhập 10 lần/phút mỗi IP, trợ lý 20 lần/phút). **Mới:** trước đây 429 không có body. Mới có giới hạn riêng ở `POST /auth/change-password` (giới hạn như đăng nhập) và `POST /financial-accounts/{id}/balance-adjustments` (5 lần/phút) | "Bạn thao tác quá nhanh. Vui lòng thử lại sau." |
 
 **Mã bị bỏ:** `AUTH_OTP_REQUESTED_TOO_SOON` (§2.4).
 
-Mọi 429 do bộ giới hạn tần suất trả ra giờ có phong bì chuẩn `{ "success": false, "error": { "code": "RATE_LIMITED", "message": "Bạn thao tác quá nhanh. Vui lòng thử lại sau." } }` và header `Retry-After` (số giây tới khi thử lại được, tối đa 60). App nên tắt nút gửi trong khoảng đó. Ngưỡng giới hạn không đổi.
+Mọi 429 giờ có phong bì chuẩn và header `Retry-After` (số giây thật tới khi thử lại được, làm tròn lên). App nên tắt nút gửi trong khoảng đó. Ngưỡng giới hạn không đổi. Có hai nhóm:
+- **Bộ giới hạn chung** (mọi endpoint 120 lần/phút mỗi người; đăng nhập/OTP 10 lần/phút mỗi IP; trợ lý 20 lần/phút; điều chỉnh số dư 5 lần/phút): mã `RATE_LIMITED`, message "Bạn thao tác quá nhanh. Vui lòng thử lại sau.". Mọi cửa sổ là 1 phút nên `Retry-After` ≤ 60.
+- **Giới hạn nghiệp vụ** (mã riêng, có từ trước; trước đây không có `Retry-After`): `EXPORT_RATE_LIMITED` (gói dữ liệu cá nhân một lần mỗi 24 giờ; CSV giao dịch theo cửa sổ 1 giờ), `USER_SEARCH_RATE_LIMITED` (tìm người để mời vào nhóm), `GROUP_REMINDER_COOLDOWN` (nhắc nợ). `Retry-After` có thể tới khoảng 86.400 giây: hiện "thử lại sau N giờ" thay vì đếm ngược.
 
 ## 4. Endpoint mới
 
