@@ -48,7 +48,7 @@ public static class RateLimitingMiddleware
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
             // Mobile handoff 2026-12-02: mặc định 429 có body rỗng, khác envelope mọi lỗi khác dùng. Trả envelope chuẩn (RATE_LIMITED) và
-            // Retry-After (giây tới cuối cửa sổ hiện tại) để app biết chờ bao lâu. Không đổi ngưỡng nào.
+            // Retry-After (giây thật tới cuối cửa sổ hiện tại) để app biết chờ bao lâu. Không đổi ngưỡng nào.
             options.OnRejected = WriteRejectionAsync;
 
             // GlobalLimiter chứ KHÔNG phải một policy gắn qua RequireRateLimiting():
@@ -102,7 +102,10 @@ public static class RateLimitingMiddleware
 
     private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken ct)
     {
-        // Mọi bộ giới hạn ở đây là cửa sổ cố định 1 phút; bộ nào không báo thời điểm thì lấy cả cửa sổ (không bao giờ hứa sớm hơn thật).
+        // Retry-After lấy thẳng từ lease (số giây thật tới cuối cửa sổ, làm tròn lên), không có trần. Mọi chính sách ở đây (chung, auth, agent,
+        // balance-adjustment) là cửa sổ cố định 1 phút, nên giá trị luôn ≤ 60; thêm chính sách cửa sổ dài hơn thì không phải sửa gì ở đây.
+        // Lease không báo thời điểm thì lấy cả cửa sổ (không bao giờ hứa sớm hơn thật). Giới hạn nghiệp vụ (TooManyRequestsException, cửa sổ tới
+        // 24 giờ) đi qua ExceptionHandlingMiddleware, nơi đặt Retry-After từ RetryAt.
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var after) && after > TimeSpan.Zero ? after : TimeSpan.FromMinutes(1);
         var response = context.HttpContext.Response;
         response.StatusCode = StatusCodes.Status429TooManyRequests;
