@@ -15,6 +15,7 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<ResetPasswordCommand> _validator;
     private readonly IAccessTokenRevocationStore? _revocation;
+    private readonly ICacheService? _cache;
 
     public ResetPasswordCommandHandler(
         IUserRepository userRepository,
@@ -23,8 +24,10 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         IRefreshTokenRepository refreshTokenRepository,
         IAuditLogService auditLogService,
         IValidator<ResetPasswordCommand> validator,
-        IAccessTokenRevocationStore? revocation = null)
+        IAccessTokenRevocationStore? revocation = null,
+        ICacheService? cache = null)
     {
+        _cache = cache;
         _revocation = revocation;
         _userRepository = userRepository;
         _otpService = otpService;
@@ -58,6 +61,12 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
         user.EmailVerifiedAt ??= now;
 
         await _userRepository.UpdateAsync(user, ct);
+
+        // Mobile handoff 2026-12-02: tài khoản chỉ có Google vừa có mật khẩu, nên hasPassword trong hồ sơ đã đệm phải đổi ngay.
+        if (_cache is not null)
+        {
+            await _cache.RemoveAsync(CacheKeys.UserProfile(user.Id), ct);
+        }
 
         // Thu hồi mọi phiên đang mở. Lý do đặt lại mật khẩu thường là "tôi nghĩ có người vào
         // được tài khoản" — để phiên cũ sống tiếp là không giải quyết được đúng điều đó. Cả access token đang sống.

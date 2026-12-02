@@ -19,6 +19,7 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
     private readonly IValidator<GoogleLoginCommand> _validator;
     private readonly IEmailSender? _emailSender;
     private readonly IAccessTokenRevocationStore? _revocation;
+    private readonly ICacheService? _cache;
 
     public GoogleLoginCommandHandler(
         IUserRepository userRepository,
@@ -28,8 +29,10 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
         IAuditLogService auditLogService,
         IValidator<GoogleLoginCommand> validator,
         IEmailSender? emailSender = null,
-        IAccessTokenRevocationStore? revocation = null)
+        IAccessTokenRevocationStore? revocation = null,
+        ICacheService? cache = null)
     {
+        _cache = cache;
         _revocation = revocation;
         _emailSender = emailSender;
         _userRepository = userRepository;
@@ -119,6 +122,12 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
                     await _auditLogService.LogAsync(AuditEvents.GoogleLinkedPasswordRemoved, byEmail.Id, ct: ct);
                 }
             }, ct);
+
+            if (unverifiedPasswordRemoved && _cache is not null)
+            {
+                // Mobile handoff 2026-12-02: mật khẩu vừa bị gỡ, nên hasPassword trong hồ sơ đã đệm phải đổi ngay. Sau commit, không huỷ giữa chừng.
+                await _cache.RemoveAsync(CacheKeys.UserProfile(byEmail.Id), CancellationToken.None);
+            }
 
             if (unverifiedPasswordRemoved && _revocation is not null)
             {

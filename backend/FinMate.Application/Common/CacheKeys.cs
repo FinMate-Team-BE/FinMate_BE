@@ -2,7 +2,8 @@ namespace FinMate.Application.Common;
 
 public static class CacheKeys
 {
-    public static string UserProfile(Guid userId) => $"user:{userId}:profile";
+    /// <summary>v2 (mobile handoff 2026-12-02): hồ sơ có thêm <c>hasPassword</c>; bản đệm cũ không có trường này nên bị bỏ qua thay vì đọc ra false.</summary>
+    public static string UserProfile(Guid userId) => $"user:{userId}:profile:v2";
 
     public static readonly TimeSpan UserProfileTtl = TimeSpan.FromMinutes(15);
 
