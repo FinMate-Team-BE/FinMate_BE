@@ -93,4 +93,35 @@ public class RateLimitingControllerTests : IClassFixture<AuthApiFactory>
 
         (await GetProfileAsync(quiet)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
+    /// <summary>
+    /// Mobile handoff 2026-12-02: 429 có body lỗi chuẩn (mã <c>RATE_LIMITED</c>) và header <c>Retry-After</c>, như mọi lỗi khác của API; trước đây
+    /// body rỗng nên app chỉ còn status code để đoán.
+    /// </summary>
+    [Fact]
+    public async Task ARejectedRequest_CarriesTheStandardErrorBody_AndRetryAfter()
+    {
+        var token = await RegisterAndLoginAsync();
+
+        HttpResponseMessage? rejected = null;
+        for (var i = 0; i < DefaultPermitPerMinute + 5; i++)
+        {
+            var response = await GetProfileAsync(token);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                rejected = response;
+                break;
+            }
+        }
+
+        rejected.Should().NotBeNull();
+        rejected!.Headers.RetryAfter.Should().NotBeNull("app cần biết chờ bao lâu");
+        rejected.Headers.RetryAfter!.Delta.Should().NotBeNull();
+        rejected.Headers.RetryAfter.Delta!.Value.Should().BeGreaterThan(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromMinutes(1));
+        rejected.Content.Headers.ContentType!.MediaType.Should().Be("application/json");
+        using var body = JsonDocument.Parse(await rejected.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("success").GetBoolean().Should().BeFalse();
+        body.RootElement.GetProperty("error").GetProperty("code").GetString().Should().Be("RATE_LIMITED");
+        body.RootElement.GetProperty("error").GetProperty("message").GetString().Should().NotBeNullOrWhiteSpace();
+    }
 }
