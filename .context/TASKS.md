@@ -2052,6 +2052,7 @@ Review-only PR #57 (Greptile + đối chiếu tay). Test chính `GroupB2ReviewTe
   | Xoá cứng (`UserHardDeleter`) | Không áp dụng: ví và giao dịch của người đó bị xoá; dòng quỹ chỉ ẩn danh |
   | Rời nhóm, lưu trữ quỹ, xoá nhóm | Không đụng ví (xoá nhóm bị chặn khi còn quỹ mở) |
 - [x] Tài liệu: `docs/group-spending-api.md`, bàn giao mobile `docs/mobile-handoff/2026-12-03-groups-b2.md`.
+- [x] Full suite (2 shard, podman `--memory=6g`, `MaxParallelThreads=2`): 5410/5417, 5 skipped, 2 đỏ. Một là lỗi đỏ đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`. Một là `GroupPrivacyTests.InvitationTokensAndSharedAmountsDoNotReachTheLogs`: OutOfMemory khi test đọc file log tích luỹ cả lượt chạy; chạy riêng lớp đó 10/10 xanh.
 - [ ] **Giới hạn đã biết, chưa sửa:**
   - #3 Hóa đơn và giao dịch cá nhân chia sẻ của cùng một khoản chi được tính hai lần vào chi tiêu/ngân sách nhóm. Hướng sửa: hóa đơn tạo từ một giao dịch đã chia sẻ, có liên kết, và tổng nhóm chỉ đếm một bên.
   - #5 Người đã rời nhóm còn nợ không tất toán được (cả hai bên phải là thành viên đang hoạt động); khoản đó chỉ hiện ở `formerMembersNetCents`.
