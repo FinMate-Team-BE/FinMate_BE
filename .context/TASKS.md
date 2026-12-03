@@ -2051,6 +2051,8 @@ Review-only PR #57 (Greptile + đối chiếu tay). Test chính `GroupB2ReviewTe
   | Gộp (D11, `MergeTransactionsCommand`) | Đường gộp tự xử lý số dư, không đổi |
   | Xoá cứng (`UserHardDeleter`) | Không áp dụng: ví và giao dịch của người đó bị xoá; dòng quỹ chỉ ẩn danh |
   | Rời nhóm, lưu trữ quỹ, xoá nhóm | Không đụng ví (xoá nhóm bị chặn khi còn quỹ mở) |
+- [x] **Greptile PR #58, P1:** gửi chờ duyệt với mã K → chủ tắt ngưỡng → gửi lại K (tạo thẳng) → duyệt: `CreateWithIdAsync` trả dòng đã có; duyệt giờ đặt `ResultId` = id dòng đó và tự lưu quyết định (`GroupApprovalService.ApproveAsync`). Test `ApprovingARequestWhoseEntryWasAlreadyCreatedByAResend…`. Ca hai yêu cầu chờ duyệt cùng mã không tạo được: `uq_group_approvals_client_request` (`GroupApprovalConfiguration.cs:39-42`, không lọc trạng thái) và `GroupApprovalService.cs:130` trả yêu cầu đã có; nên không có mã lỗi mới, báo cáo mobile không đổi.
+- [x] **Greptile PR #58, P2:** `SettleAsync` bỏ lần nạp lịch sử nợ và kiểm thành viên ngoài khoá; chỉ còn lần trong khoá.
 - [x] Tài liệu: `docs/group-spending-api.md`, bàn giao mobile `docs/mobile-handoff/2026-12-03-groups-b2.md`.
 - [x] Full suite (2 shard, podman `--memory=6g`, `MaxParallelThreads=2`): 5410/5417, 5 skipped, 2 đỏ. Một là lỗi đỏ đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`. Một là `GroupPrivacyTests.InvitationTokensAndSharedAmountsDoNotReachTheLogs`: OutOfMemory khi test đọc file log tích luỹ cả lượt chạy; chạy riêng lớp đó 10/10 xanh.
 - [ ] **Giới hạn đã biết, chưa sửa:**

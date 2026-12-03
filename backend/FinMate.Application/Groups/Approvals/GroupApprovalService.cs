@@ -186,7 +186,15 @@ public class GroupApprovalService : IGroupApprovalService
                 }
                 else
                 {
-                    await _entries.CreateWithIdAsync(Deserialize<CreateGroupFundEntryCommand>(pending), pending.ResultId.Value, token);
+                    var created = await _entries.CreateWithIdAsync(Deserialize<CreateGroupFundEntryCommand>(pending), pending.ResultId.Value, token);
+                    if (created.AlreadyExisted)
+                    {
+                        // Greptile PR #58: yêu cầu được gửi lại với cùng clientRequestId sau khi chủ tắt ngưỡng nên dòng đã được tạo thẳng. Không tạo thêm,
+                        // trỏ ResultId vào dòng thật và tự lưu quyết định (nhánh này không có gì khác để SaveChanges). Dòng đó không thể thuộc yêu cầu
+                        // khác: uq_group_approvals_client_request chỉ cho một yêu cầu mỗi (nhóm, người gửi, mã).
+                        pending.ResultId = created.Entry.Id;
+                        await _approvals.SaveChangesAsync(token);
+                    }
                 }
                 return pending;
             },

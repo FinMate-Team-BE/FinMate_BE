@@ -115,6 +115,38 @@ public class GroupB2ReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         (await WithDbAsync(db => db.FinancialAccounts.AsNoTracking().SingleAsync(a => a.Id == wallet.Id))).BalanceCents.Should().Be(14_000_000, "ví người yêu cầu trừ đúng một lần");
     }
 
+    /// <summary>
+    /// Greptile PR #58 (P1): chờ duyệt với mã K → chủ tắt ngưỡng → gửi lại K (tạo thẳng) → duyệt. Duyệt phải trỏ ResultId vào đúng dòng đã có,
+    /// không tạo thêm, quỹ và ví chỉ trừ một lần.
+    /// </summary>
+    [Fact]
+    public async Task ApprovingARequestWhoseEntryWasAlreadyCreatedByAResend_PointsAtThatEntry_AndChargesOnce()
+    {
+        var (owner, b, _, groupId) = await NewGroupAsync(threshold: 5_000_000);
+        var wallet = await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/financial-accounts", b.Token, new { accountType = "Cash", accountName = "Ví", initialBalanceCents = 20_000_000L });
+        var fund = await ReadAsync<FundData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/funds", owner.Token, new { name = "Quỹ" });
+        var category = await ReadAsync<IdData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/categories", owner.Token, new { name = "Ăn uống" });
+        var entries = $"/api/v1/groups/{groupId}/funds/{fund.Id}/entries";
+        await ReadAsync<EntryResult>(HttpMethod.Post, entries, owner.Token, new { kind = "Contribution", amountCents = 10_000_000L });
+        var expense = new { kind = "Expense", amountCents = 6_000_000L, groupCategoryId = category.Id, financialAccountId = wallet.Id, clientRequestId = Guid.NewGuid() };
+        var pending = await ReadAsync<ApprovalData>(HttpMethod.Post, entries, b.Token, expense, HttpStatusCode.Accepted);
+
+        await ReadAsync<object>(HttpMethod.Put, $"/api/v1/groups/{groupId}/settings", owner.Token,
+            new { debtSettlementMethod = "AiOptimized", requireApprovalAboveCents = (long?)null, weeklySummaryDay = 1 });
+        var direct = await ReadAsync<EntryResult>(HttpMethod.Post, entries, b.Token, expense, HttpStatusCode.Created);
+
+        var approved = await ReadAsync<ApprovalData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/approvals/{pending.Id}/approve", owner.Token);
+
+        approved.Status.Should().Be("Approved");
+        approved.ResultId.Should().Be(direct.Entry.Id, "ResultId phải trỏ vào dòng thật");
+        var stored = await WithDbAsync(db => db.GroupApprovals.AsNoTracking().SingleAsync(x => x.Id == pending.Id));
+        stored.Status.Should().Be(GroupApprovalStatus.Approved);
+        stored.ResultId.Should().Be(direct.Entry.Id);
+        (await WithDbAsync(db => db.GroupFundEntries.CountAsync(e => e.FundId == fund.Id && e.Kind == GroupFundEntryKind.Expense))).Should().Be(1);
+        (await ReadAsync<FundData>(HttpMethod.Get, $"/api/v1/groups/{groupId}/funds/{fund.Id}", owner.Token)).BalanceCents.Should().Be(4_000_000);
+        (await WithDbAsync(db => db.FinancialAccounts.AsNoTracking().SingleAsync(a => a.Id == wallet.Id))).BalanceCents.Should().Be(14_000_000);
+    }
+
     // ---------- #2 Tất toán ----------
 
     [Fact]

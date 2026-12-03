@@ -125,12 +125,6 @@ public class GroupDebtService : IGroupDebtService
             throw new ForbiddenException("Chỉ người trả, người nhận hoặc chủ nhóm mới ghi nhận được khoản trả nợ.");
         }
 
-        var (net, members) = await LoadAsync(command.GroupId, ct);
-        if (!members.ContainsKey(command.FromUserId) || !members.ContainsKey(command.ToUserId))
-        {
-            throw new BusinessRuleException(GroupErrorCodes.SettlementInvalid, "Cả hai bên phải là thành viên đang hoạt động của nhóm.");
-        }
-
         // Phase 105 (#2): tra mã client, đọc nợ, kiểm và ghi trong khoá hàng groups, nên hai lần ghi đồng thời chạy lần lượt và lần sau thấy nợ đã giảm.
         var outcome = await _groups.RunWithGroupLockedAsync(command.GroupId, async () =>
         {
