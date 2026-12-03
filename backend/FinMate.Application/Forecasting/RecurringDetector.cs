@@ -1,4 +1,5 @@
 using FinMate.Application.Reports;
+using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 
 namespace FinMate.Application.Forecasting;
@@ -54,6 +55,18 @@ public static class RecurringDetector
 
         return results;
     }
+
+    /// <summary>
+    /// Khoản <paramref name="item"/> KHÔNG ghi người nhận có phải chính là khoản vừa phát hiện không: tên trùng khóa người nhận (mọi trạng thái,
+    /// như khoản có khóa), hoặc khoản còn theo dõi cùng danh mục, đúng số tiền, cùng chu kỳ (cách nhận lần trả của BR-SAFE-26).
+    /// </summary>
+    // ponytail: một khoản nhập tay có thể che hai người nhận khác nhau cùng danh mục, cùng số tiền, cùng chu kỳ; cần phân biệt thì xét thêm ngày đến hạn.
+    public static bool IsSameBill(RecurringItem item, DetectedRecurring found)
+        => item.Direction == found.Direction
+           && (CounterpartyKey.From(item.Name) == found.CounterpartyKey
+               || (item.Status is RecurringStatus.Active or RecurringStatus.Paused or RecurringStatus.Suggested
+                   && item.CategoryId is not null && item.CategoryId == found.CategoryId
+                   && item.AmountCents == found.AmountCents && item.Cadence == found.Cadence));
 
     private static DetectedRecurring? Evaluate(
         RecurringDirection direction, string key, IReadOnlyList<ForecastTransaction> ordered, DateOnly today, ForecastRules rules)

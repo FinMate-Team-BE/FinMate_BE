@@ -109,8 +109,12 @@ public class RecurringDetectionService : IRecurringDetectionService
         }
 
         // Dòng đã hoàn thành vẫn nằm trong tập "đã biết": bộ phát hiện không đề xuất lại người nhận đó (BR-INS-09, phần còn lại ở §13.4).
-        var detected = detect
+        // Khoản không ghi người nhận (nhập tay) không có khóa, nên phải so riêng, nếu không cùng một hóa đơn bị tạo lần hai và bị trừ hai lần.
+        var keyless = existing.Where(i => i.CounterpartyKey is null).ToList();
+        IReadOnlyList<DetectedRecurring> detected = detect
             ? RecurringDetector.Detect(history, existing.Where(i => i.CounterpartyKey is not null).Select(i => (i.Direction, i.CounterpartyKey!)).ToHashSet(), today, rules)
+                .Where(d => !keyless.Any(i => RecurringDetector.IsSameBill(i, d)))
+                .ToList()
             : [];
         if (detected.Count > 0)
         {
