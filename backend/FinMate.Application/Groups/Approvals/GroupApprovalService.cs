@@ -52,8 +52,11 @@ public class GroupApprovalService : IGroupApprovalService
     private readonly IGroupApprovalRepository _approvals;
     private readonly IGroupRepository _groups;
     private readonly IGroupAccessService _access;
-    private readonly IGroupBillService _bills;
-    private readonly IGroupFundEntryService _entries;
+    // Bản KHÔNG retry: ApproveAsync tự bọc cả quyết định lẫn lần tạo trong một vòng retry (Phase 105, #1). Bọc retry lồng nhau thì
+    // ChangeTracker.Clear ở vòng trong gỡ yêu cầu đã đánh dấu duyệt, hóa đơn được lưu mà yêu cầu vẫn chờ, và lần duyệt sau tạo thêm một cái.
+    private readonly GroupBillService _bills;
+    private readonly GroupFundEntryService _entries;
+    private readonly IConcurrencyRetry _retry;
     private readonly ITransactionRepository _transactions;
     private readonly IForecastAlertDispatcher _dispatcher;
     private readonly IAuditLogService _audit;
@@ -63,8 +66,9 @@ public class GroupApprovalService : IGroupApprovalService
         IGroupApprovalRepository approvals,
         IGroupRepository groups,
         IGroupAccessService access,
-        IGroupBillService bills,
-        IGroupFundEntryService entries,
+        GroupBillService bills,
+        GroupFundEntryService entries,
+        IConcurrencyRetry retry,
         ITransactionRepository transactions,
         IForecastAlertDispatcher dispatcher,
         IAuditLogService audit,
@@ -75,6 +79,7 @@ public class GroupApprovalService : IGroupApprovalService
         _access = access;
         _bills = bills;
         _entries = entries;
+        _retry = retry;
         _transactions = transactions;
         _dispatcher = dispatcher;
         _audit = audit;
@@ -160,22 +165,33 @@ public class GroupApprovalService : IGroupApprovalService
     public async Task<GroupApprovalDto> ApproveAsync(Guid groupId, Guid userId, Guid approvalId, CancellationToken ct = default)
     {
         await _access.RequireOwnerAsync(groupId, userId, ct);
-        var approval = await RequirePendingAsync(groupId, approvalId, ct);
-        var now = DateTimeOffset.UtcNow;
-        approval.Status = GroupApprovalStatus.Approved;
-        approval.DecidedByUserId = userId;
-        approval.DecidedAt = now;
 
+        // Mỗi lượt: nạp lại yêu cầu, kiểm còn chờ, đánh dấu duyệt, tạo hóa đơn/dòng quỹ với id định trước = ResultId, và MỘT SaveChanges (của dịch
+        // vụ tạo, cùng DbContext) lưu tất cả. Lượt thua xung đột không lưu gì; lượt sau đọc lại và thấy yêu cầu đã duyệt thì trả 422.
         // Chạy lại đúng đường tạo bình thường dưới tên người yêu cầu (quyền, thành viên, ví, danh mục được kiểm lại lúc này); lỗi thì giữ nguyên chờ duyệt.
-        // Dịch vụ tạo lưu luôn thay đổi của yêu cầu vì cùng một DbContext.
-        approval.ResultId = approval.Kind switch
-        {
-            GroupApprovalKind.Bill => (await _bills.CreateAsync(Deserialize<CreateGroupBillCommand>(approval), ct)).Id,
-            _ => (await _entries.CreateAsync(Deserialize<CreateGroupFundEntryCommand>(approval), ct)).Entry.Id,
-        };
+        var approval = await _retry.ExecuteAsync(
+            async token =>
+            {
+                var pending = await RequirePendingAsync(groupId, approvalId, token);
+                var now = DateTimeOffset.UtcNow;
+                pending.Status = GroupApprovalStatus.Approved;
+                pending.DecidedByUserId = userId;
+                pending.DecidedAt = now;
+                pending.ResultId = Guid.NewGuid();
+                _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.ApprovalApproved, pending.Id, now));
 
-        _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.ApprovalApproved, approval.Id, now));
-        await _approvals.SaveChangesAsync(ct);
+                if (pending.Kind == GroupApprovalKind.Bill)
+                {
+                    await _bills.CreateWithIdAsync(Deserialize<CreateGroupBillCommand>(pending), pending.ResultId.Value, token);
+                }
+                else
+                {
+                    await _entries.CreateWithIdAsync(Deserialize<CreateGroupFundEntryCommand>(pending), pending.ResultId.Value, token);
+                }
+                return pending;
+            },
+            ct);
+
         await _audit.LogAsync(AuditEvents.GroupApprovalDecided, userId, metadata: new { GroupId = groupId, ApprovalId = approvalId, Approved = true }, ct: ct);
         await NotifyRequesterAsync(approval, approved: true, ct);
         return await ToDtoAsync(approval, ct);

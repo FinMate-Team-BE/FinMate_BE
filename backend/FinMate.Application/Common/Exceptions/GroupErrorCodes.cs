@@ -39,6 +39,9 @@ public static class GroupErrorCodes
     public const string SettlementInvalid = "GROUP_SETTLEMENT_INVALID";
     public const string SettlementExceedsDebt = "GROUP_SETTLEMENT_EXCEEDS_DEBT";
 
+    /// <summary>Gửi lại một <c>clientRequestId</c> đã dùng cho một lần trả nợ khác (số tiền, người trả hoặc người nhận khác). Phase 105.</summary>
+    public const string SettlementRequestReused = "GROUP_SETTLEMENT_REQUEST_REUSED";
+
     /// <summary>Nhắc nợ người không đang nợ ai (429 là <see cref="ReminderCooldown"/>).</summary>
     public const string NoDebt = "GROUP_NO_DEBT";
 

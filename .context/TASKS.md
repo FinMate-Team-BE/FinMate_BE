@@ -2027,3 +2027,37 @@ Báo cáo thay đổi backend cho đội Flutter (`docs/mobile-handoff/2026-12-0
 - [x] `hasPassword` trong `GET /users/me` (chỉ trường này, không thêm gì về cách đăng nhập). Khoá bộ đệm hồ sơ lên `v2` để bản đệm cũ không đọc ra `false`; liên kết Google gỡ mật khẩu chưa xác minh và "Quên mật khẩu" của tài khoản chỉ có Google xoá bộ đệm hồ sơ.
 - [ ] **Bỏ Cộng đồng** (quyết định của chủ sản phẩm ngày 2026-12-02). Phạm vi: gỡ code backend của Phase 75 (`/community/*`, `/ops/community/*`, bảng, migration gỡ bảng, `features.community`, `ConsentKind.Community`, `users.community_consent_granted` và trường `communityConsentGranted` của hồ sơ, `SkiaCommunityImageProcessor`, tài liệu `docs/community-api.md`). App và web không làm thêm việc gì: app không gọi endpoint nào của Cộng đồng và không đọc `communityConsentGranted` (đã grep `FinMate_FE_Mobile` `dev/tuan`). Trạng thái: **chưa gỡ**.
 
+## Phase 105 — Sửa lỗi review Nhóm B2: hóa đơn, nợ, duyệt (2026-12-03, nhánh `fix/groups-b2`, chưa push)
+
+Review-only PR #57 (Greptile + đối chiếu tay). Test chính `GroupB2ReviewTests`; B1 trong `GroupFundPersonalSyncTests`. Migration `GroupB2ReviewFixes`.
+- [x] **#1 Duyệt tạo hai lần.** `GroupApprovalService.ApproveAsync` bọc cả quyết định lẫn lần tạo trong MỘT vòng `IConcurrencyRetry`: nạp lại yêu cầu, kiểm `Pending`, đặt `ResultId = Guid.NewGuid()`, tạo hóa đơn/dòng quỹ với id đó (`GroupBillService.CreateWithIdAsync`, `GroupFundEntryService.CreateWithIdAsync`) và lưu một lần. Dùng bản dịch vụ KHÔNG retry: retry lồng nhau từng làm `ChangeTracker.Clear` gỡ yêu cầu đã duyệt nên hóa đơn được lưu mà yêu cầu vẫn chờ. Unique lọc `uq_group_approvals_result_id`. Test ép xung đột thật ở lượt lưu đầu (interceptor đổi `xmin` kỳ ngân sách / quỹ) cho cả hóa đơn và chi quỹ kèm ví: một bản ghi, ví trừ một lần, duyệt lại 422.
+- [x] **#2 Tất toán đồng thời vượt nợ + #4 nhắc nợ đồng thời vượt cooldown.** `IGroupRepository.RunWithGroupLockedAsync` (`SELECT … FROM groups … FOR NO KEY UPDATE` trong một DB transaction). Kiểm nợ và ghi tất toán, kiểm cooldown và ghi lần nhắc đều nằm trong khoá; audit và push chạy sau commit. Khoá chỉ hàng `groups`; INSERT bên trong lấy khoá ngầm `FOR KEY SHARE` của khoá ngoại (groups, users), không xung đột với `NO KEY UPDATE`, nên tạo hóa đơn hay hoạt động nhóm ở nơi khác không phải chờ (ghi trong comment của hàm).
+- [x] **`clientRequestId` của tất toán** (tuỳ chọn): cột `group_settlements.client_request_id`, unique `(group_id, from_user_id, client_request_id)` lọc NOT NULL. Gửi lại cùng nội dung → 200 với lần cũ; cùng mã khác người nhận/số tiền → 422 `GROUP_SETTLEMENT_REQUEST_REUSED` (`POST /transactions` chưa có luật này, nên mã mới).
+- [x] **#10 Ràng buộc DB:** `chk_group_settlements_parties` (from ≠ to, NULL sau xoá cứng vẫn hợp lệ), `uq_group_bill_splits_bill_user`. Migration mở đầu bằng guard `DO $$ … RAISE EXCEPTION` đếm dòng vi phạm (kể cả `result_id` trùng) và dừng cả migration nếu khác 0; có test chạy đúng khối SQL của migration. **Chạy trước khi deploy, chỉ đọc:**
+  ```sql
+  SELECT (SELECT count(*) FROM group_settlements WHERE from_user_id = to_user_id) AS self_settlements,
+         (SELECT count(*) FROM (SELECT 1 FROM group_bill_splits WHERE user_id IS NOT NULL GROUP BY bill_id, user_id HAVING count(*) > 1) d) AS duplicate_splits,
+         (SELECT count(*) FROM (SELECT 1 FROM group_approvals WHERE result_id IS NOT NULL GROUP BY result_id HAVING count(*) > 1) d) AS duplicate_results;
+  ```
+- [x] **B1 (giữ D11, quyết định của chủ dự án 2026-12-03).** Thông báo ngân hàng vẫn gộp được vào giao dịch gắn quỹ, giao dịch đó thắng và mang khoá ngân hàng. Phía quỹ giờ hỏi `FinancialAccount.Covers` trước khi đổi ví (`GroupFundEntryService.ApplyPersonalBalanceAsync`); đổi ví thì gỡ mốc của ví cũ như `UpdateTransactionCommandHandler`. Test: sửa số tiền, bỏ ví, xoá dòng sau khi ví lấy số ngân hàng → số dư không đổi. Không mã lỗi mới.
+  Mọi đường đổi số dư ví từ dòng quỹ:
+  | Đường | Hỏi `Covers`? |
+  |---|---|
+  | Tạo dòng kèm ví, tạo qua duyệt, gắn ví khi sửa (`LinkWalletAsync`) | Không cần: giao dịch vừa tạo, không có khoá ngân hàng, `Covers` luôn false |
+  | Sửa số tiền/ngày/ví (`SyncPersonalAsync`), bỏ ví, chủ dòng xoá dòng (`RemovePersonalAsync`) | **Đã sửa** (Phase 105) |
+  | Người quản lý xoá dòng của người khác | Không đổi ví: giao dịch của chủ dòng ở lại (`entryDeleted`) |
+  | Chuyển khoản chi ngân hàng thành chi quỹ / trả về (`GroupFundSourceConverter.ConvertAsync`, `RestoreAsync`, cả restore-from-fund) | Không đổi ví: Debit ↔ Transfer chiều ra cùng số tiền, tác động lên ví như nhau |
+  | Xoá giao dịch cá nhân gắn quỹ (`DeleteTransactionCommandHandler` → `GroupFundLinkSync`) | Đã có từ trước (handler hỏi `Covers` từng vế; link sync không đụng ví) |
+  | Gộp (D11, `MergeTransactionsCommand`) | Đường gộp tự xử lý số dư, không đổi |
+  | Xoá cứng (`UserHardDeleter`) | Không áp dụng: ví và giao dịch của người đó bị xoá; dòng quỹ chỉ ẩn danh |
+  | Rời nhóm, lưu trữ quỹ, xoá nhóm | Không đụng ví (xoá nhóm bị chặn khi còn quỹ mở) |
+- [x] Tài liệu: `docs/group-spending-api.md`, bàn giao mobile `docs/mobile-handoff/2026-12-03-groups-b2.md`.
+- [ ] **Giới hạn đã biết, chưa sửa:**
+  - #3 Hóa đơn và giao dịch cá nhân chia sẻ của cùng một khoản chi được tính hai lần vào chi tiêu/ngân sách nhóm. Hướng sửa: hóa đơn tạo từ một giao dịch đã chia sẻ, có liên kết, và tổng nhóm chỉ đếm một bên.
+  - #5 Người đã rời nhóm còn nợ không tất toán được (cả hai bên phải là thành viên đang hoạt động); khoản đó chỉ hiện ở `formerMembersNetCents`.
+  - #6 `GroupLedger.ApplyAsync` tạo kỳ ngân sách mới từ 0 khi kỳ chưa có, bỏ sót các khoản đã có trong tháng (đường `RecomputeAsync` thì đúng).
+  - #7 Hóa đơn chờ duyệt chưa qua validator lúc gửi (lỗi chỉ lộ ra lúc duyệt) và gửi hóa đơn chưa có `clientRequestId`.
+  - #8 Người gửi yêu cầu đã rời nhóm thì duyệt trả 404 và yêu cầu kẹt ở chờ; chỉ còn cách từ chối.
+  - #9 Trang số dư hiện tên của người đã xoá mềm (đang chờ xoá cứng) thay vì "Thành viên cũ".
+  - Chưa có endpoint gỡ một lần tất toán ghi nhầm.
+
