@@ -27,32 +27,29 @@ public class ReportRepository : IReportRepository
             .OrderBy(s => s.SummaryDate)
             .ToListAsync(ct);
 
+    /// <summary>
+    /// Một câu INSERT … ON CONFLICT DO UPDATE trên <c>uq_daily_summaries_user_date</c> (ultrareview PR #55, F4): hai lần chốt cùng (user, ngày) đua
+    /// nhau thì lần sau cập nhật dòng của lần trước, không bao giờ ném 23505. Không qua change tracker, nên không để lại entity hỏng nào.
+    /// </summary>
     public async Task UpsertDailySummaryAsync(DailySummary summary, CancellationToken ct = default)
     {
-        var existing = await GetDailySummaryAsync(summary.UserId, summary.SummaryDate, ct);
-
-        if (existing is null)
-        {
-            _context.DailySummaries.Add(summary);
-        }
-        else
-        {
-            existing.TotalSpentCents = summary.TotalSpentCents;
-            existing.TotalIncomeCents = summary.TotalIncomeCents;
-            existing.TotalRefundedCents = summary.TotalRefundedCents;
-            existing.TransactionCount = summary.TransactionCount;
-            existing.TopCategoryId = summary.TopCategoryId;
-            existing.TopCategorySpentCents = summary.TopCategorySpentCents;
-            existing.CashFlowNetCents = summary.CashFlowNetCents;
-            existing.LoanOutflowCents = summary.LoanOutflowCents;
-            existing.LoanInflowCents = summary.LoanInflowCents;
-            existing.GroupFundOutflowCents = summary.GroupFundOutflowCents;
-            existing.GroupFundInflowCents = summary.GroupFundInflowCents;
-            existing.ReversalNetCents = summary.ReversalNetCents;
-            existing.UpdatedAt = summary.UpdatedAt;
-        }
-
-        await _context.SaveChangesAsync(ct);
+        await _context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO daily_summaries (id, user_id, summary_date, total_spent_cents, total_income_cents, total_refunded_cents, transaction_count,
+                                         top_category_id, top_category_spent_cents, cash_flow_net_cents, loan_outflow_cents, loan_inflow_cents,
+                                         group_fund_outflow_cents, group_fund_inflow_cents, reversal_net_cents, created_at, updated_at)
+            VALUES ({summary.Id}, {summary.UserId}, {summary.SummaryDate}, {summary.TotalSpentCents}, {summary.TotalIncomeCents}, {summary.TotalRefundedCents},
+                    {summary.TransactionCount}, {summary.TopCategoryId}, {summary.TopCategorySpentCents}, {summary.CashFlowNetCents}, {summary.LoanOutflowCents},
+                    {summary.LoanInflowCents}, {summary.GroupFundOutflowCents}, {summary.GroupFundInflowCents}, {summary.ReversalNetCents},
+                    {summary.CreatedAt}, {summary.UpdatedAt})
+            ON CONFLICT (user_id, summary_date) DO UPDATE SET
+                total_spent_cents = EXCLUDED.total_spent_cents, total_income_cents = EXCLUDED.total_income_cents,
+                total_refunded_cents = EXCLUDED.total_refunded_cents, transaction_count = EXCLUDED.transaction_count,
+                top_category_id = EXCLUDED.top_category_id, top_category_spent_cents = EXCLUDED.top_category_spent_cents,
+                cash_flow_net_cents = EXCLUDED.cash_flow_net_cents, loan_outflow_cents = EXCLUDED.loan_outflow_cents,
+                loan_inflow_cents = EXCLUDED.loan_inflow_cents, group_fund_outflow_cents = EXCLUDED.group_fund_outflow_cents,
+                group_fund_inflow_cents = EXCLUDED.group_fund_inflow_cents, reversal_net_cents = EXCLUDED.reversal_net_cents,
+                updated_at = EXCLUDED.updated_at
+            """, ct);
     }
 
     public async Task<List<DailySpendPoint>> GetDailySpendAsync(

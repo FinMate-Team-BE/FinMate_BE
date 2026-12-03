@@ -100,8 +100,8 @@ public class TransferPairingSchemaTests : IClassFixture<ReceiptScanDbFixture>
         var (user, account, _) = await SeedAsync(db);
         var tx = Guid.NewGuid();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO transactions (id, user_id, financial_account_id, amount_cents, transaction_type, source, status, transacted_at, created_at, updated_at, transfer_dismissed_at)
-            VALUES ({tx}, {user}, {account}, 500000, 'debit', 'notification', 'confirmed', now(), now(), now(), now())
+            INSERT INTO transactions (id, user_id, financial_account_id, amount_cents, transaction_type, source, status, transacted_at, bank_transacted_at, created_at, updated_at, transfer_dismissed_at)
+            VALUES ({tx}, {user}, {account}, 500000, 'debit', 'notification', 'confirmed', now(), now(), now(), now(), now())
             """);
 
         await db.Database.ExecuteSqlInterpolatedAsync($"""

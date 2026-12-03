@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -9,6 +10,7 @@ namespace FinMate.Application.Auth.Commands;
 
 public class UpdateUserProfileCommandHandler : IUpdateUserProfileCommandHandler
 {
+    private readonly ILogger<UpdateUserProfileCommandHandler>? _logger;
     private readonly IUserRepository _userRepository;
     private readonly ICacheService _cacheService;
     private readonly IValidator<UpdateUserProfileCommand> _validator;
@@ -18,8 +20,10 @@ public class UpdateUserProfileCommandHandler : IUpdateUserProfileCommandHandler
         IUserRepository userRepository,
         ICacheService cacheService,
         IValidator<UpdateUserProfileCommand> validator,
-        ILegalVersionProvider legal)
+        ILegalVersionProvider legal,
+        ILogger<UpdateUserProfileCommandHandler>? logger = null)
     {
+        _logger = logger;
         _userRepository = userRepository;
         _cacheService = cacheService;
         _validator = validator;
@@ -45,7 +49,7 @@ public class UpdateUserProfileCommandHandler : IUpdateUserProfileCommandHandler
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _userRepository.UpdateAsync(user, ct);
 
-        await _cacheService.RemoveAsync(CacheKeys.UserProfile(user.Id), ct);
+        await ProfileCache.TryInvalidateAsync(_cacheService, user.Id, _logger, ct);
 
         return UserProfileDto.From(user, await _legal.CurrentTermsVersionAsync(ct));
     }

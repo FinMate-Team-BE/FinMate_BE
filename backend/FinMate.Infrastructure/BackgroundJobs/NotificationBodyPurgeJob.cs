@@ -6,8 +6,9 @@ namespace FinMate.Infrastructure.BackgroundJobs;
 
 /// <summary>
 /// Chạy mỗi đêm. Nội dung gốc của thông báo ngân hàng (có số tiền, số dư, đôi khi số tài khoản) chỉ được giữ 90 ngày (NFR-SEC-23).
-/// Sau đó giao dịch, kết quả AI và <c>content_hash</c> vẫn còn, chỉ mất chữ gốc. <c>RetryFailedNotificationJob</c> thử tối đa 3 lần,
-/// xong từ lâu trước mốc này nên không bao giờ gặp một log đã mất nội dung.
+/// Sau đó giao dịch, kết quả AI và <c>content_hash</c> vẫn còn, chỉ mất chữ gốc. <c>RetryFailedNotificationJob</c> chỉ nhận log <c>Pending</c> bỏ dở
+/// trong <c>notifications.retryMaxAgeHours</c> (mặc định 48 giờ, tối đa 720) và đóng lại log cũ hơn mà không phân tích; log <c>Failed</c> thử tối đa
+/// 3 lần, mỗi 15 phút. Vì vậy job thử lại không gặp một log đã mất nội dung.
 /// </summary>
 public class NotificationBodyPurgeJob
 {

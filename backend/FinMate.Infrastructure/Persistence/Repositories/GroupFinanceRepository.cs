@@ -52,9 +52,6 @@ public class GroupFinanceRepository : IGroupFinanceRepository
 
     public void AddBudget(Budget budget) => _context.Budgets.Add(budget);
 
-    public async Task<long> SumSharedSpendAsync(Guid groupId, Guid? systemCategoryId, Guid? groupCategoryId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
-        => Math.Max(0, await SumGroupNetSpendAsync(BudgetSpendScope.GroupAll(groupId, systemCategoryId, groupCategoryId, from, to), [], [], ct));
-
     public async Task<long> SumGroupNetSpendAsync(
         GroupSpendScope scope, IReadOnlyCollection<Guid> excludeTransactionIds, IReadOnlyCollection<Guid> excludeEntryIds, CancellationToken ct = default)
     {

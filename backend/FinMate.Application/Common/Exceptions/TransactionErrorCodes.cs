@@ -54,6 +54,9 @@ public static class TransactionErrorCodes
     /// <summary>422: lệnh đảo phải bằng đúng số tiền gốc và khoản gốc chưa được hoàn phần nào (D4).</summary>
     public const string ReversalAmountMismatch = "REVERSAL_AMOUNT_MISMATCH";
 
+    /// <summary>Review 2026-12-01 (G3): số tiền ngoài (0, 100 tỷ], chỉ còn gặp ở nháp cũ tạo trước khi đường thông báo có trần.</summary>
+    public const string AmountTooLarge = "TRANSACTION_AMOUNT_TOO_LARGE";
+
     /// <summary>422: danh mục của khoản hoàn đã liên kết đi theo khoản gốc, không sửa riêng được (D13).</summary>
     public const string RefundCategoryLocked = "REFUND_CATEGORY_LOCKED";
 

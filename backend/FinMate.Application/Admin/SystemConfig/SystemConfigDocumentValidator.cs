@@ -72,6 +72,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         RuleFor(x => x.Duplicates).NotNull().SetValidator(new DuplicateValidator());
         RuleFor(x => x.Transfers).NotNull().SetValidator(new TransferValidator());
         RuleFor(x => x.Snapshots).NotNull().SetValidator(new SnapshotValidator());
+        RuleFor(x => x.Notifications).NotNull().SetValidator(new NotificationSettingsValidator());
         RuleFor(x => x.ListenerHealth).NotNull().SetValidator(new ListenerHealthValidator());
         RuleFor(x => x.Loans).NotNull().SetValidator(new LoanValidator());
         AddPrivacyAndReportingRules();
@@ -620,6 +621,15 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         public SnapshotValidator()
         {
             RuleFor(x => x.RetentionDays).InclusiveBetween(30, 3650).WithMessage("Thời hạn lưu ảnh chụp phải từ 30 đến 3650 ngày.");
+        }
+    }
+
+    private sealed class NotificationSettingsValidator : AbstractValidator<NotificationSettings>
+    {
+        public NotificationSettingsValidator()
+        {
+            // Trần 30 ngày: luôn xa dưới 90 ngày giữ nội dung thông báo, nên job thử lại không bao giờ gặp log đã mất nội dung.
+            RuleFor(x => x.RetryMaxAgeHours).InclusiveBetween(1, 720).WithMessage("Cửa sổ thử lại thông báo phải từ 1 đến 720 giờ.");
         }
     }
 

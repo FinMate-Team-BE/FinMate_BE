@@ -26,6 +26,19 @@ public interface INotificationLogRepository
     Task<List<NotificationLog>> GetFailedForRetryAsync(int maxRetryCount, CancellationToken ct = default);
 
     /// <summary>
+    /// Review 2026-12-01 (G9): log còn <c>Pending</c> tạo trước <paramref name="createdBefore"/> là của một request đã chết giữa chừng. Chuyển sang
+    /// <c>Failed</c> trong MỘT câu UPDATE có điều kiện trạng thái, để job thử lại nhận nó đúng một lần. Trả số log đã chuyển.
+    /// </summary>
+    /// <summary>
+    /// F5: log Pending tạo trong [<paramref name="createdAfter"/>, <paramref name="createdBefore"/>) thành Failed để được phân tích lại; log Pending cũ
+    /// hơn <paramref name="createdAfter"/> được đóng lại (Failed, hết lượt thử, <c>abandoned_too_old</c>) và không bao giờ được phân tích.
+    /// </summary>
+    Task<int> MarkAbandonedPendingAsFailedAsync(DateTimeOffset createdBefore, DateTimeOffset createdAfter, int closedRetryCount, CancellationToken ct = default);
+
+    /// <summary>Xoá kết quả AI cũ của log (nếu có) trước khi job ghi kết quả mới: <c>ai_results.notification_log_id</c> là duy nhất.</summary>
+    Task DeleteAiResultAsync(Guid notificationLogId, CancellationToken ct = default);
+
+    /// <summary>
     /// Xóa nội dung gốc (<c>notification_body</c>) của mọi log ghi trước <paramref name="cutoff"/> (NFR-SEC-23), trả số dòng đã xóa.
     /// Chỉ cột nội dung: tiêu đề, <c>content_hash</c> (dedup vẫn chạy), trạng thái, kết quả AI và giao dịch giữ nguyên.
     /// Đo theo <c>CreatedAt</c> (giờ server ghi), không theo <c>ReceivedAt</c> do client gửi lên.
@@ -33,6 +46,12 @@ public interface INotificationLogRepository
     Task<int> PurgeBodiesOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct = default);
 
     Task AddAsync(NotificationLog log, CancellationToken ct = default);
+
+    /// <summary>
+    /// Review 2026-12-01 (G7): ghi log; nếu một request khác vừa ghi log cùng hash (unique <c>uq_notification_logs_user_content_hash</c>) thì bỏ log
+    /// này và trả log của request kia. Trả null khi chính log này được ghi.
+    /// </summary>
+    Task<NotificationLog?> AddOrGetExistingAsync(NotificationLog log, CancellationToken ct = default);
     Task UpdateAsync(NotificationLog log, CancellationToken ct = default);
     Task AddAiResultAsync(AiResult result, CancellationToken ct = default);
 

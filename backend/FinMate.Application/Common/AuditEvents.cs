@@ -29,6 +29,9 @@ public static class AuditEvents
 
     /// <summary>Review PR #48 (G1): liên kết Google vào tài khoản chưa xác minh email nên mật khẩu do người đăng ký đặt bị xoá và mọi phiên bị thu hồi.</summary>
     public const string GoogleLinkedPasswordRemoved = "Auth.Google.Linked.PasswordRemoved";
+
+    /// <summary>Người dùng điều chỉnh số dư ví thủ công (review 2026-12-01, Q1). Metadata: ví, số dư cũ, số dư mới; không có ghi chú.</summary>
+    public const string FinancialAccountBalanceAdjusted = "FinancialAccount.BalanceAdjusted";
     public const string GoogleRegistered = "Auth.Google.Registered";
 
     // Admin — Phase 8. Mọi thao tác GHI của admin đều để lại một dòng ở đây; đọc thì không,

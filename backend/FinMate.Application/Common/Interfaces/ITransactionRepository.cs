@@ -72,28 +72,30 @@ public interface ITransactionRepository
     /// được lấy dữ liệu của người dùng chỉ bằng id (`CLAUDE.md`).
     /// </summary>
     Task<Transaction?> GetByNotificationLogIdAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Đã từng có giao dịch nào của <paramref name="userId"/> tạo từ log này chưa, KỂ CẢ đã xoá mềm (Greptile PR #55): <c>notification_log_id</c> là
+    /// duy nhất, nên một nháp đã tạo rồi bị người dùng xoá vẫn chặn việc tạo lại.
+    /// </summary>
+    Task<bool> AnyForNotificationLogAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
     /// <summary>Kết quả AI của thông báo đã sinh ra một giao dịch của <paramref name="userId"/>, hoặc null.</summary>
     Task<AiResult?> GetNotificationAiResultAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default);
     Task<TransactionListResult> GetListAsync(TransactionListFilter filter, CancellationToken ct = default);
     Task AddAsync(Transaction transaction, CancellationToken ct = default);
     Task UpdateAsync(Transaction transaction, CancellationToken ct = default);
-    Task<bool> HasAnyForAccountAsync(Guid financialAccountId, CancellationToken ct = default);
-
-    /// <summary>Ví có giao dịch ĐÃ XÁC NHẬN, chưa xoá, xảy ra sau <paramref name="after"/> (không tính <paramref name="excludeId"/>)? Dùng để biết số dư ngân hàng ghi trong một thông báo còn là số dư mới nhất của ví hay không.</summary>
-    Task<bool> HasConfirmedAfterAsync(Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default);
-    Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default);
+    /// <summary>Ví có giao dịch nào (chưa xoá mềm) CỦA <paramref name="userId"/> không, ở vế nguồn hoặc vế đích.</summary>
+    Task<bool> HasAnyForAccountAsync(Guid userId, Guid financialAccountId, CancellationToken ct = default);
 
     /// <summary>
-    /// Chi ròng đã xác nhận (chi − hoàn, bỏ cặp đảo, chặn dưới ở 0) trong nửa mở [from, to), cùng định nghĩa với
-    /// <see cref="Budgets.BudgetSpendScope"/>. <paramref name="categoryId"/> null = mọi category. Dùng để backfill
-    /// budget_periods.spent_cents khi user tạo budget giữa chu kỳ — không có nó, budget mới luôn hiện 0 dù user đã tiêu trong tháng.
+    /// Ví có giao dịch ĐÃ XÁC NHẬN, chưa xoá, của <paramref name="userId"/>, MỚI HƠN sự kiện (<paramref name="bankAt"/>, <paramref name="receivedAt"/>)
+    /// không (không tính <paramref name="excludeId"/>)? Dùng để biết số dư ngân hàng ghi trên một thông báo còn là số mới nhất của ví hay không.
+    /// "Mới hơn" = <see cref="Domain.Entities.BankEventOrder.Compare"/> trả <c>After</c>, theo thời điểm ngân hàng (lùi về <c>transacted_at</c> với
+    /// dòng không có khoá): khoảng theo độ chính xác, chồng nhau thì so lúc nhận; một dòng không có lúc nhận (nhập tay) chồng lên thì không bao giờ
+    /// được coi là mới hơn (Greptile PR #55, cùng hàm với <c>FinancialAccount.Covers</c>).
     /// </summary>
-    Task<long> SumConfirmedSpendAsync(
-        Guid userId,
-        Guid? categoryId,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken ct = default);
+    Task<bool> HasConfirmedNewerAsync(
+        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default);
+    Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default);
 
     /// <summary>
     /// Khoản chi (Debit, không phải chuyển tiền) cùng số tiền của chính <paramref name="userId"/> trong khoảng

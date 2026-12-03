@@ -93,4 +93,60 @@ public class RetryFailedNotificationDuplicateTests
         draft.DuplicateOfTransactionId.Should().Be(other);
         draft.DuplicateStatus.Should().Be(DuplicateStatus.Suspected);
     }
+
+    /// <summary>Review 2026-12-01: nháp do job thử lại tạo cũng mang khoá sự kiện ngân hàng như nháp của đường thường.</summary>
+    [Fact]
+    public async Task ARetriedDraft_CarriesTheBankEventKey()
+    {
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        var draft = _saved.Should().ContainSingle().Subject;
+        draft.NotificationLogId.Should().Be(_log.Id);
+        draft.BankTransactedAt.Should().Be(draft.TransactedAt);
+        draft.BankReceivedAt.Should().Be(_log.ReceivedAt);
+        draft.BankPackageName.Should().Be("com.VCB");
+    }
+
+    /// <summary>Review 2026-12-01, G3: job thử lại cũng áp trần 100 tỷ, không tạo nháp vượt trần.</summary>
+    [Fact]
+    public async Task ARetriedAmountAboveTheCap_CreatesNoDraft()
+    {
+        _ai.Setup(c => c.AnalyzeAsync(It.IsAny<AnalyzeRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AnalyzeResponse(
+                "financial",
+                new ClassifierResult("financial", 0.97),
+                new ExtractionResult(FinMate.Application.Common.MoneyLimits.MaxAmountCents + 1, "debit", null, null, DateTimeOffset.UtcNow, null, 0.9),
+                new CategorizationResult("food", 0.9),
+                new DuplicateResult(false, null),
+                new ModelVersions("1", "1", "1"),
+                10));
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        _saved.Should().BeEmpty();
+    }
+
+    /// <summary>Greptile PR #55: một log lỗi (lỗi bất ngờ, không phải AI ngừng) được ghi lại và job đi tiếp; log sau vẫn được xử lý.</summary>
+    [Fact]
+    public async Task OneFailingLog_DoesNotBlockTheNextOne()
+    {
+        var broken = new NotificationLog
+        {
+            Id = Guid.NewGuid(), UserId = _log.UserId, FinancialAccountId = _log.FinancialAccountId, PackageName = "com.VCB",
+            Status = NotificationLogStatus.Failed, ReceivedAt = DateTimeOffset.UtcNow,
+        };
+        _logs.Setup(r => r.GetFailedForRetryAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([broken, _log]);
+        _ai.Setup(c => c.AnalyzeAsync(It.Is<AnalyzeRequest>(r => r.BackendRequestId == broken.Id), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+        DetectorReturns(DuplicateMatch.None);
+
+        await Job().RunAsync();
+
+        _saved.Should().ContainSingle().Which.NotificationLogId.Should().Be(_log.Id);
+        _log.Status.Should().Be(NotificationLogStatus.Processed);
+        broken.Status.Should().Be(NotificationLogStatus.Failed);
+    }
 }

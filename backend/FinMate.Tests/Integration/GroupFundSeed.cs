@@ -38,7 +38,7 @@ internal static class GroupFundSeed
         db.GroupMembers.Add(new GroupMember { Id = Guid.NewGuid(), GroupId = group.Id, UserId = userId, Role = GroupRole.Owner, JoinedAt = now, UpdatedAt = now });
         db.GroupFunds.Add(fund);
         db.GroupFundEntries.Add(entry);
-        db.Transactions.Add(transaction);
+        db.Transactions.Add(transaction.WithBankEventKey(db));
         var account = await db.FinancialAccounts.FindAsync(accountId) ?? throw new InvalidOperationException("Ví không tồn tại.");
         account.BalanceCents += direction == GroupFundDirection.Out ? -amountCents : amountCents;
         await db.SaveChangesAsync();

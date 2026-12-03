@@ -67,21 +67,21 @@ public class CreateBudgetCommandHandler : ICreateBudgetCommandHandler
             UpdatedAt = now,
         };
 
-        // Budget tạo giữa tháng vẫn phải phản ánh phần đã tiêu từ đầu chu kỳ.
-        var alreadySpent = await _transactionRepository.SumConfirmedSpendAsync(
-            command.UserId, command.CategoryId, periodStart, periodEnd, ct);
-
-        _budgetRepository.AddPeriod(new BudgetPeriod
+        // Budget tạo giữa tháng vẫn phải phản ánh phần đã tiêu từ đầu chu kỳ. Tổng THÔ (chi − hoàn), qua SetNetSpend: một khoản hoàn khác tháng
+        // trong kỳ phải được nhớ cho các khoản chi sau (Greptile PR #55, cùng gốc G10).
+        var net = await _transactionRepository.SumNetSpendAsync(Budgets.BudgetSpendScope.Personal(command.UserId, command.CategoryId, periodStart, periodEnd), [], ct);
+        var period = new BudgetPeriod
         {
             Id = Guid.NewGuid(),
             BudgetId = budget.Id,
             PeriodStart = periodStart,
             PeriodEnd = periodEnd,
             LimitCents = budget.LimitCents,
-            SpentCents = alreadySpent,
             CreatedAt = now,
             UpdatedAt = now,
-        });
+        };
+        period.SetNetSpend(net);
+        _budgetRepository.AddPeriod(period);
 
         await _budgetRepository.AddAsync(budget, ct);
         budget.Category = category;

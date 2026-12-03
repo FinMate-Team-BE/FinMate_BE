@@ -17,6 +17,12 @@ public sealed class EfConcurrencyRetry : IConcurrencyRetry
     /// <summary>Phase 85 (D19): hai lần gửi cùng một dòng quỹ cùng lúc. Lượt chạy lại tìm thấy dòng của lượt thắng và trả về nó.</summary>
     private const string GroupFundEntryClientRequestIndex = "uq_group_fund_entries_client_request";
 
+    /// <summary>
+    /// Review 2026-12-01 (TP3): hàng đợi offline gửi lại cùng một giao dịch tay / chuyển ví cùng lúc. Lượt chạy lại thấy giao dịch của lượt thắng qua
+    /// <c>GetByClientRequestIdAsync</c> và trả 200 thay vì 500.
+    /// </summary>
+    private const string TransactionClientRequestIndex = "uq_transactions_user_client_request_id";
+
     private readonly FinMateDbContext _context;
 
     public EfConcurrencyRetry(FinMateDbContext context)
@@ -55,7 +61,7 @@ public sealed class EfConcurrencyRetry : IConcurrencyRetry
         DbUpdateConcurrencyException conflict => conflict.Entries.Any(e => e.Entity is FinancialAccount or BudgetPeriod or SavingGoal or GroupFund or Loan),
         DbUpdateException update => update.InnerException is PostgresException
         {
-            SqlState: UniqueViolation, ConstraintName: BudgetPeriodUniqueIndex or GroupFundEntryClientRequestIndex,
+            SqlState: UniqueViolation, ConstraintName: BudgetPeriodUniqueIndex or GroupFundEntryClientRequestIndex or TransactionClientRequestIndex,
         },
         _ => false,
     };

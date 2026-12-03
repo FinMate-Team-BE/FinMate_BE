@@ -144,7 +144,7 @@ public class ReceiptLearningTests
         var categories = new Mock<ICategoryRepository>();
         categories.Setup(r => r.GetByIdAsync(newCategory.Id, It.IsAny<CancellationToken>())).ReturnsAsync(newCategory);
         var handler = new UpdateTransactionCommandHandler(
-            transactions.Object, new Mock<IFinancialAccountRepository>().Object, categories.Object, _ai.Object,
+            transactions.Object, OwnedAccounts().Object, categories.Object, _ai.Object,
             new Mock<IBudgetPeriodService>().Object, new Mock<IBudgetAlertNotifier>().Object, new Mock<ICacheService>().Object,
             _scans.Object, NullLogger<UpdateTransactionCommandHandler>.Instance, new UpdateTransactionCommandValidator());
         return (handler, transaction, account);
@@ -265,5 +265,14 @@ public class ReceiptLearningTests
         await handler.HandleAsync(Update(transaction, newCategory));
 
         _scans.Verify(r => r.IsLinkedToSplitScanAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>Mọi ví được hỏi đều là của người gọi: handler sửa luôn đọc ví mới (review 2026-12-01, TP1).</summary>
+    private static Mock<IFinancialAccountRepository> OwnedAccounts()
+    {
+        var accounts = new Mock<IFinancialAccountRepository>();
+        accounts.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, Guid userId, CancellationToken _) => new FinancialAccount { Id = id, UserId = userId });
+        return accounts;
     }
 }

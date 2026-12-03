@@ -113,6 +113,14 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
             }
         }
 
+        // Review 2026-12-01 (TP1): ví mới (và ví đích) phải là của người gọi, KỂ CẢ khi giao dịch còn là nháp. Đường nháp không chạm số dư nên
+        // trước đây không đọc ví nào, và một nháp trỏ tới ví người khác chặn được họ xoá ví lẫn xoá cứng tài khoản (FK Restrict).
+        await EnsureOwnedAccountAsync(command.FinancialAccountId, command.UserId, ct);
+        if (command.CounterAccountId is { } counterAccountId)
+        {
+            await EnsureOwnedAccountAsync(counterAccountId, command.UserId, ct);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var wasConfirmed = transaction.Status == TransactionStatus.Confirmed;
         var oldTransactedAt = transaction.TransactedAt;
@@ -180,18 +188,46 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
             // ví đích cũng phải được trả về trạng thái cũ trước khi cộng theo giá trị mới.
             var accounts = new Dictionary<Guid, FinancialAccount>();
 
+            // Review 2026-12-01 (Quyết định 1): vế mà số dư lấy từ ngân hàng đã gồm thì không hoàn, không áp; sửa số tiền, chiều hay ngày của một sự
+            // kiện ngân hàng đã gồm không đổi được tiền thật. Hỏi vị từ cho TỪNG vế (nguồn và đích, PR #55), TRƯỚC khi ghi đè entity; chuyển sang ví
+            // khác thì ví mới tự hỏi vị từ của nó (BankEvent.In đặt sự kiện vào đúng ví nguồn / ví đích mới).
+            var oldSource = await LoadAccountAsync(accounts, command.UserId, transaction.FinancialAccountId, ct);
+            var newSource = await LoadAccountAsync(accounts, command.UserId, command.FinancialAccountId, ct);
+            var moved = command.FinancialAccountId != transaction.FinancialAccountId;
+            var newShape = BankEvent.In(transaction, command.FinancialAccountId, command.CounterAccountId);
+
             foreach (var leg in TransferLegs.Of(transaction))
             {
+                var account = await LoadAccountAsync(accounts, command.UserId, leg.AccountId, ct);
+                if (account.Covers(transaction))
+                {
+                    continue;
+                }
+
                 await ApplyBalanceAsync(accounts, command.UserId, leg.AccountId, -leg.DeltaCents, now, ct);
             }
 
             foreach (var leg in TransferLegs.Of(command.TransactionType, command.FinancialAccountId, command.CounterAccountId, command.AmountCents))
             {
+                var account = await LoadAccountAsync(accounts, command.UserId, leg.AccountId, ct);
+                if (account.Covers(newShape))
+                {
+                    continue;
+                }
+
                 await ApplyBalanceAsync(accounts, command.UserId, leg.AccountId, leg.DeltaCents, now, ct);
             }
 
-            // Luôn là số dư ví NGUỒN, thống nhất với lúc tạo.
-            transaction.BalanceAfterCents = accounts[command.FinancialAccountId].BalanceCents;
+            if (moved)
+            {
+                oldSource.ReleaseAnchorOf(transaction);   // giao dịch tạo mốc rời ví: số đang giữ là số của ví khác
+            }
+
+            // Số dư ví NGUỒN, thống nhất với lúc tạo; riêng dòng do ngân hàng báo giữ nguyên số ngân hàng đã báo.
+            if (!transaction.IsBankReported)
+            {
+                transaction.BalanceAfterCents = newSource.BalanceCents;
+            }
         }
 
         // Hoàn phần của nhóm theo giá trị CŨ, trước khi ghi đè entity. Vẫn chạy khi chủ giao dịch đã rời nhóm để số của nhóm luôn đúng.
@@ -242,9 +278,8 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
             if (wasConfirmed)
             {
-                // Đổi ngày giao dịch có thể kéo chi tiêu sang chu kỳ khác — xóa cache cả 2 tháng.
-                await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, oldTransactedAt, ct);
-                await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, command.TransactedAt, ct);
+                // Đổi ngày giao dịch có thể kéo chi tiêu sang chu kỳ khác — xoá cache và chốt lại cả hai ngày.
+                await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, oldTransactedAt, command.TransactedAt);
 
                 // SAU khi UpdateAsync đã lưu. Sửa giao dịch cũng có thể đẩy một danh mục qua
                 // ngưỡng — đổi 50k thành 500k thì cảnh báo phải bắn ngay như lúc tạo.
@@ -472,6 +507,24 @@ public class UpdateTransactionCommandHandler : IUpdateTransactionCommandHandler
 
         account.BalanceCents += deltaCents;
         account.UpdatedAt = now;
+    }
+
+    private async Task<FinancialAccount> LoadAccountAsync(Dictionary<Guid, FinancialAccount> loaded, Guid userId, Guid accountId, CancellationToken ct)
+    {
+        if (!loaded.TryGetValue(accountId, out var account))
+        {
+            account = await _financialAccountRepository.GetByIdAsync(accountId, userId, ct)
+                ?? throw new NotFoundException("FinancialAccount", accountId);
+            loaded[accountId] = account;
+        }
+
+        return account;
+    }
+
+    private async Task EnsureOwnedAccountAsync(Guid accountId, Guid userId, CancellationToken ct)
+    {
+        _ = await _financialAccountRepository.GetByIdAsync(accountId, userId, ct)
+            ?? throw new NotFoundException("FinancialAccount", accountId);
     }
 
     /// <summary>Kiểm tra số dư thấp / vượt ngân sách sớm ngoài request (Flow 6). Gọi SAU khi đã lưu; trigger tự nuốt lỗi.</summary>

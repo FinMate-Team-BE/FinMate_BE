@@ -147,7 +147,13 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             Status = NotificationLogStatus.Pending,
             CreatedAt = now,
         };
-        await _notificationLogRepository.AddAsync(log, ct);
+
+        // G7 (review 2026-12-01): một request khác cùng thông báo vừa ghi log trước (hai lần gửi cùng lúc): trả đúng như nhánh "đã xử lý" ở trên.
+        if (await _notificationLogRepository.AddOrGetExistingAsync(log, ct) is { } winner)
+        {
+            var winnerDraft = await _transactionRepository.GetByNotificationLogIdAsync(command.UserId, winner.Id, ct);
+            return new NotificationAnalysisResultDto(winner.Id, winner.Status.ToString(), winnerDraft?.Id);
+        }
 
         var response = await AnalyzeOrMarkFailedAsync(command, log, ct);
 
@@ -180,7 +186,7 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
         await _notificationLogRepository.AddAiResultAsync(aiResult, ct);
 
         var outcome = pipelineResult == PipelineResult.Financial
-            && aiResult.AmountCents is > 0
+            && aiResult.AmountCents is > 0 and <= Common.MoneyLimits.MaxAmountCents   // G3: trần 100 tỷ như mọi đường nhập khác
             && aiResult.TransactionType is not null
                 ? await CreateDraftAsync(command, account, log, aiResult, now, ct)
                 : DraftOutcome.None;
@@ -260,7 +266,6 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             UserId = command.UserId,
             FinancialAccountId = account.Id,
             CategoryId = category?.Id,
-            NotificationLogId = log.Id,
             AmountCents = aiResult.AmountCents!.Value,
             TransactionType = aiResult.TransactionType!.Value,
             Source = TransactionSource.Notification,
@@ -272,6 +277,7 @@ public class AnalyzeNotificationCommandHandler : IAnalyzeNotificationCommandHand
             CreatedAt = now,
             UpdatedAt = now,
         };
+        BankEvent.Stamp(transaction, log, transaction.TransactedAt);
 
         var duplicates = _duplicates is null
             ? DuplicateMatch.None

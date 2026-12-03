@@ -46,6 +46,8 @@ public class FinancialAccountConfiguration : IEntityTypeConfiguration<FinancialA
             .HasDefaultValue(0L);
 
         builder.Property(a => a.BankBalanceAsOf).HasColumnName("bank_balance_as_of");
+        builder.Property(a => a.BankBalanceReceivedAt).HasColumnName("bank_balance_received_at");
+        builder.Property(a => a.BankBalanceTransactionId).HasColumnName("bank_balance_transaction_id");
 
         builder.Property(a => a.IncludeInForecast)
             .HasColumnName("include_in_forecast")

@@ -172,7 +172,7 @@ public class GroupFundScenarioTests : IClassFixture<AuthApiFactory>, IAsyncLifet
                 Id = Guid.NewGuid(), UserId = r.B.Id, FinancialAccountId = r.B.AccountId, CategoryId = r.Bills, AmountCents = 800_000, TransactionType = TransactionType.Debit,
                 Source = TransactionSource.Notification, Status = TransactionStatus.Draft, MerchantName = "EVN", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
             };
-            db.Transactions.Add(draft);
+            db.Transactions.Add(draft.WithBankEventKey(db));
             await db.SaveChangesAsync();
             return draft.Id;
         });

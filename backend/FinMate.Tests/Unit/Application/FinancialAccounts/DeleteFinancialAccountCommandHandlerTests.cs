@@ -42,7 +42,7 @@ public class DeleteFinancialAccountCommandHandlerTests
 
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(account);
-        _transactionRepository.Setup(r => r.HasAnyForAccountAsync(account.Id, It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.HasAnyForAccountAsync(userId, account.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var act = () => _handler.HandleAsync(new DeleteFinancialAccountCommand(userId, account.Id));
@@ -69,7 +69,7 @@ public class DeleteFinancialAccountCommandHandlerTests
 
         _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(account);
-        _transactionRepository.Setup(r => r.HasAnyForAccountAsync(account.Id, It.IsAny<CancellationToken>()))
+        _transactionRepository.Setup(r => r.HasAnyForAccountAsync(userId, account.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         FinancialAccount? updated = null;

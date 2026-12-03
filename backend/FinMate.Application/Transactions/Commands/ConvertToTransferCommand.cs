@@ -160,7 +160,9 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         {
             var wallet = await _accounts.GetByIdAsync(t.FinancialAccountId, command.UserId, ct)
                 ?? throw new NotFoundException("FinancialAccount", t.FinancialAccountId);
-            return Side(t) with { CoveredByBank = t.Status == TransactionStatus.Draft && wallet.BankBalanceCovers(t) };
+            // Vị từ chung cho mọi trạng thái (review 2026-12-01). Kết quả không đổi so với trước: TransferConversion vốn coi vế đã xác nhận là
+            // "đang tác động", nên một vế đã xác nhận mà đã gồm vẫn ra delta 0.
+            return Side(t) with { CoveredByBank = wallet.Covers(t) };
         }
 
         var plan = other is null
@@ -178,6 +180,14 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
         var before = sides.Where(t => t.Status == TransactionStatus.Confirmed).Select(RefundScopeSnapshot.Of).ToList();
         var rowsBefore = sides.Select(SnapshotRow.Of).ToList();
         var hintKind = await HintedKindAsync(userId, sides, ct);
+
+        // Vế nguồn của Transfer = chiều tiền ra (Greptile PR #55): mang khoá của thông báo tiền ra dù dòng nào được giữ. Chuyển một chiều tiền vào
+        // (không có chiều tiền ra) giữ khoá của chính nó: dòng vẫn là nguồn notification (CHECK chk_transactions_bank_event_key), và vị từ không thể
+        // coi nó "đã gồm" ở ví nguồn vì package khác (ví có mốc luôn có package riêng; ví tiền mặt không có mốc). Vế đích: giới hạn đã biết.
+        if (debit is not null)
+        {
+            BankEvent.UseKeyOf(debit, survivor);
+        }
 
         foreach (var (accountId, delta) in plan.BalanceDeltas.Where(d => d.Value != 0))
         {
@@ -305,11 +315,10 @@ public class ConvertToTransferCommandHandler : IConvertToTransferCommandHandler
     /// <summary><c>notification_log_id</c> là duy nhất: chuyển sang survivor thì phải gỡ khỏi bản bị gộp và lưu trước (như Phase 82).</summary>
     private async Task SaveAsync(Transaction survivor, Transaction? loser, Transaction? fee, CancellationToken ct)
     {
-        if (loser is not null && survivor.NotificationLogId is null && loser.NotificationLogId is { } log)
+        if (loser is not null && BankEvent.DetachLog(loser, survivor) is { } log)
         {
-            loser.NotificationLogId = null;
             await _transactions.UpdateAsync(loser, ct);
-            survivor.NotificationLogId = log;
+            BankEvent.AttachLog(survivor, log);
         }
 
         if (fee is not null)

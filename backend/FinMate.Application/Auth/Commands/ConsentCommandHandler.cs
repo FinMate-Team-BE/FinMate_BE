@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -10,6 +11,7 @@ namespace FinMate.Application.Auth.Commands;
 
 public class ConsentCommandHandler : IConsentCommandHandler
 {
+    private readonly ILogger<ConsentCommandHandler>? _logger;
     private readonly IUserRepository _userRepository;
     private readonly ICacheService _cacheService;
     private readonly ILegalVersionProvider _legal;
@@ -18,8 +20,10 @@ public class ConsentCommandHandler : IConsentCommandHandler
 
     public ConsentCommandHandler(
         IUserRepository userRepository, ICacheService cacheService, ILegalVersionProvider legal, ITrainingSampleService? trainingSamples = null,
-        IAuditLogService? audit = null)
+        IAuditLogService? audit = null,
+        ILogger<ConsentCommandHandler>? logger = null)
     {
+        _logger = logger;
         _audit = audit;
         _userRepository = userRepository;
         _cacheService = cacheService;
@@ -153,7 +157,7 @@ public class ConsentCommandHandler : IConsentCommandHandler
     {
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _userRepository.UpdateAsync(user, ct);
-        await _cacheService.RemoveAsync(CacheKeys.UserProfile(user.Id), ct);
+        await ProfileCache.TryInvalidateAsync(_cacheService, user.Id, _logger, ct);
         return UserProfileDto.From(user, await _legal.CurrentTermsVersionAsync(ct));
     }
 }

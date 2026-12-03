@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Transactions;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -14,20 +17,32 @@ public class RetryFailedNotificationJob
 {
     private const int MaxRetryCount = 3;
 
+    /// <summary>Request phân tích chờ AI tối đa 35 giây; một log còn Pending sau ngần này là của tiến trình đã chết (review 2026-12-01, G9).</summary>
+    private static readonly TimeSpan AbandonedAfter = TimeSpan.FromMinutes(10);
+
     private readonly INotificationLogRepository _notificationLogRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly ITransactionRepository _transactionRepository;
     private readonly IAIServiceClient _aiServiceClient;
     private readonly IDuplicateDetector? _duplicates;  // null: không so trùng (test cũ)
+    private readonly Persistence.FinMateDbContext? _context;   // null (test unit): không dọn change tracker sau một log lỗi
+    private readonly Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? _logger;
+    private readonly ISystemConfigProvider? _config;   // null (test unit): cửa sổ mặc định
 
     public RetryFailedNotificationJob(
         INotificationLogRepository notificationLogRepository,
         ICategoryRepository categoryRepository,
         ITransactionRepository transactionRepository,
         IAIServiceClient aiServiceClient,
-        IDuplicateDetector? duplicates = null)
+        IDuplicateDetector? duplicates = null,
+        Persistence.FinMateDbContext? context = null,
+        Microsoft.Extensions.Logging.ILogger<RetryFailedNotificationJob>? logger = null,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _duplicates = duplicates;
+        _context = context;
+        _logger = logger;
         _notificationLogRepository = notificationLogRepository;
         _categoryRepository = categoryRepository;
         _transactionRepository = transactionRepository;
@@ -36,10 +51,57 @@ public class RetryFailedNotificationJob
 
     public async Task RunAsync(CancellationToken ct = default)
     {
+        // F5: chỉ nhận log bỏ dở trong cửa sổ notifications.retryMaxAgeHours; cũ hơn thì đóng lại mà không phân tích.
+        var maxAgeHours = _config is null ? new NotificationSettings().RetryMaxAgeHours : (await _config.GetAsync(ct)).Document.Notifications.RetryMaxAgeHours;
+        var now = DateTimeOffset.UtcNow;
+        await _notificationLogRepository.MarkAbandonedPendingAsFailedAsync(now - AbandonedAfter, now.AddHours(-maxAgeHours), MaxRetryCount, ct);
         var failed = await _notificationLogRepository.GetFailedForRetryAsync(MaxRetryCount, ct);
 
         foreach (var log in failed)
         {
+            // Greptile PR #55: mỗi log một try riêng. Một log hỏng (lỗi bất ngờ) được ghi lại và job đi tiếp; trước đây exception thoát vòng lặp và
+            // chặn mọi log sau nó ở mọi lần chạy.
+            try
+            {
+                await RetryOneAsync(log, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                _logger?.LogWarning("Retrying notification log {LogId} failed: {ExceptionType}", log.Id, ex.GetType().Name);
+                await MarkFailedQuietlyAsync(log, ex, ct);
+            }
+        }
+    }
+
+    private async Task MarkFailedQuietlyAsync(NotificationLog log, Exception ex, CancellationToken ct)
+    {
+        try
+        {
+            _context?.ChangeTracker.Clear();   // bỏ các thay đổi dở của log hỏng, kẻo lượt lưu của log sau mang chúng theo
+            log.Status = NotificationLogStatus.Failed;
+            log.ErrorMessage = ex.GetType().Name;   // không lưu Exception.Message: có thể chứa nội dung thông báo
+            await _notificationLogRepository.UpdateAsync(log, ct);
+        }
+        catch (Exception inner) when (inner is not OperationCanceledException)
+        {
+            _logger?.LogWarning("Could not record the failure of notification log {LogId}: {ExceptionType}", log.Id, inner.GetType().Name);
+            _context?.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task RetryOneAsync(NotificationLog log, CancellationToken ct)
+    {
+        {
+            // Tiến trình cũ có thể đã chết SAU khi tạo nháp: chỉ đóng log, không tạo nháp thứ hai. Tính cả nháp đã bị xoá mềm (Greptile PR #55).
+            if (await _transactionRepository.AnyForNotificationLogAsync(log.UserId, log.Id, ct))
+            {
+                log.Status = NotificationLogStatus.Processed;
+                log.ProcessedAt = DateTimeOffset.UtcNow;
+                log.ErrorMessage = null;
+                await _notificationLogRepository.UpdateAsync(log, ct);
+                return;
+            }
+
             log.RetryCount++;
 
             try
@@ -74,11 +136,12 @@ public class RetryFailedNotificationJob
                 };
                 // Phase 81/83: như đường chính; job không gửi push, nháp dựng gợi ý khi app đọc nó.
                 (aiResult.RelationHint, aiResult.TransferKind, aiResult.DebtHintStrength) = Application.Notifications.NotificationHints.Parse(response.Extraction, aiResult.TransactionType);
+                await _notificationLogRepository.DeleteAiResultAsync(log.Id, ct);   // kết quả của tiến trình đã chết (G9)
                 await _notificationLogRepository.AddAiResultAsync(aiResult, ct);
 
                 // Phase 82: như đường chính, cờ trùng của AI không còn làm mất thông báo; job không gửi push, nháp nghi trùng chờ trong tab Chờ duyệt.
                 var duplicateOf = pipelineResult == PipelineResult.Financial
-                    && aiResult.AmountCents is > 0
+                    && aiResult.AmountCents is > 0 and <= FinMate.Application.Common.MoneyLimits.MaxAmountCents   // G3
                     && aiResult.TransactionType is not null
                     && log.FinancialAccountId is not null
                         ? await CreateDraftAsync(log, aiResult, ct)
@@ -111,7 +174,6 @@ public class RetryFailedNotificationJob
             UserId = log.UserId,
             FinancialAccountId = log.FinancialAccountId!.Value,
             CategoryId = category?.Id,
-            NotificationLogId = log.Id,
             AmountCents = aiResult.AmountCents!.Value,
             TransactionType = aiResult.TransactionType!.Value,
             Source = TransactionSource.Notification,
@@ -123,6 +185,7 @@ public class RetryFailedNotificationJob
             CreatedAt = now,
             UpdatedAt = now,
         };
+        BankEvent.Stamp(transaction, log, transaction.TransactedAt);
 
         if (_duplicates is not null
             && (await _duplicates.MarkSuspectedAsync(transaction, log.PackageName, aiResult.DuplicateRequestId, ct)).SameEventId is { } sameEvent)

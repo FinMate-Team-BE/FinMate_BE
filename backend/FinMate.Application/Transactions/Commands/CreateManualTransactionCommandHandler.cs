@@ -36,6 +36,8 @@ public class CreateManualTransactionCommandHandler : ICreateManualTransactionCom
 
     private readonly IAiLearningQueue? _learning;  // null (test cũ): gọi thẳng AI Service như trước
 
+    private readonly IDailySummaryRefresher? _summaries;  // null (test cũ): không chốt lại ngày cũ
+
     public CreateManualTransactionCommandHandler(
         ITransactionRepository transactionRepository,
         IFinancialAccountRepository financialAccountRepository,
@@ -55,10 +57,12 @@ public class CreateManualTransactionCommandHandler : ICreateManualTransactionCom
         IUserNotificationService? userNotifications = null,
         IItemMemoryService? itemMemory = null,
         IAiLearningQueue? learning = null,
-        IRecurringTrackingTrigger? recurringTracking = null)
+        IRecurringTrackingTrigger? recurringTracking = null,
+        IDailySummaryRefresher? summaries = null)
     {
         _learning = learning;
         _recurringTracking = recurringTracking;
+        _summaries = summaries;
         _itemMemory = itemMemory;
         _duplicates = duplicates;
         _groupLedger = groupLedger;
@@ -168,7 +172,7 @@ public class CreateManualTransactionCommandHandler : ICreateManualTransactionCom
         await _transactionRepository.AddAsync(transaction, ct);
         transaction.Category = category;
 
-        await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, command.TransactedAt, ct);
+        await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, command.TransactedAt);
 
         // SAU khi AddAsync đã lưu — xem ghi chú ở ConfirmTransactionCommandHandler.
         await _budgetAlertNotifier.SendAsync(budgetAlerts, ct);

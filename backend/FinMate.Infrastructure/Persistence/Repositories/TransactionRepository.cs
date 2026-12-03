@@ -56,6 +56,9 @@ public class TransactionRepository : ITransactionRepository
             .FirstOrDefaultAsync(ct);
     }
 
+    public Task<bool> AnyForNotificationLogAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default)
+        => _context.Transactions.IgnoreQueryFilters().AnyAsync(t => t.UserId == userId && t.NotificationLogId == notificationLogId, ct);
+
     public Task<Transaction?> GetByNotificationLogIdAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default)
         => _context.Transactions
             .Include(t => t.Category)
@@ -158,27 +161,49 @@ public class TransactionRepository : ITransactionRepository
 
     // Phải xét cả counter_account_id: ví chỉ từng đứng ở vế ĐÍCH của một transfer vẫn là ví
     // đang có giao dịch. Bỏ sót vế này thì guard xóa ví lọt, và FK Restrict sẽ ném lỗi DB thô.
-    public Task<bool> HasAnyForAccountAsync(Guid financialAccountId, CancellationToken ct = default)
+    // Lọc theo user (review 2026-12-01, TP1): một dòng của người khác trỏ nhầm vào ví này không được chặn chủ ví xoá nó.
+    public Task<bool> HasAnyForAccountAsync(Guid userId, Guid financialAccountId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(
-            t => t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId,
+            t => t.UserId == userId && (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId),
             ct);
 
-    public Task<bool> HasConfirmedAfterAsync(Guid financialAccountId, DateTimeOffset after, Guid excludeId, CancellationToken ct = default)
-        => _context.Transactions.AnyAsync(
-            t => (t.FinancialAccountId == financialAccountId || t.CounterAccountId == financialAccountId)
-                 && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null && t.TransactedAt > after,
-            ct);
+    public async Task<bool> HasConfirmedNewerAsync(
+        Guid userId, Guid financialAccountId, DateTimeOffset bankAt, DateTimeOffset? receivedAt, Guid excludeId, CancellationToken ct = default)
+    {
+        // Greptile PR #55: thứ tự do BankEventOrder quyết (khoảng theo độ chính xác, chồng nhau thì so lúc nhận), không phải so timestamp thô trong
+        // SQL. SQL chỉ lọc ứng viên cùng ví có thể mới hơn (theo index), rồi so từng ứng viên bằng chính hàm đó.
+        var notBefore = BankEventOrder.EarliestStartOfAnythingAfter(bankAt);
+        foreach (var counterLeg in new[] { false, true })
+        {
+            var candidates = await ConfirmedNewerQuery(userId, financialAccountId, notBefore, excludeId, counterLeg)
+                .Select(t => new { At = t.BankTransactedAt ?? t.TransactedAt, t.BankReceivedAt })
+                .ToListAsync(ct);
+            if (candidates.Any(c => BankEventOrder.Compare(c.At, c.BankReceivedAt, bankAt, receivedAt) == BankEventOrdering.After))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Ứng viên một vế của <see cref="HasConfirmedNewerAsync"/>: đã xác nhận, cùng ví, bắt đầu không sớm hơn <paramref name="notBefore"/>. Hai câu
+    /// riêng thay vì "nguồn OR đích" (ultrareview PR #55, F7): với OR, Postgres chỉ tìm theo thời gian và lọc ví sau. Mỗi câu tìm trong index của nó
+    /// (<c>ix_transactions_account_bank_event</c> / <c>ix_transactions_counter_bank_event</c>, theo ví và <c>COALESCE(bank_transacted_at,
+    /// transacted_at)</c>). Tách ra để test EXPLAIN đúng câu SQL thật.
+    /// </summary>
+    internal IQueryable<Transaction> ConfirmedNewerQuery(Guid userId, Guid financialAccountId, DateTimeOffset notBefore, Guid excludeId, bool counterLeg)
+    {
+        var leg = counterLeg
+            ? _context.Transactions.Where(t => t.CounterAccountId == financialAccountId)
+            : _context.Transactions.Where(t => t.FinancialAccountId == financialAccountId);
+        return leg.Where(t => t.UserId == userId && t.Id != excludeId && t.Status == TransactionStatus.Confirmed && t.DeletedAt == null
+                              && (t.BankTransactedAt ?? t.TransactedAt) >= notBefore);
+    }
 
     public Task<bool> HasAnyForCategoryAsync(Guid categoryId, CancellationToken ct = default)
         => _context.Transactions.AnyAsync(t => t.CategoryId == categoryId, ct);
-
-    public async Task<long> SumConfirmedSpendAsync(
-        Guid userId,
-        Guid? categoryId,
-        DateTimeOffset from,
-        DateTimeOffset to,
-        CancellationToken ct = default)
-        => Math.Max(0, await SumNetSpendAsync(BudgetSpendScope.Personal(userId, categoryId, from, to), [], ct));
 
     public async Task<long> SumNetSpendAsync(Expression<Func<Transaction, bool>> scope, IReadOnlyCollection<Guid> excludeTransactionIds, CancellationToken ct = default)
     {
@@ -248,13 +273,7 @@ public class TransactionRepository : ITransactionRepository
         var original = await _context.Transactions.Include(t => t.Category).FirstAsync(t => t.Id == originalId, ct);
         await _context.Entry(original).ReloadAsync(ct);
 
-        var result = await work(original);
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(ct);
-        }
-
-        return result;
+        return await CommitOwnedAsync(transaction, () => work(original), ct);
     }
 
     public async Task<IReadOnlyList<Transaction>> ListByIdsAsync(Guid userId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
@@ -375,6 +394,7 @@ public class TransactionRepository : ITransactionRepository
     public async Task<T> RunPreviewAsync<T>(Func<Task<T>> work, CancellationToken ct = default)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        _context.AfterCommit.Arm();   // bản xem trước luôn rollback: việc hoãn bị bỏ, không chốt lại gì
         try
         {
             return await work();
@@ -382,6 +402,7 @@ public class TransactionRepository : ITransactionRepository
         finally
         {
             await transaction.RollbackAsync(CancellationToken.None);
+            _context.AfterCommit.Discard();
             _context.ChangeTracker.Clear();
         }
     }
@@ -418,13 +439,33 @@ public class TransactionRepository : ITransactionRepository
             await _context.Entry(row).ReloadAsync(ct);
         }
 
-        var result = await work(rows.ToDictionary(t => t.Id));
-        if (transaction is not null)
+        return await CommitOwnedAsync(transaction, () => work(rows.ToDictionary(t => t.Id)), ct);
+    }
+
+    /// <summary>
+    /// Chạy <paramref name="work"/>; nếu chính lời gọi này sở hữu transaction thì commit, rồi chạy các việc đã hoãn tới sau commit (F4). Lỗi thì bỏ
+    /// các việc đã hoãn. Không sở hữu (đang lồng trong transaction khác) thì để người sở hữu lo.
+    /// </summary>
+    private async Task<T> CommitOwnedAsync<T>(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? owned, Func<Task<T>> work, CancellationToken ct)
+    {
+        if (owned is null)
         {
-            await transaction.CommitAsync(ct);
+            return await work();
         }
 
-        return result;
+        _context.AfterCommit.Arm();
+        try
+        {
+            var result = await work();
+            await owned.CommitAsync(ct);
+            await _context.AfterCommit.RunAsync(ct);
+            return result;
+        }
+        catch
+        {
+            _context.AfterCommit.Discard();
+            throw;
+        }
     }
 
     public async Task<IReadOnlyList<RefundCandidate>> FindRefundCandidatesAsync(RefundCandidateQuery query, CancellationToken ct = default)

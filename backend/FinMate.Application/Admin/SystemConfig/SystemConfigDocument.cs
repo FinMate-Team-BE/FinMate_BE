@@ -955,6 +955,16 @@ public sealed record TransferSettings
     };
 }
 
+/// <summary>Thông báo ngân hàng phía server (ultrareview PR #55, F5).</summary>
+public sealed record NotificationSettings
+{
+    /// <summary>
+    /// Job thử lại chỉ phân tích lại log <c>Pending</c> bị bỏ dở trong chừng này giờ. Log cũ hơn được đóng lại mà không gửi AI: sự kiện đã quá cũ để
+    /// thành một nháp có ích, và sau 90 ngày nội dung gốc đã bị xoá.
+    /// </summary>
+    public int RetryMaxAgeHours { get; init; } = 48;
+}
+
 /// <summary>Ảnh chụp lúc gộp / chuyển đổi (Phase 83, phần B, S5): giữ đủ lâu để hoàn tác, không lâu hơn (tối thiểu hoá dữ liệu).</summary>
 public sealed record SnapshotSettings
 {
@@ -1082,6 +1092,7 @@ public sealed record SystemConfigDocument
     public ThemeSettings Theme { get; init; } = new();
     public QrTransferSettings QrTransfer { get; init; } = new();
     public NotificationPipelineSettings NotificationPipeline { get; init; } = new();
+    public NotificationSettings Notifications { get; init; } = new();
     public FinanceMethodSettings FinanceMethods { get; init; } = new();
     public ForecastSettings Forecast { get; init; } = new();
     public GroupSettings Groups { get; init; } = new();

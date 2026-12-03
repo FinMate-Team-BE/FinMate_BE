@@ -161,6 +161,7 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             : (await _loanSync.SplitInterestOfAsync(command.UserId, a.Id, ct), await _loanSync.SplitInterestOfAsync(command.UserId, b.Id, ct));
         MergePolicy.EnsureMergeable(
             a, b, survivor, new MergeFacts(loserRefunded, qrA is not null, qrB is not null, transfers.MaxFeeCents, transfers.MaxFeePercent, interestA, interestB));
+
         if (survivor.TransactionType == TransactionType.Transfer)
         {
             if (_loanSync is not null)
@@ -177,6 +178,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             return await MergeIntoTransferAsync(command.UserId, survivor, loser, otherQr, transferQr, ct);
         }
 
+        // Review 2026-12-01: bên giữ lại mang khoá sự kiện ngân hàng của bên bị gộp (nếu chính nó chưa có), TRƯỚC khi tính số dư, để vị từ "đã gồm"
+        // nhìn thấy đúng sự kiện ngân hàng của cặp này. Gộp vào chuyển ví có luật riêng (MergeIntoTransferAsync).
+        BankEvent.CopyKey(loser, survivor);
+
         var chosen = await ChosenCategoryAsync(command, ct);
         var before = new[] { survivor, loser }.Where(t => t.Status == TransactionStatus.Confirmed).Select(RefundScopeSnapshot.Of).ToList();
         var feedback = await FeedbackBaseAsync(command.UserId, survivor, loser, ct);
@@ -188,13 +193,17 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         var receiptMoves = await _receipts.GetLinkedScanIdAsync(loser.Id, command.UserId, ct) is not null
             && await _receipts.GetLinkedScanIdAsync(survivor.Id, command.UserId, ct) is null;
 
+        // Phần mỗi bên ĐANG tác động lên ví, chụp TRƯỚC khi khoản vay đổi số tiền của bên thắng (review 2026-12-01, G15): hoàn đúng số đã trừ.
+        var survivorApplied = await AppliedAsync(command.UserId, survivor, ct);
+        var loserApplied = await AppliedAsync(command.UserId, loser, ct);
+
         // Phase 90 (D7, Q14): liên kết khoản vay ở lại trên bên thắng. TRƯỚC khi chuyển số dư: dòng đã tách lãi đổi số tiền của bên thắng về phần gốc.
         var keepsLoan = _loanSync is not null && await _loanSync.MergeAsync(command.UserId, loser, survivor, now, ct);
         if (_recurringPayments is not null)
         {
             await _recurringPayments.OnMergedAsync(command.UserId, loser, survivor, now, ct);   // Phase 92 (BR-INS-03): kỳ đã trả sang bản giữ lại
         }
-        await MoveMoneyAsync(command.UserId, survivor, loser, fields.AccountId, now, ct);
+        await MoveMoneyAsync(command.UserId, survivor, loser, survivorApplied, loserApplied, fields.AccountId, now, ct);
         var moved = await ApplyFieldsAsync(survivor, loser, fields, chosen, now, ct);
         if (keepsLoan)
         {
@@ -237,13 +246,29 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
     private async Task<Outcome> MergeIntoTransferAsync(
         Guid userId, Transaction transfer, Transaction notice, QrTransferIntent? noticeQr, QrTransferIntent? transferQr, CancellationToken ct)
     {
+        // Chuyển ví mang khoá của thông báo TIỀN RA (Greptile PR #55), kể cả khi một thông báo tiền vào đã gộp vào trước. Chưa có thông báo tiền ra thì
+        // mang khoá của thông báo tiền vào (CopyKey, như chuyển đổi một chiều): package của nó chỉ ra ví đích, nên vị từ nhận đúng vế đích (PR #55).
+        if (notice.TransactionType == TransactionType.Debit)
+        {
+            BankEvent.UseKeyOf(notice, transfer);
+        }
+        else
+        {
+            BankEvent.CopyKey(notice, transfer);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var before = new[] { transfer, notice }.Where(t => t.Status == TransactionStatus.Confirmed).Select(RefundScopeSnapshot.Of).ToList();
         var rowsBefore = new[] { transfer, notice }.Select(SnapshotRow.Of).ToList();
         var receiptMoves = await _receipts.GetLinkedScanIdAsync(notice.Id, userId, ct) is not null
             && await _receipts.GetLinkedScanIdAsync(transfer.Id, userId, ct) is null;
 
-        if (notice.Status == TransactionStatus.Confirmed)
+        // Review 2026-12-01 (G14): số dư lấy từ ngân hàng đã gồm thông báo thì nó không tác động gì để hoàn, và đã gồm cả phí: dòng phí vẫn được tạo
+        // (là chi tiêu thật) nhưng không trừ ví lần nữa.
+        var noticeWallet = await _accounts.GetByIdAsync(notice.FinancialAccountId, userId, ct)
+            ?? throw new NotFoundException("FinancialAccount", notice.FinancialAccountId);
+        var noticeCovered = noticeWallet.Covers(notice);
+        if (notice.Status == TransactionStatus.Confirmed && !noticeCovered)
         {
             await AdjustAsync(userId, notice.FinancialAccountId, -Signed(notice), now, ct);
         }
@@ -256,7 +281,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
             {
                 fee = TransferFee.Build(
                     userId, transfer.Id, notice, transfer.FinancialAccountId, feeCents, await _categories.GetSystemBySlugAsync(TransferFee.CategorySlug, ct), now);
-                await AdjustAsync(userId, transfer.FinancialAccountId, -feeCents, now, ct);
+                if (!noticeCovered)
+                {
+                    await AdjustAsync(userId, transfer.FinancialAccountId, -feeCents, now, ct);
+                }
             }
 
             transfer.TransactedAt = notice.TransactedAt;
@@ -345,27 +373,43 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
         return new CategoryFeedback(bank.Id, account?.PackageName ?? "unknown", bank.Category?.Slug, null);
     }
 
-    /// <summary>
-    /// Số dư: bản bị gộp đã xác nhận thì trả lại ví của nó (đường hoàn tác của xoá); survivor đã xác nhận thì rút khỏi ví cũ rồi áp vào ví mới
-    /// (chuyển số dư nếu đổi ví); survivor còn là nháp thì được xác nhận và áp vào ví mới lần đầu.
-    /// </summary>
-    private async Task MoveMoneyAsync(Guid userId, Transaction survivor, Transaction loser, Guid targetAccountId, DateTimeOffset now, CancellationToken ct)
+    /// <summary>Phần <paramref name="t"/> đang tác động lên ví: đã xác nhận và số dư lấy từ ngân hàng chưa gồm nó → δ; ngược lại 0.</summary>
+    private readonly record struct Applied(Guid AccountId, long Delta);
+
+    private async Task<Applied> AppliedAsync(Guid userId, Transaction t, CancellationToken ct)
     {
-        if (loser.Status == TransactionStatus.Confirmed)
+        if (t.Status != TransactionStatus.Confirmed)
         {
-            await AdjustAsync(userId, loser.FinancialAccountId, -Signed(loser), now, ct);
+            return new Applied(t.FinancialAccountId, 0);
         }
 
-        if (survivor.Status == TransactionStatus.Confirmed)
-        {
-            await AdjustAsync(userId, survivor.FinancialAccountId, -Signed(survivor), now, ct);
-        }
+        var wallet = await _accounts.GetByIdAsync(t.FinancialAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", t.FinancialAccountId);
+        return new Applied(t.FinancialAccountId, wallet.Covers(t) ? 0 : Signed(t));
+    }
 
-        // Cặp này chưa tác động ví nào (cả hai còn nháp) mà số dư lấy từ ngân hàng đã gồm sự kiện đó: xác nhận survivor không được cộng/trừ nữa.
-        // Có bản đã xác nhận thì phần nó đang tác động được chuyển sang survivor như thường.
+    /// <summary>
+    /// Số dư (review 2026-12-01, vị từ "số ngân hàng đã gồm"): hoàn phần mỗi bên ĐANG tác động (0 nếu số ngân hàng đã gồm nó), rồi áp bên thắng vào
+    /// ví đích, trừ khi sự kiện ngân hàng của cặp đã nằm trong số dư lấy từ ngân hàng của ví đích (G13: trước đây chỉ xét khi bên thắng còn là nháp).
+    /// </summary>
+    private async Task MoveMoneyAsync(
+        Guid userId, Transaction survivor, Transaction loser, Applied survivorApplied, Applied loserApplied, Guid targetAccountId, DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await AdjustAsync(userId, loserApplied.AccountId, -loserApplied.Delta, now, ct);
+        await AdjustAsync(userId, survivorApplied.AccountId, -survivorApplied.Delta, now, ct);
+
         var wallet = await _accounts.GetByIdAsync(targetAccountId, userId, ct) ?? throw new NotFoundException("FinancialAccount", targetAccountId);
-        var inBankBalance = survivor.Status == TransactionStatus.Draft && loser.Status != TransactionStatus.Confirmed
-            && (wallet.BankBalanceCovers(survivor) || wallet.BankBalanceCovers(loser));
+        // Sự kiện ngân hàng của cặp (bên nào cũng được) đã nằm trong số dư lấy từ ngân hàng của ví đích chưa: chỉ hỏi Covers, không tự chọn "bên ngân
+        // hàng" bằng IsBankReported (PR #55).
+        var survivorCovered = wallet.Covers(BankEvent.In(survivor, targetAccountId));
+        var loserCovered = !survivorCovered && wallet.Covers(BankEvent.In(loser, targetAccountId));
+        var inBankBalance = survivorCovered || loserCovered;
+        if (loserCovered)
+        {
+            // Greptile PR #55: không trừ ví nhờ khoá của bên bị gộp, nên bên giữ lại phải mang chính khoá đó; xoá hay sửa nó sau này mới không hoàn
+            // lại khoản chưa từng trừ.
+            BankEvent.KeepCoveredKey(loser, survivor);
+        }
 
         var target = await AdjustAsync(userId, targetAccountId, inBankBalance ? 0 : Signed(survivor), now, ct);
         survivor.FinancialAccount = target;
@@ -476,11 +520,10 @@ public class MergeTransactionsCommandHandler : IMergeTransactionsCommandHandler
     /// </summary>
     private async Task SaveAsync(Guid userId, Transaction survivor, Transaction loser, CancellationToken ct)
     {
-        if (survivor.NotificationLogId is null && loser.NotificationLogId is { } log)
+        if (BankEvent.DetachLog(loser, survivor) is { } log)
         {
-            loser.NotificationLogId = null;
             await _transactions.UpdateAsync(loser, ct);
-            survivor.NotificationLogId = log;
+            BankEvent.AttachLog(survivor, log);
         }
 
         await _transactions.UpdateAsync(survivor, ct);

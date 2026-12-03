@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Threading.RateLimiting;
+using FinMate.Application.Common.Models;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace FinMate.API.Middleware;
@@ -19,9 +22,16 @@ public static class RateLimitingMiddleware
     /// <summary>Hạn mức riêng cho agent: mỗi lượt hỏi tốn token LLM nên chặt hơn mức chung; cộng dồn với GlobalLimiter như mọi policy.</summary>
     public const string AgentPolicy = "agent";
 
+    /// <summary>Điều chỉnh số dư thủ công (review 2026-12-01, Q1): theo người dùng, chặt hơn mức chung vì mỗi lượt ghi đè số dư và bỏ mốc ngân hàng.</summary>
+    public const string BalanceAdjustmentPolicy = "balance-adjustment";
+
+    /// <summary>Mã lỗi của mọi 429 do bộ giới hạn tần suất trả ra (mobile handoff 2026-12-02).</summary>
+    public const string RateLimitedCode = "RATE_LIMITED";
+
     private const int DefaultPermitPerMinute = 120;
     private const int AuthPermitPerMinute = 10;
     private const int AgentPermitPerMinute = 20;
+    private const int BalanceAdjustmentPermitPerMinute = 5;
 
     public static IServiceCollection AddFinMateRateLimiting(
         this IServiceCollection services, IConfiguration configuration)
@@ -31,10 +41,15 @@ public static class RateLimitingMiddleware
         var defaultPermit = Read(configuration, "RATE_LIMIT_DEFAULT_PER_MINUTE", DefaultPermitPerMinute);
         var authPermit = Read(configuration, "RATE_LIMIT_AUTH_PER_MINUTE", AuthPermitPerMinute);
         var agentPermit = Read(configuration, "RATE_LIMIT_AGENT_PER_MINUTE", AgentPermitPerMinute);
+        var balanceAdjustmentPermit = Read(configuration, "RATE_LIMIT_BALANCE_ADJUSTMENT_PER_MINUTE", BalanceAdjustmentPermitPerMinute);
 
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            // Mobile handoff 2026-12-02: mặc định 429 có body rỗng, khác envelope mọi lỗi khác dùng. Trả envelope chuẩn (RATE_LIMITED) và
+            // Retry-After (giây thật tới cuối cửa sổ hiện tại) để app biết chờ bao lâu. Không đổi ngưỡng nào.
+            options.OnRejected = WriteRejectionAsync;
 
             // GlobalLimiter chứ KHÔNG phải một policy gắn qua RequireRateLimiting():
             // metadata của endpoint thắng metadata do convention thêm vào, nên gắn policy mặc
@@ -69,9 +84,35 @@ public static class RateLimitingMiddleware
                         Window = TimeSpan.FromMinutes(1),
                         PermitLimit = agentPermit,
                     }));
+
+            options.AddPolicy(BalanceAdjustmentPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: PartitionKeyFor(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        Window = TimeSpan.FromMinutes(1),
+                        PermitLimit = balanceAdjustmentPermit,
+                    }));
         });
 
         return services;
+    }
+
+    private static readonly JsonSerializerOptions EnvelopeJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken ct)
+    {
+        // Retry-After lấy thẳng từ lease (số giây thật tới cuối cửa sổ, làm tròn lên), không có trần. Mọi chính sách ở đây (chung, auth, agent,
+        // balance-adjustment) là cửa sổ cố định 1 phút, nên giá trị luôn ≤ 60; thêm chính sách cửa sổ dài hơn thì không phải sửa gì ở đây.
+        // Lease không báo thời điểm thì lấy cả cửa sổ (không bao giờ hứa sớm hơn thật). Giới hạn nghiệp vụ (TooManyRequestsException, cửa sổ tới
+        // 24 giờ) đi qua ExceptionHandlingMiddleware, nơi đặt Retry-After từ RetryAt.
+        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var after) && after > TimeSpan.Zero ? after : TimeSpan.FromMinutes(1);
+        var response = context.HttpContext.Response;
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.ContentType = "application/json";
+        response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+        var body = ApiResponse<object>.Fail(new ApiError(RateLimitedCode, "Bạn thao tác quá nhanh. Vui lòng thử lại sau."));
+        await response.WriteAsync(JsonSerializer.Serialize(body, EnvelopeJson), ct);
     }
 
     /// <summary>

@@ -85,11 +85,17 @@ public class DeleteTransactionCommandHandler : IDeleteTransactionCommandHandler
 
         if (wasConfirmed)
         {
-            // Hoàn MỌI vế số dư (Phase 85, S6): transfer thường trả cả ví đích, transfer gắn quỹ theo đúng hướng của nó.
+            // Hoàn MỌI vế số dư (Phase 85, S6): transfer thường trả cả ví đích, transfer gắn quỹ theo đúng hướng của nó. Vế mà số dư lấy từ ngân hàng
+            // đã gồm thì không hoàn (review 2026-12-01, Quyết định 1): xoá một dòng không đổi được tiền thật ngân hàng đã báo.
             foreach (var leg in TransferLegs.Of(transaction))
             {
                 var account = await _financialAccountRepository.GetByIdAsync(leg.AccountId, command.UserId, ct)
                     ?? throw new NotFoundException("FinancialAccount", leg.AccountId);
+                if (account.Covers(transaction))
+                {
+                    continue;
+                }
+
                 account.BalanceCents -= leg.DeltaCents;
                 account.UpdatedAt = now;
             }
@@ -127,7 +133,7 @@ public class DeleteTransactionCommandHandler : IDeleteTransactionCommandHandler
 
         if (wasConfirmed)
         {
-            await TransactionBudgetDelta.InvalidateSummaryAsync(_cache, command.UserId, transaction.TransactedAt, ct);
+            await TransactionBudgetDelta.AfterWriteAsync(_cache, _summaries, command.UserId, ct, transaction.TransactedAt);
         }
 
         if (_fundSync is not null && transaction.GroupFundEntryId is not null)
@@ -179,8 +185,11 @@ public class DeleteTransactionCommandHandler : IDeleteTransactionCommandHandler
         {
             var account = await _financialAccountRepository.GetByIdAsync(refund.FinancialAccountId, userId, ct)
                 ?? throw new NotFoundException("FinancialAccount", refund.FinancialAccountId);
-            account.BalanceCents -= refund.AmountCents;   // khoản hoàn là tiền vào: xoá thì lấy lại
-            account.UpdatedAt = now;
+            if (!account.Covers(refund))   // số ngân hàng đã gồm khoản hoàn thì xoá không đổi ví (review 2026-12-01)
+            {
+                account.BalanceCents -= refund.AmountCents;   // khoản hoàn là tiền vào: xoá thì lấy lại
+                account.UpdatedAt = now;
+            }
 
             var before = new List<Refunds.RefundScopeSnapshot> { Refunds.RefundScopeSnapshot.Of(refund) };
             List<Domain.Entities.Transaction> pending = [refund];
