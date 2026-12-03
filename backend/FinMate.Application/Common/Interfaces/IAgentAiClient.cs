@@ -32,7 +32,8 @@ public sealed record AgentPlanStep(string Tool, JsonElement Args);
 public sealed record AgentUsage(int InputTokens, int OutputTokens, string Provider, string Model);
 
 /// <param name="Clarify">Có thì dừng và hỏi lại người dùng đúng câu này; không chạy công cụ.</param>
-public sealed record AgentPlanResult(string Intent, IReadOnlyList<AgentPlanStep> Steps, string? Clarify, AgentUsage? Usage);
+/// <param name="RefusalText">Có thì bộ lập kế hoạch từ chối câu này (vd xin tư vấn đầu tư mà cổng cụm từ để lọt): trả đúng câu này, không chạy công cụ.</param>
+public sealed record AgentPlanResult(string Intent, IReadOnlyList<AgentPlanStep> Steps, string? Clarify, AgentUsage? Usage, string? RefusalText = null);
 
 public sealed record AgentClaim(string Text, IReadOnlyList<string> EvidenceIds);
 

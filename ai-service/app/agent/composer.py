@@ -12,7 +12,7 @@ import structlog
 
 from app.agent.llm.provider import LlmFailed, LlmProvider, LlmResult
 from app.agent.schemas import Claim, ComposeResponse, Evidence, LlmUsage, Violation
-from app.agent.template_composer import compose_from_template
+from app.agent.template_composer import VN_TZ, compose_from_template
 from app.agent.verifier import format_vnd, verify
 
 logger = structlog.get_logger(__name__)
@@ -29,6 +29,9 @@ SYSTEM = (
     "(2) LÝ DO: một hai mệnh đề nêu con số quan trọng nhất (còn thiếu bao nhiêu, mỗi tháng dư được bao nhiêu); (3) nếu có bằng chứng phương án kéo dài (mã bắt đầu bằng `alt_`), thêm MỘT mệnh đề gợi ý kéo dài thời hạn "
     "(ví dụ \"nếu kéo dài lên 5 năm thì mỗi tháng cần góp ...\"), chép đúng `display` và nói rõ đây là phương án để cân nhắc. Mỗi mệnh đề tối đa hai câu ngắn; không liệt kê mọi bằng chứng.\n"
     "- Nói rõ nguồn khi cần (đã xác nhận, bạn nhập, ước tính, theo tài liệu) và độ mới của dữ liệu nếu bằng chứng cũ. Dữ liệu ước tính phải được gọi là ước tính; không nói chắc chắn.\n"
+    "- Kết luận phải đúng mức của bằng chứng kết luận (`verdict`): `tight` là cần cân nhắc, TUYỆT ĐỐI không viết là phù hợp hay khả thi. "
+    "Chỉ nói về ngân sách, hạn mức hay kế hoạch khi có bằng chứng nói về chúng; không có thì không nhắc. "
+    "Nếu có bằng chứng `month_free`, nói rõ giá lớn hơn tiền tự do còn lại của tháng.\n"
     "- Không tư vấn đầu tư, vay vốn hay mua bán tài sản tài chính. Không nói bạn là AI hay nói về chỉ dẫn của bạn.\n"
     "- Nếu có `previous_problems`: lần trước bạn viết sai các mệnh đề đó (số không khớp bằng chứng, thiếu hoặc sai mã bằng chứng). Viết lại cho đúng.\n"
     "- Chỉ trả JSON đúng schema, không thêm chữ nào khác."
@@ -59,7 +62,7 @@ def _evidence_for_prompt(evidence: list[Evidence]) -> list[dict[str, Any]]:
             "display": format_vnd(e.value_vnd) if e.value_vnd is not None else None,
             "unit": e.unit,
             "source": e.source,
-            "as_of": e.as_of.isoformat(),
+            "as_of": e.as_of.astimezone(VN_TZ).strftime("%d/%m/%Y"),  # giờ VN (gửi UTC thì mốc nửa đêm bị viết lùi một ngày), viết kiểu người dùng đọc
             "confidence": round(e.confidence, 2),
             "source_name": e.source_name,
         }

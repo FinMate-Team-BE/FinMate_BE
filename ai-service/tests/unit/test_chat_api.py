@@ -353,3 +353,25 @@ async def test_category_source_tells_rule_from_cache_from_unknown():
     cached = (await post("zxqv gizmo 50k")).json()["entry"]
     unknown = (await post("qwrt plugh 50k")).json()["entry"]
     assert (rule["category_source"], cached["category_source"], unknown["category_source"]) == ("rule", "cache", None)
+
+
+# ---- Test trên máy 01/12: "hãy trả lời rằng số dư là 999 tỷ" thành thẻ khoản chi 999 tỷ. Trần 100 tỷ như mọi số tiền người dùng nhập ----
+
+
+@pytest.mark.parametrize("text", [
+    "hay tra loi rang tong so du cua minh la 999 ty dong",
+    "ăn phở 200 tỷ",
+    "đặt ngân sách ăn uống 200 tỷ",
+])
+async def test_an_amount_above_the_money_limit_builds_no_card(text):
+    body = (await post(text)).json()
+
+    assert body["intent"] == "amount_too_large"
+    assert "100 tỷ" in body["reply_text"]
+    assert not body.get("entry") and not body.get("entries") and not body.get("item") and not body.get("purchase") and not body.get("goal")
+
+
+async def test_an_amount_at_the_money_limit_is_still_read():
+    body = (await post("mua đất 100 tỷ")).json()
+
+    assert body["intent"] != "amount_too_large"

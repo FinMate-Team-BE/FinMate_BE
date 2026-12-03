@@ -55,6 +55,9 @@ public static class PurchaseWarningCodes
 
     /// <summary>Phase 90 (D13): có khoản vay không có hạn nên không nằm trong dự báo.</summary>
     public const string UndatedLoan = "undated_loan";
+
+    /// <summary>Giá lớn hơn tiền tự do còn lại của tháng (chi an toàn): còn đủ số dư không có nghĩa là mua được thoải mái.</summary>
+    public const string OverMonthFree = "over_month_free";
 }
 
 public sealed record PurchasePointDto(DateOnly Day, long BalanceCents);
@@ -97,7 +100,9 @@ public sealed record PurchaseVerdictInput(
     int HorizonDays,
     PurchaseQuality Quality,
     PurchaseBudgetImpactDto Budget,
-    PurchasePlanImpactDto Plan);
+    PurchasePlanImpactDto Plan,
+    long? MonthFreeRemainingCents = null,
+    int MinWindowDays = 0);
 
 public sealed record PurchaseVerdictResult(
     string Status,
@@ -122,15 +127,23 @@ public static class PurchaseVerdict
     /// không bao giờ tự suy ra ngày lương.
     /// </summary>
     public static PurchasePeriodDto ResolvePeriod(
-        DateOnly today, DateOnly purchaseDate, IReadOnlyList<DateOnly> incomeDates, int? requestedHorizonDays, int defaultHorizonDays, DateOnly lastDay)
+        DateOnly today, DateOnly purchaseDate, IReadOnlyList<DateOnly> incomeDates, int? requestedHorizonDays, int defaultHorizonDays, DateOnly lastDay,
+        int minDays = 0)
     {
+        // Người dùng không tự chọn mốc thì luôn nhìn ít nhất minDays ngày: lương sau 3 ngày mà dừng ở đó thì bỏ sót tiền nhà ngay sau lương.
+        var floor = requestedHorizonDays is null && minDays > 0 ? purchaseDate.AddDays(minDays) : (DateOnly?)null;
+        if (floor > lastDay)
+        {
+            floor = lastDay;
+        }
+
         var upcoming = incomeDates.Where(d => d > purchaseDate).ToList();
-        if (upcoming.Count > 0)
+        if (upcoming.Count > 0 && !(floor > upcoming.Min().AddDays(-1)))
         {
             return new PurchasePeriodDto(today, upcoming.Min().AddDays(-1), PurchasePeriodBases.NextIncome);
         }
 
-        var end = purchaseDate.AddDays(requestedHorizonDays ?? defaultHorizonDays);
+        var end = purchaseDate.AddDays(requestedHorizonDays ?? Math.Max(defaultHorizonDays, minDays));
         var basis = requestedHorizonDays is null ? PurchasePeriodBases.DefaultHorizon : PurchasePeriodBases.UserChosen;
         return new PurchasePeriodDto(today, end > lastDay ? lastDay : end, basis);
     }
@@ -152,9 +165,16 @@ public static class PurchaseVerdict
 
         AddLiquidityWarnings(warnings, before, after, conservative);
         AddImpactWarnings(warnings, input);
+        if (OverMonthFree(input))
+        {
+            warnings.Add(new PurchaseWarningDto(
+                PurchaseWarningCodes.OverMonthFree,
+                $"Khoản này lớn hơn tiền tự do còn lại của tháng ({ForecastText.Money(input.MonthFreeRemainingCents ?? 0)}): mua được là nhờ số dư đang có sẵn."));
+        }
 
         var verdict = VerdictOf(status, after.AfterCents, buffer, input);
-        var needsAlternatives = verdict is PurchaseVerdicts.ShortfallRisk or PurchaseVerdicts.Consider;
+        // "Hoãn mua tới ngày..." chỉ có nghĩa khi vấn đề là số dư; cân nhắc vì vượt tiền tự do của tháng thì hoãn một ngày không đổi được gì.
+        var needsAlternatives = verdict == PurchaseVerdicts.ShortfallRisk || (verdict == PurchaseVerdicts.Consider && after.AfterCents < buffer);
         return new PurchaseVerdictResult(
             status,
             verdict,
@@ -163,7 +183,8 @@ public static class PurchaseVerdict
             conservative,
             Math.Max(0, -after.AfterCents),
             // Chỉ đưa "mức tối đa" khi chi hằng ngày học từ chi tiêu thật: trên ước lượng thô, con số này gần bằng cả số dư và dễ bị đọc là tiêu tới đó vẫn an toàn.
-            input.Quality.SpendBasis == SpendingBaseline.BasisHistory ? MaxAffordable(input, buffer) : null,
+            // Không đặt vùng đệm thì "mức tối đa" gần bằng cả số dư, cũng không đưa.
+            buffer > 0 && input.Quality.SpendBasis == SpendingBaseline.BasisHistory ? MaxAffordable(input, buffer) : null,
             needsAlternatives ? EarliestSafeDate(input, buffer) : null,
             warnings);
     }
@@ -277,10 +298,20 @@ public static class PurchaseVerdict
             return PurchaseVerdicts.InsufficientData;
         }
 
+        if (OverMonthFree(input))
+        {
+            return PurchaseVerdicts.Consider;
+        }
+
         return input.Budget.Status == PurchaseImpactStatuses.Over || input.Plan.Status == PurchaseImpactStatuses.Over
             ? PurchaseVerdicts.OffPlan
             : PurchaseVerdicts.FitsPlan;
     }
+
+    /// <summary>Chỉ xét khi mua trong chính tháng này: tiền tự do còn lại không nói gì về tháng khác.</summary>
+    private static bool OverMonthFree(PurchaseVerdictInput input)
+        => input.MonthFreeRemainingCents is { } free && input.AmountCents > free
+           && input.PurchaseDate.Year == input.Today.Year && input.PurchaseDate.Month == input.Today.Month;
 
     /// <summary>Giá cao nhất mua đúng ngày đó mà điểm thấp nhất trong kỳ vẫn không xuống dưới vùng đệm.</summary>
     private static long MaxAffordable(PurchaseVerdictInput input, long buffer)
@@ -296,6 +327,11 @@ public static class PurchaseVerdict
         for (var day = input.PurchaseDate.AddDays(1); day <= last; day = day.AddDays(1))
         {
             var end = PeriodEnd(day, input.IncomeDates, input.HorizonDays, last);
+            if (input.MinWindowDays > 0 && end < day.AddDays(input.MinWindowDays))
+            {
+                end = day.AddDays(input.MinWindowDays) > last ? last : day.AddDays(input.MinWindowDays);
+            }
+
             var lowest = input.Days.Where(d => d.Date >= day && d.Date <= end).Min(d => d.BeforeCents);
             if (lowest - input.AmountCents >= buffer)
             {
@@ -336,6 +372,8 @@ public static class PurchaseVerdict
         var conclusion = result.Verdict switch
         {
             PurchaseVerdicts.ShortfallRisk => $"{purchase}, {lowText}: có nguy cơ thiếu {ForecastText.Money(result.ShortfallCents)}.",
+            PurchaseVerdicts.Consider when low.BalanceCents >= Math.Max(0, input.BufferCents) && OverMonthFree(input)
+                => $"{purchase}, {lowText}. Số dư vẫn đủ nhưng giá lớn hơn tiền tự do còn lại của tháng ({ForecastText.Money(input.MonthFreeRemainingCents ?? 0)}). Cần cân nhắc.",
             PurchaseVerdicts.Consider => $"{purchase}, {lowText}, thấp hơn vùng đệm {ForecastText.Money(input.BufferCents)} bạn đặt. Cần cân nhắc.",
             PurchaseVerdicts.OffPlan => $"{purchase}, {lowText}. Vẫn đủ tiền nhưng lệch kế hoạch ngân sách hoặc kế hoạch tháng.",
             PurchaseVerdicts.FitsPlan => $"{purchase}, {lowText}. Phù hợp với kế hoạch hiện tại theo dữ liệu đang có.",

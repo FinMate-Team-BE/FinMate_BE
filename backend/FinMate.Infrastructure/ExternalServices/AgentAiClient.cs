@@ -61,7 +61,7 @@ public class AgentAiClient(HttpClient http, ILogger<AgentAiClient> logger, Agent
 
     private sealed record WireUsage(int InputTokens, int OutputTokens, string Provider, string Model);
 
-    private sealed record PlanResponseBody(string Intent, List<WireStep>? Steps, string? Clarify, WireUsage? Usage);
+    private sealed record PlanResponseBody(string Intent, List<WireStep>? Steps, string? Clarify, WireUsage? Usage, string? Refuse = null, string? RefusalText = null);
 
     private sealed record WireEvidence(string Id, string Key, long? ValueVnd, string? Text, string Unit, string Source, DateTimeOffset AsOf, double Confidence, string? SourceName, string? SourceUrl);
 
@@ -93,7 +93,9 @@ public class AgentAiClient(HttpClient http, ILogger<AgentAiClient> logger, Agent
             response.Intent,
             (response.Steps ?? []).Select(s => new AgentPlanStep(s.Tool, s.Args.Clone())).ToList(),
             string.IsNullOrWhiteSpace(response.Clarify) ? null : response.Clarify,
-            Usage(response.Usage));
+            Usage(response.Usage),
+            // Có mã từ chối thì LUÔN từ chối, kể cả khi thiếu câu chữ.
+            string.IsNullOrWhiteSpace(response.Refuse) ? null : response.RefusalText ?? FinMate.Application.Agent.AgentMessages.OutOfScope);
     }
 
     public async Task<AgentComposeResult> ComposeAsync(string question, IReadOnlyList<Evidence> evidence, bool skipVerifier = false, CancellationToken ct = default)

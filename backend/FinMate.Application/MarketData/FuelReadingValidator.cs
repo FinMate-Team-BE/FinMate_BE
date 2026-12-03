@@ -62,7 +62,11 @@ public sealed record SourceFuelTable(string Domain, IReadOnlyList<FuelReading> R
 /// <param name="HeldBack">Loại có đủ nguồn khớp nhưng đổi quá mạnh, không được nhận.</param>
 /// <param name="AgreedFuels">Số loại có đủ nguồn khớp, kể cả khi giá không đổi. Bằng 0 nghĩa là lượt này không xác nhận được gì.</param>
 /// <param name="Domains">Tên miền đã cho đúng giá được nhận, theo mã giá.</param>
-public sealed record FuelConfirmation(IReadOnlyList<FuelReading> Confirmed, IReadOnlyList<string> HeldBack, int AgreedFuels, IReadOnlyDictionary<string, IReadOnlyList<string>>? Domains = null);
+public sealed record FuelConfirmation(IReadOnlyList<FuelReading> Confirmed, IReadOnlyList<string> HeldBack, int AgreedFuels, IReadOnlyDictionary<string, IReadOnlyList<string>>? Domains = null)
+{
+    /// <summary>Loại có đủ nguồn khớp và đúng bằng giá đang lưu: không có giá mới nhưng giá đang lưu vừa được kiểm lại.</summary>
+    public IReadOnlyList<string> Reaffirmed { get; init; } = [];
+}
 
 /// <summary>
 /// Một nguồn official là đủ; không có thì phải có đủ số đơn vị chủ quản khác nhau cho đúng cùng một cặp số.
@@ -81,6 +85,7 @@ public static class FuelPriceConfirmer
         var heldBack = new List<string>();
         var domains = new Dictionary<string, IReadOnlyList<string>>();
         var agreedFuels = 0;
+        var reaffirmed = new List<string>();
 
         var entries = sourceTables.SelectMany(table => table.Readings.Select(reading => (Table: table, Reading: reading))).ToList();
         foreach (var fuel in entries.GroupBy(entry => entry.Reading.FuelKey))
@@ -112,6 +117,7 @@ public static class FuelPriceConfirmer
             }
             else if (SamePrice(current, reading))
             {
+                reaffirmed.Add(reading.FuelKey);
                 continue;
             }
             else if (FuelReadingValidator.ChangeIsPlausible(current.Region1PriceCents, reading.Region1PriceCents, settings))
@@ -127,7 +133,7 @@ public static class FuelPriceConfirmer
             domains[reading.FuelKey] = agreedDomains;
         }
 
-        return new FuelConfirmation(confirmed, heldBack, agreedFuels, domains);
+        return new FuelConfirmation(confirmed, heldBack, agreedFuels, domains) { Reaffirmed = reaffirmed };
     }
 
     /// <summary>

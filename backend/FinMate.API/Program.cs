@@ -492,6 +492,7 @@ public class Program
         builder.Services.AddScoped<IAgentTool, GetAssumptionsAgentTool>();
         builder.Services.AddScoped<IAgentTool, SearchKnowledgeAgentTool>();
         builder.Services.AddScoped<IAgentTool, SimulatePurchaseTool>();
+        builder.Services.AddScoped<IAgentTool, SimulateGoldPurchaseTool>();
         builder.Services.AddScoped<IAgentTool, RunwayTool>();
         builder.Services.AddScoped<IAgentTool, SpendingSummaryTool>();
         builder.Services.AddScoped<IAgentTool, CompareSpendingTool>();
@@ -585,6 +586,7 @@ public class Program
         builder.Services.AddScoped<IMarketEventService, MarketEventService>();
         builder.Services.AddScoped<IMarketAlertService, MarketAlertService>();
         builder.Services.AddScoped<GoalMarketService>();
+        builder.Services.AddScoped<IGoldQuoteService, GoldQuoteService>();
         builder.Services.AddScoped<FinMate.Application.Economics.MarketAssumptionDrafter>();
         builder.Services.AddScoped<IMarketAlertTrigger, HangfireMarketAlertTrigger>();
 

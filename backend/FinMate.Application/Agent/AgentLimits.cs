@@ -21,6 +21,12 @@ public static class AgentLimits
     /// <summary>Trần giá mục tiêu nhận từ lời gọi công cụ (đồng): đủ cho nhà ở, và đủ nhỏ để phép nhân số nguyên không tràn <c>long</c> (provisional).</summary>
     public const long MaxPriceVnd = 10_000_000_000_000;
 
+    /// <summary>Loại vàng trợ lý dùng để quy số chỉ ra tiền (mã trong <c>marketData.gold.rows</c>). ponytail: bản đầu chỉ vàng miếng SJC; thêm vàng nhẫn thì thêm tham số loại vàng cho công cụ.</summary>
+    public const string DefaultGoldKey = "sjc_bar";
+
+    /// <summary>Số phân vàng tối đa một lượt hỏi (1000 lượng).</summary>
+    public const long MaxGoldPhan = 100_000;
+
     /// <summary>Khóa giả định tăng giá dùng khi lời gọi không chỉ định khóa nào.</summary>
     public const string DefaultGrowthAssumptionKey = "general_price_growth";
 

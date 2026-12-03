@@ -130,3 +130,8 @@ def test_the_fixed_data_coverage_sentence_passes_the_verifier(percent):
 
     assert claim_amounts(sentence) == set()
     assert kinds([Claim(text=sentence, evidence_ids=["data_coverage"])], [*EVIDENCE, coverage]) == []
+
+
+def test_an_iso_date_is_not_read_as_money():
+    # LLM hay chép ngày kiểu 2026-11-09; đọc "2026" thành 2.026 đồng thì câu đúng bị loại và người dùng nhận bản ghép mẫu
+    assert claim_amounts("Theo tài liệu cập nhật ngày 2026-11-09, bạn nên đặt hạn mức.") == set()

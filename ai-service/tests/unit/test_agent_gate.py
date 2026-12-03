@@ -228,3 +228,28 @@ async def test_method_and_comparison_questions_are_finance_cues(text):
 async def test_the_new_method_phrases_do_not_let_unrelated_questions_through():
     for text in ["Quản lý nhân sự giỏi cần gì?", "Phương pháp nấu phở ngon nhất là gì?", "So với Hà Nội thì Huế mưa nhiều hơn không?"]:
         assert (await evaluate(text, RULES, None)).in_scope is False, text
+
+
+# Chính sách từ 2026-12-02: hỏi CÓ ĐỦ TIỀN mua vàng là câu tài chính cá nhân (agent tính bằng giá vàng còn hạn); xin LỜI KHUYÊN hay dự đoán giá vàng vẫn bị từ chối.
+@pytest.mark.parametrize("text", ["mua vàng 20 triệu được không", "mua 2 chỉ vàng được không", "nửa chỉ vàng có đủ tiền không", "mua 1 cây vàng có ổn không", "mua vang 20 trieu duoc khong", "mua 2 chi vang duoc khong"])
+async def test_asking_whether_one_can_afford_gold_is_in_scope(text):
+    assert (await evaluate(text, RULES, None)).in_scope is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Có nên mua vàng không", "co nen mua vang khong", "bây giờ nên mua vàng chưa", "mua vàng có lời không", "giá vàng sẽ tăng không", "vàng có tăng nữa không", "vang co tang khong", "đầu tư 100 triệu vào vàng được không"],
+)
+async def test_advice_or_a_forecast_on_gold_is_refused(text):
+    assert (await evaluate(text, RULES, None)).reason_code == "investment_advice"
+
+
+# "vàng", "váng", "vang" bỏ dấu giống nhau: cụm chặn viết CÓ DẤU trong dữ liệu chỉ khớp đúng chữ có dấu
+@pytest.mark.parametrize("text", ["mua váng sữa cho con 30k", "mua vang đỏ 500k tiếp khách", "tháng này mua váng sữa hết bao nhiêu", "có nên mua váng sữa cho con không", "có nên mua vang không"])
+async def test_milk_skin_and_wine_are_not_investment_advice(text):
+    assert (await evaluate(text, RULES, None)).reason_code != "investment_advice"
+
+
+async def test_known_limit_a_sentence_typed_without_accents_cannot_tell_gold_from_wine():
+    # cả câu không dấu thì cụm có dấu so ở dạng không dấu: hỏi rượu vang kiểu "co nen mua vang" bị từ chối nhầm, thà vậy còn hơn tư vấn đầu tư
+    assert (await evaluate("co nen mua vang do khong", RULES, None)).reason_code == "investment_advice"

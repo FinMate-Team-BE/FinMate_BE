@@ -45,6 +45,9 @@ PATTERN_GROUPS = {
     "item_cadence_slash": {"month", "week", "year"},
     "item_due_day": {"d", "m"},
     "item_due_slash": {"d", "m", "y"},
+    # Số lượng vàng (gold_quantity): planner kiểm gold_phan của công cụ mua vàng
+    "gold_quantity": {"n", "half_n", "unit", "half", "gold"},
+    "gold_quantity_tail": {"n", "half_n", "unit", "half", "gold"},
 }
 
 

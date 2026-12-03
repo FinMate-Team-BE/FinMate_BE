@@ -202,7 +202,22 @@ public class ManagementToolsTests
         config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
             new SystemConfigSnapshot(1, new SystemConfigDocument { Agent = new AgentSettings { SurveySavingShare = _surveyShare, SurveySpendEstimate = _surveySpend } }, null));
         var preliminary = new PreliminaryCapacityService(users.Object, methods.Object, surveys.Object, config.Object);
-        return new GoalPlanTool(new InMemoryFinancialDataSource(income, spend, 0, null, _categories), goals.Object, preliminary, config.Object);
+        return new GoalPlanTool(new InMemoryFinancialDataSource(income, spend, 0, null, _categories) { FixedCostSlugs = _fixedSlugs }, goals.Object, preliminary, config.Object);
+    }
+
+    private IReadOnlySet<string> _fixedSlugs = new HashSet<string>();
+
+    [Fact]
+    public async Task TheCutSuggestionNeverTargetsAFixedCostCategory()
+    {
+        _categories = [new CategorySpendVnd("housing", "Nhà ở", 15_000_000), new CategorySpendVnd("food", "Ăn uống", 9_000_000)];
+        _fixedSlugs = new HashSet<string> { "housing" };
+
+        var result = await GoalPlan(Income, Spend).RunAsync(Context, Args(new { target_vnd = 2_000_000_000L, months = 36 }));
+
+        var action = result.Actions!.Single(a => a.Kind == SuggestedActionKinds.SetBudgetLimit);
+        action.CategorySlug.Should().Be("food", "tiền nhà là khoản cố định, không khuyên cắt");
+        action.AmountVnd.Should().Be(2_700_000);
     }
 
     private static readonly long[] Income = [20_000_000, 20_000_000, 20_000_000, 20_000_000, 20_000_000, 20_000_000];

@@ -295,6 +295,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
                 gold.RuleFor(g => g.MinPriceCents).GreaterThan(0).LessThan(g => g.MaxPriceCents).WithMessage("Giá vàng tối thiểu phải lớn hơn 0 và nhỏ hơn giá tối đa.");
                 gold.RuleFor(g => g.MaxChangePercent).InclusiveBetween(1, 100).WithMessage("Mức đổi giá vàng tối đa phải từ 1 đến 100%.");
                 gold.RuleFor(g => g.MaxSpreadPercent).InclusiveBetween(0, 100).WithMessage("Chênh mua bán tối đa phải từ 0 đến 100%.");
+                gold.RuleFor(g => g.MaxQuoteAgeHours).InclusiveBetween(1, 168).WithMessage("Hạn dùng giá vàng phải từ 1 đến 168 giờ.");
                 gold.RuleFor(g => g.Rows).Cascade(CascadeMode.Stop)
                     .NotNull().WithMessage("Phải có danh sách loại vàng.")
                     .Must(rows => rows.Count <= 10 && rows.All(r => r is not null)).WithMessage("Tối đa 10 loại vàng, không được để trống.")
@@ -304,9 +305,22 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
                     row.RuleFor(r => r.Key).Matches(@"\A[a-z][a-z0-9_]{1,28}[a-z0-9]\z").WithMessage("Mã loại vàng chỉ gồm chữ thường, số và gạch dưới, tối đa 30 ký tự.");
                     row.RuleFor(r => r.Label).NotEmpty().MaximumLength(50).WithMessage("Tên loại vàng từ 1 đến 50 ký tự.");
                     row.RuleFor(r => r.Names).Must(names => names is { Count: >= 1 and <= 10 } && names.All(n => !string.IsNullOrWhiteSpace(n) && n.Length <= 50)).WithMessage("Mỗi loại vàng có 1 đến 10 tên, mỗi tên tối đa 50 ký tự.");
+                    row.RuleFor(r => r.SourceNames).Cascade(CascadeMode.Stop)
+                        .NotNull().WithMessage("Phải có danh sách tên theo trang (có thể rỗng).")
+                        .Must(list => list.Count <= 10 && list.All(s => s is not null)).WithMessage("Mỗi loại vàng có tối đa 10 tên miền.")
+                        .Must(list => list.Select(s => s.Domain).Distinct().Count() == list.Count).WithMessage("Tên miền trong tên theo trang không được trùng.");
+                    row.RuleForEach(r => r.SourceNames).ChildRules(source =>
+                    {
+                        source.RuleFor(s => s.Domain).Cascade(CascadeMode.Stop).NotEmpty().MaximumLength(100)
+                            .Matches(@"\A[a-z0-9-]+(\.[a-z0-9-]+)+\z")
+                            .Must(d => FinMate.Application.MarketData.MarketDomains.OfHost(d) == d)
+                            .WithMessage("Tên miền của tên theo trang phải là tên miền gốc viết thường, ví dụ 24h.com.vn.");
+                        source.RuleFor(s => s.Names).Must(names => names is { Count: >= 1 and <= 10 } && names.All(n => !string.IsNullOrWhiteSpace(n) && n.Length <= 50))
+                            .WithMessage("Mỗi tên miền có 1 đến 10 tên, mỗi tên tối đa 50 ký tự.");
+                    });
                 });
                 gold.RuleFor(g => g.RowWords).Must(ValidKeywords).WithMessage("Tối đa 50 chữ được phép trong dòng giá vàng, mỗi chữ tối đa 50 ký tự.");
-                gold.RuleFor(g => g.Units).Must(units => units is { Count: >= 1 and <= 20 } && units.All(u => u is not null && !string.IsNullOrWhiteSpace(u.Text) && u.Text.Length <= 50 && u.Multiplier is >= 1 and <= 1_000_000_000))
+                gold.RuleFor(g => g.Units).Must(units => units is { Count: >= 1 and <= 20 } && units.All(u => u is not null && !string.IsNullOrWhiteSpace(u.Text) && u.Text.Length <= 50 && u.Multiplier is >= 1 and <= 1_000_000_000 && u.DecimalPlaces is >= 0 and <= 3))
                     .WithMessage("Có 1 đến 20 đơn vị giá vàng, mỗi đơn vị có chữ (tối đa 50 ký tự) và hệ số từ 1 đến 1 tỉ.");
             });
             RuleFor(x => x.GoalTopics).Cascade(CascadeMode.Stop)
@@ -409,6 +423,7 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
             RuleFor(x => x.OverdueGraceDays).InclusiveBetween(0, 31).WithMessage("Số ngày ân hạn của khoản định kỳ phải từ 0 đến 31.");
             RuleFor(x => x.MaxScenarioItems).InclusiveBetween(1, 50).WithMessage("Số khoản giả định tối đa phải từ 1 đến 50.");
             RuleFor(x => x.PurchaseDefaultHorizonDays).InclusiveBetween(1, 90).WithMessage("Mốc mặc định khi đánh giá khoản mua phải từ 1 đến 90 ngày.");
+            RuleFor(x => x.PurchaseMinWindowDays).InclusiveBetween(0, 90).WithMessage("Số ngày xét tối thiểu khi đánh giá khoản mua phải từ 0 đến 90.");
             RuleFor(x => x.PurchaseStaleBalanceDays).InclusiveBetween(1, 60).WithMessage("Số ngày coi số dư là cũ phải từ 1 đến 60.");
             RuleFor(x => x.LowBalanceHorizonDays).InclusiveBetween(3, 60).WithMessage("Tầm nhìn cảnh báo số dư thấp phải từ 3 đến 60 ngày.");
             RuleFor(x => x.LowBalanceCooldownDays).InclusiveBetween(1, 30).WithMessage("Khoảng cách giữa hai cảnh báo số dư thấp phải từ 1 đến 30 ngày.");

@@ -22,6 +22,9 @@ public interface IFinancialDataSource
 
     Task<long> GetTotalBalanceAsync(Guid userId, CancellationToken ct = default);
 
+    /// <summary>Slug các nhóm đang có khoản chi định kỳ (tiền nhà, thuê bao...): khoản cố định, không đưa ra gợi ý cắt giảm. Mặc định rỗng.</summary>
+    Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
+
     /// <summary>Nhóm thu nhập người dùng tự chọn; null = chưa chọn hoặc giá trị không hợp lệ (để hệ thống tự suy).</summary>
     Task<IncomeSegment?> GetIncomeSegmentOverrideAsync(Guid userId, CancellationToken ct = default);
 

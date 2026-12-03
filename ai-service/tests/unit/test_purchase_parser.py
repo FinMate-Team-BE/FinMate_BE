@@ -134,7 +134,7 @@ def test_a_missing_price_asks_for_the_amount():
     "text",
     [
         "tôi có nên mua điện thoại iphone duo ko ?",  # gõ sai "được": chỉ còn "có nên" mà vẫn phải hỏi lại giá chứ không "ngoài phạm vi"
-        "có nên mua vàng không",
+        "có nên mua laptop không",  # trước 2026-12-02 là "có nên mua vàng không"; câu hỏi về vàng nay sang agent (test_agent_routing)
     ],
 )
 def test_an_advice_question_without_a_price_asks_for_the_amount(text):

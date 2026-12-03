@@ -115,8 +115,8 @@ public class PurchaseCheckControllerTests : IClassFixture<AuthApiFactory>
         var result = await SendAsync<PurchaseData>(HttpMethod.Post, Url, token, new { amountCents = 3_000_000, item = "Quần" });
 
         result.Verdict.Should().Be(PurchaseVerdicts.ShortfallRisk);
-        result.Period.Basis.Should().Be(PurchasePeriodBases.NextIncome);
-        result.Period.To.Should().Be(today.AddDays(4), "kỳ tính tới ngày trước khi nhận lương");
+        result.Period.Basis.Should().Be(PurchasePeriodBases.DefaultHorizon);
+        result.Period.To.Should().Be(today.AddDays(30), "lương tới sớm thì vẫn nhìn ít nhất 30 ngày");
         result.LowestBefore.Should().Be(new PointData(today.AddDays(2), 2_000_000));
         result.LowestAfter.Should().Be(new PointData(today.AddDays(2), -1_000_000));
         result.ShortfallCents.Should().Be(1_000_000);

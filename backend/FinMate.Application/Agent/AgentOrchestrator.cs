@@ -35,6 +35,16 @@ public static class AgentMessages
         "goal_exceeds_income" => "Số tiền muốn tiết kiệm bằng hoặc lớn hơn thu nhập nên không còn gì để chia cho chi tiêu. Bạn thử mức tiết kiệm thấp hơn nhé.",
         "no_budget_basis" => "Mình chưa có chi tiêu 3 tháng gần nhất của bạn hay mẫu ngân sách nào để chia. Bạn ghi chép thêm giao dịch rồi hỏi lại nhé.",
         "knowledge_missing" => "Mình chưa có tài liệu đã được duyệt về nội dung này nên không muốn trả lời theo cảm tính.",
+        "no_budgets" => "Bạn chưa đặt ngân sách nào. Bạn nhắn \"đặt ngân sách ăn uống 2 triệu\" hoặc vào tab Kế hoạch để đặt nhé.",
+        "no_goals" => "Bạn chưa có mục tiêu tiết kiệm nào đang chạy. Bạn nhắn \"đặt mục tiêu mua laptop 20 triệu trong 10 tháng\" để bắt đầu nhé.",
+        "no_upcoming_items" => "Trong 14 ngày tới chưa có khoản định kỳ nào đến hạn.",
+        "no_open_loans" => "Sổ vay nợ của bạn không có khoản vay hay cho vay nào đang mở.",
+        "no_spending_history" => "Mình chưa thấy khoản chi nào đã xác nhận trong khoảng thời gian cần xem. Bạn ghi chép thêm rồi hỏi lại nhé.",
+        "no_previous_period" => "Mình chưa có chi tiêu của kỳ trước nên chưa so sánh được.",
+        "gold_kind_unavailable" => "Mình chưa có giá của loại vàng bạn hỏi nên chưa tính theo số chỉ. Bạn cho mình biết số tiền định chi, hoặc hỏi theo vàng miếng SJC nhé.",
+        "gold_price_stale" =>"Mình chưa có giá vàng mới nên chưa tính theo số chỉ. Bạn cho mình biết số tiền định chi nhé.",
+        "purchase_data_missing" =>"Mình chưa đủ dữ liệu số dư và chi tiêu để đánh giá khoản mua này. Bạn ghi chép thêm rồi hỏi lại nhé.",
+        "category_not_found" => "Mình không tìm thấy nhóm chi đó. Bạn nói đúng tên nhóm chi giúp mình nhé.",
         _ => "Mình chưa đủ dữ liệu để trả lời câu hỏi này.",
     };
 }
@@ -104,6 +114,11 @@ public sealed class AgentOrchestrator(
         string? insufficient = null;
         for (var replan = 0; ; replan++)
         {
+            if (plan.RefusalText is not null)
+            {
+                return Reply(AgentStatus.Refused, plan.RefusalText, traceId);
+            }
+
             if (plan.Clarify is not null)
             {
                 return Reply(AgentStatus.Clarify, plan.Clarify, traceId);
@@ -204,16 +219,27 @@ public sealed class AgentOrchestrator(
         }
 
         var (claims, usedTemplate) = await ComposeAsync(question, evidence, ct);
+
+        // Câu trả lời về vàng PHẢI nói trợ lý không khuyên mua bán, dù LLM có lờ đi (cùng cách với cảnh báo độ phủ bên dưới).
+        if (evidence.FirstOrDefault(e => e.Id == SimulateGoldPurchaseTool.NoteEvidenceId) is { Text: { } goldNote }
+            && claims.All(c => !c.EvidenceIds.Contains(SimulateGoldPurchaseTool.NoteEvidenceId)))
+        {
+            claims = [.. claims, new AgentClaimDto(goldNote, [SimulateGoldPurchaseTool.NoteEvidenceId])];
+        }
+
         if (coverageWarning is not null && claims.All(c => !c.EvidenceIds.Contains(DataCoverageEvidenceId)))
         {
             claims = [.. claims, new AgentClaimDto(coverageWarning, [DataCoverageEvidenceId])];
         }
 
+        // Công cụ tra kho luôn trả TopK đoạn gần nhất, kể cả đoạn lạc đề: đoạn không câu hay nút nào trích thì không phải nguồn. Bằng chứng khác giữ nguyên.
+        var cited = claims.SelectMany(c => c.EvidenceIds).Concat(actions.SelectMany(a => a.EvidenceIds)).ToHashSet();
+
         return new AgentAnswerDto(
             AgentStatus.Answered,
             null,
             claims,
-            evidence.Select(AgentEvidenceDto.From).ToList(),
+            evidence.Where(e => e.Key != SearchKnowledgeAgentTool.EvidenceKey || cited.Contains(e.Id)).Select(AgentEvidenceDto.From).ToList(),
             VerdictOf(evidence),
             traceId,
             usedTemplate,
@@ -306,6 +332,7 @@ public sealed class AgentOrchestrator(
     {
         ["forecast_goal"] = ["price_vnd", "horizon_months"],
         ["simulate_purchase"] = ["price_vnd"],
+        [SimulateGoldPurchaseTool.ToolName] = ["gold_phan", "price_vnd"],
         ["spending_summary"] = ["months"],
         ["compare_spending"] = ["months"],
         ["plan_budget"] = ["income_vnd", "save_vnd"],

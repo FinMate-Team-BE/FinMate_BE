@@ -96,6 +96,8 @@ class PlanResponse(BaseModel):
     intent: str
     steps: list[PlanStep]
     clarify: str | None = None  # một câu hỏi ngắn khi thiếu thông tin bắt buộc; có thì backend dừng và hỏi lại user
+    refuse: str | None = None  # mã từ chối khi bộ lập kế hoạch hiểu câu thuộc chủ đề cấm mà cổng cụm từ để lọt
+    refusal_text: str | None = None  # câu từ chối của mã đó, lấy từ agent_refusal_templates
     usage: LlmUsage
 
 

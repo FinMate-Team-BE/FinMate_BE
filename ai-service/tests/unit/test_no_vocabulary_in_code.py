@@ -23,7 +23,7 @@ def _string_literals(path: Path):
             yield node.lineno, node.value
 
 
-@pytest.mark.parametrize("module", ["goal_parser.py", "chat_ai.py", "item_parser.py"])
+@pytest.mark.parametrize("module", ["goal_parser.py", "chat_ai.py", "item_parser.py", "gold_quantity.py"])
 def test_no_vietnamese_vocabulary_hardcoded_in_the_module(module):
     tree = ast.parse((SERVICES / module).read_text(encoding="utf-8"))
     for node in ast.walk(tree):

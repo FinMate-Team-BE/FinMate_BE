@@ -62,16 +62,20 @@ public sealed class SpendingSummaryTool(IFinancialDataSource source) : IAgentToo
         var actions = new List<SuggestedActionDto>();
         if (months >= MinMonthsForLimit)
         {
+            // Trung bình chỉ trên các tháng ĐÃ TRỌN: tính cả tháng đang dở (ngày 1 gần như chưa chi gì) mà vẫn chia đủ số tháng thì hạn mức thấp hẳn.
+            var fullMonths = months - 1;
+            var lastFullDay = new DateOnly(today.Year, today.Month, 1).AddDays(-1);
+            var full = (await source.GetCategorySpendAsync(context.UserId, from, lastFullDay, ct)).ToDictionary(r => r.Slug, r => r.SpentVnd, StringComparer.Ordinal);
             foreach (var row in ordered.Take(TopLimits).Where(r => r.Slug.Length > 0))
             {
-                var average = row.SpentVnd / months / LimitRounding * LimitRounding;
+                var average = full.GetValueOrDefault(row.Slug) / fullMonths / LimitRounding * LimitRounding;
                 if (average < MinLimitVnd)
                 {
                     continue;
                 }
 
                 var id = $"limit_{actions.Count + 1}";
-                evidence.Add(Money(id, EvidenceKey.Bounded("category_monthly_avg:", row.Slug), average, $"{row.Name}: chi trung bình mỗi tháng trong {months} tháng gần nhất (tháng này tính đến hôm nay)"));
+                evidence.Add(Money(id, EvidenceKey.Bounded("category_monthly_avg:", row.Slug), average, $"{row.Name}: chi trung bình mỗi tháng trong {fullMonths} tháng đã trọn gần nhất"));
                 actions.Add(new SuggestedActionDto(
                     SuggestedActionKinds.SetBudgetLimit, $"Đặt hạn mức {row.Name} {LocalTemplateComposer.FormatVnd(average)} mỗi tháng (bằng mức chi trung bình)", average, null, row.Slug, row.Name, [id]));
             }

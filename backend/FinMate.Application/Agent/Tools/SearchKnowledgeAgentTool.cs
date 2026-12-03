@@ -12,6 +12,9 @@ public sealed class SearchKnowledgeAgentTool(IAgentAiClient ai, AgentRunOptions 
 {
     private const int TopK = 3;
 
+    /// <summary><c>key</c> của mọi đoạn tri thức do ai-service trả về (<c>app/agent/rag/retriever.py</c>). Giả định kinh tế cũng là nguồn <c>Document</c> nhưng mang key riêng.</summary>
+    public const string EvidenceKey = "knowledge";
+
     public ToolSpec Spec { get; } = new(
         "search_knowledge",
         "Tra tri thức tài chính đã được người duyệt (phương pháp quản lý tiền, khái niệm, quy định) theo một cụm từ khóa ngắn của câu hỏi.",

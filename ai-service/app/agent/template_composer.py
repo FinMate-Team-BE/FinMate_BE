@@ -11,7 +11,7 @@ from app.agent.schemas import Claim, Evidence
 from app.agent.verifier import format_vnd
 
 MAX_CLAIMS = 12
-_VN = timezone(timedelta(hours=7))
+VN_TZ = timezone(timedelta(hours=7))
 _SOURCE_LABEL = {"confirmed": "đã xác nhận", "user_entered": "bạn nhập", "estimated": "ước tính", "document": "theo tài liệu"}
 
 
@@ -32,15 +32,21 @@ def verdict_display(text: str) -> str:
 
 def compose_from_template(evidence: list[Evidence]) -> list[Claim]:
     claims: list[Claim] = []
+    quoted_document = False
     for item in evidence:
         if len(claims) >= MAX_CLAIMS:
             break
+        # Bản ghép chép nguyên đoạn tài liệu, nên chỉ lấy đoạn đầu (liên quan nhất), giống LocalTemplateComposer của backend
+        if item.source == "document" and item.value_vnd is None:
+            if quoted_document:
+                continue
+            quoted_document = True
         if item.value_vnd is not None:
             body = f"{item.text or item.key}: {format_vnd(item.value_vnd)}"
         elif item.text:
             body = verdict_display(item.text) if item.id == "verdict" else item.text
         else:
             continue
-        stamp = f"{_SOURCE_LABEL[item.source]}, cập nhật {item.as_of.astimezone(_VN).strftime('%d/%m/%Y')}"
+        stamp = f"{_SOURCE_LABEL[item.source]}, cập nhật {item.as_of.astimezone(VN_TZ).strftime('%d/%m/%Y')}"
         claims.append(Claim(text=f"{body} ({stamp}).", evidence_ids=[item.id]))
     return claims

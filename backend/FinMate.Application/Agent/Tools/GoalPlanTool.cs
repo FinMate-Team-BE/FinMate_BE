@@ -189,9 +189,11 @@ public sealed class GoalPlanTool(
         }
 
         var today = VietnamTime.DateOf(context.Now);
-        var from = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - AgentLimits.MinHistoryMonths);
-        var top = (await source.GetCategorySpendAsync(context.UserId, from, today, ct))
-            .Where(r => r.SpentVnd > 0 && r.Slug.Length > 0).OrderByDescending(r => r.SpentVnd).ThenBy(r => r.Slug, StringComparer.Ordinal).FirstOrDefault();
+        // Chỉ các tháng đã trọn (tính cả tháng đang dở mà vẫn chia đủ số tháng thì trung bình thấp hẳn), và bỏ nhóm có khoản cố định: tiền nhà không cắt được.
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var fixedSlugs = await source.GetFixedCostSlugsAsync(context.UserId, ct) ?? new HashSet<string>();
+        var top = (await source.GetCategorySpendAsync(context.UserId, monthStart.AddMonths(-AgentLimits.MinHistoryMonths), monthStart.AddDays(-1), ct))
+            .Where(r => r.SpentVnd > 0 && r.Slug.Length > 0 && !fixedSlugs.Contains(r.Slug)).OrderByDescending(r => r.SpentVnd).ThenBy(r => r.Slug, StringComparer.Ordinal).FirstOrDefault();
         if (top is null)
         {
             return;

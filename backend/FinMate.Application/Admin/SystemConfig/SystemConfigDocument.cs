@@ -377,7 +377,17 @@ public sealed record GoldSettings
 
     public IReadOnlyList<GoldRow> Rows { get; init; } =
     [
-        new() { Key = "sjc_bar", Label = "vàng miếng SJC", Names = ["Vàng miếng SJC", "SJC"] },
+        new()
+        {
+            Key = "sjc_bar", Label = "vàng miếng SJC", Names = ["Giá vàng miếng SJC", "Vàng miếng SJC", "SJC"],
+            SourceNames = [new() { Domain = "24h.com.vn", Names = ["SJC"] }, new() { Domain = "cafef.vn", Names = ["Giá vàng miếng SJC", "Vàng miếng SJC"] }],
+        },
+        // Tắt cho tới khi kiểm nhiều ngày rằng dòng "BTMH" của 24h đúng là nhẫn ép vỉ Kim Gia Bảo (plan 2026-12-03-gold-price-types, Task 3).
+        new()
+        {
+            Key = "btmh_ring", Label = "vàng nhẫn Bảo Tín Mạnh Hải", Names = ["Nhẫn ép vỉ Kim Gia Bảo"], Enabled = false,
+            SourceNames = [new() { Domain = "24h.com.vn", Names = ["BTMH"] }, new() { Domain = "cafef.vn", Names = ["Nhẫn ép vỉ Kim Gia Bảo"] }],
+        },
     ];
 
     /// <summary>Chữ được phép đứng giữa tên dòng và các số, so không phân biệt hoa thường.</summary>
@@ -391,6 +401,7 @@ public sealed record GoldSettings
         new() { Text = "x1000đ/lượng", Multiplier = 1_000 },
         new() { Text = "đồng/lượng", Multiplier = 1 },
         new() { Text = "đồng/chỉ", Multiplier = 10 },
+        new() { Text = "triệu đồng/lượng", Multiplier = 1_000_000, DecimalPlaces = 2 },
     ];
 
     /// <summary>Khoảng hợp lý của một lượng. Bắt luôn lỗi nhầm đơn vị.</summary>
@@ -402,6 +413,9 @@ public sealed record GoldSettings
 
     /// <summary>Chênh mua vào và bán ra tối đa, tính trên giá bán.</summary>
     public int MaxSpreadPercent { get; init; } = 10;
+
+    /// <summary>Trợ lý chỉ dùng giá được xác nhận trong số giờ này; quá hạn thì coi như không biết giá.</summary>
+    public int MaxQuoteAgeHours { get; init; } = 36;
 }
 
 /// <summary>Một giá thị trường mà mục tiêu tiết kiệm theo được.</summary>
@@ -456,7 +470,20 @@ public sealed record GoldRow
     public string Key { get; init; } = string.Empty;
     public string Label { get; init; } = string.Empty;
 
-    /// <summary>Các cách trang viết tên dòng. Lấy dòng đầu tiên trên trang ra được cặp giá hợp lệ.</summary>
+    /// <summary>Các cách trang viết tên dòng, dùng khi tên miền của trang không có trong <see cref="SourceNames"/>. Tên phải đứng đầu một dòng chữ của trang.</summary>
+    public IReadOnlyList<string> Names { get; init; } = [];
+
+    /// <summary>Tên riêng của loại này trên từng trang: giá khác nhau theo nơi bán, nên mỗi trang phải trỏ đúng dòng của đúng nơi bán (ví dụ "SJC" trên 24h, "Giá vàng miếng SJC" trên CafeF).</summary>
+    public IReadOnlyList<GoldSourceNames> SourceNames { get; init; } = [];
+
+    /// <summary>Tắt thì vẫn đọc khi admin thử nguồn, nhưng không được xác nhận thành giá đang áp dụng và trợ lý không dùng.</summary>
+    public bool Enabled { get; init; } = true;
+}
+
+/// <summary>Tên một loại vàng trên các trang của một tên miền (tên miền gốc viết thường; tên miền con tính chung).</summary>
+public sealed record GoldSourceNames
+{
+    public string Domain { get; init; } = string.Empty;
     public IReadOnlyList<string> Names { get; init; } = [];
 }
 
@@ -464,6 +491,9 @@ public sealed record GoldUnit
 {
     public string Text { get; init; } = string.Empty;
     public long Multiplier { get; init; }
+
+    /// <summary>Số chữ số thập phân trang được viết với đơn vị này ("129.50" triệu đồng/lượng). 0 = chỉ số nguyên; dấu chấm, phẩy khi đó là dấu ngăn nghìn.</summary>
+    public int DecimalPlaces { get; init; }
 }
 
 public sealed record FuelReleaseName
@@ -638,6 +668,9 @@ public sealed record ForecastSettings
 
     /// <summary>Chưa biết kỳ thu nhập kế tiếp và người dùng không chọn mốc: đánh giá tới chừng này ngày sau ngày mua (kết quả chỉ ở mức một phần).</summary>
     public int PurchaseDefaultHorizonDays { get; init; } = 14;
+
+    /// <summary>Người dùng không tự chọn mốc thì đánh giá khoản mua ít nhất chừng này ngày sau ngày mua, kể cả khi kỳ thu nhập kế tiếp tới sớm hơn.</summary>
+    public int PurchaseMinWindowDays { get; init; } = 30;
 
     /// <summary>Số dư ví cập nhật cách đây quá chừng này ngày thì đánh giá chỉ ở mức một phần.</summary>
     public int PurchaseStaleBalanceDays { get; init; } = 7;

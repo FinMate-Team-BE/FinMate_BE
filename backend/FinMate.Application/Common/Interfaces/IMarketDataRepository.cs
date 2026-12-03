@@ -26,6 +26,9 @@ public interface IMarketDataRepository
     Task<(List<GoldPrice> Items, int Total)> ListGoldPricesAsync(string? goldKey, int offset, int limit, CancellationToken ct = default);
     Task<GoldPrice?> GetLatestSourceGoldPriceAsync(string goldKey, CancellationToken ct = default);
     void AddGoldPrice(GoldPrice price);
+
+    /// <summary>Ghi lại rằng giá của dòng này vừa được nguồn xác nhận lại. Ghi ngay, không chờ <c>SaveChangesAsync</c>.</summary>
+    Task MarkGoldPriceConfirmedAsync(Guid id, DateTimeOffset at, CancellationToken ct = default);
     Task<List<GoldPrice>> ListGoldPricesAwaitingAlertsAsync(CancellationToken ct = default);
 
     /// <summary>Giá đang áp dụng tại thời điểm <paramref name="at"/>: dòng mới nhất có <c>FirstSeenAt</c> không sau đó.</summary>

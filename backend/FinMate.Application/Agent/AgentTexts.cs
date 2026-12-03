@@ -42,7 +42,11 @@ public static partial class AgentTexts
         ["assumption_wage_growth"] = ("Lương trung bình tăng khoảng {rate} mỗi năm", ["rate"]),
         ["assumption_gold_price_growth"] = ("Giá vàng tăng khoảng {rate} mỗi năm", ["rate"]),
         ["assumption_generic"] = ("Mức tăng giá theo giả định đã duyệt: {rate} mỗi năm", ["rate"]),
-        ["preliminary_note"] = ("Chỉ để tham khảo: mới dựa trên thu nhập bạn khai{basis}. Ghi chép chi tiêu thật (≥ {minMonths} tháng) để mình tính chính xác hơn.", ["basis", "minMonths"]),
+        ["gold_cost"] = ("Tiền ước tính để mua {chi} chỉ {label} theo giá bán ra", ["chi", "label"]),
+        ["gold_quote"] = ("Giá {label} bán ra, đồng mỗi lượng, cập nhật lúc {time}", ["label", "time"]),
+        ["gold_fits"] = ("Số dư vẫn đủ trong kỳ tính theo dữ liệu đang có.", []),
+        ["gold_note"] = ("Mình chỉ tính ảnh hưởng đến tiền của bạn, không khuyên nên hay không nên mua vàng. Giá tại cửa hàng có thể khác.", []),
+        ["preliminary_note"] =("Chỉ để tham khảo: mới dựa trên thu nhập bạn khai{basis}. Ghi chép chi tiêu thật (≥ {minMonths} tháng) để mình tính chính xác hơn.", ["basis", "minMonths"]),
     };
 
     public const int MaxLength = 300;

@@ -107,6 +107,9 @@ public class GoldPrice
     public long SellCents { get; set; }
     public DateTimeOffset FirstSeenAt { get; set; }
 
+    /// <summary>Lần gần nhất đủ nguồn báo đúng giá này (hoặc lúc admin nhập). Cho biết giá còn mới hay không: <see cref="FirstSeenAt"/> không đổi khi giá đứng yên.</summary>
+    public DateTimeOffset ConfirmedAt { get; set; }
+
     /// <summary>Cùng ý nghĩa với giá xăng: đọc từ nguồn hoặc admin nhập tay.</summary>
     public FuelPriceOrigin Origin { get; set; }
     public string[]? SourceDomains { get; set; }

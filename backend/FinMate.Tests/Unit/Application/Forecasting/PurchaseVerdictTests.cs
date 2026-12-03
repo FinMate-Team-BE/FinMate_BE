@@ -64,9 +64,9 @@ public class PurchaseVerdictTests
     [Fact]
     public void ShortfallResult_OffersTheMostAffordablePriceAndTheFirstSafeDay()
     {
-        var result = PurchaseVerdict.Evaluate(Input(D10, 1_500_000));
+        var result = PurchaseVerdict.Evaluate(Input(D10, 1_500_000, buffer: 100_000));
 
-        result.MaxAffordableCents.Should().Be(1_000_000);
+        result.MaxAffordableCents.Should().Be(900_000);
         result.EarliestSafeDate.Should().Be(Payday);
     }
 
@@ -241,12 +241,12 @@ public class PurchaseVerdictTests
         var days = new List<PurchaseDay> { new(D10, 100_000_000_000, 1, 1) };
         var period = new PurchasePeriodDto(D10, D10, PurchasePeriodBases.UserChosen);
         var quality = Good with { IncomeScheduleKnown = false, HorizonChosenByUser = true };
-        var input = new PurchaseVerdictInput(D10, D10, 99_999_999_999, 0, period, days, [], 14, quality, NoBudget, NoPlan);
+        var input = new PurchaseVerdictInput(D10, D10, 99_999_999_999, 1, period, days, [], 14, quality, NoBudget, NoPlan);
 
         var result = PurchaseVerdict.Evaluate(input);
 
         result.LowestAfter!.BalanceCents.Should().Be(1);
-        result.MaxAffordableCents.Should().Be(100_000_000_000);
+        result.MaxAffordableCents.Should().Be(99_999_999_999);
     }
 
     [Fact]

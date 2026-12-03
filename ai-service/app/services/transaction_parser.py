@@ -20,6 +20,7 @@ from app.services import vocab
 from app.services import intent_cues
 from app.services.amount_normalizer import normalize, parse_amount, remove_amount
 from app.services.goal_parser import GoalDraft, parse_goal
+from app.services.gold_quantity import mentions_gold
 from app.services.item_parser import ItemContext, ItemDraft, parse_item, parse_repay
 from app.services.purchase_parser import PurchaseDraft, mentions_buying, parse_purchase
 from app.services.vi_text import clean_text, fold
@@ -445,6 +446,13 @@ def has_money_signal(text: str) -> bool:
     return bool(re.search(r"\d", norm) or _MONEY_WORD.search(norm) or _EXPENSE_VERB.match(norm) or mentions_buying(norm))
 
 
+def _asks_about_gold(text: str, norm: str, now: datetime) -> bool:
+    """Câu HỎI về mua vàng: có số lượng vàng ("2 chỉ vàng"), hoặc "mua" ngay trước chữ vàng. Câu có dấu so đúng dấu (vang đỏ, váng sữa không tính);
+    cả câu không dấu thì không phân biệt được nên so dạng không dấu. Câu ghi khoản đã mua (không phải câu hỏi) vẫn đi đường ghi chi tiêu."""
+    # câu hỏi mua theo cách bộ đọc câu định mua nhận ra ('... duoc ko') cũng là câu hỏi, để hai chỗ không lệch nhau
+    return mentions_gold(text) and (is_question(text, norm) or parse_purchase(text, now) is not None)
+
+
 def is_question(text: str, norm: str) -> bool:
     """Câu hỏi, không phải khoản ghi: kết thúc bằng dấu hỏi hoặc tiểu từ hỏi, hoặc mở đầu bằng "có nên", "nên", "liệu", "có phải"."""
     return text.rstrip().endswith("?") or norm.endswith(_QUESTION_PARTICLES) or bool(_QUESTION_LEAD.match(norm))
@@ -714,6 +722,8 @@ def _parse_chat(
         return result("create_goal",goal=goal.draft, reply_text=goal.reply or _REPLIES["goal"])
     if (made := parse_item(text, now, category_from_text, item_context)) is not None and not is_query(norm):  # ngân sách / khoản định kỳ / vay nợ: bản nháp đủ thông tin thì app tạo, thiếu thì reply_text là câu hỏi lại (app nhớ và ghép với tin kế tiếp)
         return result(ITEM_INTENT, item=made.draft, reply_text=made.reply)
+    if _asks_about_gold(text, norm, now):  # trước đánh giá mua: thẻ "định mua" của chat không biết giá vàng, agent có (và từ chối nếu là xin lời khuyên)
+        return result(AGENT_INTENT)
     if _AGENT_PLANNING.search(norm):  # trước đánh giá mua: "mua xe 600 triệu sau 2 năm" vượt tầm kiểm tra mua (tối đa 90 ngày), việc của agent
         return result(AGENT_INTENT)
     if (check := parse_purchase(text, now)) is not None and not is_query(norm):  # trước _resolve_intent: "…được không?" nếu không sẽ thành out_of_scope qua _is_social_question

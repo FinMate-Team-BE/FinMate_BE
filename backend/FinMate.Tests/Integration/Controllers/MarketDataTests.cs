@@ -1186,8 +1186,29 @@ public class MarketDataTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         var price = (await GoldAsync()).Single();
         (price.BuyCents, price.SellCents).Should().Be((130_000_000L, 135_000_000L));
         price.SourceDomains.Should().BeEquivalentTo(["a.vn", "b.vn"]);
+        price.ConfirmedAt.Should().Be(price.FirstSeenAt);
 
         (await RefreshAsync()).ConfirmedGold.Should().BeEmpty("giá không đổi thì không thêm dòng");
+
+        var again = (await GoldAsync()).Single();
+        again.FirstSeenAt.Should().Be(price.FirstSeenAt);
+        again.ConfirmedAt.Should().BeAfter(price.ConfirmedAt, "nguồn vừa báo lại đúng giá đó");
+    }
+
+    [Fact]
+    public async Task AKindSwitchedOffIsReadButNeverConfirmed()
+    {
+        // vàng nhẫn mặc định tắt cho tới khi kiểm đủ ngày: hai nguồn có đọc được cũng không thành giá đang áp dụng
+        const string ring = """
+            <html><body><table><tr><td>Nhẫn ép vỉ Kim Gia Bảo</td><td>129,500</td><td>134,500</td></tr></table><p>Đơn vị: nghìn đồng/lượng</p></body></html>
+            """;
+        _web.Html("https://a.vn/", ring);
+        _web.Html("https://b.vn/", ring);
+        await AddSourceAsync("https://a.vn/", MarketSourceKind.PriceTable);
+        await AddSourceAsync("https://b.vn/", MarketSourceKind.PriceTable);
+
+        (await RefreshAsync()).ConfirmedGold.Should().BeEmpty();
+        (await GoldAsync()).Should().BeEmpty();
     }
 
     [Fact]
@@ -1216,6 +1237,7 @@ public class MarketDataTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         var item = list.GetProperty("data").GetProperty("items").EnumerateArray().Single();
         item.GetProperty("origin").GetString().Should().Be("manual");
         item.GetProperty("sellCents").GetInt64().Should().Be(135_000_000);
+        item.GetProperty("confirmedAt").GetDateTimeOffset().Should().Be(item.GetProperty("firstSeenAt").GetDateTimeOffset());
     }
 
     [Fact]

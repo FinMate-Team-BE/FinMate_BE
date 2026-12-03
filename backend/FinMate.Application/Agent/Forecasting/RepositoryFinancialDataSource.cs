@@ -11,8 +11,24 @@ public sealed class RepositoryFinancialDataSource(
     IReportRepository reports,
     IFinancialAccountRepository accounts,
     IUserRepository users,
-    ILoanRepository? loans = null) : IFinancialDataSource
+    ILoanRepository? loans = null,
+    IRecurringItemRepository? recurring = null,
+    ICategoryRepository? categories = null) : IFinancialDataSource
 {
+    public async Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default)
+    {
+        if (recurring is null || categories is null)
+        {
+            return new HashSet<string>();
+        }
+
+        var fixedIds = (await recurring.ListAsync(userId, Domain.Enums.RecurringStatus.Active, ct))
+            .Where(i => i.Direction == Domain.Enums.RecurringDirection.Outflow && i.CategoryId is not null).Select(i => i.CategoryId!.Value).ToHashSet();
+        return fixedIds.Count == 0
+            ? new HashSet<string>()
+            : (await categories.GetListForUserAsync(userId, ct)).Where(c => fixedIds.Contains(c.Id) && c.Slug is not null).Select(c => c.Slug!).ToHashSet(StringComparer.Ordinal);
+    }
+
     /// <summary>Phase 90 (D14): bỏ tên người và tiêu đề khoản trước khi rời repository; công cụ không bao giờ thấy chúng.</summary>
     public async Task<IReadOnlyList<LoanVnd>> GetOpenLoansAsync(Guid userId, CancellationToken ct = default)
         => loans is null

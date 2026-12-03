@@ -257,3 +257,141 @@ async def test_a_question_that_is_not_how_long_keeps_the_llms_horizon():
     result = await plan(provider, PlanRequest(text="mua xe 600 triệu sau 2 năm được không", tools=HORIZON_TOOLS))
 
     assert result.steps[0].args["horizon_months"] == 24
+
+
+# ---- Test trên máy 01/12: câu xin tư vấn đầu tư lọt cổng cụm từ thì bộ lập kế hoạch (đọc hiểu cả câu) phải từ chối được ----
+
+
+async def test_the_planner_can_refuse_investment_advice_and_runs_no_tool():
+    provider = FakeProvider(steps=[step("get_assumptions")], clarify="Bạn nói rõ hơn nhé?")
+    provider.payload["refuse"] = "investment_advice"
+
+    result = await plan(provider, request("Mình có 50 triệu nhàn rỗi, nên bỏ vào đâu để sinh lời nhiều nhất?"))
+
+    assert (result.refuse, result.steps, result.clarify) == ("investment_advice", [], None)
+    assert "refuse" in provider.calls[0]["schema"]["required"]
+    assert "investment_advice" in provider.calls[0]["system"]
+
+
+@pytest.mark.parametrize("value", ["", "something_else", None, 5])
+async def test_an_empty_or_unknown_refusal_is_ignored(value):
+    provider = FakeProvider(steps=[step("get_assumptions")])
+    provider.payload["refuse"] = value
+
+    result = await plan(provider)
+
+    assert result.refuse is None
+    assert [s.tool for s in result.steps] == ["get_assumptions"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "expected", "unexpected"),
+    [
+        ("propose_budget_limit", {"category_name": "ăn uống", "limit_vnd": 5_000_000}, "hạn mức", "thu nhập"),
+        ("goal_plan", {"target_vnd": 50_000_000, "months": 10}, "mục tiêu", "thu nhập"),
+        ("plan_budget", {"income_vnd": 9_000_000}, "thu nhập", "hạn mức"),
+        ("forecast_goal", {"price_vnd": 5_000_000, "horizon_months": 12}, "giá", "thu nhập"),
+    ],
+)
+async def test_the_clarifying_question_is_about_the_missing_amount(tool, args, expected, unexpected):
+    req = PlanRequest(text="giúp mình với", tools=[PlanTool(name=tool)])
+
+    result = await plan(FakeProvider([step(tool, **args)]), req)
+
+    assert result.steps == []
+    assert expected in result.clarify and unexpected not in result.clarify
+
+
+GOLD_TOOLS = [PlanTool(name="simulate_gold_purchase")]
+
+
+async def test_a_gold_quantity_the_llm_misread_is_replaced_by_the_one_in_the_question():
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=2)]), PlanRequest(text="mua 2 chỉ vàng được không", tools=GOLD_TOOLS))
+
+    assert result.steps[0].args == {"gold_phan": 20}
+
+
+async def test_a_gold_quantity_the_llm_invented_becomes_a_question():
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20)]), PlanRequest(text="mua vàng được không", tools=GOLD_TOOLS))
+
+    assert result.steps == []
+    assert "chỉ vàng" in result.clarify
+
+
+async def test_a_gold_quantity_from_the_previous_turn_is_allowed():
+    req = PlanRequest(text="còn 3 ngày nữa thì sao", tools=GOLD_TOOLS, state=PlanState(last_intent="simulate_gold_purchase", slots={"gold_phan": "20"}))
+
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20, purchase_in_days=3)]), req)
+
+    assert result.steps[0].args == {"gold_phan": 20, "purchase_in_days": 3}
+
+
+async def test_an_amount_of_money_for_gold_goes_through_the_money_check():
+    result = await plan(FakeProvider([step("simulate_gold_purchase", price_vnd=20_000_000)]), PlanRequest(text="mua vàng 20 triệu được không", tools=GOLD_TOOLS))
+
+    assert result.steps[0].args == {"price_vnd": 20_000_000}
+
+
+def test_the_prompt_separates_affordability_from_advice_on_gold():
+    from app.agent.planner import SYSTEM
+
+    assert "simulate_gold_purchase" not in SYSTEM  # tên công cụ do backend gửi, lời nhắc chỉ nói loại câu
+    assert "ĐỦ TIỀN mua vàng" in SYSTEM and "giá vàng" in SYSTEM
+
+
+BOTH_PURCHASE_TOOLS = [PlanTool(name="simulate_gold_purchase"), PlanTool(name="simulate_purchase")]
+
+
+@pytest.mark.parametrize("text", ["mua vang đỏ 500k được không", "mua áo màu vàng 500k được không"])
+async def test_the_gold_tool_is_only_kept_when_the_question_is_about_gold(text):
+    # lỗi thật 02/12: Gemini chọn công cụ mua vàng cho rượu vang; câu không nhắc vàng thì là một khoản mua thường
+    result = await plan(FakeProvider([step("simulate_gold_purchase", price_vnd=500_000)]), PlanRequest(text=text, tools=BOTH_PURCHASE_TOOLS))
+
+    assert [(s.tool, s.args) for s in result.steps] == [("simulate_purchase", {"price_vnd": 500_000})]
+
+
+async def test_a_gold_follow_up_keeps_the_gold_tool():
+    req = PlanRequest(text="còn 3 ngày nữa thì sao", tools=BOTH_PURCHASE_TOOLS, state=PlanState(last_intent="gold", slots={"gold_phan": "20"}))
+
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20, purchase_in_days=3)]), req)
+
+    assert result.steps[0].tool == "simulate_gold_purchase"
+
+
+def test_the_prompt_says_asking_if_a_gold_purchase_is_ok_is_not_advice():
+    from app.agent.planner import SYSTEM
+
+    assert "có ổn không" in SYSTEM and "KHÔNG từ chối" in SYSTEM
+
+
+def test_the_prompt_says_to_pick_the_gold_kind_only_from_the_tool_description():
+    from app.agent.planner import SYSTEM
+
+    assert "gold_type" in SYSTEM and "mô tả công cụ" in SYSTEM
+
+
+async def test_a_rerouted_purchase_drops_every_gold_only_argument():
+    result = await plan(FakeProvider([step("simulate_gold_purchase", price_vnd=500_000, gold_type="sjc_bar")]), PlanRequest(text="mua vang đỏ 500k được không", tools=BOTH_PURCHASE_TOOLS))
+
+    assert [(s.tool, s.args) for s in result.steps] == [("simulate_purchase", {"price_vnd": 500_000})]
+
+
+def test_the_prompt_says_a_kind_that_is_not_listed_is_marked_other_not_left_empty():
+    from app.agent.planner import SYSTEM
+
+    assert "gold_type" in SYSTEM and "`other`" in SYSTEM
+    assert "không có mã khớp thì bỏ trống" not in SYSTEM  # bỏ trống thì backend tính theo vàng miếng SJC: sai loại mà người dùng không biết
+
+
+@pytest.mark.parametrize("text", ["mua 2 chỉ vàng ta được không", "mua 2 chỉ vàng PNJ được không"])
+async def test_a_named_other_kind_is_marked_even_when_the_llm_leaves_it_empty(text):
+    # lỗi thật 03/12: Gemini để trống loại với "vàng ta", backend tính theo vàng miếng SJC mà không nói
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20)]), PlanRequest(text=text, tools=GOLD_TOOLS))
+
+    assert result.steps[0].args == {"gold_phan": 20, "gold_type": "other"}
+
+
+async def test_a_kind_the_llm_picked_from_the_list_is_kept():
+    result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20, gold_type="sjc_bar")]), PlanRequest(text="mua 2 chỉ vàng SJC được không", tools=GOLD_TOOLS))
+
+    assert result.steps[0].args == {"gold_phan": 20, "gold_type": "sjc_bar"}

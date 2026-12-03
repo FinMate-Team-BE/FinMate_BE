@@ -46,6 +46,7 @@ public static class ForecastConfigMeta
         ["forecast.overdueGraceDays"] = new(0, 31, "Khoản chi định kỳ quá hạn vẫn được coi là sắp trả trong chừng này ngày."),
         ["forecast.maxScenarioItems"] = new(1, 50, "Số khoản giả định tối đa trong một lần thử kịch bản."),
         ["forecast.purchaseDefaultHorizonDays"] = new(1, 90, "Đánh giá khoản mua tới chừng này ngày khi chưa biết kỳ thu nhập kế tiếp."),
+        ["forecast.purchaseMinWindowDays"] = new(0, 90, "Người dùng không chọn mốc thì đánh giá khoản mua ít nhất chừng này ngày."),
         ["forecast.purchaseStaleBalanceDays"] = new(1, 60, "Số dư ví cũ hơn chừng này ngày thì đánh giá khoản mua chỉ ở mức một phần."),
         ["forecast.lowBalanceHorizonDays"] = new(3, 60, "Cảnh báo số dư thấp nhìn trước chừng này ngày."),
         ["forecast.lowBalanceCooldownDays"] = new(1, 30, "Đã cảnh báo số dư thấp thì chừng này ngày sau mới gửi lại."),

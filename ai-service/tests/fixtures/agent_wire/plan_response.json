@@ -4,5 +4,7 @@
     {"tool": "forecast_goal", "args": {"price_vnd": 600000000, "horizon_months": 24}}
   ],
   "clarify": null,
+  "refuse": null,
+  "refusal_text": null,
   "usage": {"input_tokens": 500, "output_tokens": 60, "provider": "gemini", "model": "gemini-3.1-flash-lite"}
 }
