@@ -48,5 +48,14 @@ public interface IGroupRepository
     Task TransferOwnershipAsync(GroupMember currentOwner, GroupMember newOwner, CancellationToken ct = default);
 
     /// <summary>Lưu mọi thay đổi đang theo dõi. Hai thao tác đồng thời đụng ràng buộc thành viên thì ném 409, không phải 500.</summary>
+    /// <summary>
+    /// Phase 105 (#2, #4): chạy <paramref name="work"/> trong một DB transaction giữ khoá hàng <c>groups</c> (<c>FOR NO KEY UPDATE</c>), để các
+    /// bước "kiểm rồi ghi" theo nhóm (tất toán, nhắc nợ) chạy lần lượt. Thứ tự khoá: chỉ hàng <c>groups</c> này, không khoá thêm hàng nào khác
+    /// bằng tay; các INSERT bên trong chỉ lấy khoá ngầm <c>FOR KEY SHARE</c> của khoá ngoại (groups, users), không xung đột với <c>NO KEY UPDATE</c>,
+    /// nên tạo hóa đơn hay thêm hoạt động của nhóm ở nơi khác không phải chờ. Không gửi push hay gọi ra ngoài bên trong <paramref name="work"/>.
+    /// Đang lồng trong một transaction khác thì dùng transaction đó và để nó commit.
+    /// </summary>
+    Task<T> RunWithGroupLockedAsync<T>(Guid groupId, Func<Task<T>> work, CancellationToken ct = default);
+
     Task SaveChangesAsync(CancellationToken ct = default);
 }

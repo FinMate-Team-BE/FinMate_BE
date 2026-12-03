@@ -103,7 +103,14 @@ public class GroupBillService : IGroupBillService
         _validator = validator;
     }
 
-    public async Task<GroupBillDto> CreateAsync(CreateGroupBillCommand command, CancellationToken ct = default)
+    public Task<GroupBillDto> CreateAsync(CreateGroupBillCommand command, CancellationToken ct = default)
+        => CreateWithIdAsync(command, Guid.NewGuid(), ct);
+
+    /// <summary>
+    /// Tạo với id định trước. Duyệt (Phase 105) đặt id này vào <c>group_approvals.result_id</c> trước khi tạo, để quyết định duyệt và hóa đơn được
+    /// lưu trong CÙNG một lần SaveChanges; client không đặt được id vì nó không nằm trong lệnh.
+    /// </summary>
+    public async Task<GroupBillDto> CreateWithIdAsync(CreateGroupBillCommand command, Guid billId, CancellationToken ct = default)
     {
         await _validator.ValidateAndThrowAsync(command, ct);
         await _access.RequireAsync(command.GroupId, command.UserId, GroupPermission.ShareTransactions, ct);
@@ -133,7 +140,7 @@ public class GroupBillService : IGroupBillService
         var now = DateTimeOffset.UtcNow;
         var bill = new GroupBill
         {
-            Id = Guid.NewGuid(),
+            Id = billId,
             GroupId = command.GroupId,
             Title = command.Title.Trim(),
             AmountCents = command.AmountCents,

@@ -104,8 +104,11 @@ public class GroupsController : ControllerBase
 
     [HttpPost("{id:guid}/settlements")]
     public async Task<IActionResult> Settle(Guid id, [FromBody] CreateSettlementRequest r, CancellationToken ct)
-        => StatusCode(StatusCodes.Status201Created, ApiResponse<GroupSettlementDto>.Ok(
-            await _debts.SettleAsync(new CreateGroupSettlementCommand(CurrentUserId, id, r.FromUserId, r.ToUserId, r.AmountCents, r.Note), ct)));
+    {
+        // Gửi lại cùng clientRequestId: 200 với lần đã ghi, như POST /transactions.
+        var result = await _debts.SettleAsync(new CreateGroupSettlementCommand(CurrentUserId, id, r.FromUserId, r.ToUserId, r.AmountCents, r.Note, r.ClientRequestId), ct);
+        return StatusCode(result.AlreadyExisted ? StatusCodes.Status200OK : StatusCodes.Status201Created, ApiResponse<GroupSettlementDto>.Ok(result.Settlement));
+    }
 
     [HttpPost("{id:guid}/members/{userId:guid}/remind-debt")]
     public async Task<IActionResult> RemindDebt(Guid id, Guid userId, CancellationToken ct)
@@ -252,7 +255,7 @@ public record CreateBillRequest(
     string? Title, long AmountCents, Guid PaidByUserId, DateTimeOffset? OccurredAt, GroupBillSplitMode? SplitMode,
     IReadOnlyList<GroupBillSplitInput>? Splits, Guid? CategoryId, Guid? GroupCategoryId, string? Note);
 
-public record CreateSettlementRequest(Guid FromUserId, Guid ToUserId, long AmountCents, string? Note);
+public record CreateSettlementRequest(Guid FromUserId, Guid ToUserId, long AmountCents, string? Note, Guid? ClientRequestId = null);
 public record RejectApprovalRequest(string? Reason);
 public record RevokedInvitationsDto(int Revoked);
 public record SetJoinLinkEnabledRequest(bool Enabled);

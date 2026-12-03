@@ -137,6 +137,27 @@ public class GroupRepository : IGroupRepository
         await transaction.CommitAsync(ct);
     }
 
+    public async Task<T> RunWithGroupLockedAsync<T>(Guid groupId, Func<Task<T>> work, CancellationToken ct = default)
+    {
+        var owns = _context.Database.CurrentTransaction is null;
+        await using var transaction = owns ? await _context.Database.BeginTransactionAsync(ct) : null;
+        var locked = await _context.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM groups WHERE id = {groupId} FOR NO KEY UPDATE")
+            .ToListAsync(ct);
+        if (locked.Count == 0)
+        {
+            throw new NotFoundException("Group", groupId);
+        }
+
+        var result = await work();
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+
+        return result;
+    }
+
     public async Task SaveChangesAsync(CancellationToken ct = default)
     {
         try

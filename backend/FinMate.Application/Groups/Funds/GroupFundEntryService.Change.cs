@@ -151,6 +151,7 @@ public partial class GroupFundEntryService
             return;
         }
 
+        var oldAccountId = live?.FinancialAccountId;
         if (live is not null)
         {
             await ApplyPersonalBalanceAsync(live, command.UserId, -1, now, ct);
@@ -163,6 +164,11 @@ public partial class GroupFundEntryService
         personal.Description = entry.Note;
         personal.UpdatedAt = now;
         personal.BalanceAfterCents = await ApplyPersonalBalanceAsync(personal, command.UserId, +1, now, ct);
+        if (oldAccountId is { } oldId && oldId != accountId
+            && await _accounts.GetByIdAsync(oldId, command.UserId, ct) is { } oldAccount)
+        {
+            oldAccount.ReleaseAnchorOf(personal);   // như UpdateTransactionCommandHandler: giao dịch tạo mốc rời ví thì bỏ mốc của ví cũ
+        }
     }
 
     /// <summary>Gỡ giao dịch cá nhân của chủ dòng: hoàn ví, xoá mềm, bỏ nghi trùng đang trỏ tới nó (BR-DUP-08).</summary>
@@ -182,12 +188,22 @@ public partial class GroupFundEntryService
         }
     }
 
+    /// <summary>
+    /// Áp hoặc hoàn tác động của giao dịch lên ví, TRỪ KHI số dư ví lấy từ ngân hàng đã gồm nó (Phase 105, B1): sau D11 giao dịch gắn quỹ có thể mang
+    /// khoá của thông báo ngân hàng đã gộp vào, và khi đó sửa số tiền, bỏ ví hay xoá dòng không đổi được tiền thật. Cùng luật với
+    /// UpdateTransactionCommandHandler / DeleteTransactionCommandHandler; caller gọi hàm này TRƯỚC khi đổi entity để hoàn và SAU để áp, nên mỗi vế hỏi
+    /// đúng hình dạng của nó (đổi sang ví khác thì ví mới không gồm: package không trùng).
+    /// </summary>
     /// <returns>Số dư ví sau khi áp.</returns>
     private async Task<long> ApplyPersonalBalanceAsync(Transaction personal, Guid userId, int sign, DateTimeOffset now, CancellationToken ct)
     {
         var account = await _accounts.GetByIdAsync(personal.FinancialAccountId, userId, ct)
             ?? throw new NotFoundException("FinancialAccount", personal.FinancialAccountId);
-        GroupFundPersonalLink.ApplyBalance(personal, account, sign, now);
+        if (!account.Covers(personal))
+        {
+            GroupFundPersonalLink.ApplyBalance(personal, account, sign, now);
+        }
+
         return account.BalanceCents;
     }
 

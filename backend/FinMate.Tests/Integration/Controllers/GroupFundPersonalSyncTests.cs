@@ -156,4 +156,56 @@ public class GroupFundPersonalSyncTests : IClassFixture<AuthApiFactory>, IAsyncL
         loser.MergedIntoTransactionId.Should().Be(txId);
         (await _api.BalanceAsync(member.AccountId)).Should().Be(GroupFundApi.InitialBalance - 500_000, "nháp chưa đổi số dư, gộp không đổi thêm");
     }
+
+    /// <summary>
+    /// Phase 105 (B1, giữ D11): sau khi thông báo ngân hàng gộp vào giao dịch gắn quỹ và ví đã lấy số ngân hàng làm mốc, số dư ví đã gồm khoản đó.
+    /// Sửa số tiền hay xoá dòng quỹ không được đổi ví nữa, cùng luật <c>Covers</c> với sửa/xoá giao dịch thường.
+    /// </summary>
+    [Theory]
+    [InlineData("update")]
+    [InlineData("removeWallet")]
+    [InlineData("delete")]
+    public async Task AFundLineWhoseBankNoticeTheWalletAlreadyCounts_ChangesNoWalletWhenEditedOrDeleted(string action)
+    {
+        var (_, member, groupId, fundId) = await SetupAsync();
+        var (entryId, txId) = await ContributeAsync(member, groupId, fundId);
+        const long BankSays = GroupFundApi.InitialBalance - 500_000 - 123;   // số ngân hàng, khác số app để thấy rõ không ai đụng vào
+        var notice = await _api.WithDbAsync(async db =>
+        {
+            var wallet = await db.FinancialAccounts.SingleAsync(a => a.Id == member.AccountId);
+            wallet.PackageName = "com.vcb.b1test";
+            await db.SaveChangesAsync();
+            var now = DateTimeOffset.UtcNow;
+            var draft = new Transaction
+            {
+                Id = Guid.NewGuid(), UserId = member.Id, FinancialAccountId = member.AccountId, AmountCents = 500_000, TransactionType = TransactionType.Debit,
+                Source = TransactionSource.Notification, Status = TransactionStatus.Draft, MerchantName = "CK quy phong", TransactedAt = now, CreatedAt = now, UpdatedAt = now,
+            };
+            db.Transactions.Add(draft.WithBankEventKey(db));
+            await db.SaveChangesAsync();
+            return draft;
+        });
+        var merged = await _api.SendAsync(HttpMethod.Post, $"/api/v1/transactions/{notice.Id}/merge", member.Token, new { withTransactionId = txId });
+        merged.IsSuccessStatusCode.Should().BeTrue(await merged.Content.ReadAsStringAsync());
+        await _api.WithDbAsync(async db =>
+        {
+            var survivor = await db.Transactions.SingleAsync(t => t.Id == txId);
+            var wallet = await db.FinancialAccounts.SingleAsync(a => a.Id == member.AccountId);
+            wallet.Adopt(survivor, BankSays);
+            await db.SaveChangesAsync();
+            wallet.Covers(survivor).Should().BeTrue("điều kiện của test: số ngân hàng đã gồm khoản góp");
+            return true;
+        });
+
+        var url = $"/api/v1/groups/{groupId}/funds/{fundId}/entries/{entryId}";
+        var response = action switch
+        {
+            "update" => await _api.SendAsync(HttpMethod.Patch, url, member.Token, new { amountCents = 700_000L }),
+            "removeWallet" => await _api.SendAsync(HttpMethod.Patch, url, member.Token, new { removeFinancialAccount = true }),
+            _ => await _api.SendAsync(HttpMethod.Delete, url, member.Token),
+        };
+        response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());
+
+        (await _api.BalanceAsync(member.AccountId)).Should().Be(BankSays, "số ngân hàng đã gồm khoản này: sửa hay xoá dòng quỹ không đổi ví");
+    }
 }
