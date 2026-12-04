@@ -85,6 +85,15 @@ public class UserHardDeleter : IUserHardDeleter
         var goalIds = await FindGroupGoalsContributedToAsync(userId, ct);
         var groupIds = await FindGroupsAsync(userId, ct);
 
+        // Review độc lập PR #60 (P2-1): khoá hàng groups của mọi nhóm liên quan TRƯỚC khi xoá user. Xoá user xoá dây chuyền hàng group_members
+        // (và SET NULL groups.created_by_user_id), nên khoá trước giữ đúng thứ tự groups → group_members như các đường thành viên; khoá theo id
+        // tăng dần để hai lượt xoá cứng chung nhóm không khoá chéo nhau. Khoá giữ tới khi transaction xoá cứng commit.
+        if (groupIds.Count > 0)
+        {
+            var ordered = groupIds.Distinct().Order().ToArray();
+            await _context.Database.SqlQuery<Guid>($"SELECT id AS \"Value\" FROM groups WHERE id = ANY({ordered}) ORDER BY id FOR NO KEY UPDATE").ToListAsync(ct);
+        }
+
         // Bảng này không có khóa ngoại theo người góp; mục tiêu cá nhân đã tự mất theo chủ của nó.
         await _context.GoalContributions.Where(c => c.UserId == userId && goalIds.Contains(c.SavingGoalId)).ExecuteDeleteAsync(ct);
 
@@ -154,26 +163,40 @@ public class UserHardDeleter : IUserHardDeleter
             .ExecuteUpdateAsync(s => s.SetProperty(g => g.SavedCents, saved).SetProperty(g => g.UpdatedAt, DateTimeOffset.UtcNow), ct);
     }
 
-    /// <summary>Nhóm không còn ai thì xóa mềm. Còn người nhưng không còn chủ (không ai hoạt động lúc người này yêu cầu xóa) thì nâng người có vai trò cao nhất, lâu năm nhất.</summary>
-    private async Task SettleGroupAsync(Guid groupId, CancellationToken ct)
-    {
-        var members = await _context.GroupMembers.Where(m => m.GroupId == groupId && m.LeftAt == null).ToListAsync(ct);
-        if (members.Count == 0)
+    /// <summary>
+    /// Nhóm không còn ai thì xóa mềm. Còn người nhưng không còn chủ (không ai hoạt động lúc người này yêu cầu xóa) thì nâng người có vai trò cao
+    /// nhất, lâu năm nhất; người đang chờ xoá tài khoản chỉ được chọn khi không còn ai khác. Review độc lập PR #60 (P2-1): chạy trong khoá nhóm (đã giữ từ đầu
+    /// <see cref="DeleteUserAsync"/>), đọc danh sách sau khoá, và câu UPDATE còn đòi <c>left_at IS NULL</c>, nên người vừa rời không thành chủ.
+    /// </summary>
+    private Task SettleGroupAsync(Guid groupId, CancellationToken ct)
+        => new GroupRepository(_context).RunWithGroupLockedAsync(groupId, async () =>
         {
+            var members = await (from m in _context.GroupMembers.AsNoTracking()
+                                 join u in _context.Users.IgnoreQueryFilters() on m.UserId equals u.Id
+                                 where m.GroupId == groupId && m.LeftAt == null
+                                 select new { m.Id, m.Role, m.JoinedAt, Pending = u.DeletedAt != null })
+                .ToListAsync(ct);
             var now = DateTimeOffset.UtcNow;
-            await _context.Groups.Where(g => g.Id == groupId)
-                .ExecuteUpdateAsync(s => s.SetProperty(g => g.DeletedAt, now).SetProperty(g => g.UpdatedAt, now), ct);
-            return;
-        }
+            if (members.Count == 0)
+            {
+                await _context.Groups.Where(g => g.Id == groupId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(g => g.DeletedAt, now).SetProperty(g => g.UpdatedAt, now), ct);
+                return true;
+            }
 
-        if (members.All(m => m.Role != GroupRole.Owner))
-        {
-            var successor = members.OrderBy(m => m.Role).ThenBy(m => m.JoinedAt).First();
-            successor.Role = GroupRole.Owner;
-            successor.PermissionsGranted = GroupPermission.None;
-            successor.PermissionsRevoked = GroupPermission.None;
-            successor.UpdatedAt = DateTimeOffset.UtcNow;
-            await _context.SaveChangesAsync(ct);
-        }
-    }
+            // Người chờ xoá xếp sau mọi người đang hoạt động. Chỉ còn người chờ xoá thì vẫn nâng một người như trước: admin có thể huỷ yêu cầu
+            // xoá của họ, và nhóm không chủ thì không ai quản lý được nữa.
+            var successor = members.OrderBy(m => m.Pending).ThenBy(m => m.Role).ThenBy(m => m.JoinedAt).First();
+            if (members.All(m => m.Role != GroupRole.Owner))
+            {
+                await _context.GroupMembers.Where(m => m.Id == successor.Id && m.LeftAt == null)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(m => m.Role, GroupRole.Owner)
+                        .SetProperty(m => m.PermissionsGranted, GroupPermission.None)
+                        .SetProperty(m => m.PermissionsRevoked, GroupPermission.None)
+                        .SetProperty(m => m.UpdatedAt, now), ct);
+            }
+
+            return true;
+        }, ct);
 }

@@ -24,7 +24,10 @@ public sealed record GroupBalancesDto(
 
 public sealed record GroupSettlementDto(Guid Id, Guid FromUserId, Guid ToUserId, long AmountCents, string? Note, DateTimeOffset CreatedAt);
 
-public sealed record CreateGroupSettlementCommand(Guid UserId, Guid GroupId, Guid FromUserId, Guid ToUserId, long AmountCents, string? Note);
+public sealed record CreateGroupSettlementCommand(Guid UserId, Guid GroupId, Guid FromUserId, Guid ToUserId, long AmountCents, string? Note, Guid? ClientRequestId = null);
+
+/// <param name="AlreadyExisted">Gửi lại cùng <c>clientRequestId</c>: trả lần đã ghi, không ghi thêm (controller trả 200 thay vì 201).</param>
+public sealed record GroupSettlementResult(GroupSettlementDto Settlement, bool AlreadyExisted);
 
 public sealed record GroupRemindSkippedDto(Guid UserId, DateTimeOffset RetryAt);
 
@@ -44,7 +47,7 @@ public class CreateGroupSettlementCommandValidator : AbstractValidator<CreateGro
 public interface IGroupDebtService
 {
     Task<GroupBalancesDto> GetBalancesAsync(Guid groupId, Guid userId, CancellationToken ct = default);
-    Task<GroupSettlementDto> SettleAsync(CreateGroupSettlementCommand command, CancellationToken ct = default);
+    Task<GroupSettlementResult> SettleAsync(CreateGroupSettlementCommand command, CancellationToken ct = default);
     Task<GroupRemindResultDto> RemindAsync(Guid groupId, Guid userId, Guid debtorUserId, CancellationToken ct = default);
     Task<GroupRemindResultDto> RemindAllAsync(Guid groupId, Guid userId, CancellationToken ct = default);
 }
@@ -107,7 +110,7 @@ public class GroupDebtService : IGroupDebtService
             net.TryGetValue(GroupDebtMath.Former, out var former) && former != 0 ? former : null);
     }
 
-    public async Task<GroupSettlementDto> SettleAsync(CreateGroupSettlementCommand command, CancellationToken ct = default)
+    public async Task<GroupSettlementResult> SettleAsync(CreateGroupSettlementCommand command, CancellationToken ct = default)
     {
         await _validator.ValidateAndThrowAsync(command, ct);
         var access = await _access.RequireMemberAsync(command.GroupId, command.UserId, ct);
@@ -122,38 +125,63 @@ public class GroupDebtService : IGroupDebtService
             throw new ForbiddenException("Chỉ người trả, người nhận hoặc chủ nhóm mới ghi nhận được khoản trả nợ.");
         }
 
-        var (net, members) = await LoadAsync(command.GroupId, ct);
-        if (!members.ContainsKey(command.FromUserId) || !members.ContainsKey(command.ToUserId))
+        // Phase 105 (#2): tra mã client, đọc nợ, kiểm và ghi trong khoá hàng groups, nên hai lần ghi đồng thời chạy lần lượt và lần sau thấy nợ đã giảm.
+        var outcome = await _groups.RunWithGroupLockedAsync(command.GroupId, async () =>
         {
-            throw new BusinessRuleException(GroupErrorCodes.SettlementInvalid, "Cả hai bên phải là thành viên đang hoạt động của nhóm.");
+            if (command.ClientRequestId is { } requestId
+                && await _bills.GetSettlementByClientRequestAsync(command.GroupId, command.FromUserId, requestId, ct) is { } existing)
+            {
+                // Cùng mã mà khác nội dung: không trả bản cũ, vì client sẽ tưởng lần trả mới đã được ghi.
+                if (existing.ToUserId != command.ToUserId || existing.AmountCents != command.AmountCents)
+                {
+                    throw new BusinessRuleException(GroupErrorCodes.SettlementRequestReused, "Mã yêu cầu này đã dùng cho một lần trả nợ khác.");
+                }
+
+                return new GroupSettlementResult(ToDto(existing), AlreadyExisted: true);
+            }
+
+            var (net, members) = await LoadAsync(command.GroupId, ct);
+            if (!members.ContainsKey(command.FromUserId) || !members.ContainsKey(command.ToUserId))
+            {
+                throw new BusinessRuleException(GroupErrorCodes.SettlementInvalid, "Cả hai bên phải là thành viên đang hoạt động của nhóm.");
+            }
+
+            var owes = Math.Max(0, -net.GetValueOrDefault(command.FromUserId));
+            var owed = Math.Max(0, net.GetValueOrDefault(command.ToUserId));
+            if (command.AmountCents > owes || command.AmountCents > owed)
+            {
+                throw new BusinessRuleException(GroupErrorCodes.SettlementExceedsDebt, "Số tiền vượt quá khoản đang nợ.");
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var settlement = new GroupSettlement
+            {
+                Id = Guid.NewGuid(),
+                GroupId = command.GroupId,
+                FromUserId = command.FromUserId,
+                ToUserId = command.ToUserId,
+                AmountCents = command.AmountCents,
+                Note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim(),
+                CreatedByUserId = command.UserId,
+                CreatedAt = now,
+                ClientRequestId = command.ClientRequestId,
+            };
+            _bills.AddSettlement(settlement);
+            _groups.AddActivity(GroupService.NewActivity(command.GroupId, command.UserId, GroupActivityType.SettlementRecorded, settlement.Id, now));
+            await _bills.SaveChangesAsync(ct);
+            return new GroupSettlementResult(ToDto(settlement), AlreadyExisted: false);
+        }, ct);
+
+        if (!outcome.AlreadyExisted)
+        {
+            await _audit.LogAsync(AuditEvents.GroupSettlementRecorded, command.UserId, metadata: new { command.GroupId, SettlementId = outcome.Settlement.Id }, ct: ct);
         }
 
-        // ponytail: kiểm số nợ rồi mới ghi, không khóa: hai lần ghi đồng thời cùng một khoản có thể vượt nợ một lần; thêm khóa theo nhóm nếu thực tế xảy ra.
-        var owes = Math.Max(0, -net.GetValueOrDefault(command.FromUserId));
-        var owed = Math.Max(0, net.GetValueOrDefault(command.ToUserId));
-        if (command.AmountCents > owes || command.AmountCents > owed)
-        {
-            throw new BusinessRuleException(GroupErrorCodes.SettlementExceedsDebt, "Số tiền vượt quá khoản đang nợ.");
-        }
-
-        var now = DateTimeOffset.UtcNow;
-        var settlement = new GroupSettlement
-        {
-            Id = Guid.NewGuid(),
-            GroupId = command.GroupId,
-            FromUserId = command.FromUserId,
-            ToUserId = command.ToUserId,
-            AmountCents = command.AmountCents,
-            Note = string.IsNullOrWhiteSpace(command.Note) ? null : command.Note.Trim(),
-            CreatedByUserId = command.UserId,
-            CreatedAt = now,
-        };
-        _bills.AddSettlement(settlement);
-        _groups.AddActivity(GroupService.NewActivity(command.GroupId, command.UserId, GroupActivityType.SettlementRecorded, settlement.Id, now));
-        await _bills.SaveChangesAsync(ct);
-        await _audit.LogAsync(AuditEvents.GroupSettlementRecorded, command.UserId, metadata: new { command.GroupId, SettlementId = settlement.Id }, ct: ct);
-        return new GroupSettlementDto(settlement.Id, command.FromUserId, command.ToUserId, command.AmountCents, settlement.Note, now);
+        return outcome;
     }
+
+    private static GroupSettlementDto ToDto(GroupSettlement s)
+        => new(s.Id, s.FromUserId ?? Guid.Empty, s.ToUserId ?? Guid.Empty, s.AmountCents, s.Note, s.CreatedAt);
 
     public async Task<GroupRemindResultDto> RemindAsync(Guid groupId, Guid userId, Guid debtorUserId, CancellationToken ct = default)
     {
@@ -202,29 +230,39 @@ public class GroupDebtService : IGroupDebtService
     private async Task<GroupRemindResultDto> SendAsync(GroupAccess access, Guid senderId, IReadOnlyList<Guid> debtors, CancellationToken ct)
     {
         var cooldown = TimeSpan.FromHours((await _config.GetAsync(ct)).Document.Groups.DebtReminderCooldownHours);
-        var now = DateTimeOffset.UtcNow;
         var sent = new List<Guid>();
         var skipped = new List<GroupRemindSkippedDto>();
-        var reminders = new List<GroupDebtReminder>();
 
-        foreach (var debtor in debtors)
+        // Phase 105 (#4): kiểm cooldown và ghi lần nhắc trong khoá hàng groups, nên hai lượt nhắc đồng thời không cùng lọt qua. Push chạy sau commit.
+        var reminders = await _groups.RunWithGroupLockedAsync(access.Group.Id, async () =>
         {
-            if (await _bills.LastReminderAtAsync(access.Group.Id, debtor, ct) is { } last && last + cooldown > now)
+            var now = DateTimeOffset.UtcNow;
+            var added = new List<GroupDebtReminder>();
+            foreach (var debtor in debtors)
             {
-                skipped.Add(new GroupRemindSkippedDto(debtor, last + cooldown));
-                continue;
+                if (await _bills.LastReminderAtAsync(access.Group.Id, debtor, ct) is { } last && last + cooldown > now)
+                {
+                    skipped.Add(new GroupRemindSkippedDto(debtor, last + cooldown));
+                    continue;
+                }
+
+                var reminder = new GroupDebtReminder { Id = Guid.NewGuid(), GroupId = access.Group.Id, DebtorUserId = debtor, SentByUserId = senderId, SentAt = now };
+                _bills.AddReminder(reminder);
+                added.Add(reminder);
+                sent.Add(debtor);
             }
 
-            var reminder = new GroupDebtReminder { Id = Guid.NewGuid(), GroupId = access.Group.Id, DebtorUserId = debtor, SentByUserId = senderId, SentAt = now };
-            _bills.AddReminder(reminder);
-            reminders.Add(reminder);
-            sent.Add(debtor);
-        }
+            if (added.Count > 0)
+            {
+                _groups.AddActivity(GroupService.NewActivity(access.Group.Id, senderId, GroupActivityType.DebtReminded, null, now));
+                await _bills.SaveChangesAsync(ct);   // lưu trước khi gửi: lần nhắc đã tính dù push lỗi
+            }
+
+            return added;
+        }, ct);
 
         if (reminders.Count > 0)
         {
-            _groups.AddActivity(GroupService.NewActivity(access.Group.Id, senderId, GroupActivityType.DebtReminded, null, now));
-            await _bills.SaveChangesAsync(ct);   // lưu trước khi gửi: lần nhắc đã tính dù push lỗi
             var sender = await _users.GetByIdAsync(senderId, ct);
             foreach (var reminder in reminders)
             {

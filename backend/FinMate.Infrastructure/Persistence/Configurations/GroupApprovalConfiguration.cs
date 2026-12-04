@@ -40,6 +40,8 @@ public class GroupApprovalConfiguration : IEntityTypeConfiguration<GroupApproval
             .IsUnique()
             .HasFilter("client_request_id IS NOT NULL")
             .HasDatabaseName("uq_group_approvals_client_request");
+        // Phase 105 (#1): một yêu cầu tạo ra đúng một hóa đơn/dòng quỹ.
+        builder.HasIndex(a => a.ResultId).IsUnique().HasFilter("result_id IS NOT NULL").HasDatabaseName("uq_group_approvals_result_id");
 
         builder.HasOne<Group>().WithMany().HasForeignKey(a => a.GroupId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(a => a.RequestedByUserId).OnDelete(DeleteBehavior.SetNull);

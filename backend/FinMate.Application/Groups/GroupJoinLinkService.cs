@@ -1,6 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using FinMate.Application.Common;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Enums;
 
@@ -44,7 +45,7 @@ public class GroupJoinLinkService : IGroupJoinLinkService
 
     public async Task<GroupJoinLinkDto> GetAsync(Guid groupId, Guid userId, CancellationToken ct = default)
     {
-        var access = await _access.RequireAsync(groupId, userId, GroupPermission.InviteMembers, ct);
+        var access = await RequireJoinCodeAccessAsync(groupId, userId, ct);
         if (access.Group.JoinCode is null)
         {
             access.Group.JoinCode = NewCode();
@@ -56,7 +57,7 @@ public class GroupJoinLinkService : IGroupJoinLinkService
 
     public async Task<GroupJoinLinkDto> ResetAsync(Guid groupId, Guid userId, CancellationToken ct = default)
     {
-        var access = await _access.RequireAsync(groupId, userId, GroupPermission.InviteMembers, ct);
+        var access = await RequireJoinCodeAccessAsync(groupId, userId, ct);
         access.Group.JoinCode = NewCode();
         access.Group.JoinCodeEnabled = true;
         access.Group.UpdatedAt = DateTimeOffset.UtcNow;
@@ -67,13 +68,26 @@ public class GroupJoinLinkService : IGroupJoinLinkService
 
     public async Task<GroupJoinLinkDto> SetEnabledAsync(Guid groupId, Guid userId, bool enabled, CancellationToken ct = default)
     {
-        var access = await _access.RequireAsync(groupId, userId, GroupPermission.InviteMembers, ct);
+        var access = await RequireJoinCodeAccessAsync(groupId, userId, ct);
         access.Group.JoinCode ??= NewCode();
         access.Group.JoinCodeEnabled = enabled;
         access.Group.UpdatedAt = DateTimeOffset.UtcNow;
         await _groups.SaveChangesAsync(ct);
         await _audit.LogAsync(AuditEvents.GroupJoinCodeChanged, userId, metadata: new { GroupId = groupId, Action = enabled ? "enable" : "disable" }, ct: ct);
         return await ToDtoAsync(access.Group, ct);
+    }
+
+    /// <summary>
+    /// Phase 106 (G3): mã tham gia cho vào với vai trò <c>Member</c>, nên đọc, đặt lại hay bật/tắt nó cũng phải qua đúng luật của lời mời
+    /// thường (<see cref="GroupInvitationService.CreateAsync"/>): có <c>InviteMembers</c> <b>và</b> xếp trên <c>Member</c>. Viewer được cấp
+    /// riêng <c>InviteMembers</c> chỉ mời được người thấp hơn mình, tức không ai, và không được lấy mã này.
+    /// </summary>
+    private async Task<GroupAccess> RequireJoinCodeAccessAsync(Guid groupId, Guid userId, CancellationToken ct)
+    {
+        var access = await _access.RequireAsync(groupId, userId, GroupPermission.InviteMembers, ct);
+        return GroupPermissions.Outranks(access.Member.Role, GroupRole.Member)
+            ? access
+            : throw new ForbiddenException("Bạn chỉ mời được người có vai trò thấp hơn mình.");
     }
 
     private async Task<GroupJoinLinkDto> ToDtoAsync(Domain.Entities.Group group, CancellationToken ct)

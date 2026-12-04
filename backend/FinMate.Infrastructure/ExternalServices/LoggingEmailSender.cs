@@ -26,7 +26,9 @@ public class LoggingEmailSender : IEmailSender
     {
         if (!_development)
         {
-            _logger.LogWarning("Email not sent, no email provider is configured: {Subject}", subject);
+            // Phase 106 (G5): không ghi tiêu đề, nội dung hay người nhận. Tiêu đề từng mang tên nhóm của lời mời, và tiêu đề thư sự cố là
+            // dữ liệu động; IEmailSender không có "loại thư" riêng, nên chỉ ghi một câu cố định đủ để biết vì sao không ai nhận được thư.
+            _logger.LogWarning("Email not sent, no email provider is configured");
             return Task.FromResult(false);
         }
 

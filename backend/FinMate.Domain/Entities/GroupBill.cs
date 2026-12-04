@@ -50,6 +50,9 @@ public class GroupSettlement
     public string? Note { get; set; }
     public Guid? CreatedByUserId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Mã do client sinh để gửi lại không ghi hai lần (Phase 105); duy nhất theo (nhóm, người trả).</summary>
+    public Guid? ClientRequestId { get; set; }
 }
 
 /// <summary>Lần nhắc nợ đã gửi tới một người trong một nhóm. Dùng để giới hạn tần suất (không có số tiền).</summary>

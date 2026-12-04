@@ -1175,7 +1175,9 @@ GET /api/v1/groups/{id}/balances
 
 ### `POST /groups/{id}/settlements`: ghi nhận đã trả nợ
 
-Body `{fromUserId, toUserId, amountCents, note?}` (`note` ≤ 200). Chỉ **người trả**, **người nhận** hoặc **Owner** ghi được (403 với người khác). Cả hai phải là thành viên đang hoạt động, khác nhau, và `amountCents` không vượt số `fromUserId` đang nợ cũng như số `toUserId` đang được nợ, không thì 422 `GROUP_SETTLEMENT_EXCEEDS_DEBT` (hoặc `GROUP_SETTLEMENT_INVALID`). FinMate không chuyển tiền thật, chỉ ghi sổ. Trả 201.
+Body `{fromUserId, toUserId, amountCents, note?, clientRequestId?}` (`note` ≤ 200). Chỉ **người trả**, **người nhận** hoặc **Owner** ghi được (403 với người khác). Cả hai phải là thành viên đang hoạt động, khác nhau, và `amountCents` không vượt số `fromUserId` đang nợ cũng như số `toUserId` đang được nợ, không thì 422 `GROUP_SETTLEMENT_EXCEEDS_DEBT` (hoặc `GROUP_SETTLEMENT_INVALID`). FinMate không chuyển tiền thật, chỉ ghi sổ. Trả 201.
+
+`clientRequestId` (UUID do app sinh, tuỳ chọn, Phase 105) chống ghi hai lần khi bấm lại hoặc mạng gửi lại: cùng mã, cùng người trả, cùng người nhận và cùng số tiền → **200** với đúng lần đã ghi, không ghi thêm; cùng mã mà khác người nhận hoặc số tiền → 422 `GROUP_SETTLEMENT_REQUEST_REUSED`. Không gửi mã thì như cũ. Hai lần ghi đồng thời được chạy lần lượt: lần sau thấy nợ đã giảm, nên hai lần trả đủ một khoản nợ cùng lúc chỉ một lần được ghi, lần kia 422 `GROUP_SETTLEMENT_EXCEEDS_DEBT`.
 
 ```http
 POST /api/v1/groups/{id}/settlements
@@ -1231,7 +1233,7 @@ POST /api/v1/groups/{id}/settlements
 - `POST /groups/{id}/members/{userId}/remind-debt`: nhắc một người đang nợ.
 - `POST /groups/{id}/remind-all`: nhắc mọi người đang nợ (bỏ qua ai vừa được nhắc, danh sách ở `skipped`).
 - Chỉ **người đang được nợ** hoặc người có quyền `ManageSharedTransactions` (Owner/Manager) nhắc được, không thì 403. Nhắc người không nợ → 422 `GROUP_NO_DEBT`.
-- Mỗi người chỉ bị nhắc **một lần mỗi 24 giờ** trong mỗi nhóm (cấu hình `groups.debtReminderCooldownHours`). Nhắc lại sớm hơn → **429** `GROUP_REMINDER_COOLDOWN`; `remind-all` chỉ trả 429 khi **không ai** được nhắc.
+- Mỗi người chỉ bị nhắc **một lần mỗi 24 giờ** trong mỗi nhóm (cấu hình `groups.debtReminderCooldownHours`). Nhắc lại sớm hơn → **429** `GROUP_REMINDER_COOLDOWN`; `remind-all` chỉ trả 429 khi **không ai** được nhắc. Hai lượt nhắc cùng lúc chạy lần lượt (Phase 105): một lượt gửi, lượt kia 429.
 - Người bị nhắc nhận push + thông báo trong app (`data.kind = group_debt_reminder`, `groupId`); không có số tiền. Người đã tắt cảnh báo nhóm vẫn bị tính một lần nhắc nhưng không nhận push.
 
 ```http
@@ -1380,7 +1382,7 @@ Lúc gửi server chỉ kiểm quyền và ngưỡng; phần kiểm sâu (thành
 - `GET /groups/{id}/approvals?status=Pending|Approved|Rejected|All&limit=`: mặc định `Pending`, mới nhất trước, tối đa 100. **Owner thấy mọi yêu cầu; người khác chỉ thấy yêu cầu của chính mình.** `status` lạ là 400.
 - `POST /groups/{id}/approvals/{approvalId}/approve`: **chỉ Owner** (Manager và chính người gửi đều 403). Khoản được tạo như bình thường dưới tên người gửi; `resultId` trỏ tới hóa đơn hoặc dòng quỹ vừa tạo.
 - `POST /groups/{id}/approvals/{approvalId}/reject` `{reason?}` (≤ 200 ký tự): không tạo gì, lưu `decisionReason`.
-- Yêu cầu đã xử lý mà duyệt/từ chối lần nữa → 422 `GROUP_APPROVAL_NOT_PENDING`.
+- Yêu cầu đã xử lý mà duyệt/từ chối lần nữa → 422 `GROUP_APPROVAL_NOT_PENDING`. Duyệt chỉ tạo đúng một hóa đơn/dòng quỹ (Phase 105): quyết định và khoản được tạo lưu cùng lúc, `resultId` là duy nhất. Hai lượt duyệt/từ chối cùng một yêu cầu đúng lúc: một lượt thắng, lượt kia 422 `GROUP_APPROVAL_NOT_PENDING` hoặc 409 `CONCURRENT_UPDATE`; cả hai trường hợp app chỉ cần tải lại danh sách.
 - Owner nhận push + thông báo trong app khi có yêu cầu mới (`data.kind = group_approval_req`, `groupId`, `approvalId`); người gửi nhận khi được duyệt hoặc bị từ chối (`group_approval_res`, thêm `approved`). Không có số tiền.
 
 `kind` của yêu cầu: `Bill` hoặc `FundEntry`. `status`: `Pending`, `Approved`, `Rejected`.
@@ -1566,7 +1568,7 @@ GET /api/v1/groups/{id}/approvals?status=All
 
 | Trường | Định nghĩa |
 |---|---|
-| `totalSpentCents` | Tổng chi của các nhóm trong tháng |
+| `totalSpentCents` | Tổng chi của các nhóm trong tháng, **chỉ các nhóm người xem có `ViewOverview`** (Phase 106: nhóm bị thu quyền bị bỏ khỏi tổng, trang vẫn 200 thay vì 403) |
 | `activeGroupCount` | Số nhóm đang tham gia |
 | `myShareDueCents` | Tổng **phần của chính mình** trong các hóa đơn chia của tháng |
 | `myPayableCents` | Tổng số mình **đang nợ** lúc này (cộng dồn, không theo tháng). `null` khi chưa nhóm nào có hóa đơn hay khoản trả nợ |
@@ -1602,6 +1604,7 @@ GET /api/v1/groups/me/summary
 | `GROUP_BILL_SPLIT_MISMATCH` | 422 | Tổng phần chia ≠ số tiền, hoặc có phần ≤ 0 |
 | `GROUP_SETTLEMENT_INVALID` | 422 | Hai bên giống nhau hoặc không phải thành viên đang hoạt động |
 | `GROUP_SETTLEMENT_EXCEEDS_DEBT` | 422 | Số tiền vượt khoản đang nợ |
+| `GROUP_SETTLEMENT_REQUEST_REUSED` | 422 | `clientRequestId` đã dùng cho một lần trả nợ khác (người nhận hoặc số tiền khác) |
 | `GROUP_NO_DEBT` | 422 | Nhắc nợ người không đang nợ |
 | `GROUP_REMINDER_COOLDOWN` | 429 | Nhắc lại trong vòng 24 giờ |
 | `GROUP_APPROVAL_NOT_PENDING` | 422 | Yêu cầu đã được xử lý |

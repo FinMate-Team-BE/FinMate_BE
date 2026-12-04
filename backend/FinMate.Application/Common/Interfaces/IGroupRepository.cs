@@ -44,8 +44,26 @@ public interface IGroupRepository
 
     Task<GroupActivityPage> ListActivitiesAsync(Guid groupId, string? cursor, int limit, CancellationToken ct = default);
 
-    /// <summary>Hạ chủ cũ và nâng chủ mới trong một DB transaction, theo đúng thứ tự: chỉ mục "một chủ" không cho phép có hai chủ dù chỉ một câu lệnh.</summary>
+    /// <summary>
+    /// Hạ chủ cũ và nâng chủ mới trong một DB transaction, theo đúng thứ tự: chỉ mục "một chủ" không cho phép có hai chủ dù chỉ một câu lệnh.
+    /// Đang lồng trong transaction khác (khoá nhóm) thì dùng transaction đó. Vướng chỉ mục "một chủ" thì ném 409 <c>CONCURRENT_UPDATE</c>.
+    /// </summary>
     Task TransferOwnershipAsync(GroupMember currentOwner, GroupMember newOwner, CancellationToken ct = default);
+
+    /// <summary>
+    /// Phase 106 (G1, M3): đọc lại thành viên đang hoạt động từ DB, kể cả khi bản ghi đã được theo dõi từ trước (EF không tự ghi đè giá trị
+    /// của bản đang theo dõi). Gọi bên trong <see cref="RunWithGroupLockedAsync{T}"/>, sau khi đã khoá, để kiểm trên trạng thái mới nhất.
+    /// </summary>
+    Task<GroupMember?> GetActiveMemberFreshAsync(Guid groupId, Guid userId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Phase 105 (#2, #4): chạy <paramref name="work"/> trong một DB transaction giữ khoá hàng <c>groups</c> (<c>FOR NO KEY UPDATE</c>), để các
+    /// bước "kiểm rồi ghi" theo nhóm (tất toán, nhắc nợ; Phase 106: chuyển chủ, rời, xoá thành viên, đổi vai trò) chạy lần lượt. Thứ tự khoá: chỉ hàng <c>groups</c> này, không khoá thêm hàng nào khác
+    /// bằng tay; các INSERT bên trong chỉ lấy khoá ngầm <c>FOR KEY SHARE</c> của khoá ngoại (groups, users), không xung đột với <c>NO KEY UPDATE</c>,
+    /// nên tạo hóa đơn hay thêm hoạt động của nhóm ở nơi khác không phải chờ. Không gửi push hay gọi ra ngoài bên trong <paramref name="work"/>.
+    /// Đang lồng trong một transaction khác thì dùng transaction đó và để nó commit.
+    /// </summary>
+    Task<T> RunWithGroupLockedAsync<T>(Guid groupId, Func<Task<T>> work, CancellationToken ct = default);
 
     /// <summary>Lưu mọi thay đổi đang theo dõi. Hai thao tác đồng thời đụng ràng buộc thành viên thì ném 409, không phải 500.</summary>
     Task SaveChangesAsync(CancellationToken ct = default);

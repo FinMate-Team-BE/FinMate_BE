@@ -427,10 +427,10 @@ public class GroupsControllerTests : IClassFixture<AuthApiFactory>, IAsyncLifeti
         seenByOwner.Single(m => m.UserId == member.Id).Permissions.Should().NotBeNull();
     }
 
-    private record RichPreview(string GroupName, string Role, string? InvitedBy, string? InvitedByRole, string? GroupIcon, int MemberCount, long? FundBalanceCents, string? Message);
+    private record RichPreview(string GroupName, string Role, string? InvitedBy, string? InvitedByRole, string? GroupIcon, int MemberCount, string? Message);
     private record AccountIdData(Guid Id);
     private record ProfileData(Guid Id, string? Icon, string? Description, string Currency, string SettlementModel, int? ClosingDay, string DebtSettlementMethod, Guid? MyDefaultFinancialAccountId, CardData? Card);
-    private record CardData(long? FundBalanceCents, long MonthlySpentCents, long? MonthlyBudgetCents, List<PreviewMember> MemberPreview);
+    private record CardData(long? FundBalanceCents, long? MonthlySpentCents, long? MonthlyBudgetCents, List<PreviewMember> MemberPreview);
     private record PreviewMember(Guid UserId, string DisplayName);
     private record SettingsData(int? ClosingDay, string DebtSettlementMethod, long? RequireApprovalAboveCents, bool NotifyOnNewTransaction, bool WeeklySummary, int WeeklySummaryDay, string WeeklySummaryTime, bool AlertsEnabled);
 
@@ -465,7 +465,6 @@ public class GroupsControllerTests : IClassFixture<AuthApiFactory>, IAsyncLifeti
 
         preview.GroupIcon.Should().Be("plane");
         preview.MemberCount.Should().Be(1);
-        preview.FundBalanceCents.Should().BeNull();
         preview.InvitedByRole.Should().Be("Owner");
         preview.Message.Should().Be("Vào nhóm nhé");
         await ExpectAsync(HttpMethod.Post, $"/api/v1/groups/{group.Id}/invitations", owner.Token, HttpStatusCode.BadRequest, new { role = "Member", message = new string('x', 201) });

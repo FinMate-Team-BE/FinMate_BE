@@ -47,7 +47,20 @@ public class LoggingEmailSenderTests
         sent.Should().BeFalse("không có kênh gửi thật thì không được báo là đã gửi");
         logger.Messages.Should().NotContain(m => m.Contains("482913"));
         logger.Messages.Should().NotContain(m => m.Contains("nguoi.dung@finmate.test"));
-        logger.Messages.Should().ContainSingle(m => m.Contains("FinMate — Mã đặt lại mật khẩu"), "chỉ ghi loại email để còn biết vì sao không ai nhận được");
+        logger.Messages.Should().NotContain(m => m.Contains("Mã đặt lại mật khẩu"), "Phase 106 (G5): tiêu đề cũng không vào log, nó từng mang tên nhóm");
+        logger.Messages.Should().ContainSingle(m => m.Contains("no email provider is configured"), "vẫn biết vì sao không ai nhận được thư");
+    }
+
+    [Fact]
+    public async Task OutsideDevelopmentAGroupInvitationLeavesNoGroupNameInTheLog()
+    {
+        // Phase 106 (G5): chưa cấu hình email, gửi lời mời nhóm. Tên nhóm có thể nói lên hoàn cảnh riêng ("Nợ chữa bệnh mẹ").
+        var logger = new ListLogger();
+        var sender = new LoggingEmailSender(logger, new Env("Production"));
+
+        await sender.SendAsync("ban.be@finmate.test", "Lời mời tham gia nhóm \"Nợ chữa bệnh mẹ\" trên FinMate", "Bạn được mời tham gia nhóm \"Nợ chữa bệnh mẹ\".");
+
+        logger.Messages.Should().NotContain(m => m.Contains("Nợ chữa bệnh mẹ"));
     }
 
     [Fact]
