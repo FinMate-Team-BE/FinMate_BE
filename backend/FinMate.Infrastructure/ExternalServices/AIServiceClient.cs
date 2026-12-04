@@ -269,7 +269,8 @@ public class AIServiceClient : IAIServiceClient
                 ? null
                 : new ChatParseItem(
                     response.Item.Kind, response.Item.AmountCents, response.Item.Name, response.Item.CategorySlug, response.Item.Cadence,
-                    ParseDay(response.Item.NextDue), response.Item.Direction, response.Item.Counterparty, response.Item.Operation));
+                    ParseDay(response.Item.NextDue), response.Item.Direction, response.Item.Counterparty, response.Item.Operation,
+                    response.Item.TargetName, ParseDay(response.Item.DateFrom), ParseDay(response.Item.DateTo), ParseDay(response.Item.Deadline)));
     }
 
     /// <summary>Ngày mua AI trả về: "2026-11-16" hoặc "2026-11-16T00:00:00+07:00". Không đọc được thì coi như không nói ngày (mặc định hôm nay), không làm hỏng cả câu.</summary>

@@ -155,7 +155,11 @@ public record ChatItemApiResult(
     [property: JsonPropertyName("next_due")] string? NextDue,
     [property: JsonPropertyName("direction")] string? Direction,
     [property: JsonPropertyName("counterparty")] string? Counterparty,
-    [property: JsonPropertyName("operation")] string Operation = "create");
+    [property: JsonPropertyName("operation")] string Operation = "create",
+    [property: JsonPropertyName("target_name")] string? TargetName = null,
+    [property: JsonPropertyName("date_from")] string? DateFrom = null,
+    [property: JsonPropertyName("date_to")] string? DateTo = null,
+    [property: JsonPropertyName("deadline")] string? Deadline = null);
 
 public record ChatParseApiResponse(
     [property: JsonPropertyName("intent")] string Intent,

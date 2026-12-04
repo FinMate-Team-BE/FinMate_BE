@@ -169,7 +169,12 @@ public record ChatParsePurchase(string? Item, long AmountCents, DateOnly? Purcha
 /// <param name="Cadence">recurring: weekly | monthly | yearly.</param>
 /// <param name="Direction">loan: borrow (mình đi vay) | lend (mình cho vay).</param>
 /// <param name="Operation">create | update (đổi số tiền việc vừa làm) | add (cộng thêm) | delete (hủy việc vừa làm); update/add/delete mang định danh của việc đó.</param>
-public record ChatParseItem(string Kind, long AmountCents, string? Name, string? CategorySlug, string? Cadence, DateOnly? NextDue, string? Direction, string? Counterparty, string Operation = "create");
+/// <param name="TargetName">transfer: ví đích (<paramref name="Name"/> là ví nguồn).</param>
+/// <param name="DateFrom">transaction: khoảng ngày app tìm giao dịch khớp tên.</param>
+/// <param name="Deadline">goal + reschedule_named: hạn mới.</param>
+public record ChatParseItem(
+    string Kind, long AmountCents, string? Name, string? CategorySlug, string? Cadence, DateOnly? NextDue, string? Direction, string? Counterparty, string Operation = "create",
+    string? TargetName = null, DateOnly? DateFrom = null, DateOnly? DateTo = null, DateOnly? Deadline = null);
 
 /// <param name="Intent">add_expense | add_income | transfer_money | ask_spending | create_goal | create_item | evaluate_purchase | greet | goodbye | thanks | confirm | deny | cancel | out_of_scope | needs_amount | purchase_needs_amount | ambiguous_purchase (khoản chi lớn chưa rõ đã mua hay định mua: trả ChatActions.Confirm kèm khoản nháp và câu hỏi) | empty.</param>
 public record ChatParseResponse(

@@ -59,6 +59,24 @@ public class ChatCommandHandlerTests
     private void NothingWasCreated() => _create.Verify(
         c => c.HandleAsync(It.IsAny<CreateManualTransactionCommand>(), It.IsAny<CancellationToken>()), Times.Never);
 
+    // ------------------------------------------------------------ lệnh trên mục đã có (plan 2026-12-03)
+
+    [Fact]
+    public async Task ANamedCommandReachesTheAppWithItsTargetDatesAndDeadline()
+    {
+        AiReturns(new ChatParseResponse("create_item", null, null, null, 5,
+            Item: new ChatParseItem("transaction", 60_000, "Phở", null, null, null, null, null, "update_named",
+                TargetName: "Vietcombank", DateFrom: new DateOnly(2026, 12, 2), DateTo: new DateOnly(2026, 12, 2), Deadline: new DateOnly(2027, 12, 31))));
+
+        var result = await HandlerWithLoans().HandleAsync(Command("sửa khoản phở hôm qua thành 60k"));
+
+        result.Action.Should().Be(ChatActions.Item);
+        var item = result.Item!;
+        (item.Kind, item.Operation, item.TargetName, item.DateFrom, item.DateTo, item.Deadline)
+            .Should().Be(("transaction", "update_named", "Vietcombank", new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 2), new DateOnly(2027, 12, 31)));
+        NothingWasCreated();
+    }
+
     // ------------------------------------------------------------ trả nợ
 
     private static LoanDto Loan(Guid id, string direction, string counterparty, long remaining)

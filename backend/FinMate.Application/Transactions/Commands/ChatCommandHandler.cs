@@ -141,7 +141,9 @@ public class ChatCommandHandler : IChatCommandHandler
             // Ngân sách / khoản định kỳ / vay nợ đủ thông tin: chỉ trả bản nháp, client gọi API tạo (và cho Hoàn tác). Thiếu thông tin thì AI không trả Item: rơi xuống nhánh trả lời với câu hỏi lại.
             return new ChatResultDto(
                 ChatActions.Item, parsed.Intent, parsed.ReplyText, null, null, null, null, null, null, null, null,
-                new ChatItemDraftDto(item.Kind, item.AmountCents, item.Name, item.CategorySlug, item.Cadence, item.NextDue, item.Direction, item.Counterparty, item.Operation));
+                new ChatItemDraftDto(
+                    item.Kind, item.AmountCents, item.Name, item.CategorySlug, item.Cadence, item.NextDue, item.Direction, item.Counterparty, item.Operation,
+                    TargetName: item.TargetName, DateFrom: item.DateFrom, DateTo: item.DateTo, Deadline: item.Deadline));
         }
 
         if (parsed.Purchase is { } purchase)
