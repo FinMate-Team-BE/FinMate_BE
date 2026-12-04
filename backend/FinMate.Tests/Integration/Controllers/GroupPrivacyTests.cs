@@ -310,6 +310,7 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
     public async Task InvitationTokensAndSharedAmountsDoNotReachTheLogs()
     {
         const long distinctiveAmount = 73_519_004L;
+        var startedAt = DateTimeOffset.UtcNow;
         var (owner, groupId) = await NewGroupAsync();
         var member = await NewUserAsync();
         var invite = await ReadAsync<InvitationData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/invitations", owner.Token, new { role = "Member" });
@@ -317,15 +318,49 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         await ReadAsync<BudgetData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/budgets", owner.Token, new { limitCents = 100_000L });
         await SpendAsync(member, distinctiveAmount % 40_000_000, groupId: groupId);
 
+        // Chỉ đọc log của lượt chạy này: file sửa sau lúc bắt đầu, từng dòng, bỏ dòng có Timestamp trước lúc bắt đầu. bin/logs tích log của mọi
+        // lần chạy (hàng GB); đọc hết từng file một lần (ReadToEnd) từng làm test này hết bộ nhớ khi chạy cùng bộ lớn.
         var logs = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.Exists(logs).Should().BeTrue();
-        foreach (var file in Directory.GetFiles(logs, "*.json"))
+        var amount = (distinctiveAmount % 40_000_000).ToString();
+        // Review độc lập PR #60 (P2-2): đánh dấu riêng của test là groupId trong path. Test đòi thấy dòng "Http.Request.Completed" của chính
+        // request tạo lời mời, nên chắc chắn log của các request này đã được đọc, không chỉ log của test khác chạy song song.
+        var marker = $"/api/v1/groups/{groupId}/invitations";
+        var sawOwnRequest = false;
+        foreach (var file in Directory.GetFiles(logs, "*.json").Where(f => File.GetLastWriteTimeUtc(f) >= startedAt.UtcDateTime.AddSeconds(-1)))
         {
             await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
-            var text = await reader.ReadToEndAsync();
-            text.Should().NotContain(invite.Token!);
-            text.Should().NotContain((distinctiveAmount % 40_000_000).ToString());
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                if (LogTimestamp(line) is not { } at || at < startedAt)
+                {
+                    continue;
+                }
+
+                sawOwnRequest |= line.Contains("Http.Request.Completed", StringComparison.Ordinal) && line.Contains(marker, StringComparison.Ordinal);
+                line.Should().NotContain(invite.Token!);
+                line.Should().NotContain(amount);
+            }
         }
+
+        // Không thấy dòng của chính request thì test không kiểm được gì. File log Development giờ cuộn theo kích thước (Program.cs), nên
+        // trường hợp này chỉ còn khi sink file bị tắt.
+        sawOwnRequest.Should().BeTrue("phải đọc được dòng log của chính request tạo lời mời, nếu không test qua mà không kiểm gì");
+    }
+
+    /// <summary>Dòng của <c>JsonFormatter</c> mở đầu bằng <c>{"Timestamp":"…"</c>; đọc riêng phần đó để khỏi parse cả dòng.</summary>
+    private static DateTimeOffset? LogTimestamp(string line)
+    {
+        const string prefix = "{\"Timestamp\":\"";
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var end = line.IndexOf('"', prefix.Length);
+        return end > 0 && DateTimeOffset.TryParse(line.AsSpan(prefix.Length, end - prefix.Length), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var at)
+            ? at
+            : null;
     }
 }

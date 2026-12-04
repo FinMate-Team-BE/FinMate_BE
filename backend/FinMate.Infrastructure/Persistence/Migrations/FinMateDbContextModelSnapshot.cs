@@ -2584,6 +2584,11 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RequestedByUserId");
 
+                    b.HasIndex("ResultId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_group_approvals_result_id")
+                        .HasFilter("result_id IS NOT NULL");
+
                     b.HasIndex("GroupId", "RequestedByUserId", "ClientRequestId")
                         .IsUnique()
                         .HasDatabaseName("uq_group_approvals_client_request")
@@ -2709,6 +2714,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_group_bill_splits_user");
+
+                    b.HasIndex("BillId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_group_bill_splits_bill_user");
 
                     b.ToTable("group_bill_splits", null, t =>
                         {
@@ -3192,6 +3201,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("amount_cents");
 
+                    b.Property<Guid?>("ClientRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_request_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -3228,9 +3241,16 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                     b.HasIndex("GroupId", "CreatedAt")
                         .HasDatabaseName("ix_group_settlements_group_created");
 
+                    b.HasIndex("GroupId", "FromUserId", "ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_group_settlements_client_request")
+                        .HasFilter("client_request_id IS NOT NULL");
+
                     b.ToTable("group_settlements", null, t =>
                         {
                             t.HasCheckConstraint("chk_group_settlements_amount", "amount_cents > 0");
+
+                            t.HasCheckConstraint("chk_group_settlements_parties", "from_user_id IS NULL OR to_user_id IS NULL OR from_user_id <> to_user_id");
                         });
                 });
 

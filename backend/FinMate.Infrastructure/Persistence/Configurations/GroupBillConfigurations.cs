@@ -54,6 +54,8 @@ public class GroupBillSplitConfiguration : IEntityTypeConfiguration<GroupBillSpl
 
         builder.HasIndex(s => s.BillId).HasDatabaseName("ix_group_bill_splits_bill");
         builder.HasIndex(s => s.UserId).HasDatabaseName("ix_group_bill_splits_user");
+        // Phase 105 (#10): một người một phần trong một hóa đơn. NULL (người đã xoá cứng) không đụng nhau.
+        builder.HasIndex(s => new { s.BillId, s.UserId }).IsUnique().HasDatabaseName("uq_group_bill_splits_bill_user");
 
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.SetNull);
     }
@@ -63,7 +65,12 @@ public class GroupSettlementConfiguration : IEntityTypeConfiguration<GroupSettle
 {
     public void Configure(EntityTypeBuilder<GroupSettlement> builder)
     {
-        builder.ToTable("group_settlements", t => t.HasCheckConstraint("chk_group_settlements_amount", "amount_cents > 0"));
+        builder.ToTable("group_settlements", t =>
+        {
+            t.HasCheckConstraint("chk_group_settlements_amount", "amount_cents > 0");
+            // Phase 105 (#10): không tự trả cho mình. Sau xoá cứng một bên thành NULL, vẫn hợp lệ.
+            t.HasCheckConstraint("chk_group_settlements_parties", "from_user_id IS NULL OR to_user_id IS NULL OR from_user_id <> to_user_id");
+        });
 
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()");
@@ -74,8 +81,13 @@ public class GroupSettlementConfiguration : IEntityTypeConfiguration<GroupSettle
         builder.Property(s => s.Note).HasColumnName("note").HasMaxLength(200);
         builder.Property(s => s.CreatedByUserId).HasColumnName("created_by_user_id");
         builder.Property(s => s.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.Property(s => s.ClientRequestId).HasColumnName("client_request_id");
 
         builder.HasIndex(s => new { s.GroupId, s.CreatedAt }).HasDatabaseName("ix_group_settlements_group_created");
+        builder.HasIndex(s => new { s.GroupId, s.FromUserId, s.ClientRequestId })
+            .IsUnique()
+            .HasFilter("client_request_id IS NOT NULL")
+            .HasDatabaseName("uq_group_settlements_client_request");
 
         builder.HasOne<Group>().WithMany().HasForeignKey(s => s.GroupId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<User>().WithMany().HasForeignKey(s => s.FromUserId).OnDelete(DeleteBehavior.SetNull);

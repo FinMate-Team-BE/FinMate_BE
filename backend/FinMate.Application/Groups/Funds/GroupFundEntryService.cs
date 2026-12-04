@@ -92,7 +92,11 @@ public partial class GroupFundEntryService : IGroupFundEntryService
         return new GroupFundEntryListResult(page.Items.Select(v => ToDto(v, userId)).ToList(), page.NextCursor);
     }
 
-    public async Task<GroupFundEntryResult> CreateAsync(CreateGroupFundEntryCommand command, CancellationToken ct = default)
+    public Task<GroupFundEntryResult> CreateAsync(CreateGroupFundEntryCommand command, CancellationToken ct = default)
+        => CreateWithIdAsync(command, Guid.NewGuid(), ct);
+
+    /// <summary>Tạo với id định trước, cho duyệt (Phase 105): xem <c>GroupBillService.CreateWithIdAsync</c>.</summary>
+    public async Task<GroupFundEntryResult> CreateWithIdAsync(CreateGroupFundEntryCommand command, Guid entryId, CancellationToken ct = default)
     {
         await _createValidator.ValidateAndThrowAsync(command, ct);
         EnsureShape(command.Kind, command.CategoryId, command.GroupCategoryId, command.MerchantName, command.FinancialAccountId, command.FromTransactionId);
@@ -110,8 +114,8 @@ public partial class GroupFundEntryService : IGroupFundEntryService
 
         // S4a: giao dịch nguồn bị khoá dòng trước (thứ tự giao dịch → quỹ → ví → kỳ ngân sách), như mọi lệnh đổi giao dịch từ Phase 82.
         var (entry, alerts, effects) = command.FromTransactionId is { } sourceId
-            ? await _transactions.RunWithTransactionsLockedAsync(command.UserId, [sourceId], rows => CreateCoreAsync(command, fund, rows[sourceId], ct), ct)
-            : await CreateCoreAsync(command, fund, null, ct);
+            ? await _transactions.RunWithTransactionsLockedAsync(command.UserId, [sourceId], rows => CreateCoreAsync(command, fund, rows[sourceId], entryId, ct), ct)
+            : await CreateCoreAsync(command, fund, null, entryId, ct);
 
         await AfterSaveAsync(command.UserId, alerts, ct);
         await NotifyIfWentNegativeAsync(fund, episode, ct);
@@ -124,10 +128,10 @@ public partial class GroupFundEntryService : IGroupFundEntryService
     }
 
     private async Task<(GroupFundEntry Entry, IReadOnlyList<GroupBudgetAlert> Alerts, RefundEffects? Effects)> CreateCoreAsync(
-        CreateGroupFundEntryCommand command, GroupFund fund, Transaction? source, CancellationToken ct)
+        CreateGroupFundEntryCommand command, GroupFund fund, Transaction? source, Guid entryId, CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
-        var entry = NewEntry(command, now);
+        var entry = NewEntry(command, entryId, now);
         RefundEffects? effects = null;
         if (source is not null)
         {
@@ -149,9 +153,9 @@ public partial class GroupFundEntryService : IGroupFundEntryService
         return (entry, alerts, effects);
     }
 
-    private static GroupFundEntry NewEntry(CreateGroupFundEntryCommand command, DateTimeOffset now) => new()
+    private static GroupFundEntry NewEntry(CreateGroupFundEntryCommand command, Guid entryId, DateTimeOffset now) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = entryId,
         FundId = command.FundId,
         GroupId = command.GroupId,
         MemberUserId = command.UserId,

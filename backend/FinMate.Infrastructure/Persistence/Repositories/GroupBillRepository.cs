@@ -17,6 +17,10 @@ public class GroupBillRepository : IGroupBillRepository
 
     public void AddSettlement(GroupSettlement settlement) => _context.GroupSettlements.Add(settlement);
 
+    public Task<GroupSettlement?> GetSettlementByClientRequestAsync(Guid groupId, Guid fromUserId, Guid clientRequestId, CancellationToken ct = default)
+        => _context.GroupSettlements.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.GroupId == groupId && s.FromUserId == fromUserId && s.ClientRequestId == clientRequestId, ct);
+
     public void AddReminder(GroupDebtReminder reminder) => _context.GroupDebtReminders.Add(reminder);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => _context.SaveChangesAsync(ct);

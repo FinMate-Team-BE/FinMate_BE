@@ -26,10 +26,13 @@ public sealed record GroupDto(
     Guid? MyDefaultFinancialAccountId = null,
     GroupCardDto? Card = null);
 
-/// <summary>Số liệu thẻ danh sách. Chỉ có ở <c>GET /groups</c>. <c>FundBalanceCents</c> null khi chưa có quỹ; <c>MonthlyBudgetCents</c> null khi chưa có ngân sách tổng.</summary>
+/// <summary>
+/// Số liệu thẻ danh sách. Chỉ có ở <c>GET /groups</c>. <c>FundBalanceCents</c> null khi chưa có quỹ; <c>MonthlyBudgetCents</c> null khi chưa có ngân sách tổng.
+/// Phase 106 (G2): người thiếu quyền <c>ViewOverview</c> ở nhóm này vẫn thấy thẻ, nhưng mọi số liệu null và <c>MemberPreview</c> rỗng.
+/// </summary>
 public sealed record GroupCardDto(
     long? FundBalanceCents,
-    long MonthlySpentCents,
+    long? MonthlySpentCents,
     long? MonthlyBudgetCents,
     IReadOnlyList<GroupMemberPreviewDto> MemberPreview);
 
@@ -194,11 +197,16 @@ public class GroupService : IGroupService
         var result = new List<GroupDto>(rows.Count);
         foreach (var g in rows)
         {
-            result.Add(ToDto(g.Group, g.Member, g.MemberCount) with { Card = await BuildCardAsync(g.Group.Id, userId, ct) });
+            // Phase 106 (G2): kiểm quyền từng nhóm. Một nhóm bị thu ViewOverview không được làm cả danh sách trả 403.
+            var permissions = GroupPermissions.Effective(g.Member.Role, g.Group.TransactionVisibility, g.Member.PermissionsGranted, g.Member.PermissionsRevoked);
+            var card = permissions.HasFlag(GroupPermission.ViewOverview) ? await BuildCardAsync(g.Group.Id, userId, ct) : HiddenCard;
+            result.Add(ToDto(g.Group, g.Member, g.MemberCount) with { Card = card });
         }
 
         return result;
     }
+
+    private static readonly GroupCardDto HiddenCard = new(null, null, null, []);
 
     private async Task<GroupCardDto?> BuildCardAsync(Guid groupId, Guid userId, CancellationToken ct)
     {
@@ -262,16 +270,27 @@ public class GroupService : IGroupService
     {
         var access = await _access.RequireOwnerAsync(groupId, userId, ct);
 
-        // BR-FUND-03 (D17): quỹ chưa lưu trữ là tiền các thành viên đang giữ hộ nhau; xoá nhóm thì sổ đó không còn ai xem được.
-        if (_funds is not null && await _funds.CountActiveAsync(groupId, ct) > 0)
+        // Review độc lập PR #60 (P2-5): xoá trong khoá nhóm và kiểm lại "là chủ" sau khoá, vì một lượt chuyển chủ có thể vừa commit trong lúc chờ.
+        await _groups.RunWithGroupLockedAsync(groupId, async () =>
         {
-            throw new BusinessRuleException(GroupErrorCodes.FundNotSettled, "Nhóm còn quỹ chưa lưu trữ. Hãy đưa các quỹ về 0 và lưu trữ trước khi xoá nhóm.");
-        }
+            var me = await _groups.GetActiveMemberFreshAsync(groupId, userId, ct);
+            if (me is not { Role: GroupRole.Owner })
+            {
+                throw new ConflictException(ConcurrencyErrorCodes.ConcurrentUpdate, "Nhóm vừa được thay đổi ở nơi khác. Vui lòng tải lại và thử lại.");
+            }
 
-        var now = DateTimeOffset.UtcNow;
-        access.Group.DeletedAt = now;
-        access.Group.UpdatedAt = now;
-        await _groups.SaveChangesAsync(ct);
+            // BR-FUND-03 (D17): quỹ chưa lưu trữ là tiền các thành viên đang giữ hộ nhau; xoá nhóm thì sổ đó không còn ai xem được.
+            if (_funds is not null && await _funds.CountActiveAsync(groupId, ct) > 0)
+            {
+                throw new BusinessRuleException(GroupErrorCodes.FundNotSettled, "Nhóm còn quỹ chưa lưu trữ. Hãy đưa các quỹ về 0 và lưu trữ trước khi xoá nhóm.");
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            access.Group.DeletedAt = now;
+            access.Group.UpdatedAt = now;
+            await _groups.SaveChangesAsync(ct);
+            return true;
+        }, ct);
         await _audit.LogAsync(AuditEvents.GroupDeleted, userId, metadata: new { GroupId = groupId }, ct: ct);
     }
 

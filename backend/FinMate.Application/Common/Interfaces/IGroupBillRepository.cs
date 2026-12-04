@@ -29,6 +29,9 @@ public interface IGroupBillRepository
     Task<long> SumUserShareAsync(Guid groupId, Guid userId, DateTimeOffset start, DateTimeOffset end, CancellationToken ct = default);
 
     void AddSettlement(GroupSettlement settlement);
+
+    /// <summary>Lần trả nợ đã ghi với mã client này của người trả, null nếu chưa có.</summary>
+    Task<GroupSettlement?> GetSettlementByClientRequestAsync(Guid groupId, Guid fromUserId, Guid clientRequestId, CancellationToken ct = default);
     void AddReminder(GroupDebtReminder reminder);
 
     /// <summary>Lần nhắc gần nhất tới người đó trong nhóm, null nếu chưa từng.</summary>
