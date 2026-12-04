@@ -28,23 +28,35 @@ public class GroupOwnershipHandover : IGroupOwnershipHandover
     {
         foreach (var groupId in await _groups.ListOwnedGroupIdsAsync(userId, ct))
         {
-            var members = await _groups.ListActiveMembersAsync(groupId, ct);
-            var owner = members.Single(m => m.Member.UserId == userId).Member;
-            var successor = members
-                .Where(m => m.Member.UserId != userId && m.IsUserActive)
-                .OrderBy(m => m.Member.Role)
-                .ThenBy(m => m.Member.JoinedAt)
-                .FirstOrDefault();
+            // Phase 106 (G1): cùng khoá nhóm với chuyển chủ / rời / xoá của thành viên.
+            var successorId = await _groups.RunWithGroupLockedAsync(groupId, async () =>
+            {
+                var members = await _groups.ListActiveMembersAsync(groupId, ct);
+                var owner = await _groups.GetActiveMemberFreshAsync(groupId, userId, ct);
+                var successor = members
+                    .Where(m => m.Member.UserId != userId && m.IsUserActive)
+                    .OrderBy(m => m.Member.Role)
+                    .ThenBy(m => m.Member.JoinedAt)
+                    .FirstOrDefault();
 
-            // Không còn ai để giao: nhóm chờ tới lúc xóa cứng, khi đó nó bị xóa mềm hoặc người còn lại được nâng lên.
-            if (successor is null)
+                // Không còn ai để giao: nhóm chờ tới lúc xóa cứng, khi đó nó bị xóa mềm hoặc người còn lại được nâng lên.
+                if (owner is not { Role: GroupRole.Owner } || successor is null
+                    || await _groups.GetActiveMemberFreshAsync(groupId, successor.Member.UserId, ct) is not { } heir)
+                {
+                    return (Guid?)null;
+                }
+
+                _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.OwnershipTransferred, heir.UserId, DateTimeOffset.UtcNow));
+                await _groups.TransferOwnershipAsync(owner, heir, ct);
+                return heir.UserId;
+            }, ct);
+
+            if (successorId is null)
             {
                 continue;
             }
 
-            _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.OwnershipTransferred, successor.Member.UserId, DateTimeOffset.UtcNow));
-            await _groups.TransferOwnershipAsync(owner, successor.Member, ct);
-            await _audit.LogAsync(AuditEvents.GroupOwnershipTransferred, userId, metadata: new { GroupId = groupId, NewOwnerUserId = successor.Member.UserId, Reason = "AccountDeletionRequested" }, ct: ct);
+            await _audit.LogAsync(AuditEvents.GroupOwnershipTransferred, userId, metadata: new { GroupId = groupId, NewOwnerUserId = successorId, Reason = "AccountDeletionRequested" }, ct: ct);
         }
     }
 }

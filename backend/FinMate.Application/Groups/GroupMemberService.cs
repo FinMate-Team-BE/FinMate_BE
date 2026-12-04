@@ -79,14 +79,19 @@ public class GroupMemberService : IGroupMemberService
             throw new BusinessRuleException(GroupErrorCodes.InvalidOwnerAssignment, "Dùng chức năng chuyển chủ nhóm để đổi chủ.");
         }
 
-        var target = await RequireActiveTargetAsync(command.GroupId, command.TargetUserId, ct);
-        ApplyChanges(target, command);
-        var now = DateTimeOffset.UtcNow;
-        target.UpdatedAt = now;
+        var role = await _groups.RunWithGroupLockedAsync(command.GroupId, async () =>
+        {
+            await RequireActorStillAsync(access, m => m.Role == GroupRole.Owner, ct);
+            var target = await RequireActiveTargetAsync(command.GroupId, command.TargetUserId, ct);
+            ApplyChanges(target, command);
+            var now = DateTimeOffset.UtcNow;
+            target.UpdatedAt = now;
 
-        _groups.AddActivity(GroupService.NewActivity(command.GroupId, command.UserId, GroupActivityType.MemberUpdated, command.TargetUserId, now));
-        await _groups.SaveChangesAsync(ct);
-        await _audit.LogAsync(AuditEvents.GroupMemberUpdated, command.UserId, metadata: new { command.GroupId, command.TargetUserId, Role = target.Role.ToString() }, ct: ct);
+            _groups.AddActivity(GroupService.NewActivity(command.GroupId, command.UserId, GroupActivityType.MemberUpdated, command.TargetUserId, now));
+            await _groups.SaveChangesAsync(ct);
+            return target.Role;
+        }, ct);
+        await _audit.LogAsync(AuditEvents.GroupMemberUpdated, command.UserId, metadata: new { command.GroupId, command.TargetUserId, Role = role.ToString() }, ct: ct);
 
         var view = (await _groups.ListActiveMembersAsync(command.GroupId, ct)).Single(m => m.Member.UserId == command.TargetUserId);
         return ToDto(view, access, command.UserId);
@@ -100,35 +105,46 @@ public class GroupMemberService : IGroupMemberService
             throw new BusinessRuleException(GroupErrorCodes.CannotChangeSelf, "Dùng chức năng rời nhóm để tự rời khỏi nhóm.");
         }
 
-        var target = await RequireActiveTargetAsync(groupId, targetUserId, ct);
-        if (!GroupPermissions.Outranks(access.Member.Role, target.Role))
+        await _groups.RunWithGroupLockedAsync(groupId, async () =>
         {
-            throw new ForbiddenException("Bạn chỉ xóa được thành viên có vai trò thấp hơn mình.");
-        }
+            var actor = await RequireActorStillAsync(access, m => Permissions(access.Group, m).HasFlag(GroupPermission.RemoveMembers), ct);
+            var target = await RequireActiveTargetAsync(groupId, targetUserId, ct);
+            if (!GroupPermissions.Outranks(actor.Role, target.Role))
+            {
+                throw new ForbiddenException("Bạn chỉ xóa được thành viên có vai trò thấp hơn mình.");
+            }
 
-        var now = DateTimeOffset.UtcNow;
-        target.LeftAt = now;
-        target.UpdatedAt = now;
-        await StopAutoSharingAsync(groupId, targetUserId, now, ct);
-        _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.MemberRemoved, targetUserId, now));
-        await _groups.SaveChangesAsync(ct);
+            var now = DateTimeOffset.UtcNow;
+            target.LeftAt = now;
+            target.UpdatedAt = now;
+            await StopAutoSharingAsync(groupId, targetUserId, now, ct);
+            _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.MemberRemoved, targetUserId, now));
+            await _groups.SaveChangesAsync(ct);
+            return true;
+        }, ct);
         await _audit.LogAsync(AuditEvents.GroupMemberRemoved, userId, metadata: new { GroupId = groupId, TargetUserId = targetUserId }, ct: ct);
     }
 
     public async Task LeaveAsync(Guid groupId, Guid userId, CancellationToken ct = default)
     {
-        var access = await _access.RequireMemberAsync(groupId, userId, ct);
-        if (access.Member.Role == GroupRole.Owner)
+        await _access.RequireMemberAsync(groupId, userId, ct);
+        await _groups.RunWithGroupLockedAsync(groupId, async () =>
         {
-            throw new BusinessRuleException(GroupErrorCodes.OwnerMustTransfer, "Chủ nhóm cần chuyển quyền chủ nhóm cho người khác, hoặc xóa nhóm, trước khi rời.");
-        }
+            // Đọc lại sau khi khoá: một lượt chuyển chủ vừa commit có thể đã biến người này thành chủ (G1).
+            var self = await _groups.GetActiveMemberFreshAsync(groupId, userId, ct) ?? throw new NotFoundException("Group", groupId);
+            if (self.Role == GroupRole.Owner)
+            {
+                throw new BusinessRuleException(GroupErrorCodes.OwnerMustTransfer, "Chủ nhóm cần chuyển quyền chủ nhóm cho người khác, hoặc xóa nhóm, trước khi rời.");
+            }
 
-        var now = DateTimeOffset.UtcNow;
-        access.Member.LeftAt = now;
-        access.Member.UpdatedAt = now;
-        await StopAutoSharingAsync(groupId, userId, now, ct);
-        _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.MemberLeft, userId, now));
-        await _groups.SaveChangesAsync(ct);
+            var now = DateTimeOffset.UtcNow;
+            self.LeftAt = now;
+            self.UpdatedAt = now;
+            await StopAutoSharingAsync(groupId, userId, now, ct);
+            _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.MemberLeft, userId, now));
+            await _groups.SaveChangesAsync(ct);
+            return true;
+        }, ct);
         await _audit.LogAsync(AuditEvents.GroupMemberLeft, userId, metadata: new { GroupId = groupId }, ct: ct);
     }
 
@@ -140,9 +156,14 @@ public class GroupMemberService : IGroupMemberService
             throw new BusinessRuleException(GroupErrorCodes.InvalidOwnerAssignment, "Bạn đang là chủ nhóm.");
         }
 
-        var newOwner = await RequireActiveTargetAsync(groupId, newOwnerUserId, ct);
-        _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.OwnershipTransferred, newOwnerUserId, DateTimeOffset.UtcNow));
-        await _groups.TransferOwnershipAsync(access.Member, newOwner, ct);
+        await _groups.RunWithGroupLockedAsync(groupId, async () =>
+        {
+            var owner = await RequireActorStillAsync(access, m => m.Role == GroupRole.Owner, ct);
+            var newOwner = await RequireActiveTargetAsync(groupId, newOwnerUserId, ct);
+            _groups.AddActivity(GroupService.NewActivity(groupId, userId, GroupActivityType.OwnershipTransferred, newOwnerUserId, DateTimeOffset.UtcNow));
+            await _groups.TransferOwnershipAsync(owner, newOwner, ct);
+            return true;
+        }, ct);
         await _audit.LogAsync(AuditEvents.GroupOwnershipTransferred, userId, metadata: new { GroupId = groupId, NewOwnerUserId = newOwnerUserId }, ct: ct);
     }
 
@@ -184,8 +205,24 @@ public class GroupMemberService : IGroupMemberService
         }
     }
 
+    /// <summary>Đọc lại người đích sau khi khoá nhóm (Phase 106, M3): họ có thể vừa rời, bị xoá hoặc đổi vai trò.</summary>
     private async Task<GroupMember> RequireActiveTargetAsync(Guid groupId, Guid targetUserId, CancellationToken ct)
-        => await _groups.GetActiveMemberAsync(groupId, targetUserId, ct) ?? throw new NotFoundException("GroupMember", targetUserId);
+        => await _groups.GetActiveMemberFreshAsync(groupId, targetUserId, ct) ?? throw new NotFoundException("GroupMember", targetUserId);
+
+    /// <summary>
+    /// Phase 106 (G1, M3): quyền của người thao tác đã kiểm trước khi khoá; đọc lại sau khi khoá, và nếu nó vừa đổi (bị chuyển mất quyền chủ,
+    /// bị thu quyền, đã rời) thì báo 409 <c>CONCURRENT_UPDATE</c>: yêu cầu hợp lệ lúc gửi, chỉ thua một thao tác đồng thời.
+    /// </summary>
+    private async Task<GroupMember> RequireActorStillAsync(GroupAccess access, Func<GroupMember, bool> allowed, CancellationToken ct)
+    {
+        var actor = await _groups.GetActiveMemberFreshAsync(access.Group.Id, access.Member.UserId, ct);
+        return actor is not null && allowed(actor)
+            ? actor
+            : throw new ConflictException(ConcurrencyErrorCodes.ConcurrentUpdate, "Nhóm vừa được thay đổi ở nơi khác. Vui lòng tải lại và thử lại.");
+    }
+
+    private static GroupPermission Permissions(Group group, GroupMember member)
+        => GroupPermissions.Effective(member.Role, group.TransactionVisibility, member.PermissionsGranted, member.PermissionsRevoked);
 
     private static GroupMemberDto ToDto(GroupMemberView view, GroupAccess viewer, Guid viewerUserId)
     {

@@ -94,6 +94,8 @@ Then read, in order: `.context/ARCHITECTURE.md`, `.context/TECH_STACK.md`, `.con
 
 **Group B2 review fixes (Phase 105, 2026-12-03, branch `fix/groups-b2`).** Approve, settle and remind are race-safe and settlements take an optional `clientRequestId`; fund-line edits ask `Covers` before touching a wallet (D11 kept). Rules, the path-by-path `Covers` table, the pre-deploy SQL and known limitations (#3, #5–#9, no settlement undo) are in `.context/TASKS.md` Phase 105.
 
+**Group A review fixes (Phase 106, 2026-12-04, branch `fix/groups-a`).** Transfer, leave, remove and role change run under `RunWithGroupLockedAsync` and re-read members after the lock (`GetActiveMemberFreshAsync`). `GET /groups` checks `ViewOverview` per group, the join code needs a role above `Member`, the data package keeps no other user's id, and invitation emails and previews carry no group name or fund balance. Details and known limitations (M1, M4, M5, three inventory P2s) are in `.context/TASKS.md` Phase 106.
+
 Out of scope entirely: the client app — Flutter, separate repo `FinMate_FE` (older docs say `android/` Kotlin; that is outdated).
 
 ## Repo layout

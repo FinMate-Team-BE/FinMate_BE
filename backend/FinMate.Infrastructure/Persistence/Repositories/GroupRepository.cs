@@ -122,19 +122,41 @@ public class GroupRepository : IGroupRepository
     public async Task TransferOwnershipAsync(GroupMember currentOwner, GroupMember newOwner, CancellationToken ct = default)
     {
         var now = DateTimeOffset.UtcNow;
-        await using var transaction = await _context.Database.BeginTransactionAsync(ct);
+        var owns = _context.Database.CurrentTransaction is null;
+        await using var transaction = owns ? await _context.Database.BeginTransactionAsync(ct) : null;
 
-        currentOwner.Role = Domain.Enums.GroupRole.Manager;
-        currentOwner.UpdatedAt = now;
-        await SaveChangesAsync(ct);
+        try
+        {
+            currentOwner.Role = Domain.Enums.GroupRole.Manager;
+            currentOwner.UpdatedAt = now;
+            await _context.SaveChangesAsync(ct);
 
-        newOwner.Role = Domain.Enums.GroupRole.Owner;
-        newOwner.PermissionsGranted = Domain.Enums.GroupPermission.None;
-        newOwner.PermissionsRevoked = Domain.Enums.GroupPermission.None;
-        newOwner.UpdatedAt = now;
-        await SaveChangesAsync(ct);
+            newOwner.Role = Domain.Enums.GroupRole.Owner;
+            newOwner.PermissionsGranted = Domain.Enums.GroupPermission.None;
+            newOwner.PermissionsRevoked = Domain.Enums.GroupPermission.None;
+            newOwner.UpdatedAt = now;
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException && ex.InnerException is PostgresException { SqlState: UniqueViolation, ConstraintName: "uq_group_members_one_owner" })
+        {
+            // Phase 106 (G1): một lượt chuyển chủ khác (đường ops hoặc bàn giao khi xoá tài khoản) vừa đặt chủ mới. Báo xung đột như mọi ghi đồng thời khác.
+            throw new ConflictException(ConcurrencyErrorCodes.ConcurrentUpdate, "Chủ nhóm vừa được đổi ở nơi khác. Vui lòng tải lại và thử lại.");
+        }
 
-        await transaction.CommitAsync(ct);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(ct);
+        }
+    }
+
+    public async Task<GroupMember?> GetActiveMemberFreshAsync(Guid groupId, Guid userId, CancellationToken ct = default)
+    {
+        foreach (var tracked in _context.GroupMembers.Local.Where(m => m.GroupId == groupId && m.UserId == userId).ToList())
+        {
+            await _context.Entry(tracked).ReloadAsync(ct);
+        }
+
+        return await GetActiveMemberAsync(groupId, userId, ct);
     }
 
     public async Task<T> RunWithGroupLockedAsync<T>(Guid groupId, Func<Task<T>> work, CancellationToken ct = default)

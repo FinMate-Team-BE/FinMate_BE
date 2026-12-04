@@ -26,10 +26,13 @@ public sealed record GroupDto(
     Guid? MyDefaultFinancialAccountId = null,
     GroupCardDto? Card = null);
 
-/// <summary>Số liệu thẻ danh sách. Chỉ có ở <c>GET /groups</c>. <c>FundBalanceCents</c> null khi chưa có quỹ; <c>MonthlyBudgetCents</c> null khi chưa có ngân sách tổng.</summary>
+/// <summary>
+/// Số liệu thẻ danh sách. Chỉ có ở <c>GET /groups</c>. <c>FundBalanceCents</c> null khi chưa có quỹ; <c>MonthlyBudgetCents</c> null khi chưa có ngân sách tổng.
+/// Phase 106 (G2): người thiếu quyền <c>ViewOverview</c> ở nhóm này vẫn thấy thẻ, nhưng mọi số liệu null và <c>MemberPreview</c> rỗng.
+/// </summary>
 public sealed record GroupCardDto(
     long? FundBalanceCents,
-    long MonthlySpentCents,
+    long? MonthlySpentCents,
     long? MonthlyBudgetCents,
     IReadOnlyList<GroupMemberPreviewDto> MemberPreview);
 
@@ -194,11 +197,16 @@ public class GroupService : IGroupService
         var result = new List<GroupDto>(rows.Count);
         foreach (var g in rows)
         {
-            result.Add(ToDto(g.Group, g.Member, g.MemberCount) with { Card = await BuildCardAsync(g.Group.Id, userId, ct) });
+            // Phase 106 (G2): kiểm quyền từng nhóm. Một nhóm bị thu ViewOverview không được làm cả danh sách trả 403.
+            var permissions = GroupPermissions.Effective(g.Member.Role, g.Group.TransactionVisibility, g.Member.PermissionsGranted, g.Member.PermissionsRevoked);
+            var card = permissions.HasFlag(GroupPermission.ViewOverview) ? await BuildCardAsync(g.Group.Id, userId, ct) : HiddenCard;
+            result.Add(ToDto(g.Group, g.Member, g.MemberCount) with { Card = card });
         }
 
         return result;
     }
+
+    private static readonly GroupCardDto HiddenCard = new(null, null, null, []);
 
     private async Task<GroupCardDto?> BuildCardAsync(Guid groupId, Guid userId, CancellationToken ct)
     {

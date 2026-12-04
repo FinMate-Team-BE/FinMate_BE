@@ -2027,7 +2027,7 @@ Báo cáo thay đổi backend cho đội Flutter (`docs/mobile-handoff/2026-12-0
 - [x] `hasPassword` trong `GET /users/me` (chỉ trường này, không thêm gì về cách đăng nhập). Khoá bộ đệm hồ sơ lên `v2` để bản đệm cũ không đọc ra `false`; liên kết Google gỡ mật khẩu chưa xác minh và "Quên mật khẩu" của tài khoản chỉ có Google xoá bộ đệm hồ sơ.
 - [ ] **Bỏ Cộng đồng** (quyết định của chủ sản phẩm ngày 2026-12-02). Phạm vi: gỡ code backend của Phase 75 (`/community/*`, `/ops/community/*`, bảng, migration gỡ bảng, `features.community`, `ConsentKind.Community`, `users.community_consent_granted` và trường `communityConsentGranted` của hồ sơ, `SkiaCommunityImageProcessor`, tài liệu `docs/community-api.md`). App và web không làm thêm việc gì: app không gọi endpoint nào của Cộng đồng và không đọc `communityConsentGranted` (đã grep `FinMate_FE_Mobile` `dev/tuan`). Trạng thái: **chưa gỡ**.
 
-## Phase 105 — Sửa lỗi review Nhóm B2: hóa đơn, nợ, duyệt (2026-12-03, nhánh `fix/groups-b2`, chưa push)
+## Phase 105 — Sửa lỗi review Nhóm B2: hóa đơn, nợ, duyệt (2026-12-03, nhánh `fix/groups-b2`, đã merge PR #58)
 
 Review-only PR #57 (Greptile + đối chiếu tay). Test chính `GroupB2ReviewTests`; B1 trong `GroupFundPersonalSyncTests`. Migration `GroupB2ReviewFixes`.
 - [x] **#1 Duyệt tạo hai lần.** `GroupApprovalService.ApproveAsync` bọc cả quyết định lẫn lần tạo trong MỘT vòng `IConcurrencyRetry`: nạp lại yêu cầu, kiểm `Pending`, đặt `ResultId = Guid.NewGuid()`, tạo hóa đơn/dòng quỹ với id đó (`GroupBillService.CreateWithIdAsync`, `GroupFundEntryService.CreateWithIdAsync`) và lưu một lần. Dùng bản dịch vụ KHÔNG retry: retry lồng nhau từng làm `ChangeTracker.Clear` gỡ yêu cầu đã duyệt nên hóa đơn được lưu mà yêu cầu vẫn chờ. Unique lọc `uq_group_approvals_result_id`. Test ép xung đột thật ở lượt lưu đầu (interceptor đổi `xmin` kỳ ngân sách / quỹ) cho cả hóa đơn và chi quỹ kèm ví: một bản ghi, ví trừ một lần, duyệt lại 422.
@@ -2063,4 +2063,22 @@ Review-only PR #57 (Greptile + đối chiếu tay). Test chính `GroupB2ReviewTe
   - #8 Người gửi yêu cầu đã rời nhóm thì duyệt trả 404 và yêu cầu kẹt ở chờ; chỉ còn cách từ chối.
   - #9 Trang số dư hiện tên của người đã xoá mềm (đang chờ xoá cứng) thay vì "Thành viên cũ".
   - Chưa có endpoint gỡ một lần tất toán ghi nhầm.
+
+## Phase 106 — Sửa lỗi review Nhóm A: quyền, vòng đời, lời mời (2026-12-04, nhánh `fix/groups-a`, chưa push)
+
+Review-only PR #59 (Greptile + đối chiếu tay). Test chính `GroupAReviewTests`; thêm một ca trong `LoggingEmailSenderTests`. Không có migration.
+- [x] **G1 + M3 Chuyển chủ / rời / xoá thành viên / đổi vai trò chạy đồng thời.** Cả bốn đường trong `GroupMemberService` chạy trong `RunWithGroupLockedAsync`. Quyền kiểm trước khi khoá (404/403 như cũ), rồi đọc lại người thao tác và người đích **sau** khi khoá bằng `IGroupRepository.GetActiveMemberFreshAsync` (reload bản đang theo dõi, vì EF không ghi đè giá trị của entity đã track). Người thao tác vừa mất quyền → 409 `CONCURRENT_UPDATE`; người đích vừa rời → 404; người vừa được làm chủ rời → 422 `GROUP_OWNER_MUST_TRANSFER`. `GroupRepository.TransferOwnershipAsync` dùng transaction đang có (mẫu `owns`) và đổi unique `uq_group_members_one_owner` thành 409 `CONCURRENT_UPDATE` thay vì 500. Đường ops (`GroupSupportTransfer`) và bàn giao khi xoá tài khoản (`GroupOwnershipHandover`) cũng chạy trong cùng khoá. Test: chuyển chủ cho B đồng thời B rời (8 vòng) → luôn đúng một chủ (trước sửa: 0 chủ); hai lượt chuyển chủ đồng thời (5 vòng) → một 204, một 409.
+- [x] **G2 `GET /groups` trả 403 cho cả danh sách** khi một nhóm bị thu `ViewOverview`. `GroupService.ListAsync` tính quyền từng nhóm; thiếu `ViewOverview` → thẻ có số liệu `null`, `memberPreview` rỗng. `GroupCardDto.MonthlySpentCents` thành `long?`.
+- [x] **G3 Mã tham gia** (đọc, reset, bật/tắt) đòi `InviteMembers` **và** `Outranks(role, Member)`, giống `GroupInvitationService.CreateAsync`. Viewer có `InviteMembers` → 403, Manager → 200.
+- [x] **G4 Gói dữ liệu cá nhân lộ user id người khác.** `PersonalDataReader.Groups`: `subjectId` của hoạt động chỉ giữ khi bằng chính user, còn lại `null`; giữ loại hoạt động và thời điểm.
+- [x] **G5 Email mời.** Tiêu đề chung `GroupInvitationService.InvitationEmailSubject`, không có tên nhóm (tên chỉ trong nội dung). `LoggingEmailSender` ngoài Development chỉ ghi một câu cố định, không tiêu đề, nội dung hay người nhận. Lý do không ghi "loại thư": `IEmailSender` không có tham số loại, và thêm nó phải sửa ~20 nơi gọi cùng các fake/Moq trong test; tiêu đề thư sự cố cũng là dữ liệu động.
+- [x] **M2 Preview lời mời / mã tham gia lộ số dư quỹ.** Bỏ `GroupInvitationPreviewDto.FundBalanceCents` (và phụ thuộc `IGroupFundRepository` của `GroupInvitationService`). App chỉ hiện khối quỹ khi trường khác null, nên không vỡ.
+- [x] Tài liệu: `docs/group-api.md` (thẻ nhóm, khoá thành viên, mã tham gia, preview), bàn giao mobile `docs/mobile-handoff/2026-12-04-groups-a.md`.
+- [ ] **Giới hạn đã biết, chưa sửa:**
+  - M1 Lời mời do người đã bị xoá khỏi nhóm (hoặc bị hạ vai trò, thu `InviteMembers`) tạo ra vẫn dùng được tới khi hết hạn; `RequireUsableAsync` không kiểm người mời.
+  - M4 Chuyển chủ qua ops (`GroupSupportTransfer`) chọn được người kế nhiệm đang chờ xoá tài khoản (`GetActiveMemberAsync` không xét `users.deleted_at`).
+  - M5 Xoá nhóm khi còn nợ chưa tất toán: `GroupService.DeleteAsync` chỉ chặn quỹ đang mở. Đề xuất chặn giống quỹ (422, kèm số khoản còn nợ). **Chờ quyết định của chủ dự án.**
+  - P2 (kiểm kê): đếm rồi mới insert, không khoá: `MaxMembers`, `MaxGroupsPerUser`, `MaxPendingInvitations` có thể vượt một chút khi gửi đồng thời.
+  - P2 (kiểm kê): `GET /groups/{id}/join-link` ghi DB (tạo mã lần đầu) trên một route GET.
+  - P2 (kiểm kê): mã tham gia lưu rõ trong `groups.join_code`, không hết hạn (chỉ reset hoặc tắt tay).
 

@@ -33,11 +33,13 @@ Công tắc: `config.features.groups` ở `GET /app-config`, mặc định `fals
 | Route | Quyền | Ghi chú |
 |---|---|---|
 | `POST /groups` `{name, type?}` | Đăng nhập | `type`: `Family` (mặc định) hoặc `Other`. Trả 201 |
-| `GET /groups` | Đăng nhập | Các nhóm đang tham gia |
+| `GET /groups` | Đăng nhập | Các nhóm đang tham gia, mỗi nhóm kèm `card` (xem dưới) |
 | `GET /groups/{id}` | Thành viên | |
 | `PATCH /groups/{id}` `{name?, transactionVisibility?}` | Owner | `transactionVisibility`: `Full` hoặc `Summary` |
 | `DELETE /groups/{id}` | Owner | Xóa mềm, 204 |
 | `GET /groups/{id}/activities?cursor=&limit=` | `ViewActivity` | Mới nhất trước, phân trang con trỏ (xem dưới) |
+
+**Thẻ nhóm (`card` trong `GET /groups`).** `{fundBalanceCents, monthlySpentCents, monthlyBudgetCents, memberPreview}`. Quyền được kiểm **từng nhóm** (Phase 106): ở nhóm mà người xem thiếu `ViewOverview` (bị thu quyền riêng), thẻ vẫn có nhưng `fundBalanceCents`, `monthlySpentCents`, `monthlyBudgetCents` là `null` và `memberPreview` rỗng; danh sách vẫn 200, các nhóm khác đủ số liệu. `monthlySpentCents = null` nghĩa là "không được xem", khác `0`.
 
 ## Thành viên
 
@@ -47,7 +49,9 @@ Công tắc: `config.features.groups` ở `GET /app-config`, mặc định `fals
 | `PATCH /groups/{id}/members/{userId}` `{role?, grantedPermissions?, revokedPermissions?}` | Owner | Không đổi được chính mình; không gán `Owner` ở đây. Đổi vai trò thì xóa quyền ghi đè cũ, trừ khi gửi kèm quyền mới |
 | `DELETE /groups/{id}/members/{userId}` | `RemoveMembers` | Chỉ vai trò thấp hơn mình |
 | `POST /groups/{id}/leave` | Thành viên | Owner nhận 422 `GROUP_OWNER_MUST_TRANSFER` |
-| `POST /groups/{id}/transfer-ownership` `{newOwnerUserId}` | Owner | Chủ cũ thành Manager |
+| `POST /groups/{id}/transfer-ownership` `{newOwnerUserId}` | Owner | Chủ cũ thành Manager. 204 |
+
+Chuyển chủ, rời, xoá thành viên và đổi vai trò chạy lần lượt theo nhóm (Phase 106): quyền và trạng thái được đọc lại sau khi khoá nhóm. Nhóm luôn có đúng một chủ đang hoạt động. Thao tác hợp lệ lúc gửi nhưng thua một thao tác đồng thời (ví dụ hai lượt chuyển chủ cùng lúc, hoặc vừa bị thu quyền) nhận 409 `CONCURRENT_UPDATE`: tải lại nhóm. Người nhận quyền chủ vừa rời nhóm → 404; người vừa được chuyển làm chủ bấm rời → 422 `GROUP_OWNER_MUST_TRANSFER`.
 
 ## Lời mời
 
@@ -56,8 +60,16 @@ Công tắc: `config.features.groups` ở `GET /app-config`, mặc định `fals
 | `POST /groups/{id}/invitations` `{email?, role?}` | `InviteMembers` | Không có `email`: trả `token` **một lần duy nhất** để app tự tạo link chia sẻ. Có `email`: gửi mã qua email, trả `emailSent`. `role`: `Manager`, `Member` (mặc định), `Viewer`, và phải thấp hơn vai trò người mời |
 | `GET /groups/{id}/invitations` | `InviteMembers` | Lời mời đang chờ, không có mã |
 | `DELETE /groups/{id}/invitations/{invitationId}` | `InviteMembers` | Thu hồi |
-| `POST /group-invitations/preview` `{token}` | Đăng nhập | Tên nhóm, vai trò, người mời |
+| `POST /group-invitations/preview` `{token}` | Đăng nhập | Chỉ trường tối thiểu: `groupName`, `groupType`, `groupIcon`, `role`, `memberCount`, `invitedBy`, `invitedByRole`, `expiresAt`, `message`. **Không có số dư quỹ** (Phase 106 bỏ `fundBalanceCents`: người chưa vào nhóm không được thấy tiền của nhóm) |
 | `POST /group-invitations/accept` `{token}` | Đăng nhập | Trả `{groupId}` |
+
+| `GET /groups/{id}/join-link` | `InviteMembers` **và** vai trò trên `Member` | Mã tham gia chung của nhóm (tạo nếu chưa có). Người vào bằng mã này thành `Member` |
+| `POST /groups/{id}/join-link/reset` | như trên | Đổi mã, mã cũ hết dùng được, bật lại |
+| `PUT /groups/{id}/join-link` `{enabled}` | như trên | Bật/tắt |
+
+Mã tham gia theo đúng luật của lời mời thường (Phase 106): chỉ mời được vai trò thấp hơn mình, nên chỉ Owner và Manager (có `InviteMembers`) dùng được ba route trên. Viewer hay Member được cấp riêng `InviteMembers` nhận 403. Mã tham gia cũng dùng được ở `preview` và `accept` như một `token`.
+
+Email mời có tiêu đề chung "Bạn có lời mời tham gia nhóm trên FinMate"; tên nhóm chỉ ở trong nội dung thư.
 
 Mã sai, hết hạn, đã dùng, đã thu hồi hoặc dành cho email khác đều trả 422 `GROUP_INVITATION_INVALID`. Lời mời theo email đòi tài khoản đã xác minh đúng email đó. Hai route `group-invitations` có giới hạn tần suất chặt (429).
 

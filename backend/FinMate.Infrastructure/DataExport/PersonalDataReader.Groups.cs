@@ -63,8 +63,10 @@ public sealed partial class PersonalDataReader
             fundEntries = await FundEntriesAsync(userId, groupId, ct),
             invitations = await InvitationsAsync(userId, groupId, ct),
             approvals = await ApprovalsAsync(userId, groupId, ct),
+            // Phase 106 (G4): SubjectId của MemberRemoved / MemberUpdated / OwnershipTransferred là user id của người khác. Chỉ giữ khi là chính
+            // user; mọi trường hợp khác để null, giữ loại hoạt động và thời điểm.
             activity = await db.GroupActivities.AsNoTracking().Where(a => a.GroupId == groupId && a.ActorUserId == userId).OrderBy(a => a.CreatedAt)
-                .Select(a => new { type = a.Type, subjectId = a.SubjectId, createdAt = a.CreatedAt }).ToListAsync(ct),
+                .Select(a => new { type = a.Type, subjectId = a.SubjectId == userId ? a.SubjectId : null, createdAt = a.CreatedAt }).ToListAsync(ct),
         };
     }
 

@@ -26,26 +26,32 @@ public sealed class GroupSupportTransfer : IGroupSupportTransfer
 
     public async Task TransferAsync(Guid actorId, Guid groupId, Guid newOwnerUserId, string? ip, CancellationToken ct = default)
     {
-        var members = await _groups.ListActiveMembersAsync(groupId, ct);
-        var newOwner = await _groups.GetActiveMemberAsync(groupId, newOwnerUserId, ct)
-            ?? throw new NotFoundException("GroupMember", newOwnerUserId);
-
-        // Actor để trống: nhân viên không phải thành viên nên không hiện tên họ trong lịch sử của nhóm.
-        _groups.AddActivity(GroupService.NewActivity(groupId, null, GroupActivityType.OwnershipTransferred, newOwnerUserId, DateTimeOffset.UtcNow));
-
-        var currentOwnerId = members.FirstOrDefault(m => m.Member.Role == GroupRole.Owner)?.Member.UserId;
-        if (currentOwnerId is { } ownerId && await _groups.GetActiveMemberAsync(groupId, ownerId, ct) is { } currentOwner)
+        // Phase 106 (G1): cùng khoá nhóm với chuyển chủ / rời / xoá của thành viên, đọc lại mọi thứ sau khi khoá.
+        var (members, currentOwnerId) = await _groups.RunWithGroupLockedAsync(groupId, async () =>
         {
-            await _groups.TransferOwnershipAsync(currentOwner, newOwner, ct);
-        }
-        else
-        {
-            newOwner.Role = GroupRole.Owner;
-            newOwner.PermissionsGranted = GroupPermission.None;
-            newOwner.PermissionsRevoked = GroupPermission.None;
-            newOwner.UpdatedAt = DateTimeOffset.UtcNow;
-            await _groups.SaveChangesAsync(ct);
-        }
+            var members = await _groups.ListActiveMembersAsync(groupId, ct);
+            var newOwner = await _groups.GetActiveMemberFreshAsync(groupId, newOwnerUserId, ct)
+                ?? throw new NotFoundException("GroupMember", newOwnerUserId);
+
+            // Actor để trống: nhân viên không phải thành viên nên không hiện tên họ trong lịch sử của nhóm.
+            _groups.AddActivity(GroupService.NewActivity(groupId, null, GroupActivityType.OwnershipTransferred, newOwnerUserId, DateTimeOffset.UtcNow));
+
+            var currentOwnerId = members.FirstOrDefault(m => m.Member.Role == GroupRole.Owner)?.Member.UserId;
+            if (currentOwnerId is { } ownerId && await _groups.GetActiveMemberFreshAsync(groupId, ownerId, ct) is { } currentOwner)
+            {
+                await _groups.TransferOwnershipAsync(currentOwner, newOwner, ct);
+            }
+            else
+            {
+                newOwner.Role = GroupRole.Owner;
+                newOwner.PermissionsGranted = GroupPermission.None;
+                newOwner.PermissionsRevoked = GroupPermission.None;
+                newOwner.UpdatedAt = DateTimeOffset.UtcNow;
+                await _groups.SaveChangesAsync(ct);
+            }
+
+            return (members, currentOwnerId);
+        }, ct);
 
         await _audit.LogAsync(AuditEvents.OpsGroupOwnerTransferred, actorId, ip, new { groupId, previousOwnerUserId = currentOwnerId, newOwnerUserId }, ct);
 
