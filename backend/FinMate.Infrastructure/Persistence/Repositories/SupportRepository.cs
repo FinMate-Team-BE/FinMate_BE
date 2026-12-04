@@ -1,5 +1,6 @@
 using FinMate.Application.Admin;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Ops;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -21,11 +22,15 @@ public class SupportRepository : ISupportRepository
 
     public void AddAttachment(SupportTicketAttachment attachment) => _context.SupportTicketAttachments.Add(attachment);
 
-    public async Task<IReadOnlyList<SupportTicket>> ListOverdueOpenAsync(DateTimeOffset now, int limit, CancellationToken ct = default)
+    public async Task<IReadOnlyList<SupportTicket>> ListOverdueNotNotifiedAsync(DateTimeOffset now, int limit, CancellationToken ct = default)
         => await _context.SupportTickets.AsNoTracking()
             .Where(t => t.Status != SupportTicketStatus.Resolved && t.Status != SupportTicketStatus.Closed
                 && (t.ResolveDueAt < now || (t.FirstRespondedAt == null && t.FirstResponseDueAt < now)))
-            .OrderBy(t => t.FirstResponseDueAt).ThenBy(t => t.Id)
+            // Mốc đang trễ: quá hạn giải quyết thì mốc đó, không thì hạn phản hồi đầu. Dấu đã báo không sớm hơn mốc này là đã báo.
+            .Where(t => !_context.OpsNotificationMarks.Any(m =>
+                m.Kind == OpsNotificationMarkKinds.TicketOverdue && m.EntityId == t.Id
+                && m.MarkedAt >= (t.ResolveDueAt < now ? t.ResolveDueAt : t.FirstResponseDueAt)))
+            .OrderBy(t => t.ResolveDueAt < now ? t.ResolveDueAt : t.FirstResponseDueAt).ThenBy(t => t.Id)
             .Take(limit)
             .ToListAsync(ct);
 

@@ -106,6 +106,7 @@ public class FinMateDbContext : DbContext
     public DbSet<UserRoleAssignment> UserRoleAssignments => Set<UserRoleAssignment>();
     public DbSet<OpsIncident> OpsIncidents => Set<OpsIncident>();
     public DbSet<OpsNotification> OpsNotifications => Set<OpsNotification>();
+    public DbSet<OpsNotificationMark> OpsNotificationMarks => Set<OpsNotificationMark>();
     public DbSet<OpsServiceStatus> OpsServiceStatuses => Set<OpsServiceStatus>();
     public DbSet<OpsErrorEvent> OpsErrorEvents => Set<OpsErrorEvent>();
     public DbSet<MarketSource> MarketSources => Set<MarketSource>();

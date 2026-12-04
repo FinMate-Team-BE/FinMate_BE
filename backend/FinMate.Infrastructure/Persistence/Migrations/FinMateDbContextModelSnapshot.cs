@@ -4580,6 +4580,26 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FinMate.Domain.Entities.OpsNotificationMark", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<DateTimeOffset>("MarkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marked_at");
+
+                    b.HasKey("Kind", "EntityId");
+
+                    b.ToTable("ops_notification_marks", (string)null);
+                });
+
             modelBuilder.Entity("FinMate.Domain.Entities.OpsServiceStatus", b =>
                 {
                     b.Property<string>("Service")

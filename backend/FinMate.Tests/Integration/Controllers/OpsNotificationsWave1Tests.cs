@@ -109,6 +109,12 @@ public class OpsNotificationsWave1Tests : IClassFixture<AuthApiFactory>, IAsyncL
             n.CreatedAt = n.CreatedAt.AddHours(-2);
         }
 
+        // Dấu "đã báo" của job (ops_notification_marks) mới là thứ quyết định báo lại hay không.
+        foreach (var m in await db.OpsNotificationMarks.Where(m => m.EntityId == ticketId && m.Kind == OpsNotificationMarkKinds.TicketOverdue).ToListAsync())
+        {
+            m.MarkedAt = m.MarkedAt.AddHours(-2);
+        }
+
         await db.SaveChangesAsync();
     }
 
