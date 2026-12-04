@@ -374,8 +374,29 @@ Người nhận chọn theo **quyền** đang có trong DB (`/admin/role-permiss
 | `community_report` | Có báo cáo nội dung cộng đồng | `ModerateCommunity`, trừ người báo cáo và tác giả | `CommunityPost` hoặc `CommunityComment` |
 | `community_image_pending` | Có ảnh cộng đồng chờ duyệt | `ModerateCommunity`, trừ người tải lên | `CommunityPost` |
 | `data_deletion_requested` | Khách yêu cầu xóa dữ liệu | `ManageSystem` (Admin) | `DataDeletionRequest` |
+| `ticket_customer_reply` | Khách nhắn thêm vào ca (kể cả ca đã giải quyết khách thấy chưa xong) | Người phụ trách; ca chưa ai nhận thì `HandleTickets`; trừ khách | `SupportTicket` |
+| `access_request_decided` | Khách đồng ý, từ chối hoặc thu hồi quyền xem dữ liệu (nội dung chung, không nêu kết quả) | Người phụ trách ca | `SupportTicket` |
+| `ticket_overdue` | Ca quá hạn phản hồi đầu hoặc hạn giải quyết (job `support-overdue`, 5 phút một lần). Mỗi mốc trễ chỉ báo một lần, kể cả khi đã đọc; quá cả hai hạn thì báo theo hạn giải quyết | Người phụ trách; ca chưa ai nhận thì `ManageTickets`, trừ khách | `SupportTicket` |
+| `draft_pending_review` | Bản nháp tham số dự báo (khi gửi duyệt), giả định kinh tế (khi tạo), tài liệu kho tri thức (khi gửi) chờ duyệt | `ApproveForecastConfig` (dự báo) hoặc `ApproveAgentContent` (giả định, tri thức), trừ người soạn | `ForecastConfigDraft`, `EconomicAssumption`, `KnowledgeDocument` |
+| `draft_decided` | Bản nháp được duyệt hoặc bị từ chối (không kèm ghi chú từ chối) | Người soạn (tài khoản hệ thống của job CPI không nhận) | như trên |
+| `emergency_lock` | Nhân viên khóa khẩn cấp tài khoản khách; ca tự chuyển cấp | `ManageTickets`, trừ người khóa và khách | `SupportTicket` |
+| `ticket_escalation_handled` | Manager đổi trạng thái một ca đã chuyển cấp | Người phụ trách ca (trừ người vừa đổi) | `SupportTicket` |
+| `draft_stale` | Phiên bản cấu hình mới (Admin lưu hoặc hoàn tác, hoặc một nháp khác được duyệt) làm nháp tham số dự báo đang mở thành cũ | Người soạn nháp | `ForecastConfigDraft` |
+| `legal_draft_ready` | Có người lưu bản nháp Điều khoản / Chính sách; chỉ Admin xuất bản được | `ManageSystem`, trừ người lưu | `LegalVersion` |
+| `staff_access_changed` | Đổi vai trò mà một đầu là nhân sự (thăng, hạ, thêm Admin mới), hoặc khóa / mở khóa tài khoản nhân sự. Khóa khách thì không báo | `ManageSystem`, trừ người làm và người bị đổi | `User` (web dẫn tới nhật ký quản trị) |
+| `approval_problem` | Đề xuất đã duyệt mà việc không chạy được (báo người đề xuất); hoặc hết hạn 7 ngày mà chưa ai duyệt (job `ops-approval-expiry`, 10 phút một lần; báo người đề xuất và `DecideApprovals`, mỗi đề xuất một lần) | như mô tả | `OpsApproval` |
+| `data_request_due` | Yêu cầu dữ liệu cá nhân sắp tới hạn hoặc đã quá hạn (cùng lúc, cùng người nhận với email của `DataRequestDeadlineNotifier`) | Người phụ trách và người có `ViewDataRequestCompliance` | `DataSubjectRequest` |
 
-Còn chưa có: hết hạn quyền xem dữ liệu khách, trễ SLA (cả hai cần một job quét định kỳ).
+Đợt 3 (2026-12-04):
+
+| Loại | Khi nào | Ai nhận | Mục liên quan |
+|---|---|---|---|
+| `order_needs_review` | Đơn đăng ký chuyển sang cần kiểm tra (hoàn tiền bất thường, thiếu tài khoản…) | Người có `ManageSubscriptionPlans` | `SubscriptionOrder` |
+| `incident_resolved` | Sự cố mức cao hoặc nghiêm trọng đã khắc phục (cùng nhịp email) | Người có `ViewMonitoring` | `OpsIncident` |
+| `maintenance_on` | Chế độ bảo trì chuyển từ tắt sang bật (tắt thì không báo) | Người có `ManageSystem`, trừ người bật | `SystemConfig` |
+| `low_rating` | Khách chấm 1 hoặc 2 sao | Người có `ManageTickets` | `SupportTicket` |
+
+Còn chưa có: hết hạn quyền xem dữ liệu khách, key sắp hết hạn và chi phí AI vượt ngưỡng (hệ thống chưa lưu ngày hết hạn của key và chưa có ngưỡng chi phí; cần chủ sản phẩm chọn).
 
 ### Nội dung và quyền riêng tư
 

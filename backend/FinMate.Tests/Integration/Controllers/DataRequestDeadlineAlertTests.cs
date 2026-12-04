@@ -31,7 +31,7 @@ public class DataRequestDeadlineAlertTests : IClassFixture<DataExportApiFactory>
         var services = scope.ServiceProvider;
         var notifier = new DataRequestDeadlineNotifier(services.GetRequiredService<IDataSubjectRequestRepository>(), services.GetRequiredService<IOpsAccessService>(),
             services.GetRequiredService<ISystemConfigProvider>(), _email, services.GetRequiredService<FinMate.Application.Monitoring.IIncidentService>(),
-            NullLogger<DataRequestDeadlineNotifier>.Instance);
+            NullLogger<DataRequestDeadlineNotifier>.Instance, services.GetRequiredService<IOpsNotificationService>());
         await notifier.RunAsync(now);
     }
 
@@ -64,6 +64,23 @@ public class DataRequestDeadlineAlertTests : IClassFixture<DataExportApiFactory>
         _email.To(staff.Email).Should().HaveCount(2);
         _email.To(manager.Email).Where(m => m.Body.Contains(shortId)).Should().ContainSingle().Which.Subject.Should().Contain("quá hạn");
         _email.Sent.Should().OnlyContain(m => !m.Body.Contains(customer.Email) && !m.Body.Contains(customer.Id.ToString()));
+    }
+
+    [Fact]
+    public async Task TheBellReachesTheSameRecipientsAsTheEmail_WithoutCustomerData()
+    {
+        var staff = await _kit.AccountAsync(UserRole.Staff);
+        var manager = await _kit.AccountAsync(UserRole.OpsManager);
+        var customer = await _kit.AccountAsync(UserRole.User);
+        var id = await StaffRequestAsync(staff, customer.Id, DateTimeOffset.UtcNow.AddHours(-1));
+        var row = await _kit.InDbAsync(db => db.DataSubjectRequests.AsNoTracking().SingleAsync(r => r.Id == id));
+
+        await RunAsync(row.AckDueAt!.Value.AddHours(1));   // quá hạn tiếp nhận: người phụ trách và người giám sát tuân thủ
+
+        var notes = await _kit.InDbAsync(db => db.OpsNotifications.AsNoTracking().Where(n => n.Type == OpsNotificationType.DataRequestDue && n.RelatedEntityId == id).ToListAsync());
+        notes.Select(n => n.UserId).Should().Contain(staff.Id).And.Contain(manager.Id);
+        notes.Should().OnlyContain(n => n.RelatedEntityType == "DataSubjectRequest");
+        notes.Should().OnlyContain(n => !(n.Title + n.Body).Contains(customer.Email) && !(n.Title + n.Body).Contains(customer.Id.ToString()));
     }
 
     [Fact]

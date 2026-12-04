@@ -1,0 +1,36 @@
+﻿using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace FinMate.Infrastructure.Persistence.Migrations
+{
+    /// <inheritdoc />
+    public partial class AddOpsNotificationWave2Types : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropCheckConstraint(
+                name: "chk_ops_notifications_type",
+                table: "ops_notifications");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "chk_ops_notifications_type",
+                table: "ops_notifications",
+                sql: "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested','ticket_customer_reply','access_request_decided','ticket_overdue','draft_pending_review','draft_decided','emergency_lock','ticket_escalation_handled','draft_stale','legal_draft_ready','staff_access_changed','approval_problem','data_request_due')");
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropCheckConstraint(
+                name: "chk_ops_notifications_type",
+                table: "ops_notifications");
+
+            migrationBuilder.AddCheckConstraint(
+                name: "chk_ops_notifications_type",
+                table: "ops_notifications",
+                sql: "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested','ticket_customer_reply','access_request_decided','ticket_overdue','draft_pending_review','draft_decided','emergency_lock')");
+        }
+    }
+}

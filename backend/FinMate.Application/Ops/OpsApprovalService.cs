@@ -209,6 +209,7 @@ public sealed class OpsApprovalService : IOpsApprovalService
         {
             await _ops.MarkApprovalFailedAsync(approvalId, ex.ErrorCode, CancellationToken.None);
             await _audit.LogAsync(AuditEvents.OpsApprovalFailed, actor.Id, ip, new { approvalId, code = ex.ErrorCode }, CancellationToken.None);
+            await NotifyProblemAsync(approval, "đã được duyệt nhưng không thực hiện được");
             throw new BusinessRuleException(OpsErrorCodes.ApprovalFailed, "Đã duyệt nhưng không thực hiện được: đối tượng không còn ở trạng thái phù hợp.");
         }
         catch (Exception)
@@ -216,6 +217,7 @@ public sealed class OpsApprovalService : IOpsApprovalService
             // Không để hồ sơ ghi "đã duyệt" cho một việc có thể chưa xảy ra.
             await _ops.MarkApprovalFailedAsync(approvalId, OpsErrorCodes.ApprovalExecutionError, CancellationToken.None);
             await _audit.LogAsync(AuditEvents.OpsApprovalFailed, actor.Id, ip, new { approvalId, code = OpsErrorCodes.ApprovalExecutionError }, CancellationToken.None);
+            await NotifyProblemAsync(approval, "đã được duyệt nhưng không thực hiện được");
             throw;
         }
 
@@ -237,13 +239,29 @@ public sealed class OpsApprovalService : IOpsApprovalService
         return ToDto(approval, now);
     }
 
-    private static string TypeLabel(OpsApprovalType type) => type switch
+    internal static string TypeLabel(OpsApprovalType type) => type switch
     {
         OpsApprovalType.UnlockUser => "mở khóa tài khoản",
         OpsApprovalType.CancelDeletion => "hủy yêu cầu xóa tài khoản",
         OpsApprovalType.TransferGroupOwner => "chuyển chủ nhóm",
         _ => "việc nhạy cảm",
     };
+
+    /// <summary>Đề xuất đã duyệt mà việc không chạy được: người duyệt thấy lỗi ngay, người đề xuất thì không, nên báo riêng họ. Không nêu lý do kỹ thuật hay khách.</summary>
+    private async Task NotifyProblemAsync(OpsApprovalRequest approval, string outcome)
+    {
+        if (_notifications is not null && approval.RequestedByUserId is { } proposer)
+        {
+            await _notifications.NotifyUserAsync(
+                OpsNotificationType.ApprovalProblem,
+                proposer,
+                "Đề xuất của bạn gặp vấn đề",
+                $"Đề xuất {TypeLabel(approval.Type)} {outcome}.",
+                "OpsApproval",
+                approval.Id,
+                CancellationToken.None);
+        }
+    }
 
     /// <summary>Báo người đề xuất kết quả. Không có tên khách hay lý do từ chối: đó là chuyện của màn chi tiết đề xuất.</summary>
     private async Task NotifyDecidedAsync(OpsApprovalRequest approval, string outcome)

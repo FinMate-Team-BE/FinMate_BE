@@ -46,6 +46,13 @@ public class OpsRepository : IOpsRepository
             .Where(a => a.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, OpsApprovalStatus.Failed).SetProperty(a => a.FailureCode, failureCode), ct);
 
+    public async Task<IReadOnlyList<OpsApprovalRequest>> ListExpiredPendingApprovalsAsync(DateTimeOffset now, int limit, CancellationToken ct = default)
+        => await _context.OpsApprovalRequests.AsNoTracking()
+            .Where(a => a.Status == OpsApprovalStatus.Pending && a.ExpiresAt <= now)
+            .OrderBy(a => a.ExpiresAt).ThenBy(a => a.Id)
+            .Take(limit)
+            .ToListAsync(ct);
+
     public async Task<(List<OpsApprovalRequest> Items, int Total)> ListApprovalsAsync(
         OpsApprovalStatus? status, Guid? requestedBy, string? search, int offset, int limit, CancellationToken ct = default)
     {

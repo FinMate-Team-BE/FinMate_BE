@@ -38,6 +38,7 @@ public sealed class OpsUserService : IOpsUserService
     private readonly ISetUserLockCommandHandler _lockHandler;
     private readonly IDataDeletionRequestRepository _deletions;
     private readonly IAuditLogService _audit;
+    private readonly IOpsNotificationService? _notifications;
 
     public OpsUserService(
         IOpsAccessService access,
@@ -46,8 +47,10 @@ public sealed class OpsUserService : IOpsUserService
         IGroupRepository groups,
         ISetUserLockCommandHandler lockHandler,
         IDataDeletionRequestRepository deletions,
-        IAuditLogService audit)
+        IAuditLogService audit,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _access = access;
         _users = users;
         _support = support;
@@ -107,6 +110,20 @@ public sealed class OpsUserService : IOpsUserService
         ticket.UpdatedAt = now;
         await _support.SaveChangesAsync(ct);
         await _audit.LogAsync(AuditEvents.OpsUserEmergencyLocked, actor.Id, ip, new { targetUserId = userId, ticketId }, ct);
+
+        // Khóa làm ngay, rà soát làm sau: báo người điều phối (không nêu khách hay lý do). Người khóa và chủ ca không tự nhận.
+        if (_notifications is not null)
+        {
+            await _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.EmergencyLock,
+                OpsCapability.ManageTickets,
+                "Có tài khoản khách bị khóa khẩn cấp",
+                "Nhân viên vừa khóa khẩn cấp một tài khoản khách theo yêu cầu hỗ trợ; ca đã chuyển cấp, cần rà soát.",
+                "SupportTicket",
+                ticket.Id,
+                new[] { actor.Id, ticket.RequesterUserId },
+                ct);
+        }
 
         return new OpsUserDto(target.Id, target.DisplayName, MaskEmail(target.Email), target.Role.ToString(), true, false, target.CreatedAt);
     }

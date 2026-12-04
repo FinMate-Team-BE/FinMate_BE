@@ -21,6 +21,14 @@ public class SupportRepository : ISupportRepository
 
     public void AddAttachment(SupportTicketAttachment attachment) => _context.SupportTicketAttachments.Add(attachment);
 
+    public async Task<IReadOnlyList<SupportTicket>> ListOverdueOpenAsync(DateTimeOffset now, int limit, CancellationToken ct = default)
+        => await _context.SupportTickets.AsNoTracking()
+            .Where(t => t.Status != SupportTicketStatus.Resolved && t.Status != SupportTicketStatus.Closed
+                && (t.ResolveDueAt < now || (t.FirstRespondedAt == null && t.FirstResponseDueAt < now)))
+            .OrderBy(t => t.FirstResponseDueAt).ThenBy(t => t.Id)
+            .Take(limit)
+            .ToListAsync(ct);
+
     public Task<SupportTicket?> GetForRequesterAsync(Guid ticketId, Guid userId, CancellationToken ct = default)
         => _context.SupportTickets.FirstOrDefaultAsync(t => t.Id == ticketId && t.RequesterUserId == userId, ct);
 

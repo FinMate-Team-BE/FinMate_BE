@@ -32,6 +32,9 @@ public interface IOpsRepository
 
     /// <summary>Ghi thẳng xuống DB, không qua change tracker: lúc này tracker có thể còn giữ thay đổi hỏng của bước thực hiện.</summary>
     Task MarkApprovalFailedAsync(Guid id, string failureCode, CancellationToken ct = default);
+
+    /// <summary>Đề xuất còn Pending mà hạn đã qua (hết hạn là suy ra, không có trạng thái riêng). Cũ nhất trước.</summary>
+    Task<IReadOnlyList<OpsApprovalRequest>> ListExpiredPendingApprovalsAsync(DateTimeOffset now, int limit, CancellationToken ct = default);
     /// <summary>Một trang đề xuất (mới nhất trước) và tổng số khớp. <paramref name="search"/> khớp lý do hoặc ghi chú quyết định.</summary>
     Task<(List<OpsApprovalRequest> Items, int Total)> ListApprovalsAsync(
         OpsApprovalStatus? status, Guid? requestedBy, string? search, int offset, int limit, CancellationToken ct = default);

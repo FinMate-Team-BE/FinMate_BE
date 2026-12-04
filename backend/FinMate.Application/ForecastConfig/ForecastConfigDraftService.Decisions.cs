@@ -38,6 +38,12 @@ public sealed partial class ForecastConfigDraftService
             AuditEvents.AdminSystemConfigChanged, actorId, ip,
             new { Action = "approve", Version = draft.Version, FromVersion = (int?)null, DraftId = draft.Id, ChangedSections = SystemConfigService.ChangedSections(active.Document, full) },
             ct);
+        await NotifyDecidedAsync(draft, approved: true, ct);
+        if (_notifications is not null)
+        {
+            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, draft.Version ?? 0, draft.Id, ct);
+        }
+
         return await ToDtoAsync(draft, (draft.Version ?? 0, full), ct);
     }
 
@@ -52,6 +58,7 @@ public sealed partial class ForecastConfigDraftService
         draft.UpdatedAt = draft.DecidedAt;
         await _repository.TrySaveDraftChangesAsync(ct);
         await AuditAsync(AuditEvents.OpsForecastConfigRejected, actorId, ip, draft, [], ct);
+        await NotifyDecidedAsync(draft, approved: false, ct);
         return await ToDtoAsync(draft, await ActiveAsync(ct), ct);
     }
 

@@ -16,6 +16,7 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
     private readonly IValidator<SetUserRoleCommand> _validator;
     private readonly IOpsAccessService _access;
     private readonly IAccessTokenRevocationStore? _revocation;
+    private readonly IOpsNotificationService? _notifications;
 
     public SetUserRoleCommandHandler(
         IUserRepository userRepository,
@@ -23,8 +24,10 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
         IAuditLogService auditLogService,
         IValidator<SetUserRoleCommand> validator,
         IOpsAccessService access,
-        IAccessTokenRevocationStore? revocation = null)
+        IAccessTokenRevocationStore? revocation = null,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _access = access;
         _revocation = revocation;
         _userRepository = userRepository;
@@ -131,6 +134,16 @@ public class SetUserRoleCommandHandler : ISetUserRoleCommandHandler
 
         // Thăng quyền không cần thu hồi: RefreshTokenCommandHandler nạp lại user từ DB mỗi lần
         // refresh, nên vai trò mới tự có ở lần refresh kế tiếp mà không phải đá họ ra.
+
+        // Đổi vai trò mà một đầu là nhân sự (thăng, hạ, thêm Admin mới): báo các Admin khác.
+        if (_notifications is not null && (previousRole != UserRole.User || command.Role != UserRole.User))
+        {
+            await _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.StaffAccessChanged, OpsCapability.ManageSystem,
+                "Có thay đổi quyền hạn nhân sự",
+                "Vai trò hoặc trạng thái của một tài khoản nhân sự vừa thay đổi. Xem nhật ký quản trị để biết chi tiết.",
+                "User", user.Id, new[] { command.AdminId, user.Id }, ct);
+        }
 
         await _auditLogService.LogAsync(
             AuditEvents.AdminUserRoleChanged,

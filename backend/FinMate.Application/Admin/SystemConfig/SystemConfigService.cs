@@ -1,4 +1,6 @@
 using FinMate.Application.Economics;
+using FinMate.Application.ForecastConfig;
+using FinMate.Application.Ops;
 using System.Text.Json;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -41,14 +43,17 @@ public class SystemConfigService : ISystemConfigService
     private readonly IValidator<SystemConfigDocument> _validator;
     private readonly IAuditLogService _auditLogService;
     private readonly IEconomicFeedScheduler? _economicFeedScheduler;
+    private readonly IOpsNotificationService? _notifications;
 
     public SystemConfigService(
         ISystemConfigRepository repository,
         ISystemConfigProvider provider,
         IValidator<SystemConfigDocument> validator,
         IAuditLogService auditLogService,
-        IEconomicFeedScheduler? economicFeedScheduler = null)
+        IEconomicFeedScheduler? economicFeedScheduler = null,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _economicFeedScheduler = economicFeedScheduler;
         _repository = repository;
         _provider = provider;
@@ -128,6 +133,21 @@ public class SystemConfigService : ISystemConfigService
             ip,
             new { Action = action, Version = next.Version, FromVersion = fromVersion, Note = next.Note, ChangedSections = ChangedSections(before, content) },
             ct);
+
+        // Phiên bản mới làm các bản nháp tham số dự báo đang mở thành cũ: báo người soạn.
+        if (_notifications is not null && content.Maintenance.Enabled && !before.Maintenance.Enabled)
+        {
+            await _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.MaintenanceOn, OpsCapability.ManageSystem,
+                "Đã bật chế độ bảo trì",
+                "Khách hàng đang thấy màn hình bảo trì. Nhớ tắt khi xong.",
+                "SystemConfig", next.Id, new[] { adminId }, ct);
+        }
+
+        if (_notifications is not null)
+        {
+            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, next.Version!.Value, null, ct);
+        }
 
         return ToView(next);
     }

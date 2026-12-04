@@ -28,6 +28,9 @@ public class OpsNotificationRepository : IOpsNotificationRepository
             .Select(n => n.UserId)
             .ToListAsync(ct)).ToHashSet();
 
+    public Task<bool> ExistsSinceAsync(OpsNotificationType type, Guid relatedEntityId, DateTimeOffset since, CancellationToken ct = default)
+        => _context.OpsNotifications.AsNoTracking().AnyAsync(n => n.Type == type && n.RelatedEntityId == relatedEntityId && n.CreatedAt >= since, ct);
+
     public async Task AddRangeAsync(IReadOnlyList<OpsNotification> notifications, CancellationToken ct = default)
     {
         _context.OpsNotifications.AddRange(notifications);

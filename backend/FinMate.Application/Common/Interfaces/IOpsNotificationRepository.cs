@@ -11,6 +11,9 @@ public interface IOpsNotificationRepository
     /// <summary>Trong số <paramref name="userIds"/>, ai đang có thông báo CHƯA ĐỌC cùng loại cùng mục liên quan. Dùng để không dồn thông báo trùng.</summary>
     Task<IReadOnlySet<Guid>> ListUsersWithUnreadAsync(OpsNotificationType type, Guid? relatedEntityId, IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
+    /// <summary>Đã có thông báo loại này về mục này, của bất kỳ ai, từ thời điểm <paramref name="since"/> (kể cả đã đọc)? Dùng cho việc chỉ được báo một lần, như ca trễ hạn.</summary>
+    Task<bool> ExistsSinceAsync(OpsNotificationType type, Guid relatedEntityId, DateTimeOffset since, CancellationToken ct = default);
+
     Task AddRangeAsync(IReadOnlyList<OpsNotification> notifications, CancellationToken ct = default);
 
     Task<(IReadOnlyList<OpsNotification> Items, int Total)> ListAsync(Guid userId, bool unreadOnly, string? search, int skip, int take, CancellationToken ct = default);

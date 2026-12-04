@@ -1,4 +1,5 @@
 using FinMate.Application.Common;
+using FinMate.Domain.Enums;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Ops;
@@ -99,10 +100,13 @@ public sealed class LegalAdminService : ILegalAdminService
     private readonly ILegalRepository _repository;
     private readonly IAuditLogService _audit;
     private readonly IValidator<SaveLegalDraftInput> _validator;
+    private readonly IOpsNotificationService? _notifications;
 
     public LegalAdminService(
-        IOpsAccessService access, ILegalRepository repository, IAuditLogService audit, IValidator<SaveLegalDraftInput> validator)
+        IOpsAccessService access, ILegalRepository repository, IAuditLogService audit, IValidator<SaveLegalDraftInput> validator,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _access = access;
         _repository = repository;
         _audit = audit;
@@ -155,6 +159,15 @@ public sealed class LegalAdminService : ILegalAdminService
 
         // Chỉ ghi id nháp: nội dung dài và đã nằm ở chính bảng legal_versions.
         await _audit.LogAsync(AuditEvents.LegalDraftSaved, actorId, ip, new { draftId = draft.Id }, ct);
+
+        // Chỉ Admin xuất bản được: báo họ có bản nháp chờ. Mỗi lần lưu báo lại nhưng các thông báo chưa đọc của cùng bản nháp gộp thành một dòng.
+        if (_notifications is not null)
+        {
+            await _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.LegalDraftReady, OpsCapability.ManageSystem, "Có bản nháp điều khoản chờ xuất bản",
+                "Có bản nháp Điều khoản và Chính sách quyền riêng tư đang chờ Admin xuất bản.", "LegalVersion", draft.Id, new[] { actorId }, ct);
+        }
+
         return ToDto(draft, isDraft: true);
     }
 

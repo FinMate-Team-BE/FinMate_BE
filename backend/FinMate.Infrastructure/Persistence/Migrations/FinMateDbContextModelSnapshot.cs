@@ -4556,7 +4556,7 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ops_notifications", null, t =>
                         {
-                            t.HasCheckConstraint("chk_ops_notifications_type", "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested')");
+                            t.HasCheckConstraint("chk_ops_notifications_type", "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested','ticket_customer_reply','access_request_decided','ticket_overdue','draft_pending_review','draft_decided','emergency_lock','ticket_escalation_handled','draft_stale','legal_draft_ready','staff_access_changed','approval_problem','data_request_due','order_needs_review','incident_resolved','maintenance_on','low_rating')");
                         });
                 });
 
