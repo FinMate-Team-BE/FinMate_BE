@@ -8,6 +8,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FluentValidation;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Application.Admin.SystemConfig;
 
@@ -44,6 +45,7 @@ public class SystemConfigService : ISystemConfigService
     private readonly IAuditLogService _auditLogService;
     private readonly IEconomicFeedScheduler? _economicFeedScheduler;
     private readonly IOpsNotificationService? _notifications;
+    private readonly ILogger<SystemConfigService>? _logger;
 
     public SystemConfigService(
         ISystemConfigRepository repository,
@@ -51,8 +53,10 @@ public class SystemConfigService : ISystemConfigService
         IValidator<SystemConfigDocument> validator,
         IAuditLogService auditLogService,
         IEconomicFeedScheduler? economicFeedScheduler = null,
-        IOpsNotificationService? notifications = null)
+        IOpsNotificationService? notifications = null,
+        ILogger<SystemConfigService>? logger = null)
     {
+        _logger = logger;
         _notifications = notifications;
         _economicFeedScheduler = economicFeedScheduler;
         _repository = repository;
@@ -134,7 +138,7 @@ public class SystemConfigService : ISystemConfigService
             new { Action = action, Version = next.Version, FromVersion = fromVersion, Note = next.Note, ChangedSections = ChangedSections(before, content) },
             ct);
 
-        // Phiên bản mới làm các bản nháp tham số dự báo đang mở thành cũ: báo người soạn.
+        // Vừa bật chế độ bảo trì (trước đó tắt): nhắc các Admin khác, vì khách đang thấy màn hình bảo trì cho tới khi có người tắt.
         if (_notifications is not null && content.Maintenance.Enabled && !before.Maintenance.Enabled)
         {
             await _notifications.NotifyCapabilityAsync(
@@ -144,9 +148,10 @@ public class SystemConfigService : ISystemConfigService
                 "SystemConfig", next.Id, new[] { adminId }, ct);
         }
 
+        // Phiên bản mới làm các bản nháp tham số dự báo đang mở thành cũ: báo người soạn. Cấu hình đã lưu, nên lỗi ở đây chỉ ghi log.
         if (_notifications is not null)
         {
-            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, next.Version!.Value, null, ct);
+            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, next.Version!.Value, null, _logger, ct);
         }
 
         return ToView(next);

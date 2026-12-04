@@ -6,6 +6,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.FinanceMethods;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Application.Forecasting;
 
@@ -73,6 +74,7 @@ public class PurchaseCheckService : IPurchaseCheckService
     private readonly ListenerHealth.IDataCoverageService? _coverage;   // null: không gắn độ phủ (test cũ)
     private readonly Func<DateTimeOffset> _now;
     private readonly SafeSpend.ISafeSpendService? _safeSpend;   // null: không so với tiền tự do (test cũ)
+    private readonly ILogger<PurchaseCheckService>? _logger;
 
     public PurchaseCheckService(
         IForecastService forecast,
@@ -84,8 +86,9 @@ public class PurchaseCheckService : IPurchaseCheckService
         ICategoryRepository categories,
         ISystemConfigProvider config,
         ListenerHealth.IDataCoverageService? coverage = null,
-        SafeSpend.ISafeSpendService? safeSpend = null)
-        : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage, safeSpend)
+        SafeSpend.ISafeSpendService? safeSpend = null,
+        ILogger<PurchaseCheckService>? logger = null)
+        : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage, safeSpend, logger)
     {
     }
 
@@ -100,8 +103,10 @@ public class PurchaseCheckService : IPurchaseCheckService
         ISystemConfigProvider config,
         Func<DateTimeOffset> now,
         ListenerHealth.IDataCoverageService? coverage = null,
-        SafeSpend.ISafeSpendService? safeSpend = null)
+        SafeSpend.ISafeSpendService? safeSpend = null,
+        ILogger<PurchaseCheckService>? logger = null)
     {
+        _logger = logger;
         _safeSpend = safeSpend;
         _coverage = coverage;
         _forecast = forecast;
@@ -137,7 +142,7 @@ public class PurchaseCheckService : IPurchaseCheckService
         var horizon = command.HorizonDays ?? settings.PurchaseDefaultHorizonDays;
         var period = PurchaseVerdict.ResolvePeriod(today, purchaseDate, incomeDates, command.HorizonDays, settings.PurchaseDefaultHorizonDays, windowEnd, settings.PurchaseMinWindowDays);
         // Tiền tự do còn lại của tháng lấy từ phép tính chi an toàn duy nhất của hệ thống; chưa tính được (thiếu dữ liệu) thì bỏ qua phép so này.
-        var safe = _safeSpend is null ? null : await _safeSpend.GetAsync(command.UserId, ct);
+        var safe = await SafeSpendAsync(command.UserId, ct);
         var monthFree = safe?.TodayCents is null ? (long?)null : Math.Max(0, safe.MonthRemainingCents);
 
         var input = new PurchaseVerdictInput(
@@ -162,6 +167,25 @@ public class PurchaseCheckService : IPurchaseCheckService
             SpendBasis = baseline.Basis,
             MonthFreeRemainingCents = monthFree,
         };
+    }
+
+    /// <summary>Chi an toàn chỉ phục vụ phép so tiền tự do của tháng: lỗi thì bỏ phép so (ghi log tên kiểu lỗi), không làm hỏng cả purchase-check (review PR #61, P2-5).</summary>
+    private async Task<SafeSpend.SafeSpendDto?> SafeSpendAsync(Guid userId, CancellationToken ct)
+    {
+        if (_safeSpend is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _safeSpend.GetAsync(userId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning("Safe-spend unavailable for purchase check, month-free comparison skipped ({ErrorType})", ex.GetType().Name);
+            return null;
+        }
     }
 
     private static DateOnly Validate(PurchaseCheckCommand command, ForecastSettings settings, DateOnly today)

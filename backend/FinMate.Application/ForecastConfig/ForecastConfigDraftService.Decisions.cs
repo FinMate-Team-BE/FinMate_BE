@@ -41,7 +41,7 @@ public sealed partial class ForecastConfigDraftService
         await NotifyDecidedAsync(draft, approved: true, ct);
         if (_notifications is not null)
         {
-            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, draft.Version ?? 0, draft.Id, ct);
+            await ForecastDraftStaleNotifier.NotifyAuthorsAsync(_notifications, _repository, draft.Version ?? 0, draft.Id, null, ct);
         }
 
         return await ToDtoAsync(draft, (draft.Version ?? 0, full), ct);

@@ -26,7 +26,9 @@ public class PurchaseCheckEngineExamplesTests
     private readonly Guid _userId = Guid.NewGuid();
     private readonly Guid _walletId = Guid.NewGuid();
 
-    private sealed record Scenario(long Balance, int PaydayInDays, bool Insurance = true, long? MonthFree = null, int MinWindowDays = 30);
+    private sealed record Scenario(
+        long Balance, int PaydayInDays, bool Insurance = true, long? MonthFree = null, int MinWindowDays = 30,
+        bool SafeSpendBroken = false, bool SafeSpendNoData = false, int PurchaseInDays = 0);
 
     private async Task<PurchaseCheckDto> CheckAsync(Scenario s)
     {
@@ -80,7 +82,16 @@ public class PurchaseCheckEngineExamplesTests
         if (s.MonthFree is { } free)
         {
             var mock = new Mock<ISafeSpendService>();
-            mock.Setup(m => m.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendWithMonthRemaining(free));
+            var setup = mock.Setup(m => m.GetAsync(_userId, It.IsAny<CancellationToken>()));
+            if (s.SafeSpendBroken)
+            {
+                setup.ThrowsAsync(new InvalidOperationException("safe-spend down"));
+            }
+            else
+            {
+                setup.ReturnsAsync(SafeSpendWithMonthRemaining(free) with { TodayCents = s.SafeSpendNoData ? null : 100_000 });
+            }
+
             safeSpend = mock.Object;
         }
 
@@ -90,7 +101,8 @@ public class PurchaseCheckEngineExamplesTests
             forecast, accounts.Object, itemRepo.Object, budgetForecast.Object, goals.Object, users.Object, Mock.Of<ICategoryRepository>(), config.Object,
             () => Now, coverage: null, safeSpend: safeSpend);
 
-        return await service.CheckAsync(new PurchaseCheckCommand(_userId, 4 * Million, null, "Điện thoại", null, null, null));
+        var date = s.PurchaseInDays == 0 ? (DateOnly?)null : Today.AddDays(s.PurchaseInDays);
+        return await service.CheckAsync(new PurchaseCheckCommand(_userId, 4 * Million, date, "Điện thoại", null, null, null));
     }
 
     private RecurringItem Item(string name, RecurringDirection direction, long amount, DateOnly due) => new()
@@ -162,5 +174,38 @@ public class PurchaseCheckEngineExamplesTests
         result.Verdict.Should().Be(verdict);
         result.LowestBefore!.BalanceCents.Should().Be(lowestBefore);
         result.MaxAffordableCents.Should().Be(max);
+    }
+
+    /// <summary>Review độc lập PR #61 (P2-5): chi an toàn lỗi thì chỉ bỏ phép so tiền tự do của tháng; purchase-check vẫn trả kết quả.</summary>
+    [Fact]
+    public async Task ABrokenSafeSpend_SkipsOnlyTheMonthFreeComparison()
+    {
+        var result = await CheckAsync(new Scenario(10 * Million, 2, Insurance: false, MonthFree: 3 * Million, SafeSpendBroken: true));
+
+        result.Verdict.Should().Be(PurchaseVerdicts.FitsPlan, "không có phép so tiền tự do thì kết luận theo số dư như trước");
+        result.Warnings.Should().NotContain(w => w.Code == PurchaseWarningCodes.OverMonthFree);
+        result.MonthFreeRemainingCents.Should().BeNull();
+    }
+
+    /// <summary>Review độc lập PR #61 (P2-6): chi an toàn chưa có số (TodayCents null) thì không so.</summary>
+    [Fact]
+    public async Task ASafeSpendWithoutANumber_IsNotCompared()
+    {
+        var result = await CheckAsync(new Scenario(10 * Million, 2, Insurance: false, MonthFree: 3 * Million, SafeSpendNoData: true));
+
+        result.Verdict.Should().Be(PurchaseVerdicts.FitsPlan);
+        result.Warnings.Should().NotContain(w => w.Code == PurchaseWarningCodes.OverMonthFree);
+        result.MonthFreeRemainingCents.Should().BeNull();
+    }
+
+    /// <summary>Review độc lập PR #61 (P2-6): tiền tự do còn lại là của tháng này; mua ở tháng sau thì không so.</summary>
+    [Fact]
+    public async Task APurchaseNextMonth_IsNotComparedWithThisMonthsFreeMoney()
+    {
+        var result = await CheckAsync(new Scenario(10 * Million, 2, Insurance: false, MonthFree: 3 * Million, PurchaseInDays: 29));
+
+        result.PurchaseDate.Month.Should().Be(1, "02/01/2027");
+        result.Warnings.Should().NotContain(w => w.Code == PurchaseWarningCodes.OverMonthFree);
+        result.MonthFreeRemainingCents.Should().Be(3 * Million, "số vẫn được trả để app hiện, chỉ không dùng để kết luận");
     }
 }
