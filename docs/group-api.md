@@ -36,7 +36,7 @@ Công tắc: `config.features.groups` ở `GET /app-config`, mặc định `fals
 | `GET /groups` | Đăng nhập | Các nhóm đang tham gia, mỗi nhóm kèm `card` (xem dưới) |
 | `GET /groups/{id}` | Thành viên | |
 | `PATCH /groups/{id}` `{name?, transactionVisibility?}` | Owner | `transactionVisibility`: `Full` hoặc `Summary` |
-| `DELETE /groups/{id}` | Owner | Xóa mềm, 204 |
+| `DELETE /groups/{id}` | Owner | Xóa mềm, 204. Chạy trong khoá nhóm; quyền chủ vừa chuyển đi trong lúc chờ → 409 `CONCURRENT_UPDATE` (Phase 106) |
 | `GET /groups/{id}/activities?cursor=&limit=` | `ViewActivity` | Mới nhất trước, phân trang con trỏ (xem dưới) |
 
 **Thẻ nhóm (`card` trong `GET /groups`).** `{fundBalanceCents, monthlySpentCents, monthlyBudgetCents, memberPreview}`. Quyền được kiểm **từng nhóm** (Phase 106): ở nhóm mà người xem thiếu `ViewOverview` (bị thu quyền riêng), thẻ vẫn có nhưng `fundBalanceCents`, `monthlySpentCents`, `monthlyBudgetCents` là `null` và `memberPreview` rỗng; danh sách vẫn 200, các nhóm khác đủ số liệu. `monthlySpentCents = null` nghĩa là "không được xem", khác `0`.

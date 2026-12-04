@@ -1,11 +1,13 @@
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Domain.Enums;
 
 namespace FinMate.Application.Groups.Bills;
 
 /// <summary>
 /// Số liệu thẻ tổng của màn Nhóm, cộng qua mọi nhóm người dùng đang tham gia.
-/// <c>TotalSpentCents</c>: tổng chi của các nhóm trong tháng. <c>MyShareDueCents</c>: tổng phần của CHÍNH MÌNH trong các hóa đơn chia của tháng.
+/// <c>TotalSpentCents</c>: tổng chi của các nhóm trong tháng, chỉ cộng các nhóm người xem có <c>ViewOverview</c> (review độc lập PR #60, P1-1: nhóm
+/// bị thu quyền bị bỏ khỏi tổng này thay vì làm cả trang 403; phần của chính mình và số mình nợ vẫn cộng, vì đó là số của riêng họ). <c>MyShareDueCents</c>: tổng phần của CHÍNH MÌNH trong các hóa đơn chia của tháng.
 /// <c>MyPayableCents</c>: tổng số mình đang nợ lúc này (cộng dồn, không theo tháng); null khi chưa nhóm nào có hóa đơn hay khoản trả nợ.
 /// <c>ClosingDate</c>: ngày chốt sổ gần nhất sắp tới trong các nhóm (giờ Việt Nam); null khi không có nhóm.
 /// </summary>
@@ -51,7 +53,12 @@ public class GroupSummaryService : IGroupSummaryService
 
         foreach (var g in memberships)
         {
-            spent += (await _reports.GetMonthlyAsync(g.Group.Id, userId, y, m, ct)).TotalSpentCents;
+            var permissions = GroupPermissions.Effective(g.Member.Role, g.Group.TransactionVisibility, g.Member.PermissionsGranted, g.Member.PermissionsRevoked);
+            if (permissions.HasFlag(GroupPermission.ViewOverview))
+            {
+                spent += (await _reports.GetMonthlyAsync(g.Group.Id, userId, y, m, ct)).TotalSpentCents;
+            }
+
             share += await _bills.SumUserShareAsync(g.Group.Id, userId, start, end, ct);
 
             var rows = await _bills.LoadDebtRowsAsync(g.Group.Id, ct);

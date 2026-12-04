@@ -1568,7 +1568,7 @@ GET /api/v1/groups/{id}/approvals?status=All
 
 | Trường | Định nghĩa |
 |---|---|
-| `totalSpentCents` | Tổng chi của các nhóm trong tháng |
+| `totalSpentCents` | Tổng chi của các nhóm trong tháng, **chỉ các nhóm người xem có `ViewOverview`** (Phase 106: nhóm bị thu quyền bị bỏ khỏi tổng, trang vẫn 200 thay vì 403) |
 | `activeGroupCount` | Số nhóm đang tham gia |
 | `myShareDueCents` | Tổng **phần của chính mình** trong các hóa đơn chia của tháng |
 | `myPayableCents` | Tổng số mình **đang nợ** lúc này (cộng dồn, không theo tháng). `null` khi chưa nhóm nào có hóa đơn hay khoản trả nợ |

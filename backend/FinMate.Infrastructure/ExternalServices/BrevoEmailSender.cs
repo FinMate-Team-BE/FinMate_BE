@@ -53,13 +53,13 @@ public class BrevoEmailSender : IEmailSender
             var code = root.TryGetProperty("code", out var c) ? c.GetString() : null;
             var message = root.TryGetProperty("message", out var m) ? m.GetString() : null;
 
-            return (code, message) switch
+            return RedactEmails((code, message) switch
             {
                 (null, null) => "(no detail)",
                 (not null, null) => code!,
                 (null, not null) => message!,
                 _ => $"{code}: {message}",
-            };
+            });
         }
         catch (JsonException)
         {
@@ -67,6 +67,10 @@ public class BrevoEmailSender : IEmailSender
             return "(unparseable response)";
         }
     }
+
+    /// <summary>Review độc lập PR #60 (P2-4): thông báo lỗi của Brevo có thể nhắc lại địa chỉ người nhận; thay mọi địa chỉ bằng <c>[email]</c>.</summary>
+    private static string RedactEmails(string text)
+        => System.Text.RegularExpressions.Regex.Replace(text, @"[^\s@""'<>(),;:]+@[^\s@""'<>(),;:]+", "[email]");
 
     private static async Task<string> ReadFailureReasonAsync(
         HttpResponseMessage response, CancellationToken ct)
@@ -101,16 +105,18 @@ public class BrevoEmailSender : IEmailSender
             // `code` và `message`, nên bóc đúng hai trường đó là an toàn và đáng giá: lỗi thật
             // gặp phải là Brevo chặn theo IP, và một dòng "HTTP 401" trần không nói được điều
             // đó — phải gọi tay sang Brevo mới biết.
+            // Review độc lập PR #60 (P2-4): không ghi người nhận (có thể là người được mời vào nhóm, chưa đồng ý gì), chỉ status và lý do.
             _logger.LogWarning(
-                "Brevo refused the message for {ToEmail}: HTTP {StatusCode} {Reason}",
-                toEmail, (int)response.StatusCode, await ReadFailureReasonAsync(response, ct));
+                "Brevo refused the message: HTTP {StatusCode} {Reason}",
+                (int)response.StatusCode, await ReadFailureReasonAsync(response, ct));
             return false;
         }
         catch (Exception ex)
         {
             // Không ném: caller là luồng đăng ký và quên mật khẩu. Brevo sập không được phép
             // làm hỏng việc đăng ký — người dùng bấm gửi lại là xong.
-            _logger.LogError(ex, "Brevo request failed for {ToEmail}", toEmail);
+            // Review độc lập PR #60 (P2-4): không ghi người nhận. Exception là lỗi HttpClient tới Brevo, không mang nội dung hay địa chỉ thư.
+            _logger.LogError(ex, "Brevo request failed");
             return false;
         }
     }

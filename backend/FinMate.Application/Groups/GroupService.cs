@@ -270,16 +270,27 @@ public class GroupService : IGroupService
     {
         var access = await _access.RequireOwnerAsync(groupId, userId, ct);
 
-        // BR-FUND-03 (D17): quỹ chưa lưu trữ là tiền các thành viên đang giữ hộ nhau; xoá nhóm thì sổ đó không còn ai xem được.
-        if (_funds is not null && await _funds.CountActiveAsync(groupId, ct) > 0)
+        // Review độc lập PR #60 (P2-5): xoá trong khoá nhóm và kiểm lại "là chủ" sau khoá, vì một lượt chuyển chủ có thể vừa commit trong lúc chờ.
+        await _groups.RunWithGroupLockedAsync(groupId, async () =>
         {
-            throw new BusinessRuleException(GroupErrorCodes.FundNotSettled, "Nhóm còn quỹ chưa lưu trữ. Hãy đưa các quỹ về 0 và lưu trữ trước khi xoá nhóm.");
-        }
+            var me = await _groups.GetActiveMemberFreshAsync(groupId, userId, ct);
+            if (me is not { Role: GroupRole.Owner })
+            {
+                throw new ConflictException(ConcurrencyErrorCodes.ConcurrentUpdate, "Nhóm vừa được thay đổi ở nơi khác. Vui lòng tải lại và thử lại.");
+            }
 
-        var now = DateTimeOffset.UtcNow;
-        access.Group.DeletedAt = now;
-        access.Group.UpdatedAt = now;
-        await _groups.SaveChangesAsync(ct);
+            // BR-FUND-03 (D17): quỹ chưa lưu trữ là tiền các thành viên đang giữ hộ nhau; xoá nhóm thì sổ đó không còn ai xem được.
+            if (_funds is not null && await _funds.CountActiveAsync(groupId, ct) > 0)
+            {
+                throw new BusinessRuleException(GroupErrorCodes.FundNotSettled, "Nhóm còn quỹ chưa lưu trữ. Hãy đưa các quỹ về 0 và lưu trữ trước khi xoá nhóm.");
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            access.Group.DeletedAt = now;
+            access.Group.UpdatedAt = now;
+            await _groups.SaveChangesAsync(ct);
+            return true;
+        }, ct);
         await _audit.LogAsync(AuditEvents.GroupDeleted, userId, metadata: new { GroupId = groupId }, ct: ct);
     }
 

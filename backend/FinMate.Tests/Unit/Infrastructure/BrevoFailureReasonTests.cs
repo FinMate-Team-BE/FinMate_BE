@@ -62,4 +62,51 @@ public class BrevoFailureReasonTests
         BrevoEmailSender.DescribeFailure("""{"code":"unauthorized"}""").Should().Be("unauthorized");
         BrevoEmailSender.DescribeFailure("""{"message":"khong ro"}""").Should().Be("khong ro");
     }
+
+    [Fact]
+    public void AnAddressEchoedInTheMessageIsRedacted()
+    {
+        // Review độc lập PR #60 (P2-4): người nhận có thể là người được mời vào nhóm, chưa đồng ý gì; địa chỉ của họ không vào log.
+        BrevoEmailSender.DescribeFailure("""{"code":"invalid_parameter","message":"email is not valid: ban.be@finmate.test"}""")
+            .Should().Be("invalid_parameter: email is not valid: [email]");
+    }
+
+    private sealed class ListLogger : Microsoft.Extensions.Logging.ILogger<BrevoEmailSender>
+    {
+        public List<string> Messages { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Messages.Add(formatter(state, exception));
+    }
+
+    private sealed class Answer(Func<HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(respond());
+    }
+
+    private sealed class Fail : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => throw new HttpRequestException("connection refused");
+    }
+
+    [Fact]
+    public async Task NeitherARefusalNorAFailedRequestLogsTheRecipient()
+    {
+        const string to = "nguoi.duoc.moi@finmate.test";
+        var refusedLogger = new ListLogger();
+        var refused = new BrevoEmailSender(new HttpClient(new Answer(() => new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent("""{"code":"invalid_parameter","message":"bad"}"""),
+        })) { BaseAddress = new Uri("https://api.brevo.test/") }, "noreply@finmate.test", "FinMate", refusedLogger);
+        var brokenLogger = new ListLogger();
+        var broken = new BrevoEmailSender(new HttpClient(new Fail()) { BaseAddress = new Uri("https://api.brevo.test/") }, "noreply@finmate.test", "FinMate", brokenLogger);
+
+        (await refused.SendAsync(to, "Tiêu đề", "Nội dung")).Should().BeFalse();
+        (await broken.SendAsync(to, "Tiêu đề", "Nội dung")).Should().BeFalse();
+
+        refusedLogger.Messages.Should().ContainSingle().Which.Should().Contain("400").And.Contain("invalid_parameter").And.NotContain(to);
+        brokenLogger.Messages.Should().ContainSingle().Which.Should().NotContain(to);
+    }
 }

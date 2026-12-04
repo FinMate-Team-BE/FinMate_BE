@@ -323,7 +323,10 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         var logs = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.Exists(logs).Should().BeTrue();
         var amount = (distinctiveAmount % 40_000_000).ToString();
-        var linesFromThisRun = 0;
+        // Review độc lập PR #60 (P2-2): đánh dấu riêng của test là groupId trong path. Test đòi thấy dòng "Http.Request.Completed" của chính
+        // request tạo lời mời, nên chắc chắn log của các request này đã được đọc, không chỉ log của test khác chạy song song.
+        var marker = $"/api/v1/groups/{groupId}/invitations";
+        var sawOwnRequest = false;
         foreach (var file in Directory.GetFiles(logs, "*.json").Where(f => File.GetLastWriteTimeUtc(f) >= startedAt.UtcDateTime.AddSeconds(-1)))
         {
             await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -335,15 +338,15 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
                     continue;
                 }
 
-                linesFromThisRun++;
+                sawOwnRequest |= line.Contains("Http.Request.Completed", StringComparison.Ordinal) && line.Contains(marker, StringComparison.Ordinal);
                 line.Should().NotContain(invite.Token!);
                 line.Should().NotContain(amount);
             }
         }
 
-        // Không thấy dòng nào của lượt này thì test không kiểm được gì: thường là file log của ngày đã chạm giới hạn 1 GB mặc định của
-        // Serilog (không cuộn file) và ngừng ghi. Xoá bin/Debug/net9.0/logs rồi chạy lại.
-        linesFromThisRun.Should().BePositive("phải đọc được log của chính lượt chạy này, nếu không test qua mà không kiểm gì");
+        // Không thấy dòng của chính request thì test không kiểm được gì. File log Development giờ cuộn theo kích thước (Program.cs), nên
+        // trường hợp này chỉ còn khi sink file bị tắt.
+        sawOwnRequest.Should().BeTrue("phải đọc được dòng log của chính request tạo lời mời, nếu không test qua mà không kiểm gì");
     }
 
     /// <summary>Dòng của <c>JsonFormatter</c> mở đầu bằng <c>{"Timestamp":"…"</c>; đọc riêng phần đó để khỏi parse cả dòng.</summary>
