@@ -310,6 +310,7 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
     public async Task InvitationTokensAndSharedAmountsDoNotReachTheLogs()
     {
         const long distinctiveAmount = 73_519_004L;
+        var startedAt = DateTimeOffset.UtcNow;
         var (owner, groupId) = await NewGroupAsync();
         var member = await NewUserAsync();
         var invite = await ReadAsync<InvitationData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/invitations", owner.Token, new { role = "Member" });
@@ -317,15 +318,46 @@ public class GroupPrivacyTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         await ReadAsync<BudgetData>(HttpMethod.Post, $"/api/v1/groups/{groupId}/budgets", owner.Token, new { limitCents = 100_000L });
         await SpendAsync(member, distinctiveAmount % 40_000_000, groupId: groupId);
 
+        // Chỉ đọc log của lượt chạy này: file sửa sau lúc bắt đầu, từng dòng, bỏ dòng có Timestamp trước lúc bắt đầu. bin/logs tích log của mọi
+        // lần chạy (hàng GB); đọc hết từng file một lần (ReadToEnd) từng làm test này hết bộ nhớ khi chạy cùng bộ lớn.
         var logs = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.Exists(logs).Should().BeTrue();
-        foreach (var file in Directory.GetFiles(logs, "*.json"))
+        var amount = (distinctiveAmount % 40_000_000).ToString();
+        var linesFromThisRun = 0;
+        foreach (var file in Directory.GetFiles(logs, "*.json").Where(f => File.GetLastWriteTimeUtc(f) >= startedAt.UtcDateTime.AddSeconds(-1)))
         {
             await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream);
-            var text = await reader.ReadToEndAsync();
-            text.Should().NotContain(invite.Token!);
-            text.Should().NotContain((distinctiveAmount % 40_000_000).ToString());
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                if (LogTimestamp(line) is not { } at || at < startedAt)
+                {
+                    continue;
+                }
+
+                linesFromThisRun++;
+                line.Should().NotContain(invite.Token!);
+                line.Should().NotContain(amount);
+            }
         }
+
+        // Không thấy dòng nào của lượt này thì test không kiểm được gì: thường là file log của ngày đã chạm giới hạn 1 GB mặc định của
+        // Serilog (không cuộn file) và ngừng ghi. Xoá bin/Debug/net9.0/logs rồi chạy lại.
+        linesFromThisRun.Should().BePositive("phải đọc được log của chính lượt chạy này, nếu không test qua mà không kiểm gì");
+    }
+
+    /// <summary>Dòng của <c>JsonFormatter</c> mở đầu bằng <c>{"Timestamp":"…"</c>; đọc riêng phần đó để khỏi parse cả dòng.</summary>
+    private static DateTimeOffset? LogTimestamp(string line)
+    {
+        const string prefix = "{\"Timestamp\":\"";
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var end = line.IndexOf('"', prefix.Length);
+        return end > 0 && DateTimeOffset.TryParse(line.AsSpan(prefix.Length, end - prefix.Length), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var at)
+            ? at
+            : null;
     }
 }
