@@ -73,3 +73,22 @@ Không bắt buộc sửa gì. Có thể hiện dòng "thu dự kiến" từ `ir
 Từ tầng 2, nếu app có chú thích cho vùng thận trọng–lạc quan, nên ghi là "khoảng một nửa khả năng số dư nằm trong vùng này". Kết luận "Mua món này có ổn không?" dùng đường thận trọng, nên với người thu chi đều nó sẽ bớt khắt khe ở tầm dài, còn với người thu không đều thì khắt khe hơn.
 
 `POST /forecast/purchase-check` có thêm một dòng trong `lines`: "Thu nhập không định kỳ (ước tính)", nguồn `estimated`, bằng tổng `irregularIncomeCents` trong kỳ (chỉ hiện khi lớn hơn 0). Cấu trúc `lines` không đổi.
+
+## Đánh giá khoản mua: kỳ xét tối thiểu và tiền tự do của tháng (2026-12-04, Phase 107)
+
+Áp cho `POST /forecast/purchase-check` và công cụ agent `simulate_purchase` / `simulate_gold_purchase` (cùng một engine).
+
+- **Kỳ xét tối thiểu `forecast.purchaseMinWindowDays` (mặc định 30, 0–90).** Khi người dùng không tự chọn `horizonDays`, kỳ xét luôn kéo tới ít nhất ngày mua + 30 ngày. Lương về trước mốc đó thì kỳ **không** dừng ở ngày trước lương nữa: trước đây lương về sau 2 ngày thì chỉ xét 2 ngày và bỏ sót tiền nhà, bảo hiểm ngay sau lương. Lương về sau mốc 30 ngày thì kỳ vẫn tới ngày trước lương (`next_income`). Người dùng tự chọn `horizonDays` thì giữ đúng mốc đó (`user_chosen`). `earliestSafeDate` dùng cùng mức tối thiểu cho mỗi ngày thử.
+- **Nghĩa của `period.basis`.** `next_income`: kỳ dừng ngày trước lần thu nhập kế tiếp sau ngày mua. `default_horizon`: **xét một kỳ cố định dài ít nhất `purchaseMinWindowDays` ngày** (lấy số lớn hơn giữa nó và `purchaseDefaultHorizonDays`), có thể chạy qua một ngày lương. `default_horizon` **không** có nghĩa là "chưa biết ngày lương". Điều đó được báo riêng bằng cảnh báo `no_income_schedule`, chỉ khi không có lần thu nhập nào sau ngày mua. `user_chosen`: mốc người dùng chọn. Không thêm giá trị mới.
+- **Tiền tự do của tháng: cảnh báo `over_month_free`, kết luận `consider`.** Response có thêm `monthFreeRemainingCents`: phần tiền tự do còn lại của tháng, lấy từ chi an toàn (`safeSpend.monthRemainingCents`, BR-SAFE-27), âm thì tính là 0, `null` khi chi an toàn chưa có số (`safeTodayBasis` khác `plan`). Khi mua trong **tháng hiện tại** mà giá lớn hơn số này, có cảnh báo `over_month_free` và kết luận là `consider` dù số dư vẫn trên vùng đệm. Câu tóm tắt nói rõ "Số dư vẫn đủ nhưng giá lớn hơn tiền tự do còn lại của tháng". Trường hợp này không có `earliestSafeDate`, vì hoãn một ngày không đổi được gì. Thứ tự ưu tiên: `shortfall_risk` → `consider` vì thủng vùng đệm → `insufficient_data` (dữ liệu một phần) → `consider` vì `over_month_free` → `off_plan` → `fits_plan`. Mua ở tháng sau thì không xét.
+- **`maxAffordableCents`** không đổi: điểm số dư thấp nhất trong kỳ (chưa mua) trừ vùng đệm, kể cả khi vùng đệm bằng 0. Vẫn chỉ trả khi chi hằng ngày học từ chi tiêu thật (`basis = history`). Kỳ dài hơn nên con số có thể thấp hơn trước.
+
+Ví dụ chạy qua engine thật (`PurchaseCheckEngineExamplesTests`). Hôm nay 04/12, mua ngay 4.000.000đ; chi 300.000đ/ngày; lương 15.000.000đ; tiền nhà 6.000.000đ ba ngày sau lương; bảo hiểm 8.000.000đ ngày 20/12; vùng đệm 2.000.000đ.
+
+| Lương về sau | Số dư | Kỳ trước → nay | Kết luận trước → nay | `maxAffordableCents` trước → nay |
+|---|---|---|---|---|
+| 2 ngày | 10tr | tới 05/12 `next_income` → tới 03/01 `default_horizon` | `fits_plan` → `shortfall_risk` | 7,4tr → 0 |
+| 15 ngày | 10tr | tới 18/12 `next_income` → tới 03/01 `default_horizon` | `consider` → `shortfall_risk` | 3,5tr → 0 |
+| 40 ngày | 25tr | tới 12/01 `next_income` (không đổi) | `consider` (không đổi) | 3,0tr (không đổi) |
+
+Lương sau 2 ngày, không có bảo hiểm, tiền tự do còn 3tr: `fits_plan` → `consider` kèm `over_month_free`.

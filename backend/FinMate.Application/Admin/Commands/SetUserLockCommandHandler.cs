@@ -1,4 +1,6 @@
 using FinMate.Application.Common;
+using FinMate.Domain.Enums;
+using FinMate.Application.Ops;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
@@ -14,6 +16,7 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
     private readonly IValidator<SetUserLockCommand> _validator;
     private readonly ISupportRepository? _support;
     private readonly IAccessTokenRevocationStore? _revocation;
+    private readonly IOpsNotificationService? _notifications;
 
     public SetUserLockCommandHandler(
         IUserRepository userRepository,
@@ -21,8 +24,10 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
         IAuditLogService auditLogService,
         IValidator<SetUserLockCommand> validator,
         ISupportRepository? support = null,
-        IAccessTokenRevocationStore? revocation = null)
+        IAccessTokenRevocationStore? revocation = null,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _support = support;
         _revocation = revocation;
         _userRepository = userRepository;
@@ -83,6 +88,17 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
             command.IpAddress,
             new { targetUserId = user.Id, reason = command.Reason?.Trim() },
             ct);
+
+        // Audit trước, chuông sau: chuông không bao giờ được làm mất dòng audit của việc đã lưu (review PR #61, P2-1).
+        // Khóa khách là việc thường ngày; khóa hay mở khóa nhân sự mới là thay đổi quyền hạn.
+        if (_notifications is not null && user.Role != UserRole.User)
+        {
+            await _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.StaffAccessChanged, OpsCapability.ManageSystem,
+                "Có thay đổi quyền hạn nhân sự",
+                "Vai trò hoặc trạng thái của một tài khoản nhân sự vừa thay đổi. Xem nhật ký quản trị để biết chi tiết.",
+                "User", user.Id, new[] { command.AdminId, user.Id }, ct);
+        }
 
         return AdminMapper.ToDto(user);
     }

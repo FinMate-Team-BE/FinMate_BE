@@ -48,7 +48,8 @@ public sealed class DataRequestDeadlineNotifier(
     ISystemConfigProvider config,
     IEmailSender email,
     IIncidentService incidents,
-    ILogger<DataRequestDeadlineNotifier> logger)
+    ILogger<DataRequestDeadlineNotifier> logger,
+    IOpsNotificationService? bell = null)
 {
     private static readonly UserRole[] InternalRoles = [UserRole.Staff, UserRole.OpsManager, UserRole.Admin];
 
@@ -76,6 +77,7 @@ public sealed class DataRequestDeadlineNotifier(
         {
             var alerts = await LeaseAndCollectAsync(candidates, now, settings.DueSoonHours, leased, ct);
             var outbox = BuildOutbox(alerts, handlers, compliance);
+            await NotifyBellAsync(outbox, ct);
             var failedRecipients = new Dictionary<(Guid, DataRequestAlertSlot), int>();
             foreach (var (to, items) in outbox.Values)
             {
@@ -183,6 +185,30 @@ public sealed class DataRequestDeadlineNotifier(
         }
 
         return outbox;
+    }
+
+    /// <summary>
+    /// Chuông đi cùng email tới đúng những người nhận email. Nội dung chung cho cả "sắp hạn" lẫn "quá hạn" vì các thông báo chưa đọc của cùng một yêu cầu
+    /// gộp thành một dòng (nội dung chi tiết nằm trong email và hàng đợi). Lỗi ghi chuông không bao giờ chặn email.
+    /// </summary>
+    private async Task NotifyBellAsync(Dictionary<Guid, (DataRequestStaffRecipient To, List<DataRequestAlert> Alerts)> outbox, CancellationToken ct)
+    {
+        if (bell is null)
+        {
+            return;
+        }
+
+        foreach (var (to, items) in outbox.Values)
+        {
+            foreach (var alert in items)
+            {
+                await bell.NotifyUserAsync(
+                    OpsNotificationType.DataRequestDue, to.UserId,
+                    "Yêu cầu dữ liệu cá nhân cần chú ý",
+                    "Có yêu cầu dữ liệu cá nhân sắp tới hạn pháp lý hoặc đã quá hạn. Mở hàng đợi yêu cầu dữ liệu để xem.",
+                    "DataSubjectRequest", alert.RequestId, ct);
+            }
+        }
     }
 
     /// <summary>Bỏ khoá kể cả khi lượt bị huỷ hay lỗi. Bỏ không được thì khoá tự hết hạn sau <see cref="LeaseDuration"/>.</summary>

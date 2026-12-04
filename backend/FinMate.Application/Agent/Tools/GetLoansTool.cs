@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common;
 using FinMate.Domain.Entities;
 
@@ -9,7 +10,7 @@ namespace FinMate.Application.Agent;
 /// quá hạn, và tối đa 10 khoản (quá hạn và hạn gần trước). Số là gốc còn lại, không lãi (Q11). KHÔNG có tên người hay tiêu đề khoản (D14; tiêu đề thường
 /// chứa tên): kết quả công cụ đi tới LLM bên ngoài, tên là dữ liệu của người chưa đồng ý điều khoản nào. Không có công cụ ghi.
 /// </summary>
-public sealed class GetLoansTool(IFinancialDataSource source) : IAgentTool
+public sealed class GetLoansTool(IFinancialDataSource source, ISystemConfigProvider config) : IAgentTool
 {
     private const int MaxRows = 10;
 
@@ -40,12 +41,26 @@ public sealed class GetLoansTool(IFinancialDataSource source) : IAgentTool
         };
 
         var number = 0;
+        (LoanVnd Debt, string EvidenceId)? repay = null; // khoản mình nợ có hạn sớm nhất trong các khoản đã liệt kê (không hạn xếp cuối)
         foreach (var debt in debts.OrderBy(d => d.DueDate ?? DateOnly.MaxValue).Take(MaxRows))
         {
-            evidence.Add(Item($"loan_{++number}", debt.RemainingVnd, Describe(debt, today)));
+            var id = $"loan_{++number}";
+            evidence.Add(Item(id, debt.RemainingVnd, Describe(debt, today)));
+            if (repay is null && debt.Direction == LoanDirection.Borrow && debt.RemainingVnd > 0)
+            {
+                repay = (debt, id);
+            }
         }
 
-        return ToolResult.Ok(evidence);
+        if (repay is not { } chosen)
+        {
+            return ToolResult.Ok(evidence);
+        }
+
+        var texts = (await config.GetAsync(ct)).Document.Agent.Texts;
+        return ToolResult.Ok(evidence, [new SuggestedActionDto(
+            SuggestedActionKinds.RepayLoan, AgentTexts.Render(texts, "action_repay_loan", ("amount", LocalTemplateComposer.FormatVnd(chosen.Debt.RemainingVnd))),
+            chosen.Debt.RemainingVnd, null, null, null, [chosen.EvidenceId], chosen.Debt.Id.ToString())]);
     }
 
     private static string Describe(LoanVnd debt, DateOnly today)

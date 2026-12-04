@@ -7,7 +7,8 @@ public sealed record MonthlySeries(IReadOnlyList<long> IncomeVnd, IReadOnlyList<
 public sealed record CategorySpendVnd(string Slug, string Name, long SpentVnd);
 
 /// <summary>Phase 90 (D14): một khoản vay <c>open</c>, KHÔNG có tên người hay tiêu đề khoản (kết quả công cụ đi tới LLM bên ngoài). Số là gốc còn lại (Q11).</summary>
-public sealed record LoanVnd(Domain.Entities.LoanDirection Direction, long RemainingVnd, DateOnly? DueDate);
+/// <param name="Id">Id khoản vay (cho thẻ <c>repay_loan</c> mở đúng khoản trên app); không phải tên người.</param>
+public sealed record LoanVnd(Guid Id, Domain.Entities.LoanDirection Direction, long RemainingVnd, DateOnly? DueDate);
 
 /// <summary>
 /// NGUỒN DỮ LIỆU DUY NHẤT mà mọi công cụ agent đọc. Bản thật dựa trên repository (luôn lọc theo <c>userId</c>); bản trong bộ nhớ dùng cho bộ đánh giá agent_eval
@@ -21,6 +22,9 @@ public interface IFinancialDataSource
     Task<IReadOnlyList<CategorySpendVnd>> GetCategorySpendAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default);
 
     Task<long> GetTotalBalanceAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Slug các nhóm đang có khoản chi định kỳ (tiền nhà, thuê bao...): khoản cố định, không đưa ra gợi ý cắt giảm. Mặc định rỗng.</summary>
+    Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>());
 
     /// <summary>Nhóm thu nhập người dùng tự chọn; null = chưa chọn hoặc giá trị không hợp lệ (để hệ thống tự suy).</summary>
     Task<IncomeSegment?> GetIncomeSegmentOverrideAsync(Guid userId, CancellationToken ct = default);

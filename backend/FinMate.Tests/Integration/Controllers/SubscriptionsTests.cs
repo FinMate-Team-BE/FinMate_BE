@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -1253,5 +1253,10 @@ public class SubscriptionsTests : IClassFixture<SubscriptionApiFactory>, IAsyncL
         stored.Status.Should().Be(SubscriptionOrderStatus.NeedsReview);
         stored.ReviewReason.Should().Be("void_without_recorded_transaction");
         (await PeriodsAsync(user.Id)).Should().ContainSingle().Which.VoidedAt.Should().BeNull("người kiểm tra quyết, không tự huỷ");
+
+        // Đợt 3 thông báo: người có quyền quản lý gói được báo trên chuông.
+        using var scope = _factory.Services.CreateScope();
+        (await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().OpsNotifications.AsNoTracking()
+            .AnyAsync(n => n.UserId == manager.Id && n.Type == OpsNotificationType.OrderNeedsReview && n.RelatedEntityId == stored.Id)).Should().BeTrue();
     }
 }

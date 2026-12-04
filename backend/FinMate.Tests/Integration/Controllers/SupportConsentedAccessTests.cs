@@ -303,6 +303,7 @@ public class SupportConsentedAccessTests : IClassFixture<AuthApiFactory>, IAsync
     [Fact]
     public async Task GrantExpiresAfter24Hours()
     {
+        // Lùi 5 phút chứ không phải 1 giây: EF dịch UtcNow trong ExecuteUpdate thành now() của Postgres, mà đồng hồ container có thể lệch máy chạy test cả giây.
         var c = await CaseAsync();
         var requestId = await GrantAsync(c, SupportAccessScope.Accounts);
 
@@ -311,7 +312,7 @@ public class SupportConsentedAccessTests : IClassFixture<AuthApiFactory>, IAsync
             var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
             var grant = await db.SupportAccessGrants.AsNoTracking().SingleAsync(g => g.Id == requestId);
             grant.ExpiresAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(24), TimeSpan.FromMinutes(1));
-            await db.SupportAccessGrants.Where(g => g.Id == requestId).ExecuteUpdateAsync(s => s.SetProperty(g => g.ExpiresAt, DateTimeOffset.UtcNow.AddSeconds(-1)));
+            await db.SupportAccessGrants.Where(g => g.Id == requestId).ExecuteUpdateAsync(s => s.SetProperty(g => g.ExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-5)));
         }
 
         (await ReadAsync(c, "accounts")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -326,7 +327,7 @@ public class SupportConsentedAccessTests : IClassFixture<AuthApiFactory>, IAsync
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
-            await db.SupportAccessGrants.Where(g => g.Id == requestId).ExecuteUpdateAsync(s => s.SetProperty(g => g.RequestExpiresAt, DateTimeOffset.UtcNow.AddSeconds(-1)));
+            await db.SupportAccessGrants.Where(g => g.Id == requestId).ExecuteUpdateAsync(s => s.SetProperty(g => g.RequestExpiresAt, DateTimeOffset.UtcNow.AddMinutes(-5)));
         }
 
         var late = await SendAsync(HttpMethod.Post, $"{Tickets}/{c.TicketId}/access-requests/{requestId}/approve", c.Customer.Token, new ApproveSupportAccessRequest(null));

@@ -48,4 +48,8 @@ public sealed record AgentAnswerDto(
     string? Verdict,
     Guid TraceId,
     bool UsedTemplate,
-    IReadOnlyList<SuggestedActionDto> SuggestedActions);
+    IReadOnlyList<SuggestedActionDto> SuggestedActions,
+    IReadOnlyList<AgentBundleDto>? Bundles = null);
+
+/// <summary>Một kế hoạch bấm một lần: <paramref name="ActionIndexes"/> là vị trí các nút trong <c>SuggestedActions</c> đã gửi, chạy theo thứ tự đó; app tự hoàn tác phần đã chạy nếu một nút lỗi.</summary>
+public sealed record AgentBundleDto(string Title, IReadOnlyList<int> ActionIndexes);

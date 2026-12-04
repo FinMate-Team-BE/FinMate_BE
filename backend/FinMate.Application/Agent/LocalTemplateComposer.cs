@@ -16,11 +16,23 @@ public static class LocalTemplateComposer
     public static IReadOnlyList<AgentClaim> Compose(IReadOnlyList<Evidence> evidence)
     {
         var claims = new List<AgentClaim>();
+        var quotedDocument = false;
         foreach (var item in evidence)
         {
             if (claims.Count >= MaxClaims)
             {
                 break;
+            }
+
+            // Bản ghép chép nguyên đoạn tài liệu, nên chỉ lấy đoạn đầu (liên quan nhất theo thứ tự tìm kiếm): ghép cả ba thì không ai đọc.
+            if (item.Source == EvidenceSource.Document && item.ValueVnd is null)
+            {
+                if (quotedDocument)
+                {
+                    continue;
+                }
+
+                quotedDocument = true;
             }
 
             string body;

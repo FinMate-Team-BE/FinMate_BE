@@ -186,6 +186,47 @@ public class KnowledgeReviewTests : IClassFixture<AuthApiFactory>
         review.DecidedBy.Should().Be(other.Id);
     }
 
+    private static async Task<List<OpsNotification>> NotificationsAsync(WebApplicationFactory<FinMate.API.Program> factory, Guid documentId, OpsNotificationType type)
+    {
+        using var scope = factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<FinMateDbContext>().OpsNotifications.AsNoTracking()
+            .Where(n => n.RelatedEntityId == documentId && n.Type == type).ToListAsync();
+    }
+
+    [Fact]
+    public async Task SubmittingNotifiesTheApprovers_AndTheDecisionNotifiesTheAuthor()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var staff = await AccountAsync(factory, UserRole.Staff);
+        var manager = await AccountAsync(factory, UserRole.OpsManager);
+        var id = await SubmitAsync(client, staff.Token);
+
+        var pending = await NotificationsAsync(factory, id, OpsNotificationType.DraftPendingReview);
+        pending.Select(n => n.UserId).Should().Contain(manager.Id).And.NotContain(staff.Id, "người gửi không tự nhận");
+        pending.Should().OnlyContain(n => n.RelatedEntityType == "KnowledgeDocument");
+
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/approve", manager.Token)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await NotificationsAsync(factory, id, OpsNotificationType.DraftDecided)).Should().ContainSingle().Which.UserId.Should().Be(staff.Id);
+    }
+
+    [Fact]
+    public async Task ARejectionNotifiesTheAuthorWithoutTheNote()
+    {
+        var factory = Factory();
+        var client = factory.CreateClient();
+        var staff = await AccountAsync(factory, UserRole.Staff);
+        var manager = await AccountAsync(factory, UserRole.OpsManager);
+        var id = await SubmitAsync(client, staff.Token);
+
+        (await SendAsync(client, HttpMethod.Post, $"{Base}/documents/{id}/reject", manager.Token, new { note = "nguồn chưa đủ tin cậy" })).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var decided = (await NotificationsAsync(factory, id, OpsNotificationType.DraftDecided)).Should().ContainSingle().Subject;
+        decided.UserId.Should().Be(staff.Id);
+        (decided.Title + decided.Body).Should().NotContain("nguồn chưa đủ tin cậy");
+    }
+
     [Fact]
     public async Task RejectingNeedsANote_RetiresTheDraftAtTheAiService_AndKeepsTheNoteOutOfTheAudit()
     {

@@ -1,11 +1,13 @@
 using FluentValidation;
+using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common;
 
 namespace FinMate.Application.SavingGoals.Commands;
 
 public class CreateSavingGoalCommandValidator : AbstractValidator<CreateSavingGoalCommand>
 {
-    public CreateSavingGoalCommandValidator()
+    public CreateSavingGoalCommandValidator(ISystemConfigProvider config)
     {
         RuleFor(x => x.Name).NotEmpty().WithMessage("Tên mục tiêu không được để trống.");
         RuleFor(x => x.Name).MaximumLength(200).WithMessage("Tên mục tiêu tối đa 200 ký tự.");
@@ -15,8 +17,12 @@ public class CreateSavingGoalCommandValidator : AbstractValidator<CreateSavingGo
         RuleFor(x => x.InitialSavedCents)
             .Must((c, v) => v >= 0 && v < c.TargetCents)
             .WithMessage("Số tiền đã có phải từ 0 và nhỏ hơn số tiền mục tiêu.");
-        RuleFor(x => x.Deadline)
-            .Must(d => d is null || d > DateTimeOffset.UtcNow)
-            .WithMessage("Hạn hoàn thành phải ở tương lai.");
+        RuleFor(x => x.Deadline).CustomAsync(async (deadline, context, ct) =>
+        {
+            if (await SavingGoalDeadlineRule.ErrorAsync(deadline, config, ct) is { } error)
+            {
+                context.AddFailure(error);
+            }
+        });
     }
 }

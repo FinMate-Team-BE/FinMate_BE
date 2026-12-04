@@ -89,7 +89,8 @@ def test_editing_or_deleting_an_existing_item_by_name(text, kind, operation, nam
     assert (draft.kind, draft.operation, draft.name, draft.amount) == (kind, operation, name, amount)
 
 
-@pytest.mark.parametrize("text", ["xóa giao dịch cà phê", "hủy mục tiêu mua xe", "đổi 500k tiền ăn", "bỏ 50k vào ví", "xóa cái đó", "đặt ngân sách ăn uống 2 triệu"])
+# "xóa giao dịch cà phê", "hủy mục tiêu mua xe" nay là lệnh trên giao dịch / mục tiêu (test_item_actions.py), không còn thuộc danh sách này
+@pytest.mark.parametrize("text", ["đổi 500k tiền ăn", "bỏ 50k vào ví", "xóa cái đó", "đặt ngân sách ăn uống 2 triệu"])
 def test_other_deletes_and_edits_are_not_named_item_operations(text):
     result = named(text)
 

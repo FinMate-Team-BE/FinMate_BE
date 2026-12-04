@@ -42,20 +42,40 @@ public sealed partial class ForecastConfigDraftService : IForecastConfigDraftSer
     private readonly IValidator<SystemConfigDocument> _validator;
     private readonly IOpsAccessService _access;
     private readonly IAuditLogService _audit;
+    private readonly IOpsNotificationService? _notifications;
 
     public ForecastConfigDraftService(
         ISystemConfigRepository repository,
         ISystemConfigProvider provider,
         IValidator<SystemConfigDocument> validator,
         IOpsAccessService access,
-        IAuditLogService audit)
+        IAuditLogService audit,
+        IOpsNotificationService? notifications = null)
     {
+        _notifications = notifications;
         _repository = repository;
         _provider = provider;
         _validator = validator;
         _access = access;
         _audit = audit;
     }
+
+    /// <summary>Gửi duyệt: báo người có quyền duyệt (trừ người gửi). Không nêu nội dung thay đổi, nó nằm ở màn duyệt.</summary>
+    private Task NotifyPendingAsync(SystemConfigVersion draft, Guid actorId, CancellationToken ct)
+        => _notifications is null
+            ? Task.CompletedTask
+            : _notifications.NotifyCapabilityAsync(
+                OpsNotificationType.DraftPendingReview, OpsCapability.ApproveForecastConfig, "Có bản nháp chờ duyệt",
+                "Có bản nháp tham số dự báo đang chờ duyệt.", "ForecastConfigDraft", draft.Id, new[] { actorId }, ct);
+
+    /// <summary>Báo người soạn kết quả. Không kèm ghi chú từ chối (chữ tự do), nó nằm ở chính bản nháp.</summary>
+    private Task NotifyDecidedAsync(SystemConfigVersion draft, bool approved, CancellationToken ct)
+        => _notifications is null
+            ? Task.CompletedTask
+            : _notifications.NotifyUserAsync(
+                OpsNotificationType.DraftDecided, draft.CreatedBy, "Bản nháp của bạn có kết quả",
+                approved ? "Bản nháp tham số dự báo của bạn đã được duyệt." : "Bản nháp tham số dự báo của bạn đã bị từ chối.",
+                "ForecastConfigDraft", draft.Id, ct);
 
     public async Task<ForecastConfigCurrentDto> GetCurrentAsync(Guid actorId, CancellationToken ct = default)
     {

@@ -32,6 +32,19 @@ public class ChatParseContractTests
         (item.Kind, item.AmountCents, item.Name, item.Cadence, item.NextDue).Should().Be(("recurring", 600_000L, "Claude Pro", "monthly", "2026-12-05"));
     }
 
+    // Lệnh chuyển giữa hai ví và lệnh trên giao dịch / mục tiêu đã có (plan 2026-12-03): bốn trường mới phải qua được backend tới app.
+    private const string NamedCommandJson =
+        """{"intent":"create_item","reply_text":null,"entry":null,"entries":[],"query":null,"total_amount":null,"total_mismatch":false,"skipped":[],"goal":null,"purchase":null,"item":{"kind":"transfer","amount_cents":2000000,"name":"Tiền mặt","category_slug":null,"cadence":null,"next_due":null,"direction":null,"counterparty":null,"target_name":"Vietcombank","date_from":"2026-11-26","date_to":"2026-12-03","deadline":"2027-12-31","operation":"transfer"},"nlu":{"source":"rules","intent":null,"confidence":null},"unclear_reason":null,"processing_ms":null}""";
+
+    [Fact]
+    public void ANamedCommandCarriesTargetDatesAndDeadline()
+    {
+        var item = JsonSerializer.Deserialize<ChatParseApiResponse>(NamedCommandJson, Options)!.Item!;
+
+        (item.Kind, item.Name, item.TargetName, item.DateFrom, item.DateTo, item.Deadline, item.Operation)
+            .Should().Be(("transfer", "Tiền mặt", "Vietcombank", "2026-11-26", "2026-12-03", "2027-12-31", "transfer"));
+    }
+
     [Fact]
     public void AnEntryFromTheAiServiceDeserialisesIntoEveryField()
     {

@@ -8,6 +8,10 @@ public sealed class InMemoryFinancialDataSource(
     IncomeSegment? segmentOverride = null,
     IReadOnlyList<CategorySpendVnd>? categorySpend = null) : IFinancialDataSource
 {
+    public IReadOnlySet<string> FixedCostSlugs { get; init; } = new HashSet<string>();
+
+    public Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default) => Task.FromResult(FixedCostSlugs);
+
     public Task<IReadOnlyList<CategorySpendVnd>> GetCategorySpendAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default)
         => Task.FromResult<IReadOnlyList<CategorySpendVnd>>((categorySpend ?? []).OrderByDescending(r => r.SpentVnd).ThenBy(r => r.Slug, StringComparer.Ordinal).ToList());
 

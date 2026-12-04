@@ -20,5 +20,7 @@ public sealed class SwitchableFinancialDataSource(RepositoryFinancialDataSource 
 
     public Task<IncomeSegment?> GetIncomeSegmentOverrideAsync(Guid userId, CancellationToken ct = default) => _current.GetIncomeSegmentOverrideAsync(userId, ct);
 
+    public Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default) => _current.GetFixedCostSlugsAsync(userId, ct);
+
     public Task<IReadOnlyList<LoanVnd>> GetOpenLoansAsync(Guid userId, CancellationToken ct = default) => _current.GetOpenLoansAsync(userId, ct);
 }

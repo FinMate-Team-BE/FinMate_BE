@@ -131,6 +131,15 @@ async def test_income_and_transfers_are_left_alone(setup):
     assert setup["gemini"].calls == []
 
 
+@pytest.mark.parametrize("allow_ai", [False, True])
+async def test_lending_is_never_refiled_into_a_spending_category(setup, allow_ai):
+    """Test máy 01/12: "cho ban An vay" thành Ăn uống vì "An" bỏ dấu giống "ăn". Khoản vay/mượn đã xác định bằng luật thì không xếp lại."""
+    entry = (await post("cho ban An vay 300k", allow_ai=allow_ai, categories=CATEGORIES))["entry"]
+
+    assert (entry["category_slug"], entry["category_id"]) == ("loan", None)
+    assert setup["gemini"].calls == []
+
+
 async def test_more_than_sixty_categories_is_rejected(setup):
     many = [{"id": str(uuid.uuid4()), "name": f"C{i}", "slug": f"c{i}", "is_system": False} for i in range(61)]
     transport = httpx.ASGITransport(app=app)

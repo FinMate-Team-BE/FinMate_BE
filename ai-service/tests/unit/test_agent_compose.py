@@ -185,3 +185,22 @@ def test_template_drops_the_income_segment_label_from_the_verdict():
 
     assert line.startswith("Kết luận: Khó đạt (giảm 30% trong 12 tháng; hết tiền sau khoảng 8 tháng)")
     assert "stable" not in line
+
+
+async def test_evidence_dates_reach_the_llm_in_vietnam_time():
+    # Nửa đêm 01/12 giờ VN được lưu là 17:00 UTC ngày 30/11; gửi nguyên giờ UTC thì LLM viết lùi một ngày
+    doc = Evidence(id="kb_1", key="kb_1", text="Quy tắc", unit="text", source="document", as_of=datetime(2026, 11, 30, 17, 0, tzinfo=timezone.utc), confidence=1.0)
+    provider = ScriptedProvider([claim("Theo tài liệu.", "kb_1")])
+
+    await run(provider, evidence=[doc])
+
+    # dd/mm/yyyy: cùng kiểu app hiển thị, và bộ kiểm số nhận ra là ngày khi LLM chép lại
+    assert '"as_of": "01/12/2026"' in provider.calls[0]["user"]
+
+
+def test_template_quotes_only_the_first_document_passage_but_every_other_evidence():
+    docs = [ev(f"kb:{i}", text=f"Đoạn {i}", source="document") for i in (1, 2, 3)]
+
+    claims = compose_from_template([docs[0], docs[1], ev("balance", 1_000_000, "Tổng số dư"), docs[2]])
+
+    assert [c.evidence_ids for c in claims] == [["kb:1"], ["balance"]]

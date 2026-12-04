@@ -3,6 +3,7 @@ using System.Text;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Ops;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.Extensions.Logging;
@@ -67,6 +68,7 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
     private readonly IAuditLogService _audit;
     private readonly ISystemConfigProvider _config;
     private readonly ILogger<SubscriptionSettlementService> _logger;
+    private readonly IOpsNotificationService? _bell;
 
     public SubscriptionSettlementService(
         ISubscriptionRepository repository,
@@ -75,8 +77,10 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
         IPushNotificationService push,
         IAuditLogService audit,
         ISystemConfigProvider config,
-        ILogger<SubscriptionSettlementService> logger)
+        ILogger<SubscriptionSettlementService> logger,
+        IOpsNotificationService? bell = null)
     {
+        _bell = bell;
         _repository = repository;
         _sepay = sepay;
         _vault = vault;
@@ -151,6 +155,7 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
                 var reason = outcome == VoidOutcome.NeedsReviewBeforePayment ? ReasonVoidBeforePayment : ReasonVoidWithoutRecordedTransaction;
                 await _audit.LogAsync(AuditEvents.SubscriptionOrderNeedsReview, order.UserId, null, new { orderId = order.Id, reason }, ct);
                 _logger.LogWarning("Đơn đăng ký {OrderId} cần người kiểm tra: {Reason}", order.Id, reason);
+                await NotifyReviewAsync(order.Id, ct);
                 return false;
             case VoidOutcome.MissingTransactionId or VoidOutcome.TransactionMismatch:
                 var ignored = outcome == VoidOutcome.MissingTransactionId ? IgnoredVoidMissingTransactionId : IgnoredVoidTransactionMismatch;
@@ -242,6 +247,7 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
                 return SettlementResult.Granted;
             case PaymentOutcome.UserMissing:
                 await _audit.LogAsync(AuditEvents.SubscriptionOrderNeedsReview, null, null, new { orderId = order.Id, reason = ReasonUserMissing }, ct);
+                await NotifyReviewAsync(order.Id, ct);
                 return SettlementResult.NeedsReview;
             default:
                 return SettlementResult.AlreadySettled;
@@ -254,6 +260,19 @@ public sealed class SubscriptionSettlementService : ISubscriptionSettlementServi
         {
             await _audit.LogAsync(AuditEvents.SubscriptionOrderNeedsReview, order.UserId, null, new { orderId = order.Id, reason }, ct);
             _logger.LogWarning("Đơn đăng ký {OrderId} cần người kiểm tra: {Reason}", order.Id, reason);
+            await NotifyReviewAsync(order.Id, ct);
+        }
+    }
+
+    private async Task NotifyReviewAsync(Guid orderId, CancellationToken ct)
+    {
+        if (_bell is not null)
+        {
+            await _bell.NotifyCapabilityAsync(
+                OpsNotificationType.OrderNeedsReview, OpsCapability.ManageSubscriptionPlans,
+                "Có đơn đăng ký cần kiểm tra",
+                "Một đơn đăng ký không tự xử lý được. Mở trang gói đăng ký để kiểm tra đơn.",
+                "SubscriptionOrder", orderId, null, ct);
         }
     }
 

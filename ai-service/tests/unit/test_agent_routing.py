@@ -85,3 +85,24 @@ def test_explain_requests_are_read_as_explain_numbers_even_with_polite_filler(te
 
 def test_explain_phrase_does_not_swallow_other_questions():
     assert parse_chat("giải thích giúp tôi cách tiết kiệm", now=NOW).intent != "explain_numbers"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["mua 2 chỉ vàng được không", "mua vàng 20 triệu được không", "tôi có đủ tiền mua 1 cây vàng không", "mua vàng miếng 2 chỉ có ổn không", "mua 2 chi vang duoc khong", "có nên mua vàng không", "mua 1 chi vang cho me duoc ko"],
+)
+def test_questions_about_buying_gold_go_to_the_agent(text):
+    # agent tính bằng giá vàng còn hạn (hoặc từ chối nếu là xin lời khuyên); thẻ "định mua" của chat không biết giá vàng
+    parsed = parse_chat(text, None, now=NOW)
+
+    assert parsed.intent == AGENT_INTENT and parsed.purchase is None and parsed.reply_text is None
+
+
+@pytest.mark.parametrize("text", ["mua áo màu vàng 200k được không", "mua váng sữa 600k được không", "mua vang đỏ 500k được không", "mua 2 chỉ váng sữa được không"])
+def test_other_purchases_mentioning_a_similar_word_are_not_gold(text):
+    assert parse_chat(text, None, now=NOW).intent != AGENT_INTENT
+
+
+def test_recording_a_gold_purchase_is_still_recording():
+    assert parse_chat("mua 2 chỉ vàng 27 triệu", None, now=NOW).intent in ("add_expense", "ambiguous_purchase")
+    assert parse_chat("hôm qua mua 2 chỉ vàng 27 triệu", None, now=NOW).intent == "add_expense"

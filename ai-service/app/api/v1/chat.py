@@ -26,6 +26,9 @@ from app.services.chat_ai import apply_ai_categories, apply_ai_goal, apply_ai_re
 from app.services.intent_classifier import IntentClassifier, shared_classifier
 from app.services.transaction_parser import AMBIGUOUS_PURCHASE_INTENT, PURCHASE_ASK_INTENT, PURCHASE_INTENT, VN, ChatParse, parse_chat
 from app.services.vi_text import clean_text
+
+MAX_AMOUNT_VND = 100_000_000_000  # cùng giá trị với MoneyLimits.MaxAmountCents của backend
+AMOUNT_TOO_LARGE_REPLY = "Số tiền tối đa là 100 tỷ đồng nên mình chưa tạo gì cả. Bạn kiểm tra lại số tiền giúp mình nhé."
 from app.core.category_map import INCOME_SLUG, LOAN_SLUG, SLUG_BY_LOCAL_CATEGORY
 from app.core.config import settings
 from app.core.enums import CATEGORY_SLUGS
@@ -81,6 +84,19 @@ async def _without_forbidden_purchase_advice(text: str, parsed: ChatParse) -> Ch
     return replace(parsed, intent="out_of_scope", purchase=None, reply_text=gate.refusal_text(rules, reason), unclear_reason=None)
 
 
+def _within_money_limit(parsed: ChatParse) -> ChatParse:
+    """Trần 100 tỷ như mọi số tiền người dùng nhập (backend ``MoneyLimits``). Chặn ngay ở bước đọc câu để không đường chat nào dựng được thẻ
+    (giao dịch, ngân sách, mục tiêu, khoản định mua...) với số vượt trần; ý định riêng để app hiện lời nhắn mà không chuyển sang agent."""
+    amounts = [e.amount for e in (parsed.entry, *parsed.entries) if e is not None]
+    amounts += [parsed.goal.target] if parsed.goal else []
+    amounts += [parsed.item.amount] if parsed.item else []
+    amounts += [parsed.purchase.amount_cents] if parsed.purchase else []
+    if not any(a is not None and a > MAX_AMOUNT_VND for a in amounts):
+        return parsed
+    return replace(parsed, intent="amount_too_large", reply_text=AMOUNT_TOO_LARGE_REPLY, entry=None, entries=(), query=None,
+                   goal=None, item=None, purchase=None, total_amount=None, total_mismatch=False, skipped=(), unclear_reason=None)
+
+
 async def _with_cached_categories(parsed: ChatParse, knowledge: BillKnowledge) -> ChatParse:
     """Khoản chi chưa rõ nhóm: tra bảng nhớ tên món (câu trả lời Gemini đã lưu từ hóa đơn). Chỉ GỢI Ý: có nhóm nhưng không bao giờ tự ghi,
     vì nguồn gốc là một phỏng đoán. Bảng lỗi thì giữ nguyên kết quả, không làm hỏng câu chat."""
@@ -119,7 +135,8 @@ async def _apply_user_categories(
     """Xếp khoản chi vào danh mục của CHÍNH người dùng (kể cả danh mục họ tự tạo) bằng đúng bộ phân loại món của hóa đơn (``classify_items``, nhánh cá nhân):
     bảng nhớ riêng → luật (chưa cho phép AI) → bảng nhớ chung → Gemini chọn trong danh sách (đã cho phép AI) → luật. Không tìm ra thì giữ nguyên kết quả cũ (slug hệ thống).
     Không bao giờ làm hỏng câu chat: lỗi thì bỏ qua bước này. Không ghi tên món vào log hay bảng nhớ dùng chung (``remember=False``)."""
-    targets = [e for e in response.entries if e.kind == "expense" and e.description]
+    # Khoản vay/mượn đã được luật xác định thì không xếp lại: câu chứa tên người ("An" bỏ dấu giống "ăn") sẽ bị xếp vào nhóm ăn uống.
+    targets = [e for e in response.entries if e.kind == "expense" and e.description and e.category_slug != LOAN_SLUG]
     if not body.categories or not targets:
         return
     try:
@@ -211,6 +228,10 @@ def _to_response(parsed: ChatParse) -> ChatParseResponse:
             next_due=parsed.item.next_due,
             direction=parsed.item.direction,
             counterparty=parsed.item.counterparty,
+            target_name=parsed.item.target_name,
+            date_from=parsed.item.date_from,
+            date_to=parsed.item.date_to,
+            deadline=parsed.item.deadline,
             operation=parsed.item.operation,
         )
         if parsed.item
@@ -253,7 +274,7 @@ async def chat_parse(
 
     parsed = await apply_ai_rewrite(text, parsed, reparse, gemini, body.allow_ai, stats=ai_stats)  # luật không hiểu câu gõ sai: Gemini sửa chính tả rồi luật đọc lại (khi đã đồng ý AI)
     parsed = await apply_ai_goal(text, parsed, reparse, gemini, body.allow_ai, datetime.now(VN), stats=ai_stats)  # câu đặt mục tiêu mà luật không đọc ra hạn: Gemini chỉ cụm thời hạn, ngày do code tính (khi đã đồng ý AI)
-    parsed = await _without_forbidden_purchase_advice(text, parsed)
+    parsed = _within_money_limit(await _without_forbidden_purchase_advice(text, parsed))
     if not body.categories:  # có danh mục riêng thì ``_apply_user_categories`` bên dưới làm thay cả hai bước (kể cả danh mục hệ thống) trong MỘT vòng Gemini: chạy cả hai làm đôi thời gian chờ và hai lần timeout liền kề mở cầu dao 30 giây
         parsed = await apply_ai_categories(parsed, knowledge, gemini, instruction, body.allow_ai, stats=ai_stats)  # AI quyết trước (khi đã đồng ý), luật dự phòng
         parsed = await _with_cached_categories(parsed, knowledge)  # phần còn chưa rõ nhóm: gợi ý từ bảng nhớ

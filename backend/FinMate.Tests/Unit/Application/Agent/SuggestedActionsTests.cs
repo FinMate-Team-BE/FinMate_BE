@@ -159,7 +159,8 @@ public class SuggestedActionsTests
 
         var actions = result.Actions!;
         actions.Should().OnlyContain(a => a.Kind == SuggestedActionKinds.SetBudgetLimit);
-        actions.Select(a => (a.CategorySlug, a.AmountVnd)).Should().Equal(("an-uong", (long?)3_033_000), ("di-chuyen", 1_000_000), ("nha-o", 666_000));
+        // Nguồn giả trả cùng số cho kỳ 2 tháng đã trọn, nên trung bình chia 2 (không chia cả tháng đang dở).
+        actions.Select(a => (a.CategorySlug, a.AmountVnd)).Should().Equal(("an-uong", (long?)4_550_000), ("di-chuyen", 1_500_000), ("nha-o", 1_000_000));
         actions.Should().HaveCount(3, "chỉ top 3 nhóm");
         foreach (var action in actions)
         {

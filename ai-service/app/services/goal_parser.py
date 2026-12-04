@@ -36,7 +36,7 @@ def _bind(cues: intent_cues.Cues) -> None:
     _STOPWORDS = frozenset(fold(word) for word in cues.lists["goal_stopwords"])
     _ACCENTED_STOPWORDS = frozenset(unicodedata.normalize("NFC", word.lower()) for word in cues.lists["goal_stopwords_accented"])
     _AMBIGUOUS_PARTICLES = frozenset(fold(word) for word in cues.lists["goal_ambiguous_particles"])
-    # Mẫu hạn (goal_date, goal_relative, goal_within, ...) và từ vựng của chúng nằm hết ở intent_cues.json; ở đây chỉ gắn tên để ``_parse_deadline`` dùng
+    # Mẫu hạn (goal_date, goal_relative, goal_within, ...) và từ vựng của chúng nằm hết ở intent_cues.json; ở đây chỉ gắn tên để ``parse_deadline`` dùng
     _P = {name: pattern for name, pattern in cues.patterns.items() if name.startswith("goal_")}
     _NUMBER_VALUES = {fold(word): value for word, value in intent_cues.valued(cues, "goal_number_words").items()}
     _NEXT_WORDS = frozenset(fold(word) for word in cues.lists["goal_next_words"])
@@ -129,7 +129,7 @@ def deadline_end_of_month(year: int, month: int, now: datetime) -> datetime | No
     return _end_of_day(_last_day_of_month(now.replace(year=year, month=1, day=1), month - 1))
 
 
-def _parse_deadline(norm: str, now: datetime) -> _Deadline:
+def parse_deadline(norm: str, now: datetime) -> _Deadline:
     if m := _PAST.search(norm):
         return _Deadline(None, m.start(), m.end(), past=True)
 
@@ -215,7 +215,7 @@ def parse_goal(text: str, now: datetime) -> GoalResult | None:
     if not strong and not weak:
         return None
 
-    deadline = _parse_deadline(norm, now)
+    deadline = parse_deadline(norm, now)
     removed = [(m.start(), m.end()) for m in (strong, weak) if m]
     if deadline.start >= 0:
         removed.append((deadline.start, deadline.end))

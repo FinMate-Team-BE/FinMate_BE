@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FinMate.Application.Common;
+using FinMate.Application.Common.Interfaces;
 
 namespace FinMate.Application.Agent;
 
@@ -9,7 +10,7 @@ namespace FinMate.Application.Agent;
 /// Phần trăm chỉ nằm trong <c>Text</c> (số nguyên, tính từ số long) và chỉ khi kỳ trước > 0 (không chia cho 0); nhóm mới xuất hiện hoặc không còn chi thì nói bằng chữ, không có phần trăm.
 /// Chỉ trả số đã gom theo nhóm, không có ghi chú hay tên giao dịch.
 /// </summary>
-public sealed class CompareSpendingTool(IFinancialDataSource source) : IAgentTool
+public sealed class CompareSpendingTool(IFinancialDataSource source, ISystemConfigProvider config) : IAgentTool
 {
     private const int TopChanges = 3;
 
@@ -67,8 +68,27 @@ public sealed class CompareSpendingTool(IFinancialDataSource source) : IAgentToo
             evidence.Add(Money($"chg_{++number}", EvidenceKey.Bounded("category_change:", c.Slug), Math.Abs(c.Now - c.Before), Describe(c.Name, c.Now - c.Before, c.Before, c.Before == 0, c.Now == 0)));
         }
 
-        return ToolResult.Ok(evidence);
+        // Thẻ đặt hạn mức cho nhóm TĂNG mạnh nhất, bằng mức chi trung bình mỗi tháng của nó ở kỳ trước. Nhóm đó kỳ trước chưa chi (mới xuất hiện) thì không có mức cũ để đặt.
+        var rise = names.Keys
+            .Select(slug => (Slug: slug, Name: names[slug], Up: currentBySlug.GetValueOrDefault(slug) - previousBySlug.GetValueOrDefault(slug), Before: previousBySlug.GetValueOrDefault(slug)))
+            .Where(c => c.Up > 0 && c.Slug.Length > 0)
+            .OrderByDescending(c => c.Up).ThenBy(c => c.Slug, StringComparer.Ordinal)
+            .FirstOrDefault();
+        var limit = rise.Before / months / 1_000 * 1_000;
+        if (rise.Before <= 0 || limit <= 0)
+        {
+            return ToolResult.Ok(evidence);
+        }
+
+        var texts = (await config.GetAsync(ct)).Document.Agent.Texts;
+        evidence.Add(Money(LimitEvidenceId, LimitEvidenceId, limit, AgentTexts.Render(texts, "compare_limit", ("category", rise.Name))));
+        return ToolResult.Ok(evidence, [new SuggestedActionDto(
+            SuggestedActionKinds.SetBudgetLimit,
+            AgentTexts.Render(texts, "action_compare_limit", ("category", rise.Name), ("limit", LocalTemplateComposer.FormatVnd(limit))),
+            limit, null, rise.Slug, rise.Name, [LimitEvidenceId])]);
     }
+
+    private const string LimitEvidenceId = "compare_limit";
 
     /// <summary>Câu mô tả một thay đổi. Phần trăm nguyên (làm tròn nửa lên) chỉ khi kỳ trước > 0; mới xuất hiện / không còn chi thì nói bằng chữ.</summary>
     private static string Describe(string label, long change, long before, bool appeared = false, bool gone = false)

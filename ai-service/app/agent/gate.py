@@ -4,7 +4,8 @@ Quyết định bằng LUẬT + bộ phân loại ý định, KHÔNG gọi LLM: 
 Thứ tự: (1) chủ đề CẤM thắng mọi thứ (kể cả khi câu có số tiền); (2) cụm tài chính hoặc số tiền → qua; (3) ý định của bộ phân loại ý định (nếu bộ phân loại ý định trả lời và đủ chắc); (4) còn lại → ngoài phạm vi.
 
 Cụm từ và câu từ chối nằm ở DB (``agent_scope_cues``, ``agent_refusal_templates``) để admin sửa mà không cần đổi code; ``app/data/agent_scope.json`` chỉ là bản mặc định để GIEO (chỉ thêm, DB thắng)
-và để cổng vẫn chạy khi DB còn trống. So khớp trên câu đã bỏ dấu và theo ranh giới từ: "mưa" (→ "mua") không bị nhầm với "mua xe"."""
+và để cổng vẫn chạy khi DB còn trống. So khớp theo ranh giới từ; cụm không dấu khớp trên câu đã bỏ dấu ("mưa" → "mua" không bị nhầm với "mua xe"), cụm viết có dấu khớp
+chữ đúng dấu hoặc chữ gõ thiếu dấu, không khớp chữ mang dấu khác (xem ``_matches``)."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import functools
 import json
 import re
 import time
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -65,25 +67,42 @@ def default_rules() -> GateRules:
     )
 
 
+_TONE_MARKS = frozenset("\u0300\u0301\u0303\u0309\u0323")  # huyền, sắc, ngã, hỏi, nặng: bỏ dấu thanh nhưng giữ mũ, móc, trăng
+
+
+def _without_tone(char: str) -> str:
+    return unicodedata.normalize("NFC", "".join(c for c in unicodedata.normalize("NFD", char) if c not in _TONE_MARKS))
+
+
+def _char_class(char: str) -> str:
+    """Một chữ của cụm có dấu khớp chính nó, hoặc chữ đó gõ thiếu dấu thanh, hoặc gõ không dấu; không khớp chữ mang dấu KHÁC ("à" không khớp "á")."""
+    options = sorted({char, _without_tone(char), fold(char)})
+    return re.escape(char) if len(options) == 1 else "[" + "".join(re.escape(o) for o in options) + "]"
+
+
 @functools.lru_cache(maxsize=512)
 def _pattern(phrase: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])")
+    body = "".join(_char_class(c) for c in phrase)
+    return re.compile(rf"(?<![^\W_]){body}(?![^\W_])")  # ranh giới từ: trước và sau không phải chữ hay số (kể cả chữ có dấu)
 
 
-def _matches(phrases: tuple[str, ...], folded: str) -> bool:
-    return any(_pattern(p).search(folded) for p in phrases)
+def _matches(phrases: tuple[str, ...], text: str) -> bool:
+    """Cụm không dấu khớp trên câu đã bỏ dấu ("mưa" → "mua" không bị nhầm với "mua xe"). Cụm CÓ DẤU khớp từng chữ: chữ người dùng gõ thiếu dấu (cả câu hay chỉ
+    một chữ, "co nen mua vàng ko") khớp mọi dấu, vì không còn gì để phân biệt và thà từ chối nhầm còn hơn tư vấn đầu tư; chữ gõ dấu KHÁC thì không khớp
+    ("mua váng sữa" không phải "mua vàng"). Review PR #61 P1-2: trước đây cụm có dấu chỉ so dạng không dấu khi CẢ CÂU không dấu, nên câu gõ lẫn lọt qua."""
+    accented = " ".join(unicodedata.normalize("NFC", clean_text(text)).lower().split())
+    folded = fold(accented)
+    return any(_pattern(p).search(folded if p.isascii() else accented) for p in (unicodedata.normalize("NFC", p.lower()) for p in phrases))
 
 
 async def evaluate(text: str, rules: GateRules, nlu: Any | None) -> GateResult:
     """``nlu`` là ``IntentClassifier`` (hoặc None khi không có); ``parse`` trả None thì cổng vẫn quyết định bằng luật."""
-    folded = " ".join(fold(clean_text(text)).split())
-
     topics = [t for t in FORBIDDEN_ORDER if t in rules.forbidden] + sorted(t for t in rules.forbidden if t not in FORBIDDEN_ORDER)
     for topic in topics:
-        if _matches(rules.forbidden[topic], folded):
+        if _matches(rules.forbidden[topic], text):
             return GateResult(False, topic)
 
-    if _has_amount(text) or _matches(rules.in_scope, folded):
+    if _has_amount(text) or _matches(rules.in_scope, text):
         return GateResult(True, "finance_cue")
 
     if nlu is not None:

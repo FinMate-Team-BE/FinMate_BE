@@ -26,6 +26,7 @@ from app.api.v1.learning_admin import router as learning_admin_router
 from app.api.v1.internal_secrets import router as internal_secrets_router
 from app.api.v1.secrets_admin import router as secrets_admin_router
 from app.api.v1.chat import router as chat_router
+from app.services.intent_classifier import shared_classifier
 from app.api.v1.config_admin import router as config_admin_router
 from app.api.v1.feedback import router as feedback_router
 from app.api.v1.finance_methods import router as finance_methods_router
@@ -102,6 +103,10 @@ async def lifespan(app: FastAPI):
             await category_registry.refresh(session)
     except Exception as error:  # noqa: BLE001
         logger.error("category_registry_startup_failed", error_type=type(error).__name__)
+    try:  # huấn luyện bộ phân loại ý định NGAY lúc khởi động: để tới câu chat đầu thì lâu hơn hạn chờ 15 giây của backend và app
+        await asyncio.to_thread(shared_classifier)
+    except Exception as error:  # noqa: BLE001
+        logger.error("intent_classifier_startup_failed", error_type=type(error).__name__)
     categories_task = asyncio.create_task(category_registry.watch(AsyncSessionLocal))  # bản chạy khác nhận danh mục mới trong vòng REFRESH_SECONDS
     purge_task = asyncio.create_task(purge_loop(AsyncSessionLocal))  # mẫu huấn luyện chưa nhãn quá 7 ngày bị xóa định kỳ
     config_task = asyncio.create_task(config_runtime.watch())  # instance khác thấy bản admin vừa kích hoạt trong vòng POLL_SECONDS

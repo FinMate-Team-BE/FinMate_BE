@@ -497,6 +497,7 @@ public class Program
         builder.Services.AddScoped<IAgentTool, GetAssumptionsAgentTool>();
         builder.Services.AddScoped<IAgentTool, SearchKnowledgeAgentTool>();
         builder.Services.AddScoped<IAgentTool, SimulatePurchaseTool>();
+        builder.Services.AddScoped<IAgentTool, SimulateGoldPurchaseTool>();
         builder.Services.AddScoped<IAgentTool, RunwayTool>();
         builder.Services.AddScoped<IAgentTool, SpendingSummaryTool>();
         builder.Services.AddScoped<IAgentTool, CompareSpendingTool>();
@@ -589,6 +590,7 @@ public class Program
         builder.Services.AddScoped<IMarketEventService, MarketEventService>();
         builder.Services.AddScoped<IMarketAlertService, MarketAlertService>();
         builder.Services.AddScoped<GoalMarketService>();
+        builder.Services.AddScoped<IGoldQuoteService, GoldQuoteService>();
         builder.Services.AddScoped<FinMate.Application.Economics.MarketAssumptionDrafter>();
         builder.Services.AddScoped<IMarketAlertTrigger, HangfireMarketAlertTrigger>();
 
@@ -911,6 +913,10 @@ public class Program
         builder.Services.AddScoped<MarketDataRefreshJob>();
         builder.Services.AddScoped<MarketAlertJob>();
         builder.Services.AddScoped<SupportRetentionJob>();
+        builder.Services.AddScoped<FinMate.Application.Support.ISupportOverdueNotifier, FinMate.Application.Support.SupportOverdueNotifier>();
+        builder.Services.AddScoped<SupportOverdueJob>();
+        builder.Services.AddScoped<FinMate.Application.Ops.IOpsApprovalExpiryNotifier, FinMate.Application.Ops.OpsApprovalExpiryNotifier>();
+        builder.Services.AddScoped<OpsApprovalExpiryJob>();
         builder.Services.AddScoped<NotificationBodyPurgeJob>();
         builder.Services.AddScoped<RetryFailedNotificationJob>();
         builder.Services.AddScoped<BudgetAlertJob>();
@@ -1099,6 +1105,18 @@ public class Program
             "support-retention",
             job => job.RunAsync(CancellationToken.None),
             "30 20 * * *");
+
+        // Báo ca hỗ trợ vừa quá hạn: 5 phút một lần là đủ cho hạn tính bằng phút/giờ.
+        RecurringJob.AddOrUpdate<SupportOverdueJob>(
+            "support-overdue",
+            job => job.RunAsync(CancellationToken.None),
+            "*/5 * * * *");
+
+        // Đề xuất việc nhạy cảm hết hạn sau 7 ngày: 10 phút một lần là quá đủ.
+        RecurringJob.AddOrUpdate<OpsApprovalExpiryJob>(
+            "ops-approval-expiry",
+            job => job.RunAsync(CancellationToken.None),
+            "*/10 * * * *");
 
         if (monitoringEnabled)
         {

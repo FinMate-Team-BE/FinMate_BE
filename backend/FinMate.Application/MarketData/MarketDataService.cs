@@ -39,7 +39,7 @@ public record FuelPricePageDto(IReadOnlyList<FuelPriceDto> Items, int Total, int
 
 public record FuelReadingDto(string FuelKey, long Region1PriceCents, long? Region2PriceCents);
 
-public record GoldPriceDto(Guid Id, string GoldKey, long BuyCents, long SellCents, DateTimeOffset FirstSeenAt, string Origin, string? Note, IReadOnlyList<string>? SourceDomains);
+public record GoldPriceDto(Guid Id, string GoldKey, long BuyCents, long SellCents, DateTimeOffset FirstSeenAt, string Origin, string? Note, IReadOnlyList<string>? SourceDomains, DateTimeOffset ConfirmedAt);
 
 public record GoldPricePageDto(IReadOnlyList<GoldPriceDto> Items, int Total, int Offset, int Limit);
 
@@ -315,7 +315,7 @@ public sealed class MarketDataService : IMarketDataService
             var text = HtmlTextExtractor.PageText(content);
             var readings = FuelTableParser.Parse(text);
             var error = FuelReadingValidator.ValidateTable(readings, settings);
-            var gold = GoldTableParser.Parse(text, settings.Gold);
+            var gold = GoldTableParser.Parse(text, settings.Gold, MarketDomains.Of(source.Url));
             return new MarketSourceTestDto(MarketText.Kind(source.Kind), rules.AiAllowed, readings.Select(ToDto).ToList(), error, [], [], gold.Select(ToDto).ToList());
         }
 
@@ -449,13 +449,15 @@ public sealed class MarketDataService : IMarketDataService
             }
         }
 
+        var enteredAt = DateTimeOffset.UtcNow;
         var price = new GoldPrice
         {
             Id = Guid.NewGuid(),
             GoldKey = input.GoldKey,
             BuyCents = input.BuyCents,
             SellCents = input.SellCents,
-            FirstSeenAt = DateTimeOffset.UtcNow,
+            FirstSeenAt = enteredAt,
+            ConfirmedAt = enteredAt,
             Origin = FuelPriceOrigin.Manual,
             CreatedByUserId = adminId,
             Note = note,
@@ -678,6 +680,9 @@ public sealed class MarketDataService : IMarketDataService
     /// </summary>
     private async Task<IReadOnlyList<string>> ConfirmGoldAsync(IReadOnlyList<SourceFuelTable> tables, MarketDataSettings settings, CancellationToken ct)
     {
+        // Loại vàng đang tắt vẫn được đọc khi thử nguồn nhưng không bao giờ thành giá đang áp dụng.
+        var enabled = settings.Gold.Rows.Where(r => r.Enabled).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        tables = tables.Select(t => t with { Readings = t.Readings.Where(r => enabled.Contains(r.FuelKey)).ToList() }).Where(t => t.Readings.Count > 0).ToList();
         if (tables.Count == 0)
         {
             return [];
@@ -705,12 +710,18 @@ public sealed class MarketDataService : IMarketDataService
                 BuyCents = reading.Region1PriceCents,
                 SellCents = reading.Region2PriceCents!.Value,
                 FirstSeenAt = now,
+                ConfirmedAt = now,
                 Origin = FuelPriceOrigin.Sources,
                 SourceDomains = confirmation.Domains?.GetValueOrDefault(reading.FuelKey)?.ToArray(),
             });
         }
 
         await _repository.SaveChangesAsync(ct);
+        foreach (var row in latestRows.Where(p => confirmation.Reaffirmed.Contains(p.GoldKey)))
+        {
+            await _repository.MarkGoldPriceConfirmedAsync(row.Id, now, ct);
+        }
+
         if (confirmation.HeldBack.Count > 0)
         {
             _logger.LogWarning("Gold prices held back as implausible: {GoldKeys}", string.Join(",", confirmation.HeldBack));
@@ -752,7 +763,7 @@ public sealed class MarketDataService : IMarketDataService
             var text = HtmlTextExtractor.PageText(content);
             var readings = FuelTableParser.Parse(text);
             var error = FuelReadingValidator.ValidateTable(readings, settings);
-            var gold = GoldTableParser.Parse(text, settings.Gold);
+            var gold = GoldTableParser.Parse(text, settings.Gold, MarketDomains.Of(source.Url));
             if (error is not null && gold.Count == 0)
             {
                 return new SourceOutcome(error);
@@ -1054,7 +1065,7 @@ public sealed class MarketDataService : IMarketDataService
 
     private static FuelReadingDto ToDto(FuelReading r) => new(r.FuelKey, r.Region1PriceCents, r.Region2PriceCents);
 
-    private static GoldPriceDto ToDto(GoldPrice p) => new(p.Id, p.GoldKey, p.BuyCents, p.SellCents, p.FirstSeenAt, p.Origin == FuelPriceOrigin.Manual ? "manual" : "sources", p.Note, p.SourceDomains);
+    private static GoldPriceDto ToDto(GoldPrice p) => new(p.Id, p.GoldKey, p.BuyCents, p.SellCents, p.FirstSeenAt, p.Origin == FuelPriceOrigin.Manual ? "manual" : "sources", p.Note, p.SourceDomains, p.ConfirmedAt);
 
     private static GoldReadingDto ToDto(GoldReading r) => new(r.GoldKey, r.BuyCents, r.SellCents);
 }

@@ -75,6 +75,18 @@ public sealed class IncidentNotifier : IIncidentNotifier
 
         foreach (var incident in resolved)
         {
+            if (_bell is not null)
+            {
+                await _bell.NotifyCapabilityAsync(
+                    OpsNotificationType.IncidentResolved,
+                    OpsCapability.ViewMonitoring,
+                    "Sự cố đã khắc phục",
+                    incident.Title,
+                    "OpsIncident",
+                    incident.Id,
+                    ct: ct);
+            }
+
             if (await SendAsync(recipients, $"[FinMate] Đã khắc phục: {incident.Title}", ResolvedBody(incident), ct))
             {
                 await _repository.MarkResolvedNotifiedAsync(incident.Id, now, ct);

@@ -206,7 +206,29 @@ public class AgentOrchestratorTests
         public ToolSpec Spec { get; } = new("search_knowledge", "Tra tri thức.", [new ToolArg("query", "string", true)]);
 
         public Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
-            => Task.FromResult(ToolResult.Ok([new Evidence("kb_1", "kb_1", null, "Quy tắc 50/30/20 chia thu nhập làm ba phần.", "text", EvidenceSource.Document, Now, 0.9)]));
+            => Task.FromResult(ToolResult.Ok([
+                new Evidence("kb_1", "knowledge", null, "Quy tắc 50/30/20 chia thu nhập làm ba phần.", "text", EvidenceSource.Document, Now, 0.9),
+                new Evidence("kb_2", "knowledge", null, "Quy tắc 80/20 để dành trước hai phần.", "text", EvidenceSource.Document, Now, 0.9),
+            ]));
+    }
+
+    [Fact]
+    public async Task only_the_cited_knowledge_passages_are_returned_and_other_evidence_is_kept()
+    {
+        var (orchestrator, ai, _) = Build(withKnowledge: true);
+        ai.Plan = _ => new AgentPlanResult("knowledge", [new AgentPlanStep("forecast_goal", GoodArgs), new AgentPlanStep("search_knowledge", Json("""{"query":"50/30/20"}"""))], null, null);
+        IReadOnlyList<Evidence> sent = [];
+        ai.Compose = evidence =>
+        {
+            sent = evidence.ToList();
+            return new AgentComposeResult([new AgentClaim("Quy tắc 50/30/20 chia thu nhập làm ba phần.", ["kb_1"])], false, false, null);
+        };
+
+        var answer = await orchestrator.AskAsync(Guid.NewGuid(), "quy tắc 50/30/20 là gì");
+
+        // Đoạn tri thức tìm được mà không câu nào trích thì không phải nguồn của câu trả lời; số liệu và giả định vẫn giữ dù không được trích
+        answer.Evidence.Select(e => e.Id).Should().BeEquivalentTo(sent.Select(e => e.Id).Where(id => id != "kb_2"));
+        answer.Evidence.Should().Contain(e => e.Id == "balance");
     }
 
     private static FinMate.Application.ListenerHealth.IDataCoverageService Coverage(int? percent, string level)
@@ -288,6 +310,20 @@ public class AgentOrchestratorTests
 
         answer.Evidence.Should().NotContain(e => e.Id == "data_coverage");
         answer.Claims.Should().NotContain(c => c.EvidenceIds.Contains("data_coverage"));
+    }
+
+    [Fact]
+    public async Task a_planner_refusal_is_returned_as_refused_and_runs_no_tool()
+    {
+        var (orchestrator, ai, _) = Build(withKnowledge: true);
+        ai.Plan = _ => new AgentPlanResult("knowledge", [new AgentPlanStep("search_knowledge", Json("""{"query":"sinh lời"}"""))], null, null, "Mình không tư vấn đầu tư.");
+
+        var answer = await orchestrator.AskAsync(Guid.NewGuid(), "có 50 triệu nhàn rỗi nên bỏ vào đâu để sinh lời");
+
+        answer.Status.Should().Be(AgentStatus.Refused);
+        answer.Message.Should().Be("Mình không tư vấn đầu tư.");
+        answer.Claims.Should().BeEmpty();
+        answer.Evidence.Should().BeEmpty();
     }
 
     [Fact]
@@ -635,6 +671,71 @@ public class AgentOrchestratorTests
 
         claims.Select(c => c.Text).Should().Contain(t => t.Contains("600.000.000 đồng") && t.Contains("bạn nhập") && t.Contains("07/11/2026"));
         claims.Should().OnlyContain(c => c.EvidenceIds.Count == 1);
+    }
+
+    private const string GoldNoteSentence = "Mình chỉ tính ảnh hưởng đến tiền của bạn.";
+
+    private sealed class FakeGoldTool : IAgentTool
+    {
+        public ToolSpec Spec { get; } = new("simulate_gold_purchase", "Đánh giá mua vàng.", [new ToolArg("gold_phan", "int", false, 1, 100_000)]);
+
+        public Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
+            => Task.FromResult(ToolResult.Ok([
+                new Evidence("price", "purchase_price", 27_060_000, "Tiền mua 2 chỉ", "VND", EvidenceSource.Estimated, Now, 0.8),
+                new Evidence("gold_note", "gold_note", null, GoldNoteSentence, "text", EvidenceSource.Estimated, Now, 0.8),
+            ]));
+    }
+
+    private static (AgentOrchestrator Orchestrator, FakeAi Ai) BuildGold(string citedEvidence)
+    {
+        var source = new RecordingSource(new InMemoryFinancialDataSource(Income, Spend.Take(Income.Length).ToArray(), 100_000_000, null));
+        var ai = new FakeAi
+        {
+            Plan = _ => new AgentPlanResult("gold", [new AgentPlanStep("simulate_gold_purchase", Json("""{"gold_phan":20}"""))], null, null),
+            Compose = _ => new AgentComposeResult([new AgentClaim("Mua 2 chỉ cần khoảng 27.060.000 đồng.", [citedEvidence])], false, false, null),
+        };
+        var registry = new ToolRegistry([new FakeGoldTool()]);
+        return (new AgentOrchestrator(ai, new ToolExecutor(registry), new IncomeHistory(source), new ConversationStore(new FakeCache()), new AgentTraceContext(), () => Now), ai);
+    }
+
+    [Fact]
+    public async Task a_gold_answer_ends_with_the_fixed_note_even_when_the_llm_ignores_it()
+    {
+        var (orchestrator, _) = BuildGold("price");
+
+        var answer = await orchestrator.AskAsync(Guid.NewGuid(), "mua 2 chỉ vàng được không");
+
+        answer.Claims[^1].Text.Should().Be(GoldNoteSentence);
+        answer.Claims[^1].EvidenceIds.Should().Equal("gold_note");
+    }
+
+    [Fact]
+    public async Task the_fixed_gold_note_is_not_repeated_when_a_claim_already_cites_it()
+    {
+        var (orchestrator, _) = BuildGold("gold_note");
+
+        var answer = await orchestrator.AskAsync(Guid.NewGuid(), "mua 2 chỉ vàng được không");
+
+        answer.Claims.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task a_follow_up_question_remembers_the_gold_quantity()
+    {
+        var (orchestrator, ai) = BuildGold("price");
+        var user = Guid.NewGuid();
+        await orchestrator.AskAsync(user, "mua 2 chỉ vàng được không");
+        AgentPlanState? state = null;
+        var plan = ai.Plan;
+        ai.Plan = request =>
+        {
+            state = request.State;
+            return plan(request);
+        };
+
+        await orchestrator.AskAsync(user, "còn 3 ngày nữa thì sao");
+
+        state!.Slots.Should().Contain("gold_phan", "20");
     }
 
     private sealed class ActionDemoTool(params SuggestedActionDto[] actions) : IAgentTool

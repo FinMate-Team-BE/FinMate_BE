@@ -39,9 +39,13 @@ public record ChatPurchaseDraftDto(string? Item, long AmountCents, DateOnly? Pur
 /// <param name="LoanId">repay: khoản vay của chính người dùng khớp tên người; backend đã tìm, app chỉ gọi <c>POST /loans/{id}/repayments</c> sau khi người dùng xác nhận.</param>
 /// <param name="RemainingCents">repay: số còn lại của khoản đó TRƯỚC lần trả này (để hiện "còn lại ... sau khi trả").</param>
 /// <param name="FinancialAccountId">repay: ví ghi giao dịch thu/chi của lần trả; null thì chỉ giảm nợ, không ghi giao dịch.</param>
+/// <param name="TargetName">transfer: ví đích theo tên người dùng nói (<paramref name="Name"/> là ví nguồn); app tìm trong ví của chính người dùng.</param>
+/// <param name="DateFrom">transaction (update_named / recategorize_named / delete_named): khoảng ngày app tìm giao dịch khớp tên.</param>
+/// <param name="Deadline">goal + reschedule_named: hạn mới.</param>
 public record ChatItemDraftDto(
     string Kind, long AmountCents, string? Name, string? CategorySlug, string? Cadence, DateOnly? NextDue, string? Direction, string? Counterparty, string Operation = "create",
-    Guid? LoanId = null, long? RemainingCents = null, Guid? FinancialAccountId = null);
+    Guid? LoanId = null, long? RemainingCents = null, Guid? FinancialAccountId = null,
+    string? TargetName = null, DateOnly? DateFrom = null, DateOnly? DateTo = null, DateOnly? Deadline = null);
 
 /// <summary>Bản nháp mục tiêu tiết kiệm từ câu chat. Chưa tạo gì: tạo bằng <c>POST /saving-goals</c> sau khi người dùng xác nhận.</summary>
 /// <param name="NameIsDefault">Người dùng không nói tên nên <paramref name="Name"/> là tên mặc định; client cho sửa.</param>

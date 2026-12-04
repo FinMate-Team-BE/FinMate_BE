@@ -157,6 +157,9 @@ public class MarketDataRepository : IMarketDataRepository
 
     public void AddGoldPrice(GoldPrice price) => _context.GoldPrices.Add(price);
 
+    public Task MarkGoldPriceConfirmedAsync(Guid id, DateTimeOffset at, CancellationToken ct = default)
+        => _context.GoldPrices.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.ConfirmedAt, at), ct);
+
     public Task<List<GoldPrice>> ListGoldPricesAwaitingAlertsAsync(CancellationToken ct = default)
         => _context.GoldPrices.Where(p => p.AlertsProcessedAt == null).OrderBy(p => p.FirstSeenAt).ToListAsync(ct);
 

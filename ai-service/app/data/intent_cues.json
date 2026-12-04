@@ -8,6 +8,18 @@
     "item_recurring_kind_words": ["định kỳ", "gói", "đăng ký", "thuê bao"],
     "item_object_words": ["khoản", "mục"],
     "item_named_exclude_words": ["giao dịch", "mục tiêu", "danh mục", "tài khoản"],
+    "item_goal_kind_words": ["mục tiêu"],
+    "item_contribute_verbs": ["góp", "bỏ", "thêm", "nạp", "để dành", "dồn"],
+    "item_contribute_links": ["vào", "cho"],
+    "item_reschedule_verbs": ["dời", "lùi", "đổi hạn", "gia hạn", "kéo dài"],
+    "item_pause_verbs": ["tạm dừng", "tạm ngưng", "dừng", "ngưng"],
+    "item_resume_verbs": ["bật lại", "tiếp tục", "mở lại", "chạy lại"],
+    "item_transfer_verbs": ["chuyển", "rút", "nạp"],
+    "item_transfer_from": ["từ"],
+    "item_transfer_to": ["sang", "qua", "vào"],
+    "item_transfer_generic_wallets": ["ví", "thẻ", "tài khoản", "ngân hàng", "ví điện tử", "thẻ ngân hàng"],
+    "item_transaction_kind_words": ["giao dịch"],
+    "item_recategorize_links": ["sang nhóm", "vào nhóm", "qua nhóm", "sang danh mục", "vào danh mục"],
     "item_modify_links": ["thành", "lên", "xuống", "còn", "là"],
     "item_repay_fillers": ["đã", "vừa", "mới", "lại", "cho", "nợ", "tiền", "khoản", "số", "đang", "vẫn"],
     "item_modify_verbs": ["đổi", "sửa", "chỉnh", "thay", "tăng", "giảm", "nâng", "hạ", "cập nhật"],
@@ -26,7 +38,7 @@
     "item_due_today": ["hôm nay"],
     "item_due_tomorrow": ["ngày mai", "mai"],
     "item_self_words": ["tôi", "mình", "tui", "tớ", "em", "anh", "chị"],
-    "item_name_stopwords": ["gói", "của", "cho", "tôi", "mình", "là", "với", "khoảng", "tầm", "mỗi", "hằng", "hàng", "tháng", "tuần", "năm", "theo", "trả", "đóng", "thanh", "toán", "nộp", "tiền", "vào", "ngày", "hôm", "nay", "mai", "một", "lần", "đặt", "tạo", "lập", "thiết", "cài", "ngân", "sách", "hạn", "mức", "chi", "tiêu", "giới", "đăng", "ký", "kí", "thuê", "bao", "định", "kỳ", "gia", "k", "đồng", "và", "thì", "nhé", "nha", "nữa", "lại", "đó", "này", "giúp", "xuống", "lên", "thành", "sửa", "đổi", "chỉnh", "thay", "tăng", "giảm", "nâng", "hạ", "cập", "nhật", "xóa", "xoá", "hủy", "huỷ", "bỏ", "gỡ", "cái", "khoản", "mục", "cũng", "luôn", "còn", "cả", "tương", "tự", "giống", "vậy", "thêm", "góp", "vừa", "rồi", "nhận"],
+    "item_name_stopwords": ["gói", "của", "cho", "tôi", "mình", "là", "với", "khoảng", "tầm", "mỗi", "hằng", "hàng", "tháng", "tuần", "năm", "theo", "trả", "đóng", "thanh", "toán", "nộp", "tiền", "vào", "ngày", "hôm", "nay", "mai", "một", "lần", "đặt", "tạo", "lập", "thiết", "cài", "ngân", "sách", "hạn", "mức", "chi", "tiêu", "giới", "đăng", "ký", "kí", "thuê", "bao", "định", "kỳ", "gia", "k", "đồng", "và", "thì", "nhé", "nha", "nữa", "lại", "đó", "này", "giúp", "xuống", "lên", "thành", "sửa", "đổi", "chỉnh", "thay", "tăng", "giảm", "nâng", "hạ", "cập", "nhật", "xóa", "xoá", "hủy", "huỷ", "bỏ", "gỡ", "cái", "khoản", "mục", "cũng", "luôn", "còn", "cả", "tương", "tự", "giống", "vậy", "thêm", "góp", "vừa", "rồi", "nhận", "đến", "tới"],
     "item_name_cutoff": ["một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười", "triệu", "nghìn", "ngàn", "trăm", "tỷ", "tỉ", "k", "đồng", "vnd", "tiền", "vì", "do", "để", "hôm", "nay", "qua", "mai", "vào", "lúc", "khoảng", "tầm", "và", "rồi", "thì", "nhé", "nha", "ạ", "đã", "đang", "sẽ", "còn", "thêm", "mua", "ít", "nhiều", "vừa", "mới", "vẫn"],
     "giver": [
       "mẹ",
@@ -272,6 +284,11 @@
     "goal_within_lead": ["trong vong", "trong", "sau", "ky han", "han"],
     "goal_approx_words": ["khoang"],
     "goal_half_word": ["ruoi"],
+    "gold_units": ["chỉ:10", "cây:100", "lượng:100", "phân:1"],
+    "gold_words": ["vàng"],
+    "gold_half_lead": ["nửa"],
+    "gold_kind_words": ["miếng", "nhẫn", "trơn", "sjc", "9999", "pnj", "doji", "ta", "tây", "18k", "24k", "22k", "14k", "10k"],
+    "gold_other_kinds": ["vàng ta", "vàng tây", "vàng nhẫn", "nhẫn vàng", "nhẫn trơn", "nữ trang", "trang sức", "pnj", "doji", "btmc", "btmh", "phú quý", "18k", "24k", "22k", "14k", "10k"],
     "goal_half_year_words": ["nua nam"],
     "goal_half_year_tail": ["nua", "sau", "toi"],
     "goal_end_word": ["cuoi"],
@@ -308,6 +325,7 @@
   "fragments": {
     "goal_unit": "(?:(?P<year><<goal_unit_year>>)|(?P<month><<goal_unit_month>>)|(?P<week><<goal_unit_week>>)|(?P<day><<goal_unit_day>>))",
     "goal_number": "(?P<n>\\d{1,3}|<<goal_number_words>>)",
+    "gold_amount": "(?:(?P<half_n><<gold_half_lead>>)|(?<![a-z\\d.,])(?P<n>\\d{1,4}(?:[.,]\\d{1,2})?|<<goal_number_words>>))\\s*(?P<unit><<gold_units>>)(?:\\s+(?P<half><<goal_half_word>>))?",
     "interest_in": "(?<!trả )(?<!đóng )tiền lãi(?! vay)",
     "sell": "(?<!người )(?<!nhân viên )(?<!cửa hàng )(?<!quầy )(?<!chỗ )(?<!tiệm )(?<!quán )\\bbán\\b",
     "income_specific_src": "nhận (?:lương|tiền|thưởng|được)|được (?:cho|tặng|thưởng|hoàn|lì xì)|(?:<<giver>>)(?: (?:tôi|mình))? (?:cho|gửi|tặng|trả|biếu)|khách trả|<<sell>>|<<interest_in>>|hoàn (?:lại|trả)|(?:công ty|bảo hiểm|nhà nước|nhà trường)(?: (?:tôi|mình))? (?:hỗ trợ|trả|chi trả|bồi thường|chuyển|cấp)|bồi thường|trợ cấp|phụ cấp|cho thuê|thu tiền|<<interest_paid>>|<<person_transfers_back>>",
@@ -322,6 +340,36 @@
     "pay_debt": "tra(?: tien)? no"
   },
   "patterns": {
+    "gold_other_kind": {
+      "on": "accented",
+      "regex": "(?i)(?<!\\w)(?:<<gold_other_kinds>>)(?!\\w)",
+      "doc": "Câu nói tới một loại hay thương hiệu vàng KHÁC loại mặc định (vàng ta, nhẫn, PNJ, 18K...): khi AI không chọn loại, planner đánh dấu gold_type = other để backend nói chưa có giá loại đó thay vì tính theo vàng miếng SJC. Khớp trên câu CÓ dấu ('chúng ta' không phải 'vàng ta')."
+    },
+    "gold_other_kind_plain": {
+      "on": "folded",
+      "regex": "(?<![a-z\\d])(?:<<gold_other_kinds>>)(?![a-z\\d])",
+      "doc": "Như gold_other_kind, cho câu gõ HOÀN TOÀN không dấu. Code chỉ dùng khi cả câu không có dấu."
+    },
+    "agent_gold": {
+      "on": "accented",
+      "regex": "(?i)(?<!\\w)mua\\s+(?:<<gold_words>>)(?!\\w)",
+      "doc": "Câu HỎI về mua vàng ('mua vàng 20 triệu được không', 'đủ tiền mua vàng không'): app hỏi agent, nơi có giá vàng còn hạn, thay vì thẻ định mua của chat. Chỉ 'mua' ngay trước chữ vàng ('mua áo màu vàng' không tính); câu nêu số lượng ('2 chỉ vàng') được nhận qua gold_quantity. Code chỉ dùng khi câu là câu hỏi. Khớp trên câu CÓ dấu ('mua vang đỏ', 'mua váng sữa' không tính)."
+    },
+    "agent_gold_plain": {
+      "on": "folded",
+      "regex": "(?<![a-z])mua\\s+(?:<<gold_words>>)(?![a-z])",
+      "doc": "Như agent_gold, cho câu gõ HOÀN TOÀN không dấu (không phân biệt được vàng/vang/váng). Code chỉ dùng khi cả câu không có dấu."
+    },
+    "gold_quantity": {
+      "on": "folded",
+      "regex": "(?<![a-z])<<gold_amount>>\\s+(?P<gold><<gold_words>>)(?![a-z])",
+      "doc": "Số lượng vàng ĐỨNG TRƯỚC chữ vàng ('2 chỉ vàng', 'nửa chỉ vàng', '2 chỉ rưỡi vàng', '1 cây vàng'). gold_units là 'đơn vị:số phân' (1 chỉ = 10 phân, 1 cây = 1 lượng = 100 phân). Câu có dấu thì code đòi đơn vị và chữ vàng đúng dấu ('2 chị em', 'váng sữa' không tính). Giữ tên nhóm; planner dùng để kiểm gold_phan do LLM điền cho công cụ mua vàng."
+    },
+    "gold_quantity_tail": {
+      "on": "folded",
+      "regex": "(?<![a-z])(?P<gold><<gold_words>>)(?:\\s+(?:<<gold_kind_words>>)){0,2}\\s+<<gold_amount>>(?![a-z])",
+      "doc": "Số lượng vàng ĐỨNG SAU chữ vàng ('mua vàng miếng 2 chỉ'), cho phép tối đa hai chữ loại vàng ở giữa (gold_kind_words). Cùng quy ước với gold_quantity."
+    },
     "explain_numbers": {"on": "folded", "regex": "(?<![a-z])(?:<<explain_phrases>>)(?![a-z])", "doc": "Xin GIẢI THÍCH con số trong câu trả lời vừa rồi của trợ lý ('vì sao ô số dư ra 14,5 triệu?', 'số này tính thế nào'): trả ý định explain_numbers; app giải thích từ bằng chứng của câu trả lời gần nhất (không gọi AI, không tính lại)."},
     "agent_budget_split": {"on": "folded", "regex": "(?<![a-z])(?:chia|phan bo) (?:lai )?ngan sach(?![a-z])", "doc": "Nhờ CHIA NGÂN SÁCH ('chia ngân sách giúp tôi, tiết kiệm 5 triệu'): việc của trợ lý (công cụ plan_budget). Kiểm TRƯỚC câu đặt mục tiêu, vì 'tiết kiệm 5 triệu' trong câu đó là mức muốn để dành chứ không phải mục tiêu cần tạo."},
     "item_income_cue": {"on": "folded", "regex": "(?<![a-z])(?:<<item_income_words>>)(?![a-z])", "doc": "Từ chỉ thu nhập định kỳ ('lương 15 triệu hằng tháng ngày 5'): đi cùng chu kỳ và số tiền thì là khoản thu định kỳ, một mình ('nhận lương 15 triệu') vẫn là khoản thu thường."},
@@ -330,6 +378,15 @@
     "item_kind_recurring": {"on": "folded", "regex": "(?<![a-z])(?:<<item_recurring_kind_words>>)(?![a-z])", "doc": "Từ chỉ khoản định kỳ trong câu sửa/xóa theo tên ('đổi gói Netflix thành 300k')."},
     "item_object_word": {"on": "folded", "regex": "(?<![a-z])(?:<<item_object_words>>)(?![a-z])", "doc": "Từ gọi chung một mục đã có ('xóa khoản Netflix'): cùng với tên là đủ để app tìm trong ngân sách, khoản định kỳ và khoản vay nợ."},
     "item_named_exclude": {"on": "folded", "regex": "(?<![a-z])(?:<<item_named_exclude_words>>)(?![a-z])", "doc": "Đối tượng KHÔNG phải ngân sách/khoản định kỳ/vay nợ ('xóa giao dịch', 'hủy mục tiêu'): không thuộc câu sửa/xóa theo tên."},
+    "item_kind_goal": {"on": "folded", "regex": "(?<![a-z])(?:<<item_goal_kind_words>>)(?![a-z])", "doc": "Câu làm việc với một MỤC TIÊU đã có theo tên ('góp 500k vào mục tiêu mua xe', 'huỷ mục tiêu mua xe'). Tạo mục tiêu mới không qua đây (goal_parser)."},
+    "item_contribute": {"on": "folded", "regex": "(?<![a-z])(?:<<item_contribute_verbs>>)(?![a-z])", "doc": "Động từ góp tiền vào mục tiêu; cần cả số tiền và từ nối (item_contribute_link), kẻo 'bỏ mục tiêu' (xóa) bị hiểu là góp."},
+    "item_contribute_link": {"on": "folded", "regex": "(?<![a-z])(?:<<item_contribute_links>>)(?![a-z])", "doc": "Từ nối 'góp 500k VÀO mục tiêu'."},
+    "item_reschedule": {"on": "folded", "regex": "(?<![a-z])(?:<<item_reschedule_verbs>>)(?![a-z])", "doc": "Đổi HẠN của mục tiêu đã có ('dời mục tiêu mua xe tới tháng 12/2027'); hạn mới đọc bằng goal_parser."},
+    "item_pause": {"on": "folded", "regex": "(?<![a-z])(?:<<item_pause_verbs>>)(?![a-z])", "doc": "Tạm dừng một khoản định kỳ theo tên; cần từ 'khoản/mục' hoặc từ chỉ định kỳ và không có số tiền ('dừng ăn vặt 200k' không phải)."},
+    "item_resume": {"on": "folded", "regex": "(?<![a-z])(?:<<item_resume_verbs>>)(?![a-z])", "doc": "Bật lại một khoản định kỳ đang tạm dừng, cùng điều kiện với item_pause."},
+    "item_transfer": {"on": "folded", "regex": "(?<![a-z])(?:<<item_transfer_verbs>>)(?![a-z]).*?(?<![a-z])(?:<<item_transfer_from>>) (?P<src>.+?) (?:<<item_transfer_to>>) (?P<dst>.+)$", "doc": "Chuyển tiền giữa hai ví CỦA MÌNH, nói đủ hai đầu ('chuyển 2 triệu từ tiền mặt sang Vietcombank'). 'chuyển khoản cho An' là chi cho người khác, không khớp."},
+    "item_kind_transaction": {"on": "folded", "regex": "(?<![a-z])(?:<<item_transaction_kind_words>>)(?![a-z])", "doc": "Câu sửa/xóa một GIAO DỊCH đã ghi ('xoá giao dịch cà phê'). Câu có mốc ngày ('khoản phở hôm qua') cũng là giao dịch."},
+    "item_recategorize": {"on": "folded", "regex": "(?<![a-z])(?:<<item_recategorize_links>>)(?![a-z])", "doc": "Đổi nhóm của giao dịch ('đổi khoản grab sáng nay SANG NHÓM đi lại'): phần sau cụm này là tên nhóm."},
     "item_modify_link": {"on": "folded", "regex": "(?<![a-z])(?:<<item_modify_links>>)(?![a-z])", "doc": "Từ nối 'đổi X THÀNH 300k': câu sửa theo tên phải có từ nối, kẻo 'đổi 500k tiền ăn' bị hiểu là sửa."},
     "agent_direct_budget": {"on": "folded", "regex": "(?<![a-z])(?:(?:ngan sach|han muc)(?: [a-z]+){0,3} (?:con(?: lai)?|da (?:dung|chi|xai)|het|vuot|the nao|ra sao)|con bao nhieu (?:ngan sach|han muc))(?![a-z])", "doc": "Câu hỏi TÌNH HÌNH ngân sách ('ngân sách ăn uống còn bao nhiêu'): công cụ budget_status, không cần LLM chọn công cụ. Chỉ là đường tắt: câu nào không khớp vẫn có LLM lập kế hoạch."},
     "agent_direct_goals": {"on": "folded", "regex": "(?<![a-z])(?:muc tieu(?: [a-z]+){0,3} (?:den dau|tien do|the nao|ra sao)|tien do (?:cac )?muc tieu)(?![a-z])", "doc": "Câu hỏi TIẾN ĐỘ mục tiêu ('mục tiêu của tôi đến đâu rồi'): công cụ goals_progress."},
@@ -877,6 +934,10 @@
     }
   },
   "thresholds": {
+    "item_transaction_lookup_days": {
+      "value": 7,
+      "doc": "câu sửa/xóa giao dịch không nói ngày thì app tìm trong chừng này ngày gần nhất."
+    },
     "min_nlu_confidence": {
       "value": 0.6,
       "doc": "bộ phân loại ý định chắc dưới mức này thì bỏ qua, dùng luật."
@@ -908,6 +969,9 @@
     "item_recurring_ask_amount": "Khoản này mỗi lần là bao nhiêu tiền?",
     "item_recurring_ask_cadence": "Khoản này lặp lại bao lâu một lần: hằng tuần, hằng tháng hay hằng năm?",
     "item_recurring_ask_due": "Lần thanh toán tiếp theo là ngày nào? Ví dụ: \"ngày 5\" hoặc \"05/12\".",
+    "item_goal_ask_name": "Bạn muốn làm với mục tiêu nào? Nói tên mục tiêu giúp mình nhé.",
+    "item_goal_ask_deadline": "Bạn muốn dời mục tiêu tới khi nào? Ví dụ: \"đến tháng 12 năm 2027\".",
+    "item_transfer_ask_wallets": "Bạn chuyển từ ví nào sang ví nào? Ví dụ: chuyển 2 triệu từ tiền mặt sang Vietcombank.",
     "item_loan_ask_amount": "Khoản này là bao nhiêu tiền?",
     "item_loan_ask_who": "Khoản này với ai? Ví dụ: \"bạn An nợ tôi 700k\".",
     "item_needs_unit": "Bạn nhập số tiền kèm đơn vị giúp mình nhé (ví dụ 600k hoặc 2 triệu).",

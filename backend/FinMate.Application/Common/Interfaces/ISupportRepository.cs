@@ -45,6 +45,12 @@ public interface ISupportRepository
 
     /// <summary>Người này có đang phụ trách một ca chưa đóng của khách đó không.</summary>
     Task<bool> IsHandlingRequesterAsync(Guid actorId, Guid requesterUserId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Ca còn mở (chưa giải quyết, chưa đóng) đã quá hạn phản hồi đầu hoặc hạn giải quyết (cùng điều kiện với bộ lọc "trễ hạn" của hàng đợi) mà CHƯA được
+    /// báo cho mốc đang trễ. Lọc trong cùng một truy vấn: lọc sau khi lấy N ca cũ nhất thì ca tồn đã báo chiếm hết chỗ và ca mới không bao giờ được báo.
+    /// </summary>
+    Task<IReadOnlyList<SupportTicket>> ListOverdueNotNotifiedAsync(DateTimeOffset now, int limit, CancellationToken ct = default);
     Task<List<SupportTicket>> GetManyAsync(IReadOnlyCollection<Guid> ticketIds, CancellationToken ct = default);
     Task<List<SupportTicket>> ListOpenChildrenAsync(Guid parentTicketId, CancellationToken ct = default);
     Task<bool> HasChildrenAsync(Guid ticketId, CancellationToken ct = default);

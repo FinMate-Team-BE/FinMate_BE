@@ -105,6 +105,7 @@ public class GoldPriceConfiguration : IEntityTypeConfiguration<GoldPrice>
         builder.Property(p => p.BuyCents).HasColumnName("buy_cents").IsRequired();
         builder.Property(p => p.SellCents).HasColumnName("sell_cents").IsRequired();
         builder.Property(p => p.FirstSeenAt).HasColumnName("first_seen_at").IsRequired();
+        builder.Property(p => p.ConfirmedAt).HasColumnName("confirmed_at").IsRequired();
         builder.Property(p => p.Origin).HasColumnName("origin").HasConversion(GroupColumns.Converter<FuelPriceOrigin>()).HasMaxLength(20).IsRequired();
         builder.Property(p => p.SourceDomains).HasColumnName("source_domains");
         builder.Property(p => p.CreatedByUserId).HasColumnName("created_by_user_id");

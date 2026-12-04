@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FinMate.Domain.Enums;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -31,8 +32,25 @@ public interface IAssumptionService
 /// (khóa, phiên bản, tỉ lệ — không có bí mật nào). Phase 95: người duyệt / từ chối phải khác người soạn (trừ job CPI, tài khoản hệ thống) và có quyền
 /// <c>ApproveAgentContent</c> đọc từ DB; bản nháp có thể bị từ chối kèm ghi chú.
 /// </summary>
-public sealed partial class AssumptionService(IEconomicAssumptionRepository repository, IAuditLogService audit, IOpsAccessService? access = null) : IAssumptionService
+public sealed partial class AssumptionService(IEconomicAssumptionRepository repository, IAuditLogService audit, IOpsAccessService? access = null, IOpsNotificationService? notifications = null) : IAssumptionService
 {
+    /// <summary>Có nháp mới: báo người có quyền duyệt (trừ người soạn; job CPI soạn bằng tài khoản hệ thống nên mọi người duyệt đều nhận).</summary>
+    private Task NotifyPendingAsync(EconomicAssumption assumption, Guid actorId, CancellationToken ct)
+        => notifications is null
+            ? Task.CompletedTask
+            : notifications.NotifyCapabilityAsync(
+                OpsNotificationType.DraftPendingReview, OpsCapability.ApproveAgentContent, "Có bản nháp chờ duyệt",
+                "Có bản nháp giả định kinh tế đang chờ duyệt.", "EconomicAssumption", assumption.Id, new[] { actorId }, ct);
+
+    /// <summary>Báo người soạn kết quả; tài khoản hệ thống (job CPI) không phải nhân sự nên không nhận.</summary>
+    private Task NotifyDecidedAsync(EconomicAssumption assumption, bool approved, CancellationToken ct)
+        => notifications is null
+            ? Task.CompletedTask
+            : notifications.NotifyUserAsync(
+                OpsNotificationType.DraftDecided, assumption.CreatedBy, "Bản nháp của bạn có kết quả",
+                approved ? "Bản nháp giả định kinh tế của bạn đã được duyệt." : "Bản nháp giả định kinh tế của bạn đã bị từ chối.",
+                "EconomicAssumption", assumption.Id, ct);
+
     [GeneratedRegex("^[a-z][a-z0-9_]{2,47}$")]
     private static partial Regex KeyPattern();
 
@@ -73,6 +91,7 @@ public sealed partial class AssumptionService(IEconomicAssumptionRepository repo
         await repository.AddAsync(assumption, ct);
 
         await audit.LogAsync(AuditEvents.AdminAssumptionCreated, actorId, ipAddress, new { assumption.Key, assumption.Version, assumption.RateBps }, ct);
+        await NotifyPendingAsync(assumption, actorId, ct);
         return assumption;
     }
 
@@ -95,6 +114,7 @@ public sealed partial class AssumptionService(IEconomicAssumptionRepository repo
         await audit.LogAsync(
             AuditEvents.AdminAssumptionApproved, approverId, ipAddress,
             new { assumption.Key, assumption.Version, assumption.RateBps, RetiredVersion = previous?.Version }, ct);
+        await NotifyDecidedAsync(assumption, approved: true, ct);
         return assumption;
     }
 
@@ -142,6 +162,7 @@ public sealed partial class AssumptionService(IEconomicAssumptionRepository repo
 
         // Không ghi ghi chú vào audit (văn bản tự do); nó nằm ở chính dòng giả định.
         await audit.LogAsync(AuditEvents.AdminAssumptionRejected, actorId, ipAddress, new { assumption.Key, assumption.Version }, ct);
+        await NotifyDecidedAsync(assumption, approved: false, ct);
         return assumption;
     }
 

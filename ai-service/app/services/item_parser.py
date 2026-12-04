@@ -16,14 +16,17 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from app.services import intent_cues
 from app.services.amount_normalizer import normalize, parse_amount
+from app.services.dates import VN, parse_when
+from app.services.goal_parser import parse_deadline
 from app.services.vi_text import fold
 
 BUDGET, RECURRING, LOAN = "budget", "recurring", "loan"
 BUDGET_TOTAL = "budget_total"  # ngân sách TỔNG của tháng, không gắn một nhóm chi
+GOAL, TRANSACTION, TRANSFER = "goal", "transaction", "transfer"  # thao tác lên mục tiêu / giao dịch đã có theo tên, và chuyển tiền giữa hai ví của mình
 ANY = "any"  # sửa/xóa theo tên mà câu không nói rõ loại: app tìm trong ngân sách, khoản định kỳ và khoản vay nợ
 _CADENCES = (("monthly", "item_cadence_month"), ("weekly", "item_cadence_week"), ("yearly", "item_cadence_year"))
 _SLASH_GROUPS = (("monthly", "month"), ("weekly", "week"), ("yearly", "year"))  # tên nhóm trong mẫu item_cadence_slash (hợp đồng giữa mẫu và code)
@@ -57,7 +60,11 @@ class ItemDraft:
     next_due: date | None = None  # recurring: ngày thanh toán tiếp theo
     direction: str | None = None  # loan: borrow | lend; recurring: "inflow" khi là thu nhập định kỳ (lương), None là khoản chi
     counterparty: str | None = None  # loan: tên người
-    operation: str = "create"  # create | update_named / delete_named (sửa / xóa mục đã có THEO TÊN, không cần ngữ cảnh; app tìm mục khớp tên) | repay (gợi ý ghi lần trả vào khoản vay có sẵn, do backend xác nhận) | update (đổi số tiền việc vừa làm) | add (cộng thêm vào số tiền việc vừa làm) | delete (hủy việc vừa làm); update/add/delete mang theo định danh của việc đó lấy từ ngữ cảnh
+    target_name: str | None = None  # transfer: ví đích (``name`` là ví nguồn)
+    date_from: date | None = None  # transaction: khoảng ngày app tìm giao dịch khớp tên
+    date_to: date | None = None
+    deadline: date | None = None  # goal / reschedule_named: hạn mới
+    operation: str = "create"  # contribute_named / reschedule_named (mục tiêu) | pause_named / resume_named (khoản định kỳ) | recategorize_named (giao dịch) | transfer; create | update_named / delete_named (sửa / xóa mục đã có THEO TÊN, không cần ngữ cảnh; app tìm mục khớp tên) | repay (gợi ý ghi lần trả vào khoản vay có sẵn, do backend xác nhận) | update (đổi số tiền việc vừa làm) | add (cộng thêm vào số tiền việc vừa làm) | delete (hủy việc vừa làm); update/add/delete mang theo định danh của việc đó lấy từ ngữ cảnh
 
 
 @dataclass(frozen=True)
@@ -332,6 +339,138 @@ def _named(nfc: str, norm: str, category_of: Callable[[str], str | None]) -> Ite
     )
 
 
+def _verb(norm: str, name: str) -> re.Match | None:
+    """Động từ xóa/hủy; "thôi" một mình là bỏ ý định, không phải lệnh xóa."""
+    found = _P[name].search(norm)
+    return None if found and fold(found.group(0)) == "thoi" else found
+
+
+def _said(nfc: str, match: re.Match | None, words: str) -> re.Match | None:
+    """Mẫu chạy trên câu bỏ dấu nên "đổi" và "dời" trùng nhau: câu CÓ dấu thì chữ khớp phải đúng dạng có dấu trong danh sách ``words``; gõ không dấu thì nhận."""
+    if match is None:
+        return None
+    said = unicodedata.normalize("NFC", nfc[match.start():match.end()]).lower()
+    return match if fold(said) == said or said in intent_cues.current().lists[words] else None
+
+
+def _spans(*matches: re.Match | None) -> list[tuple[int, int]]:
+    return [(m.start(), m.end()) for m in matches if m]
+
+
+def _goal(nfc: str, norm: str, now: datetime) -> ItemResult | None:
+    """Làm với một MỤC TIÊU đã có theo tên: góp tiền, đổi số tiền, dời hạn, hủy. Tạo mục tiêu mới và hỏi tiến độ không qua đây (không có động từ nào dưới)."""
+    kind = _P["item_kind_goal"].search(norm)
+    if not kind:
+        return None
+    contribute, link = _P["item_contribute"].search(norm), _P["item_contribute_link"].search(norm)
+    reschedule, delete = _said(nfc, _P["item_reschedule"].search(norm), "item_reschedule_verbs"), _verb(norm, "item_delete_verb")
+    modify, modify_link = _P["item_modify"].search(norm), _P["item_modify_link"].search(norm)
+    spans = _spans(kind, contribute, link, reschedule, delete, modify, modify_link)
+    amount = parse_amount(_mask(norm, spans))
+    replies = _replies()
+    deadline = None
+    if reschedule:
+        found = parse_deadline(_mask(norm, spans), now)
+        if found.when is None:
+            return ItemResult(None, replies["item_goal_ask_deadline"])
+        spans.append((found.start, found.end))
+        value, operation, deadline = 0, "reschedule_named", found.when.date()
+    elif contribute and link and amount is not None and not amount.assumed:
+        spans.append((amount.start, amount.end))
+        value, operation = amount.value, "contribute_named"
+    elif delete and amount is None:
+        value, operation = 0, "delete_named"
+    elif modify and modify_link and amount is not None and not amount.assumed:
+        spans.append((amount.start, amount.end))
+        value, operation = amount.value, "update_named"
+    else:
+        return None
+    name = _leftover(nfc, spans)
+    if name is None:
+        return ItemResult(None, replies["item_goal_ask_name"])
+    return ItemResult(ItemDraft(GOAL, value, name=name, deadline=deadline, operation=operation), None)
+
+
+def _pause(nfc: str, norm: str) -> ItemResult | None:
+    """Tạm dừng / bật lại một khoản định kỳ theo tên ("tạm dừng khoản Netflix"). Cần từ "khoản/mục" hoặc từ chỉ định kỳ, và không có số tiền."""
+    pause, resume = _P["item_pause"].search(norm), _P["item_resume"].search(norm)
+    obj = _P["item_kind_recurring"].search(norm) or _P["item_object_word"].search(norm)
+    if not (pause or resume) or not obj:
+        return None
+    spans = _spans(pause, resume, obj)
+    if parse_amount(_mask(norm, spans)) is not None:
+        return None
+    name = _leftover(nfc, spans)
+    return None if name is None else ItemResult(ItemDraft(RECURRING, 0, name=name, operation="pause_named" if pause else "resume_named"), None)
+
+
+def _wallet(nfc: str, start: int, end: int, amount: tuple[int, int] | None) -> str | None:
+    """Tên ví nguyên văn trong đoạn [start, end), bỏ số tiền nếu nằm trong đó. Không lọc chữ đệm: "tiền mặt" là tên ví."""
+    text = nfc[start:end]
+    if amount and start <= amount[0] < end:
+        text = nfc[start:amount[0]] + " " + nfc[amount[1]:end]
+    name = " ".join(text.strip(".,;:!?\"' ").split())
+    return name[:1].upper() + name[1:80] if name else None
+
+
+def _transfer(nfc: str, norm: str) -> ItemResult | None:
+    """Chuyển tiền giữa hai ví của mình, nói đủ hai đầu: "chuyển 2 triệu từ tiền mặt sang Vietcombank". Thiếu ví nguồn ("chuyển 2 triệu sang tiết kiệm") không vào đây:
+    câu đó vẫn được ghi là giao dịch chuyển như trước. "chuyển khoản cho An" không khớp."""
+    full = _P["item_transfer"].search(norm)
+    if not full:
+        return None
+    amount = parse_amount(norm)
+    if amount is None or amount.assumed:
+        return None
+    span = (amount.start, amount.end)
+    source, target = _wallet(nfc, *full.span("src"), span), _wallet(nfc, *full.span("dst"), span)
+    if source is None or target is None:
+        return ItemResult(None, _replies()["item_transfer_ask_wallets"])
+    generic = {fold(word) for word in intent_cues.current().lists["item_transfer_generic_wallets"]}
+    if fold(source.lower()) in generic or fold(target.lower()) in generic:
+        return None  # "từ ví sang thẻ" không phải tên ví: để bản nháp chuyển tiền cũ cho người dùng chọn tài khoản
+    return ItemResult(ItemDraft(TRANSFER, amount.value, name=source, target_name=target, operation="transfer"), None)
+
+
+def _transaction(nfc: str, norm: str, now: datetime, category_of: Callable[[str], str | None]) -> ItemResult | None:
+    """Sửa số tiền / đổi nhóm / xóa một GIAO DỊCH đã ghi theo tên và ngày ("sửa khoản phở hôm qua thành 60k", "xoá giao dịch cà phê").
+    Câu có từ "giao dịch", hoặc có mốc ngày CÙNG từ "khoản/mục" ("khoản phở hôm qua"); mốc ngày một mình ("hôm nay tăng lương lên 20 triệu") vẫn là câu ghi thu chi.
+    Không nói ngân sách / vay nợ / định kỳ / mục tiêu. Không nói ngày thì app tìm trong item_transaction_lookup_days ngày gần nhất."""
+    kind, when = _P["item_kind_transaction"].search(norm), parse_when(nfc, now)
+    obj = _P["item_object_word"].search(norm)
+    if not kind and (when is None or obj is None):
+        return None
+    if any(_P[name].search(norm) for name in ("item_budget_weak", "item_kind_loan", "item_kind_recurring", "item_kind_goal")):
+        return None
+    delete, modify = _verb(norm, "item_delete_verb"), _P["item_modify"].search(norm)
+    link, recategorize = _P["item_modify_link"].search(norm), _P["item_recategorize"].search(norm)
+    spans = _spans(kind, obj, delete, modify, link, recategorize) + ([(when.start, when.end)] if when else [])
+    amount = parse_amount(_mask(norm, spans))
+    category = None
+    if modify and recategorize:
+        category = category_of(norm[recategorize.end():])
+        if category is None:
+            return None
+        spans.append((recategorize.start(), len(norm)))
+        value, operation = 0, "recategorize_named"
+    elif delete and amount is None:
+        value, operation = 0, "delete_named"
+    elif modify and link and amount is not None and not amount.assumed:
+        spans.append((amount.start, amount.end))
+        value, operation = amount.value, "update_named"
+    else:
+        return None
+    name = _leftover(nfc, spans)
+    if name is None:
+        return None  # "bỏ giao dịch này": không có tên thì không phải lệnh trên giao dịch cũ
+    if when is not None:
+        first = last = when.value.astimezone(VN).date()
+    else:
+        last = now.astimezone(VN).date()
+        first = last - timedelta(days=int(intent_cues.current().thresholds["item_transaction_lookup_days"]))
+    return ItemResult(ItemDraft(TRANSACTION, value, name=name, category=category, date_from=first, date_to=last, operation=operation), None)
+
+
 def _target(last: ItemContext, operation: str, amount: int) -> ItemDraft:
     """Bản nháp thao tác lên việc vừa làm: giữ định danh (nhóm / tên / người) để app biết sửa hoặc xóa đúng cái nào."""
     return ItemDraft(
@@ -377,4 +516,7 @@ def parse_item(text: str, now: datetime, category_of: Callable[[str], str | None
     norm = normalize(text)
     if last is not None and (followed := _followup(nfc, norm, now, category_of, last)) is not None:
         return followed
-    return _named(nfc, norm, category_of) or _loan(nfc, norm) or _budget(nfc, norm, category_of) or _recurring(nfc, norm, now)
+    return (
+        _goal(nfc, norm, now) or _transaction(nfc, norm, now, category_of) or _pause(nfc, norm) or _transfer(nfc, norm)
+        or _named(nfc, norm, category_of) or _loan(nfc, norm) or _budget(nfc, norm, category_of) or _recurring(nfc, norm, now)
+    )

@@ -23,7 +23,7 @@ public class SpendingSummaryToolTests
         DateOnly? from = null, to = null;
         var source = new Mock<IFinancialDataSource>();
         source.Setup(s => s.GetCategorySpendAsync(It.IsAny<Guid>(), It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
-            .Callback<Guid, DateOnly, DateOnly, CancellationToken>((_, f, t, _) => { from = f; to = t; })
+            .Callback<Guid, DateOnly, DateOnly, CancellationToken>((_, f, t, _) => { from ??= f; to ??= t; })   // lần gọi đầu là kỳ tổng chi; lần sau là kỳ tính trung bình
             .ReturnsAsync(rows);
         var result = await new SpendingSummaryTool(source.Object).RunAsync(new ToolContext(Guid.NewGuid(), Now), Args(new { months }));
         return (result, from, to);

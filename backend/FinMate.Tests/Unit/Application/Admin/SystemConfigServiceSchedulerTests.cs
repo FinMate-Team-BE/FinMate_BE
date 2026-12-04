@@ -1,4 +1,7 @@
 using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Common;
+using FinMate.Application.Ops;
+using FinMate.Domain.Enums;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Economics;
 using FinMate.Domain.Entities;
@@ -41,5 +44,27 @@ public class SystemConfigServiceSchedulerTests
 
         await act.Should().ThrowAsync<Exception>();
         _scheduler.Verify(s => s.Apply(It.IsAny<EconomicFeedsSettings>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Review độc lập PR #61 (P2-5): phiên bản mới đã kích hoạt rồi mới báo người soạn nháp dự báo. Đọc danh sách nháp hỏng thì lỗi chỉ được ghi log:
+    /// cấu hình vẫn lưu, audit vẫn có, và lời gọi trả về bình thường (API 2xx), không phải 500 sau khi đã lưu.
+    /// </summary>
+    [Fact]
+    public async Task ABrokenStaleDraftNotice_IsOnlyLogged_TheConfigIsSavedAndAudited()
+    {
+        var audit = new Mock<IAuditLogService>();
+        _repository.Setup(r => r.TryActivateNextAsync(It.IsAny<SystemConfigVersion>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Callback<SystemConfigVersion, int, CancellationToken>((next, expected, _) => next.Version = expected + 1)
+            .ReturnsAsync(true);
+        _repository.Setup(r => r.ListDraftsAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<SystemConfigStatus?>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("db down"));
+        var service = new SystemConfigService(
+            _repository.Object, Mock.Of<ISystemConfigProvider>(), new SystemConfigDocumentValidator(), audit.Object, null, Mock.Of<IOpsNotificationService>());
+
+        var view = await service.SaveAsync(Guid.NewGuid(), null, 3, new SystemConfigDocument(), "đổi tham số");
+
+        view.Version.Should().Be(4);
+        audit.Verify(a => a.LogAsync(AuditEvents.AdminSystemConfigChanged, It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

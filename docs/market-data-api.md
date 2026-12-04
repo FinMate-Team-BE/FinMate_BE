@@ -83,16 +83,20 @@ Trang `price_table` có thể có giá xăng, giá vàng, hoặc cả hai; trang
 
 | API | Việc |
 |---|---|
-| `GET /api/v1/admin/gold-prices?goldKey=&offset=&limit=` | Lịch sử giá vàng đã xác nhận: `{ goldKey, buyCents, sellCents, firstSeenAt, origin, note, sourceDomains }`, đồng mỗi lượng. Chỉ có dòng mới khi giá đổi |
+| `GET /api/v1/admin/gold-prices?goldKey=&offset=&limit=` | Lịch sử giá vàng đã xác nhận: `{ goldKey, buyCents, sellCents, firstSeenAt, confirmedAt, origin, note, sourceDomains }`, đồng mỗi lượng. Chỉ có dòng mới khi giá đổi. `confirmedAt`: lần gần nhất đủ nguồn báo đúng giá đó (giá nhập tay: lúc nhập), dùng để biết giá còn mới hay không |
 | `POST /api/v1/admin/gold-prices` | Nhập tay khi nguồn hỏng: `{ "goldKey", "buyCents", "sellCents", "note" }`. Bắt buộc ghi chú; sai khoảng giá, mua cao hơn bán hoặc chênh quá `maxSpreadPercent` trả 422 `GOLD_PRICE_INVALID`; mã lạ `GOLD_KEY_UNKNOWN`; giống giá đang lưu `GOLD_PRICE_UNCHANGED` |
 
 `POST /market-sources/{id}/test` trả thêm `goldPrices`. `RefreshAsync` trả thêm `confirmedGold`.
 
-**Cách đọc** (`marketData.gold`): tìm tên dòng (`rows[].names`, mặc định "Vàng miếng SJC", "SJC"), lấy các số ngay sau tên. Giữa các số chỉ được có số tăng giảm, phần trăm và chữ trong `rowWords` (mua, vào, bán, ra); gặp chữ khác (tên thương hiệu khác, câu văn) là dừng. Đơn vị lấy từ nhãn "Đơn vị: …" gần nhất **phía sau** dòng (trong 4.000 ký tự), quy ra đồng/lượng theo `units` (nghìn đồng/lượng, x1000đ/lượng, đồng/lượng, đồng/chỉ); không có nhãn hoặc nhãn lạ thì bỏ dòng. Số ngoài `[minPriceCents, maxPriceCents]` (mặc định 50 triệu đến 500 triệu) bị bỏ, đó là cột tăng giảm; hai số đầu còn lại là mua vào, bán ra. Số thập phân như "130.00" (triệu đồng) không được đọc.
+**Cách đọc** (`marketData.gold`, sửa 2026-12-03): giá vàng khác nhau theo nơi bán và loại vàng, nên mỗi loại (`rows[]`) có tên chung (`names`, mặc định "Giá vàng miếng SJC", "Vàng miếng SJC", "SJC") và tên riêng cho từng tên miền (`sourceNames: [{ domain, names }]`; có tên miền khớp thì CHỈ dùng tên đó). Tên phải đứng **đầu một dòng chữ** của trang (hàng bảng, khối), nên "SJC" trong "BTMC SJC" hay giữa câu không được đọc. Sau tên chỉ được có số, số tăng giảm, phần trăm và chữ trong `rowWords` (mua, vào, bán, ra); gặp chữ khác là dừng. Đơn vị lấy từ nhãn "Đơn vị: …" gần nhất **phía sau** dòng (trong 4.000 ký tự), quy ra đồng/lượng theo `units` (nghìn đồng/lượng, x1000đ/lượng, đồng/lượng, đồng/chỉ, triệu đồng/lượng); không có nhãn hoặc nhãn lạ thì bỏ dòng. Số thập phân ("129.50") chỉ đọc khi đơn vị cho phép (`units[].decimalPlaces`: 2 với triệu đồng/lượng, 0 với các đơn vị khác). Số ngoài `[minPriceCents, maxPriceCents]` (mặc định 50 triệu đến 500 triệu) bị bỏ, đó là cột tăng giảm; hai số đầu còn lại là mua vào, bán ra. Một tên khớp nhiều dòng với giá khác nhau thì loại đó không được đọc ở lượt này.
+
+**Loại vàng mặc định** (2026-12-03): `sjc_bar` (vàng miếng SJC; 24h dòng `SJC`, CafeF `Giá vàng miếng SJC`/`Vàng miếng SJC`) và `btmh_ring` (vàng nhẫn Bảo Tín Mạnh Hải; 24h dòng `BTMH`, CafeF `Nhẫn ép vỉ Kim Gia Bảo`). `btmh_ring` có `enabled: false` cho tới khi kiểm nhiều ngày: loại tắt vẫn hiện khi thử nguồn nhưng không được xác nhận và trợ lý không dùng. Ràng buộc: tối đa 10 tên miền mỗi loại, tên miền gốc viết thường, mỗi tên miền 1 đến 10 tên (≤ 50 ký tự); `units[].decimalPlaces` từ 0 đến 3. **Lưu ý:** cấu hình đã lưu trên trang admin đè danh sách `rows` mặc định, nên sau khi deploy phải sửa `rows` trong bản đang dùng (thêm `sourceNames`, loại mới) thì mới có hiệu lực.
 
 **Xác nhận**: cùng luật với giá xăng (một nguồn `official`, hoặc đủ đơn vị chủ quản `licensed` khớp đúng cặp mua/bán), trần thay đổi là `gold.maxChangePercent` (10%, so trên giá mua).
 
 Nguồn đọc được ngày 2026-11-23: `24h.com.vn/gia-vang-hom-nay-c425.html` và `cafef.vn/du-lieu/gia-vang-hom-nay/trong-nuoc.chn` (hai chủ quản khác nhau). Trang SJC, PNJ, DOJI nạp giá bằng JavaScript nên chưa đọc được; một trang hỏng là lượt đó không xác nhận được giá vàng. Chưa có sự cố giám sát riêng cho giá vàng, chỉ `lastErrorCode` của nguồn.
+
+**Hạn dùng cho trợ lý:** `GoldQuoteService` chỉ trả giá khi `confirmedAt` còn trong `gold.maxQuoteAgeHours` giờ (mặc định 36, đặt được từ 1 đến 168). Quá hạn, chưa có giá, hoặc `gold.enabled` tắt thì coi như không biết giá.
 
 ## Giả định nháp từ giá vàng
 

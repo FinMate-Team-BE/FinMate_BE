@@ -26,6 +26,14 @@ public static partial class AgentTexts
         ["capacity_from_method"] = ("Khả năng góp mỗi tháng ước tính theo cách quản lý {method}: dành khoảng {percent}% thu nhập bạn khai", ["method", "percent"]),
         ["alt_monthly"] = ("Nếu kéo dài lên {months} tháng ({duration}) thì cần góp mỗi tháng", ["months", "duration"]),
         ["action_create_goal"] = ("Tạo mục tiêu {duration} · góp {monthly}/tháng", ["duration", "monthly"]),
+        ["emergency_goal_name"] = ("Quỹ khẩn cấp", []),
+        ["emergency_target"] = ("Quỹ khẩn cấp bằng {months} tháng chi tiêu cao", ["months"]),
+        ["action_emergency_goal"] = ("Tạo quỹ khẩn cấp {amount} trong {duration}", ["amount", "duration"]),
+        ["compare_limit"] = ("Chi trung bình mỗi tháng của nhóm {category} kỳ trước", ["category"]),
+        ["action_compare_limit"] = ("Đặt hạn mức {category} {limit}/tháng (bằng kỳ trước)", ["category", "limit"]),
+        ["action_repay_loan"] = ("Ghi trả khoản nợ còn {amount}", ["amount"]),
+        ["bundle_goal_cut"] = ("Áp dụng cả kế hoạch: tạo mục tiêu và đặt hạn mức", []),
+        ["bundle_plan_budget"] = ("Đặt tất cả hạn mức", []),
         ["action_change_deadline"] = ("Kéo dài thành {duration} · góp {monthly}/tháng", ["duration", "monthly"]),
         ["cut_saving"] = ("Nếu giảm {percent}% chi tiêu nhóm {category} thì mỗi tháng dành thêm được", ["percent", "category"]),
         ["cut_horizon"] = ("Giảm {percent}% chi nhóm {category} thì đủ mục tiêu sau khoảng {duration}, mỗi tháng góp", ["percent", "category", "duration"]),
@@ -42,7 +50,11 @@ public static partial class AgentTexts
         ["assumption_wage_growth"] = ("Lương trung bình tăng khoảng {rate} mỗi năm", ["rate"]),
         ["assumption_gold_price_growth"] = ("Giá vàng tăng khoảng {rate} mỗi năm", ["rate"]),
         ["assumption_generic"] = ("Mức tăng giá theo giả định đã duyệt: {rate} mỗi năm", ["rate"]),
-        ["preliminary_note"] = ("Chỉ để tham khảo: mới dựa trên thu nhập bạn khai{basis}. Ghi chép chi tiêu thật (≥ {minMonths} tháng) để mình tính chính xác hơn.", ["basis", "minMonths"]),
+        ["gold_cost"] = ("Tiền ước tính để mua {chi} chỉ {label} theo giá bán ra", ["chi", "label"]),
+        ["gold_quote"] = ("Giá {label} bán ra, đồng mỗi lượng, cập nhật lúc {time}", ["label", "time"]),
+        ["gold_fits"] = ("Số dư vẫn đủ trong kỳ tính theo dữ liệu đang có.", []),
+        ["gold_note"] = ("Mình chỉ tính ảnh hưởng đến tiền của bạn, không khuyên nên hay không nên mua vàng. Giá tại cửa hàng có thể khác.", []),
+        ["preliminary_note"] =("Chỉ để tham khảo: mới dựa trên thu nhập bạn khai{basis}. Ghi chép chi tiêu thật (≥ {minMonths} tháng) để mình tính chính xác hơn.", ["basis", "minMonths"]),
     };
 
     public const int MaxLength = 300;

@@ -143,6 +143,7 @@ public sealed partial class ForecastConfigDraftService
         }
 
         await AuditAsync(AuditEvents.OpsForecastConfigSubmitted, actorId, ip, draft, ForecastConfigDiff.Compute(ForecastConfigSections.Of(active.Document), sections), ct);
+        await NotifyPendingAsync(draft, actorId, ct);
         return await ToDtoAsync(draft, active, ct);
     }
 

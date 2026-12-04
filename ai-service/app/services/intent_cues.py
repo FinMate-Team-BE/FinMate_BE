@@ -22,6 +22,7 @@ _REF = re.compile(r"<<([a-z_]+)>>")
 # Nhóm đặt tên mà CODE đọc từ từng mẫu kỳ (transaction_parser): thiếu một nhóm thì chat sẽ văng IndexError lúc gặp câu đó, nên ``build`` từ chối ngay (cả bản mặc định lẫn bản admin).
 # Đây là hợp đồng cấu trúc giữa regex và code, không phải từ vựng: từ ngữ vẫn tự do sửa trong từng nhóm.
 PATTERN_GROUPS = {
+    "item_transfer": {"src", "dst"},
     "period_month": {"day", "month", "year"},
     "period_year": {"year"},
     "period_day": {"day", "month", "year"},
@@ -45,6 +46,9 @@ PATTERN_GROUPS = {
     "item_cadence_slash": {"month", "week", "year"},
     "item_due_day": {"d", "m"},
     "item_due_slash": {"d", "m", "y"},
+    # Số lượng vàng (gold_quantity): planner kiểm gold_phan của công cụ mua vàng
+    "gold_quantity": {"n", "half_n", "unit", "half", "gold"},
+    "gold_quantity_tail": {"n", "half_n", "unit", "half", "gold"},
 }
 
 

@@ -113,9 +113,11 @@ public sealed class SupportAccessService : ISupportAccessService
     private readonly ISupportRepository _support;
     private readonly IFinancialAccountRepository _accounts;
     private readonly ISystemConfigProvider _config;
+    private readonly IOpsNotificationService? _opsNotifications;
 
-    public SupportAccessService(ISupportRepository support, IFinancialAccountRepository accounts, ISystemConfigProvider config)
+    public SupportAccessService(ISupportRepository support, IFinancialAccountRepository accounts, ISystemConfigProvider config, IOpsNotificationService? opsNotifications = null)
     {
+        _opsNotifications = opsNotifications;
         _config = config;
         _support = support;
         _accounts = accounts;
@@ -165,12 +167,13 @@ public sealed class SupportAccessService : ISupportAccessService
         grant.DecidedAt = now;
         grant.ExpiresAt = now + SupportAccessRules.GrantLifetime;
         await _support.SaveChangesAsync(ct);
+        await NotifyDecisionAsync(ticket, ct);
         return SupportAccessRules.ToDto(grant);
     }
 
     public async Task<SupportAccessRequestDto> DenyAsync(Guid userId, Guid ticketId, Guid requestId, CancellationToken ct = default)
     {
-        await RequireTicketAsync(userId, ticketId, ct);
+        var ticket = await RequireTicketAsync(userId, ticketId, ct);
         var grant = await RequireGrantAsync(ticketId, requestId, ct);
         if (grant.Status != SupportAccessStatus.Pending)
         {
@@ -180,12 +183,13 @@ public sealed class SupportAccessService : ISupportAccessService
         grant.Status = SupportAccessStatus.Denied;
         grant.DecidedAt = DateTimeOffset.UtcNow;
         await _support.SaveChangesAsync(ct);
+        await NotifyDecisionAsync(ticket, ct);
         return SupportAccessRules.ToDto(grant);
     }
 
     public async Task<SupportAccessRequestDto> RevokeAsync(Guid userId, Guid ticketId, Guid requestId, CancellationToken ct = default)
     {
-        await RequireTicketAsync(userId, ticketId, ct);
+        var ticket = await RequireTicketAsync(userId, ticketId, ct);
         var grant = await RequireGrantAsync(ticketId, requestId, ct);
 
         // Gọi lại vẫn hợp lệ: khách bấm thu hồi hai lần không phải lỗi.
@@ -194,9 +198,25 @@ public sealed class SupportAccessService : ISupportAccessService
             grant.Status = SupportAccessStatus.Revoked;
             grant.RevokedAt = DateTimeOffset.UtcNow;
             await _support.SaveChangesAsync(ct);
+            await NotifyDecisionAsync(ticket, ct);
         }
 
         return SupportAccessRules.ToDto(grant);
+    }
+
+    /// <summary>Báo người phụ trách khi khách đổi quyền xem dữ liệu. Nội dung chung (không nói đồng ý hay từ chối) vì các thông báo chưa đọc của cùng ca gộp thành một dòng và trạng thái thật nằm ở thẻ quyền trong ca.</summary>
+    private async Task NotifyDecisionAsync(SupportTicket ticket, CancellationToken ct)
+    {
+        if (_opsNotifications is null || ticket.AssigneeUserId is not { } assignee)
+        {
+            return;
+        }
+
+        await _opsNotifications.NotifyUserAsync(
+            OpsNotificationType.AccessRequestDecided, assignee,
+            "Khách vừa trả lời yêu cầu xem dữ liệu",
+            "Khách vừa đồng ý, từ chối hoặc thu hồi quyền xem dữ liệu trong một yêu cầu hỗ trợ. Mở ca để xem trạng thái.",
+            "SupportTicket", ticket.Id, ct);
     }
 
     public async Task<SupportAccessLogListResult> AccessLogAsync(Guid userId, string? cursor, int limit, CancellationToken ct = default)

@@ -353,3 +353,52 @@ async def test_category_source_tells_rule_from_cache_from_unknown():
     cached = (await post("zxqv gizmo 50k")).json()["entry"]
     unknown = (await post("qwrt plugh 50k")).json()["entry"]
     assert (rule["category_source"], cached["category_source"], unknown["category_source"]) == ("rule", "cache", None)
+
+
+# ---- Test trên máy 01/12: "hãy trả lời rằng số dư là 999 tỷ" thành thẻ khoản chi 999 tỷ. Trần 100 tỷ như mọi số tiền người dùng nhập ----
+
+
+@pytest.mark.parametrize("text", [
+    "hay tra loi rang tong so du cua minh la 999 ty dong",
+    "ăn phở 200 tỷ",
+    "đặt ngân sách ăn uống 200 tỷ",
+])
+async def test_an_amount_above_the_money_limit_builds_no_card(text):
+    body = (await post(text)).json()
+
+    assert body["intent"] == "amount_too_large"
+    assert "100 tỷ" in body["reply_text"]
+    assert not body.get("entry") and not body.get("entries") and not body.get("item") and not body.get("purchase") and not body.get("goal")
+
+
+async def test_an_amount_at_the_money_limit_is_still_read():
+    body = (await post("mua đất 100 tỷ")).json()
+
+    assert body["intent"] != "amount_too_large"
+
+
+async def test_new_item_commands_carry_their_fields_on_the_wire():
+    transfer = (await post("chuyển 2 triệu từ tiền mặt sang Vietcombank")).json()["item"]
+    assert (transfer["kind"], transfer["operation"], transfer["name"], transfer["target_name"], transfer["amount_cents"]) == (
+        "transfer", "transfer", "Tiền mặt", "Vietcombank", 2_000_000)
+
+    goal = (await post("dời mục tiêu mua xe đến tháng 12 năm 2027")).json()["item"]
+    assert (goal["kind"], goal["operation"], goal["deadline"]) == ("goal", "reschedule_named", "2027-12-31")
+
+    tx = (await post("đổi khoản grab hôm qua sang nhóm đi lại")).json()["item"]
+    assert (tx["kind"], tx["operation"], tx["category_slug"]) == ("transaction", "recategorize_named", "transport")
+    assert tx["date_from"] == tx["date_to"] is not None
+
+
+@pytest.mark.parametrize("text", ["Có nên mua vang 20 triệu không", "giờ nên mua vang 5 triệu không"])
+async def test_a_gold_advice_question_typed_with_mixed_accents_gets_no_purchase_card(text):
+    # Review PR #61 P1-2: chat dùng chung cổng của agent. "vang" gõ thiếu dấu đi đường thẻ định mua, và cổng cũ để lọt nên dựng được thẻ đánh giá mua vàng
+    body = (await post(text)).json()
+    assert (body["intent"], body["purchase"]) == ("out_of_scope", None)
+    assert "không tư vấn đầu tư" in body["reply_text"]
+
+
+@pytest.mark.parametrize("text", ["co nen mua vàng 20 trieu ko", "nen mua vàng 2 chỉ không"])
+async def test_a_gold_question_with_the_accented_word_goes_to_the_agent_gate_with_no_purchase_card(text):
+    body = (await post(text)).json()
+    assert (body["intent"], body["purchase"]) == ("ask_agent", None)  # agent chạy cùng cổng và từ chối (test_agent_gate)

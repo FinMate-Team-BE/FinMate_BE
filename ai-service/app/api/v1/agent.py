@@ -129,7 +129,14 @@ async def agent_plan(
     except LlmFailed as error:
         await agent_trace.record(session, trace, "plan", _ms(started), "llm_unavailable")
         raise HTTPException(status_code=503, detail={"code": "llm_unavailable", "reason": str(error.args[0]) if error.args else "unknown"}) from error
-    logger.info("agent_plan", steps=len(plan.steps), clarify=plan.clarify is not None, input_tokens=plan.usage.input_tokens, output_tokens=plan.usage.output_tokens)
+    if plan.refuse:  # câu từ chối cùng nguồn với cổng phạm vi; DB lỗi thì dùng bản mặc định trong image
+        try:
+            rules = await gate.load_rules(session)
+        except Exception as error:  # noqa: BLE001
+            logger.warning("agent_plan_refusal_rules_unavailable", error_type=type(error).__name__)
+            rules = gate.default_rules()
+        plan.refusal_text = gate.refusal_text(rules, plan.refuse)
+    logger.info("agent_plan", steps=len(plan.steps), clarify=plan.clarify is not None, refuse=plan.refuse, input_tokens=plan.usage.input_tokens, output_tokens=plan.usage.output_tokens)
     await agent_trace.record(session, trace, "plan", _ms(started), "clarify" if plan.clarify else "ok", plan.usage.input_tokens, plan.usage.output_tokens)
     return plan
 

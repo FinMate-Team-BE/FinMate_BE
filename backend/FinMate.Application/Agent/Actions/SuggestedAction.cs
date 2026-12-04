@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FinMate.Application.Agent;
 
 /// <summary>Các loại thẻ đề xuất hành động (tên trên dây, cùng bộ giá trị app dùng để chọn nút).</summary>
@@ -17,6 +19,9 @@ public static class SuggestedActionKinds
 
     /// <summary>Đổi hạn của mục tiêu đã có (<c>TargetId</c> = id mục tiêu) sang <c>Date</c>; <c>AmountVnd</c> là số cần góp mỗi tháng theo hạn mới. Lấy từ công cụ <c>goal_plan</c> khi mục tiêu chưa khả thi với hạn cũ.</summary>
     public const string ChangeGoalDeadline = "change_goal_deadline";
+
+    /// <summary>Ghi trả một khoản mình đang nợ (<c>TargetId</c> = id khoản vay; <c>AmountVnd</c> = số còn nợ, chỉ để hiện). App mở màn khoản vay để người dùng nhập số tiền và xác nhận.</summary>
+    public const string RepayLoan = "repay_loan";
 }
 
 /// <summary>
@@ -26,4 +31,9 @@ public static class SuggestedActionKinds
 /// </summary>
 /// <param name="CategorySlug">Slug nhóm chi hệ thống (app tự đổi sang mã nhóm của người dùng); chỉ có ở <c>set_budget_limit</c>.</param>
 /// <param name="TargetId">Id đối tượng bị tác động (vd mục tiêu của <c>change_goal_deadline</c>); app chỉ dùng id này với API của chính người dùng.</param>
-public sealed record SuggestedActionDto(string Kind, string Title, long? AmountVnd, string? Date, string? CategorySlug, string? CategoryName, IReadOnlyList<string> EvidenceIds, string? TargetId = null);
+/// <param name="Name">Tên mục tiêu cho thẻ <c>create_goal</c> (vd "Quỹ khẩn cấp"); null = app dùng tên mặc định.</param>
+/// <param name="BundleKey">Các thẻ cùng khóa (và cùng <paramref name="BundleRun"/>) là một kế hoạch bấm một lần (<see cref="AgentBundles"/>); chỉ dùng trong backend, không ra dây.</param>
+/// <param name="BundleRun">Lần chạy công cụ sinh ra thẻ (bước kế hoạch, do <see cref="AgentRuns"/> gán); hai lần chạy cùng công cụ là hai gói. Không ra dây.</param>
+public sealed record SuggestedActionDto(
+    string Kind, string Title, long? AmountVnd, string? Date, string? CategorySlug, string? CategoryName, IReadOnlyList<string> EvidenceIds, string? TargetId = null, string? Name = null,
+    [property: JsonIgnore] string? BundleKey = null, [property: JsonIgnore] int BundleRun = 0);

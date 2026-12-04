@@ -2265,6 +2265,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("buy_cents");
 
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
                     b.Property<Guid?>("CreatedByUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by_user_id");
@@ -4572,8 +4576,28 @@ namespace FinMate.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ops_notifications", null, t =>
                         {
-                            t.HasCheckConstraint("chk_ops_notifications_type", "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested')");
+                            t.HasCheckConstraint("chk_ops_notifications_type", "type IN ('ticket_new','ticket_assigned','ticket_escalated','approval_pending','approval_decided','incident_opened','community_report','community_image_pending','data_deletion_requested','ticket_customer_reply','access_request_decided','ticket_overdue','draft_pending_review','draft_decided','emergency_lock','ticket_escalation_handled','draft_stale','legal_draft_ready','staff_access_changed','approval_problem','data_request_due','order_needs_review','incident_resolved','maintenance_on','low_rating')");
                         });
+                });
+
+            modelBuilder.Entity("FinMate.Domain.Entities.OpsNotificationMark", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entity_id");
+
+                    b.Property<DateTimeOffset>("MarkedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marked_at");
+
+                    b.HasKey("Kind", "EntityId");
+
+                    b.ToTable("ops_notification_marks", (string)null);
                 });
 
             modelBuilder.Entity("FinMate.Domain.Entities.OpsServiceStatus", b =>

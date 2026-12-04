@@ -4,6 +4,9 @@ using FinMate.Application.Forecasting;
 
 namespace FinMate.Application.Agent;
 
+/// <summary>Cách diễn đạt thay cho mặc định của <see cref="SimulatePurchaseTool"/>; trường để null thì giữ câu mặc định.</summary>
+internal sealed record PurchaseWording(string? PriceText = null, EvidenceSource? PriceSource = null, string? FittingSummary = null);
+
 /// <summary>
 /// Công cụ <c>simulate_purchase</c> (Flow 6): "mua món giá X hôm nay / N ngày nữa có ổn không?". KHÔNG tự tính dòng tiền: bọc <see cref="IPurchaseCheckService"/> (engine dự báo dòng tiền theo ngày của Phase 54–55,
 /// dùng khoản định kỳ <c>recurring_items</c>, ngân sách và kế hoạch tháng) rồi đổi kết quả thành bằng chứng có nguồn và độ tin cậy để agent trích dẫn. Một nguồn tính duy nhất: số trong câu trả lời của agent
@@ -23,9 +26,12 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
             new ToolArg("window_days", "int", false, 1, AgentLimits.MaxSimulationDays),
         ]);
 
-    public async Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
+    public Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
+        => SimulateAsync(context, args.GetProperty("price_vnd").GetInt64(), args, null, ct);
+
+    /// <summary>Phần mô phỏng dùng chung: công cụ khác (mua vàng) tự tính <paramref name="price"/> và đổi cách diễn đạt qua <paramref name="wording"/>, không chép lại phép đánh giá.</summary>
+    internal async Task<ToolResult> SimulateAsync(ToolContext context, long price, JsonElement args, PurchaseWording? wording, CancellationToken ct)
     {
-        var price = args.GetProperty("price_vnd").GetInt64();
         var inDays = (int)Optional(args, "purchase_in_days", 0);
         int? horizon = args.TryGetProperty("window_days", out var w) && w.TryGetInt64(out var days) ? (int)days : null;
         var date = VietnamTime.DateOf(context.Now).AddDays(inDays);
@@ -47,7 +53,7 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
         var period = $"{check.Period.From:dd/MM}–{check.Period.To:dd/MM}";
         var evidence = new List<Evidence>
         {
-            Money("price", "purchase_price", price, EvidenceSource.UserEntered, $"Giá khoản mua do người dùng nêu, mua ngày {check.PurchaseDate:dd/MM}"),
+            Money("price", "purchase_price", price, wording?.PriceSource ?? EvidenceSource.UserEntered, $"{wording?.PriceText ?? "Giá khoản mua do người dùng nêu"}, mua ngày {check.PurchaseDate:dd/MM}"),
             Money("min_before", "min_balance_before", check.LowestBefore.BalanceCents, derived, $"Số dư thấp nhất kỳ {period} nếu KHÔNG mua (ngày {check.LowestBefore.Day:dd/MM})"),
             Money("min_after", "min_balance_after", check.LowestAfter.BalanceCents, derived, $"Số dư thấp nhất kỳ {period} nếu mua (ngày {check.LowestAfter.Day:dd/MM})"),
             Money("buffer", "safety_buffer", check.BufferCents, EvidenceSource.Estimated, "Vùng đệm an toàn theo cấu hình hệ thống"),
@@ -65,6 +71,11 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
         if (check.MaxAffordableCents is { } affordable)
         {
             evidence.Add(Money("max_affordable", "max_affordable", affordable, EvidenceSource.Estimated, "Mức tối đa có thể mua ngày đó mà vẫn giữ vùng đệm"));
+        }
+
+        if (check.MonthFreeRemainingCents is { } monthFree && check.Warnings.Any(w => w.Code == PurchaseWarningCodes.OverMonthFree))
+        {
+            evidence.Add(Money("month_free", "month_free_remaining", monthFree, EvidenceSource.Estimated, "Tiền tự do còn lại của tháng; giá món lớn hơn số này"));
         }
 
         var number = 0;
@@ -102,7 +113,11 @@ public sealed class SimulatePurchaseTool(IPurchaseCheckService purchases) : IAge
             PurchaseVerdicts.FitsPlan => estimated ? "tight" : "feasible",
             _ => "tight",
         };
-        evidence.Add(new Evidence("verdict", "purchase_verdict", null, Cap($"verdict: {verdict} (kỳ tính {period}; {check.Summary})"), "label", derived, asOf, ConfidenceCalculator.Compute(derived, asOf, now, 1.0)));
+        // Hạ "phù hợp" xuống "cần cân nhắc" thì không được gửi kèm câu "phù hợp kế hoạch": LLM chép lại sẽ chỏi với nhãn trên thẻ.
+        var summary = verdict == "tight" && check.Verdict == PurchaseVerdicts.FitsPlan
+            ? "Số dư vẫn đủ trong kỳ nhưng dữ liệu còn ước tính nên chỉ kết luận ở mức cần cân nhắc."
+            : verdict == "feasible" ? wording?.FittingSummary ?? check.Summary : check.Summary;
+        evidence.Add(new Evidence("verdict", "purchase_verdict", null, Cap($"verdict: {verdict} (kỳ tính {period}; {summary})"), "label", derived, asOf, ConfidenceCalculator.Compute(derived, asOf, now, 1.0)));
 
         // Chỉ đề xuất khi khoản mua chưa ổn: có lý do để hoãn hoặc giảm. Mỗi thẻ trỏ tới bằng chứng cùng tên ở trên.
         var actions = new List<SuggestedActionDto>();

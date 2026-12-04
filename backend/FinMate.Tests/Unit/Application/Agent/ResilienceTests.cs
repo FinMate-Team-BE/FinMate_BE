@@ -130,10 +130,14 @@ public class ResilienceTests
 
     private static ToolContext Ctx() => new(Guid.NewGuid(), Now);
 
+    private static readonly ISavingGoalRepository NoGoals = Mock.Of<ISavingGoalRepository>(g => g.GetListForUserAsync(It.IsAny<Guid>(), It.IsAny<FinMate.Domain.Enums.SavingGoalStatus?>(), It.IsAny<CancellationToken>()) == Task.FromResult(new List<SavingGoal>()));
+
+    private static readonly ISystemConfigProvider NoConfig = Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(1, new FinMate.Application.Admin.SystemConfig.SystemConfigDocument(), null)));
+
     [Fact]
     public async Task the_runway_tool_reports_whole_months_in_text_and_cites_balance_and_spend()
     {
-        var result = await new RunwayTool(Steady(100_000_000)).RunAsync(Ctx(), Args(new { }));
+        var result = await new RunwayTool(Steady(100_000_000), NoGoals, NoConfig).RunAsync(Ctx(), Args(new { }));
 
         result.Status.Should().Be(ToolStatus.Ok);
         result.Evidence.Single(e => e.Id == "runway").Text.Should().Contain("8 tháng"); // 100M / 12M = 8 (làm tròn xuống)
@@ -147,15 +151,15 @@ public class ResilienceTests
         var thin = new InMemoryFinancialDataSource([20_000_000], [12_000_000], 1_000_000);
         var assumptions = new GetAssumptionsTool(Mock.Of<IEconomicAssumptionRepository>());
 
-        (await new RunwayTool(thin).RunAsync(Ctx(), Args(new { }))).Code.Should().Be("history_too_short");
-        (await new StressTestTool(thin).RunAsync(Ctx(), Args(new { months = 6, income_drop_percent = 30 }))).Code.Should().Be("history_too_short");
+        (await new RunwayTool(thin, NoGoals, NoConfig).RunAsync(Ctx(), Args(new { }))).Code.Should().Be("history_too_short");
+        (await new StressTestTool(thin, NoGoals, NoConfig).RunAsync(Ctx(), Args(new { months = 6, income_drop_percent = 30 }))).Code.Should().Be("history_too_short");
         (await new SensitivityTool(thin, assumptions).RunAsync(Ctx(), Args(new { price_vnd = 1_000_000, horizon_months = 12 }))).Code.Should().Be("history_too_short");
     }
 
     [Fact]
     public async Task the_stress_tool_gives_a_verdict_and_every_amount_is_an_integer_with_a_source()
     {
-        var result = await new StressTestTool(Steady(30_000_000)).RunAsync(Ctx(), Args(new { months = 12, income_drop_percent = 50 }));
+        var result = await new StressTestTool(Steady(30_000_000), NoGoals, NoConfig).RunAsync(Ctx(), Args(new { months = 12, income_drop_percent = 50 }));
 
         result.Evidence.Single(e => e.Id == "stress_capacity").ValueVnd.Should().Be(-2_000_000);
         result.Evidence.Single(e => e.Id == "stress_balance").ValueVnd.Should().Be(6_000_000);
@@ -166,7 +170,7 @@ public class ResilienceTests
     [Fact]
     public async Task the_stress_tool_says_infeasible_when_the_balance_runs_out_inside_the_horizon()
     {
-        var result = await new StressTestTool(Steady(10_000_000)).RunAsync(Ctx(), Args(new { months = 12, income_drop_percent = 50 }));
+        var result = await new StressTestTool(Steady(10_000_000), NoGoals, NoConfig).RunAsync(Ctx(), Args(new { months = 12, income_drop_percent = 50 }));
 
         result.Evidence.Single(e => e.Id == "verdict").Text.Should().StartWith("verdict: infeasible");
     }
@@ -193,7 +197,7 @@ public class ResilienceTests
     public async Task the_executor_rejects_bad_arguments_for_the_new_tools()
     {
         var source = Steady();
-        var executor = new ToolExecutor(new ToolRegistry([new RunwayTool(source), new StressTestTool(source), new SensitivityTool(source, new GetAssumptionsTool(Mock.Of<IEconomicAssumptionRepository>()))]));
+        var executor = new ToolExecutor(new ToolRegistry([new RunwayTool(source, NoGoals, NoConfig), new StressTestTool(source, NoGoals, NoConfig), new SensitivityTool(source, new GetAssumptionsTool(Mock.Of<IEconomicAssumptionRepository>()))]));
 
         (await executor.ExecuteAsync(Ctx(), "stress_test", Args(new { months = 6, income_drop_percent = 101 }))).Status.Should().Be(ToolStatus.Rejected);
         (await executor.ExecuteAsync(Ctx(), "stress_test", Args(new { months = 0, income_drop_percent = 10 }))).Status.Should().Be(ToolStatus.Rejected);

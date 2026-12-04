@@ -77,6 +77,14 @@ public class PlanBudgetToolTests
     }
 
     [Fact]
+    public async Task EveryLimitCardBelongsToThePlanBudgetBundle()
+    {
+        var run = await RunAsync(new { income_vnd = 2_000_000, save_vnd = 1_000_000 }, template: """{"an-uong":50,"nha-o":30,"giai-tri":20}""");
+
+        run.Result.Actions.Should().HaveCount(3).And.OnlyContain(a => a.BundleKey == "plan_budget");
+    }
+
+    [Fact]
     public async Task RemainingIsIncomeMinusSaveAndEqualsSumOfAllocations()
     {
         var given = await RunAsync(new { income_vnd = 7_300_000, save_vnd = 1_250_000 }, spend: [C("a", 5), C("b", 3), C("c", 2)]);

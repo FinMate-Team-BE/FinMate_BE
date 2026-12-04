@@ -73,7 +73,7 @@ class PlanRequest(BaseModel):
 
     text: str = Field(min_length=1, max_length=500)
     segment: Literal["stable", "variable", "unknown"] = "unknown"
-    tools: list[PlanTool] = Field(min_length=1, max_length=16)
+    tools: list[PlanTool] = Field(min_length=1, max_length=32)  # trần chống request quá lớn; backend đang gửi 17 công cụ
     max_steps: int = Field(default=4, ge=1, le=8)
     state: PlanState | None = None
     memory: list[MemoryItem] = Field(default_factory=list, max_length=16)
@@ -96,6 +96,8 @@ class PlanResponse(BaseModel):
     intent: str
     steps: list[PlanStep]
     clarify: str | None = None  # một câu hỏi ngắn khi thiếu thông tin bắt buộc; có thì backend dừng và hỏi lại user
+    refuse: str | None = None  # mã từ chối khi bộ lập kế hoạch hiểu câu thuộc chủ đề cấm mà cổng cụm từ để lọt
+    refusal_text: str | None = None  # câu từ chối của mã đó, lấy từ agent_refusal_templates
     usage: LlmUsage
 
 

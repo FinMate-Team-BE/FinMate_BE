@@ -6,6 +6,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.FinanceMethods;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Application.Forecasting;
 
@@ -41,6 +42,9 @@ public sealed record PurchaseCheckDto(
 
     /// <summary>Căn cứ của mức chi hằng ngày (<see cref="SpendingBaseline"/>); khác <c>history</c> thì kết quả chỉ để tham khảo.</summary>
     public string SpendBasis { get; init; } = SpendingBaseline.BasisHistory;
+
+    /// <summary>Tiền tự do còn lại của tháng (chi an toàn); null khi chưa tính được.</summary>
+    public long? MonthFreeRemainingCents { get; init; }
 }
 
 public interface IPurchaseCheckService
@@ -69,6 +73,8 @@ public class PurchaseCheckService : IPurchaseCheckService
     private readonly ISystemConfigProvider _config;
     private readonly ListenerHealth.IDataCoverageService? _coverage;   // null: không gắn độ phủ (test cũ)
     private readonly Func<DateTimeOffset> _now;
+    private readonly SafeSpend.ISafeSpendService? _safeSpend;   // null: không so với tiền tự do (test cũ)
+    private readonly ILogger<PurchaseCheckService>? _logger;
 
     public PurchaseCheckService(
         IForecastService forecast,
@@ -79,8 +85,10 @@ public class PurchaseCheckService : IPurchaseCheckService
         IUserRepository users,
         ICategoryRepository categories,
         ISystemConfigProvider config,
-        ListenerHealth.IDataCoverageService? coverage = null)
-        : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage)
+        ListenerHealth.IDataCoverageService? coverage = null,
+        SafeSpend.ISafeSpendService? safeSpend = null,
+        ILogger<PurchaseCheckService>? logger = null)
+        : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage, safeSpend, logger)
     {
     }
 
@@ -94,8 +102,12 @@ public class PurchaseCheckService : IPurchaseCheckService
         ICategoryRepository categories,
         ISystemConfigProvider config,
         Func<DateTimeOffset> now,
-        ListenerHealth.IDataCoverageService? coverage = null)
+        ListenerHealth.IDataCoverageService? coverage = null,
+        SafeSpend.ISafeSpendService? safeSpend = null,
+        ILogger<PurchaseCheckService>? logger = null)
     {
+        _logger = logger;
+        _safeSpend = safeSpend;
         _coverage = coverage;
         _forecast = forecast;
         _accounts = accounts;
@@ -128,13 +140,19 @@ public class PurchaseCheckService : IPurchaseCheckService
         var days = baseline.Days.Zip(withPurchase.Days, (b, a) => new PurchaseDay(b.Date, b.ExpectedBalanceCents, a.ExpectedBalanceCents, a.LowBalanceCents)).ToList();
         var incomeDates = baseline.Days.Where(d => d.Events.Any(e => e.Kind == CashflowEventKinds.RecurringInflow)).Select(d => d.Date).ToList();
         var horizon = command.HorizonDays ?? settings.PurchaseDefaultHorizonDays;
-        var period = PurchaseVerdict.ResolvePeriod(today, purchaseDate, incomeDates, command.HorizonDays, settings.PurchaseDefaultHorizonDays, windowEnd);
+        var period = PurchaseVerdict.ResolvePeriod(today, purchaseDate, incomeDates, command.HorizonDays, settings.PurchaseDefaultHorizonDays, windowEnd, settings.PurchaseMinWindowDays);
+        // Tiền tự do còn lại của tháng lấy từ phép tính chi an toàn duy nhất của hệ thống; chưa tính được (thiếu dữ liệu) thì bỏ qua phép so này.
+        var safe = await SafeSpendAsync(command.UserId, ct);
+        var monthFree = safe?.TodayCents is null ? (long?)null : Math.Max(0, safe.MonthRemainingCents);
 
         var input = new PurchaseVerdictInput(
             today, purchaseDate, command.AmountCents, user.LowBalanceThresholdCents ?? 0, period, days, incomeDates, horizon,
-            QualityOf(command, baseline, period, accounts, today, settings) with { PoorCoverageWarning = coverage is { IsPoor: true } ? coverage.Warning : null, SpendBasis = baseline.Basis },
+            // "Biết lịch thu nhập" là có kỳ nhận sau ngày mua, không phải kiểu kỳ xét: kỳ bị kéo dài tối thiểu vẫn là đã biết ngày lương.
+            QualityOf(command, baseline, period, accounts, today, settings) with { IncomeScheduleKnown = incomeDates.Any(d => d > purchaseDate), PoorCoverageWarning = coverage is { IsPoor: true } ? coverage.Warning : null, SpendBasis = baseline.Basis },
             await BudgetImpactAsync(command, purchaseDate, today, ct),
-            await PlanImpactAsync(command, purchaseDate, today, ct));
+            await PlanImpactAsync(command, purchaseDate, today, ct),
+            monthFree,
+            command.HorizonDays is null ? settings.PurchaseMinWindowDays : 0);
         var result = PurchaseVerdict.Evaluate(input);
 
         return new PurchaseCheckDto(
@@ -147,7 +165,27 @@ public class PurchaseCheckService : IPurchaseCheckService
         {
             DataCoverage = coverage,
             SpendBasis = baseline.Basis,
+            MonthFreeRemainingCents = monthFree,
         };
+    }
+
+    /// <summary>Chi an toàn chỉ phục vụ phép so tiền tự do của tháng: lỗi thì bỏ phép so (ghi log tên kiểu lỗi), không làm hỏng cả purchase-check (review PR #61, P2-5).</summary>
+    private async Task<SafeSpend.SafeSpendDto?> SafeSpendAsync(Guid userId, CancellationToken ct)
+    {
+        if (_safeSpend is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _safeSpend.GetAsync(userId, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger?.LogWarning("Safe-spend unavailable for purchase check, month-free comparison skipped ({ErrorType})", ex.GetType().Name);
+            return null;
+        }
     }
 
     private static DateOnly Validate(PurchaseCheckCommand command, ForecastSettings settings, DateOnly today)

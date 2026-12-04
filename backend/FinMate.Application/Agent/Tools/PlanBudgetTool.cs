@@ -117,7 +117,7 @@ public sealed class PlanBudgetTool(IFinancialDataSource source, ISystemConfigPro
             }
 
             evidence.Add(Money($"alloc_{position}", key, amount, EvidenceSource.Estimated, text));
-            actions.Add(new SuggestedActionDto(SuggestedActionKinds.SetBudgetLimit, $"Đặt hạn mức {name} {LocalTemplateComposer.FormatVnd(amount)} mỗi tháng", amount, null, slug, name, [$"alloc_{position}"]));
+            actions.Add(new SuggestedActionDto(SuggestedActionKinds.SetBudgetLimit, $"Đặt hạn mức {name} {LocalTemplateComposer.FormatVnd(amount)} mỗi tháng", amount, null, slug, name, [$"alloc_{position}"], BundleKey: "plan_budget"));
         }
 
         evidence.Add(new Evidence(

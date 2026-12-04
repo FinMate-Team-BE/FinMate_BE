@@ -245,6 +245,17 @@ public sealed class OpsTicketService : IOpsTicketService
         }
 
         await _audit.LogAsync(AuditEvents.OpsTicketStatusChanged, actor.Id, ip, new { ticketId, from = previous.ToString(), to = status.ToString() }, ct);
+
+        // Ca đã chuyển cấp thì chỉ Manager đổi được trạng thái: người phụ trách (thường chính là người chuyển cấp) cần biết kết quả.
+        if (_notifications is not null && previous == SupportTicketStatus.Escalated && ticket.AssigneeUserId is { } assignee && assignee != actor.Id)
+        {
+            await _notifications.NotifyUserAsync(
+                OpsNotificationType.TicketEscalationHandled, assignee,
+                "Ca bạn chuyển cấp đã được xử lý",
+                $"Manager vừa đổi trạng thái một yêu cầu hỗ trợ mức ưu tiên {ticket.Priority} mà bạn đã chuyển cấp.",
+                "SupportTicket", ticket.Id, ct);
+        }
+
         return await DetailAsync(ticketId, ct);
     }
 

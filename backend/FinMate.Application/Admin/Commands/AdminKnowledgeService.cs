@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FinMate.Domain.Enums;
 using System.Text.Json.Nodes;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -54,8 +55,24 @@ public sealed partial class AdminKnowledgeService(
     IAuditLogService audit,
     IKnowledgeReviewRepository? reviews = null,
     IOpsAccessService? access = null,
-    ILogger<AdminKnowledgeService>? logger = null) : IAdminKnowledgeService
+    ILogger<AdminKnowledgeService>? logger = null,
+    IOpsNotificationService? notifications = null) : IAdminKnowledgeService
 {
+    private Task NotifyPendingAsync(Guid documentId, Guid authorId, CancellationToken ct)
+        => notifications is null
+            ? Task.CompletedTask
+            : notifications.NotifyCapabilityAsync(
+                OpsNotificationType.DraftPendingReview, OpsCapability.ApproveAgentContent, "Có bản nháp chờ duyệt",
+                "Có bản nháp tài liệu kho tri thức đang chờ duyệt.", "KnowledgeDocument", documentId, new[] { authorId }, ct);
+
+    private Task NotifyDecidedAsync(Guid documentId, KnowledgeReview? review, bool approved, CancellationToken ct)
+        => notifications is null || review?.SubmittedBy is not { } author
+            ? Task.CompletedTask
+            : notifications.NotifyUserAsync(
+                OpsNotificationType.DraftDecided, author, "Bản nháp của bạn có kết quả",
+                approved ? "Bản nháp tài liệu kho tri thức của bạn đã được duyệt." : "Bản nháp tài liệu kho tri thức của bạn đã bị từ chối.",
+                "KnowledgeDocument", documentId, ct);
+
     private const string Area = AiRulesRequest.KnowledgeArea;
     private const int MinNoteLength = 3;
     private const int MaxNoteLength = 1000;
@@ -76,6 +93,11 @@ public sealed partial class AdminKnowledgeService(
         }
 
         await audit.LogAsync(AuditEvents.AdminKnowledgeSubmitted, adminId, ip, new { DocumentId = documentId?.ToString(), Chunks = IntOf(result, "chunks") }, ct);
+        if (documentId is { } submitted)
+        {
+            await NotifyPendingAsync(submitted, adminId, ct); // audit trước, chuông sau (review PR #61, P2-1)
+        }
+
         return result;
     }
 
@@ -84,6 +106,7 @@ public sealed partial class AdminKnowledgeService(
         var review = await RequireDecidableAsync(adminId, documentId, ct);
         var result = await TransitionAsync(adminId, documentId, "approve", AuditEvents.AdminKnowledgeApproved, ip, ct, review?.SubmittedBy);
         await RecordDecisionAsync(documentId, review, KnowledgeReviewStatus.Approved, adminId, null, ct);
+        await NotifyDecidedAsync(documentId, review, approved: true, ct);
         return result;
     }
 
@@ -99,6 +122,7 @@ public sealed partial class AdminKnowledgeService(
         // "reject" ở AI Service chỉ nhận Draft (kiểm dưới FOR UPDATE); "retire" thì gỡ cả tài liệu đã duyệt, nên từ chối không bao giờ đi đường đó.
         var result = await TransitionAsync(adminId, documentId, "reject", AuditEvents.AdminKnowledgeRejected, ip, ct, review?.SubmittedBy);
         await RecordDecisionAsync(documentId, review, KnowledgeReviewStatus.Rejected, adminId, clean, ct);
+        await NotifyDecidedAsync(documentId, review, approved: false, ct);
         return result;
     }
 

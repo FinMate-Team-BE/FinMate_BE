@@ -183,7 +183,28 @@ public sealed class SupportTicketService : ISupportTicketService
 
         ticket.UpdatedAt = now;
         await _support.SaveChangesAsync(ct);
+        await NotifyCustomerReplyAsync(ticket, userId, ct);
         return await DetailAsync(ticket, ct);
+    }
+
+    /// <summary>Không có chữ của khách: chỉ nói ca nào có tin mới. Ca đã có người phụ trách thì chỉ người đó nhận; chưa ai nhận thì những người xử lý được ca. Các tin chưa đọc của cùng ca gộp thành một dòng.</summary>
+    private async Task NotifyCustomerReplyAsync(SupportTicket ticket, Guid customerId, CancellationToken ct)
+    {
+        if (_opsNotifications is null)
+        {
+            return;
+        }
+
+        const string title = "Khách vừa nhắn thêm";
+        var body = $"Khách vừa trả lời trong một yêu cầu hỗ trợ mức ưu tiên {ticket.Priority}.";
+        if (ticket.AssigneeUserId is { } assignee)
+        {
+            await _opsNotifications.NotifyUserAsync(OpsNotificationType.TicketCustomerReply, assignee, title, body, "SupportTicket", ticket.Id, ct);
+            return;
+        }
+
+        await _opsNotifications.NotifyCapabilityAsync(
+            OpsNotificationType.TicketCustomerReply, OpsCapability.HandleTickets, title, body, "SupportTicket", ticket.Id, new[] { customerId }, ct);
     }
 
     public async Task<SupportAttachmentDto> AddAttachmentAsync(Guid userId, Guid ticketId, Guid messageId, byte[] content, CancellationToken ct = default)
@@ -277,6 +298,16 @@ public sealed class SupportTicketService : ISupportTicketService
         ticket.Rating = rating;
         ticket.UpdatedAt = DateTimeOffset.UtcNow;
         await _support.SaveChangesAsync(ct);
+        if (rating <= 2 && _opsNotifications is not null)
+        {
+            // Không kèm nội dung ca hay tên khách; người điều phối mở ca để xem.
+            await _opsNotifications.NotifyCapabilityAsync(
+                OpsNotificationType.LowRating, OpsCapability.ManageTickets,
+                "Khách đánh giá thấp một ca hỗ trợ",
+                $"Một ca hỗ trợ vừa nhận {rating} sao. Mở ca để xem cách đã xử lý.",
+                "SupportTicket", ticket.Id, null, ct);
+        }
+
         return SupportMapper.ToCustomerDto(ticket);
     }
 
