@@ -149,6 +149,9 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
 
         json.Should().NotContain(removed.Id.ToString()).And.NotContain(changed.Id.ToString()).And.NotContain(heir.Id.ToString());
         json.Should().Contain("MemberRemoved").And.Contain("OwnershipTransferred");
+        var myInvitations = await WithDbAsync(db => db.GroupInvitations.Where(i => i.GroupId == groupId && i.CreatedByUserId == owner.Id).Select(i => i.Id).ToListAsync());
+        myInvitations.Should().HaveCount(3);
+        myInvitations.Should().AllSatisfy(id => json.Should().Contain(id.ToString(), "id lời mời của chính người xuất vẫn giữ"));
     }
 
     // ---------- G5 ----------

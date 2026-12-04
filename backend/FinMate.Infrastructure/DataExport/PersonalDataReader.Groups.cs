@@ -9,6 +9,19 @@ namespace FinMate.Infrastructure.DataExport;
 /// </summary>
 public sealed partial class PersonalDataReader
 {
+    /// <summary>
+    /// Phase 106 (G4): loại hoạt động mà <c>SubjectId</c> là một user id (xem nơi gọi <c>GroupService.NewActivity</c>). Thêm loại mới trỏ
+    /// tới người thì phải thêm vào đây, nếu không gói dữ liệu sẽ lộ id của người khác.
+    /// </summary>
+    internal static readonly Domain.Enums.GroupActivityType[] UserSubjectActivities =
+    [
+        Domain.Enums.GroupActivityType.MemberJoined,
+        Domain.Enums.GroupActivityType.MemberLeft,
+        Domain.Enums.GroupActivityType.MemberRemoved,
+        Domain.Enums.GroupActivityType.MemberUpdated,
+        Domain.Enums.GroupActivityType.OwnershipTransferred,
+    ];
+
     private async Task<PackageSection> GroupsAsync(Guid userId, CancellationToken ct)
     {
         var memberships = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId).OrderBy(m => m.JoinedAt).ToListAsync(ct);
@@ -63,10 +76,10 @@ public sealed partial class PersonalDataReader
             fundEntries = await FundEntriesAsync(userId, groupId, ct),
             invitations = await InvitationsAsync(userId, groupId, ct),
             approvals = await ApprovalsAsync(userId, groupId, ct),
-            // Phase 106 (G4): SubjectId của MemberRemoved / MemberUpdated / OwnershipTransferred là user id của người khác. Chỉ giữ khi là chính
-            // user; mọi trường hợp khác để null, giữ loại hoạt động và thời điểm.
+            // Phase 106 (G4): với các loại trong UserSubjectActivities, SubjectId là user id. Bỏ nó khi đó là người khác; id lời mời, quỹ,
+            // danh mục, hoá đơn… giữ nguyên.
             activity = await db.GroupActivities.AsNoTracking().Where(a => a.GroupId == groupId && a.ActorUserId == userId).OrderBy(a => a.CreatedAt)
-                .Select(a => new { type = a.Type, subjectId = a.SubjectId == userId ? a.SubjectId : null, createdAt = a.CreatedAt }).ToListAsync(ct),
+                .Select(a => new { type = a.Type, subjectId = UserSubjectActivities.Contains(a.Type) && a.SubjectId != userId ? null : a.SubjectId, createdAt = a.CreatedAt }).ToListAsync(ct),
         };
     }
 
