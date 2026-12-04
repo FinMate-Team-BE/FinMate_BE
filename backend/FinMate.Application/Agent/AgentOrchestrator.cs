@@ -113,6 +113,7 @@ public sealed class AgentOrchestrator(
         var slots = new Dictionary<string, string>(state?.Slots ?? []);
         string? insufficient = null;
         var run = 0;
+        var ran = new HashSet<string>(StringComparer.Ordinal);   // (công cụ, tham số chuẩn hóa) đã chạy thành công trong lượt này
         for (var replan = 0; ; replan++)
         {
             if (plan.RefusalText is not null)
@@ -128,12 +129,19 @@ public sealed class AgentOrchestrator(
             var rejected = new List<AgentPlanFeedback>();
             foreach (var step in plan.Steps.Take(AgentLimits.MaxPlanSteps))
             {
+                var stepKey = AgentRuns.StepKey(step.Tool, step.Args);
+                if (ran.Contains(stepKey))
+                {
+                    continue; // đã có kết quả của đúng bước này (lượt cuối review PR #61, N1)
+                }
+
                 var result = await tools.ExecuteAsync(context, step.Tool, step.Args, ct);
                 trace.Steps.Add((step.Tool, result.Status.ToString()));
                 switch (result.Status)
                 {
                     case ToolStatus.Ok:
                         AgentRuns.Merge(++run, result.Evidence, result.Actions, evidence, actions); // mỗi lần chạy có gói và bằng chứng riêng (review PR #61, P1-1)
+                        ran.Add(stepKey);
                         usedUserData |= !NonUserDataTools.Contains(step.Tool);
                         Remember(slots, step);
                         break;

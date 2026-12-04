@@ -25,12 +25,18 @@ public class AgentPlanRunsTests
 
     private static JsonElement Args(object args) => JsonDocument.Parse(JsonSerializer.Serialize(args)).RootElement.Clone();
 
-    private sealed class FakeAi(params AgentPlanStep[] steps) : IAgentAiClient
+    /// <summary>Lần gọi lập kế hoạch thứ i trả <c>plans[i]</c> (hết danh sách thì lặp bản cuối).</summary>
+    private sealed class FakeAi(IReadOnlyList<AgentPlanStep[]> plans) : IAgentAiClient
     {
+        private int _calls;
+
         public Task<AgentGateResult> GateAsync(string text, CancellationToken ct = default) => Task.FromResult(new AgentGateResult(true, "finance_cue", null));
 
         public Task<AgentPlanResult> PlanAsync(AgentPlanRequest request, CancellationToken ct = default)
-            => Task.FromResult(new AgentPlanResult(steps[0].Tool, steps, null, null));
+        {
+            var steps = plans[Math.Min(_calls++, plans.Count - 1)];
+            return Task.FromResult(new AgentPlanResult(steps[0].Tool, steps, null, null));
+        }
 
         public Task<AgentComposeResult> ComposeAsync(string question, IReadOnlyList<Evidence> evidence, bool skipVerifier = false, CancellationToken ct = default)
             => Task.FromResult(new AgentComposeResult([new AgentClaim("Đây là hai kế hoạch.", [evidence[0].Id])], false, false, null));
@@ -55,18 +61,23 @@ public class AgentPlanRunsTests
         public Task<string?> GetDeleteAsync(string key, CancellationToken ct = default) => Task.FromResult<string?>(null);
     }
 
-    private static Task<AgentAnswerDto> AskAsync(params AgentPlanStep[] steps)
+    private static readonly CategorySpendVnd[] TwoCategories =
+        [new CategorySpendVnd("food", "Ăn uống", 9_000_000), new CategorySpendVnd("shopping", "Mua sắm", 3_000_000)];
+
+    private static Task<AgentAnswerDto> AskAsync(params AgentPlanStep[] steps) => AskPlansAsync(TwoCategories, null, steps);
+
+    private static Task<AgentAnswerDto> AskPlansAsync(IReadOnlyList<CategorySpendVnd> categories, IAgentTool? extraTool, params AgentPlanStep[][] plans)
     {
-        var source = new InMemoryFinancialDataSource(Income, Spend, 0, null,
-            [new CategorySpendVnd("food", "Ăn uống", 9_000_000), new CategorySpendVnd("shopping", "Mua sắm", 3_000_000)]);
+        var source = new InMemoryFinancialDataSource(Income, Spend, 0, null, categories);
         var goals = new Mock<ISavingGoalRepository>();
         goals.Setup(g => g.GetListForUserAsync(It.IsAny<Guid>(), SavingGoalStatus.Active, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var config = new Mock<ISystemConfigProvider>();
         config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(1, new SystemConfigDocument(), null));
         var preliminary = new PreliminaryCapacityService(Mock.Of<IUserRepository>(), Mock.Of<IUserMethodService>(), Mock.Of<ISurveyRepository>(), config.Object);
-        var registry = new ToolRegistry([new GoalPlanTool(source, goals.Object, preliminary, config.Object), new PlanBudgetTool(source, config.Object)]);
+        IAgentTool[] tools = [new GoalPlanTool(source, goals.Object, preliminary, config.Object), new PlanBudgetTool(source, config.Object)];
+        var registry = new ToolRegistry(extraTool is null ? tools : [.. tools, extraTool]);
         var orchestrator = new AgentOrchestrator(
-            new FakeAi(steps), new ToolExecutor(registry), new IncomeHistory(source), new ConversationStore(new NoCache()), new AgentTraceContext(), () => Now,
+            new FakeAi(plans), new ToolExecutor(registry), new IncomeHistory(source), new ConversationStore(new NoCache()), new AgentTraceContext(), () => Now,
             config: config.Object);
         return orchestrator.AskAsync(Guid.NewGuid(), "kế hoạch giúp mình");
     }
@@ -128,5 +139,67 @@ public class AgentPlanRunsTests
 
         answer.Evidence.Count(e => e.Key == "income").Should().Be(1, "thu nhập giống hệt ở hai lần chạy là một bằng chứng");
         answer.Evidence.Count(e => e.Key == "save").Should().Be(2, "số tiết kiệm khác nhau là hai bằng chứng");
+    }
+
+    private static readonly JsonElement GoalA = Args(new { target_vnd = 2_000_000_000L, months = 36 });
+    private static readonly JsonElement GoalAReordered = JsonDocument.Parse("""{"months":36,"target_vnd":2000000000}""").RootElement.Clone();
+    private static readonly JsonElement BadGoal = Args(new { target_vnd = 2_000_000_000L, months = 0 });   // months < 1: bị từ chối, buộc lập kế hoạch lại
+
+    private static void NoDuplicateButtons(AgentAnswerDto answer)
+        => answer.SuggestedActions.Select(a => (a.Kind, a.Date, a.AmountVnd, a.CategorySlug)).Should().OnlyHaveUniqueItems("không có nút trùng chiếm chỗ");
+
+    /// <summary>Lượt cuối review PR #61 (N1): lập kế hoạch lại sau một bước bị từ chối thường lặp lại bước đã chạy được. Cùng công cụ và cùng tham số thì không là lần chạy mới.</summary>
+    [Fact]
+    public async Task AReplanRepeatingAGoalPlanWithTheSameArguments_IsOneBundle_WithoutDuplicateButtons()
+    {
+        var answer = await AskPlansAsync(TwoCategories, null,
+            [new AgentPlanStep("goal_plan", GoalA), new AgentPlanStep("goal_plan", BadGoal)],
+            [new AgentPlanStep("goal_plan", GoalAReordered)]);
+
+        answer.Bundles.Should().ContainSingle();
+        NoDuplicateButtons(answer);
+        answer.Evidence.Should().NotContain(e => e.Id.Contains('~'), "không có lần chạy thứ hai");
+    }
+
+    [Fact]
+    public async Task AReplanRepeatingABudgetPlanOfSixGroups_KeepsAllSixButtons_AndNoDuplicatesInTheCap()
+    {
+        CategorySpendVnd[] six =
+        [
+            new("food", "Ăn uống", 9_000_000), new("shopping", "Mua sắm", 6_000_000), new("transport", "Di chuyển", 5_000_000),
+            new("bills", "Hóa đơn", 4_000_000), new("health", "Sức khỏe", 3_000_000), new("entertainment", "Giải trí", 2_000_000),
+        ];
+        var budget = new AgentPlanStep("plan_budget", Args(new { save_vnd = 2_000_000, income_vnd = 20_000_000 }));
+
+        var answer = await AskPlansAsync(six, null, [budget, new AgentPlanStep("goal_plan", BadGoal)], [budget]);
+
+        answer.SuggestedActions.Should().HaveCount(6);
+        NoDuplicateButtons(answer);
+        answer.Bundles.Should().ContainSingle().Which.ActionIndexes.Should().HaveCount(6);
+    }
+
+    /// <summary>
+    /// Lượt cuối review PR #61 (N2): một lần chạy trả hai bằng chứng cùng id mà khác số. Trước đây bản sau bị đổi tên và MỌI thẻ của lần chạy bị trỏ sang bản sau.
+    /// Nay giữ bản đầu (như main) và thẻ trỏ vào nó.
+    /// </summary>
+    [Fact]
+    public async Task ARunReturningTheSameIdTwice_KeepsTheFirst_AndItsCardPointsToIt()
+    {
+        var answer = await AskPlansAsync(TwoCategories, new DuplicateIdTool(), [new AgentPlanStep("dup_ids", Args(new { }))]);
+
+        answer.Evidence.Should().ContainSingle(e => e.Id.StartsWith("limit", StringComparison.Ordinal)).Which.ValueVnd.Should().Be(1_000_000);
+        answer.SuggestedActions.Should().ContainSingle().Which.EvidenceIds.Should().Equal("limit");
+    }
+
+    private sealed class DuplicateIdTool : IAgentTool
+    {
+        public ToolSpec Spec { get; } = new("dup_ids", "Trả hai bằng chứng cùng id.", []);
+
+        public Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
+            => Task.FromResult(ToolResult.Ok(
+                [Money("limit", 1_000_000), Money("limit", 2_000_000)],
+                [new SuggestedActionDto(SuggestedActionKinds.SetBudgetLimit, "Đặt hạn mức", 1_000_000, null, "food", "Ăn uống", ["limit"])]));
+
+        private static Evidence Money(string id, long value) => new(id, id, value, "Hạn mức", "VND", EvidenceSource.Estimated, Now, 0.9);
     }
 }
