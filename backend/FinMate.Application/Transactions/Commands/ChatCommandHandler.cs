@@ -6,6 +6,7 @@ using FinMate.Application.Common.Models;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FluentValidation;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Application.Transactions.Commands;
 
@@ -48,6 +49,7 @@ public class ChatCommandHandler : IChatCommandHandler
     private readonly Loans.ILoanService? _loans;  // null: không tìm khoản vay cho câu trả nợ, giữ giao dịch thu/chi như cũ
     private readonly Duplicates.IDuplicateDetector? _duplicates;
     private readonly ClientRequestReplay? _replay;  // null (test cũ dựng tay): không chặn gửi lại trước khi gọi AI
+    private readonly ILogger<ChatCommandHandler>? _logger;
     private readonly Subscriptions.FeatureTurn? _turn;  // null (test cũ dựng tay): không đếm lượt  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
 
     public ChatCommandHandler(
@@ -64,8 +66,10 @@ public class ChatCommandHandler : IChatCommandHandler
         Duplicates.IDuplicateDetector? duplicates = null,
         Loans.ILoanService? loans = null,
         ClientRequestReplay? replay = null,
-        Subscriptions.FeatureTurn? turn = null)
+        Subscriptions.FeatureTurn? turn = null,
+        ILogger<ChatCommandHandler>? logger = null)
     {
+        _logger = logger;
         _turn = turn;
         _replay = replay;
         _loans = loans;
@@ -134,6 +138,14 @@ public class ChatCommandHandler : IChatCommandHandler
         if (parsed.Item is { Operation: "repay" } repay && await TryRepayAsync(command, parsed, repay, ct) is { } repayResult)
         {
             return repayResult;
+        }
+
+        if (parsed.Item is { } unknown && unknown.Operation != "repay" && !ChatItemOperations.IsAllowed(unknown.Kind, unknown.Operation))
+        {
+            // Lệnh app không biết thì không chuyển xuống (app từng hiểu operation lạ là "đổi số tiền mục vừa tạo"). Câu chữ của ai-service có thể nói như
+            // thể việc đã làm, nên thay bằng câu cố định. Log chỉ có loại và operation, không có tin nhắn.
+            _logger?.LogWarning("Chat item command dropped: kind {Kind}, operation {Operation} not supported", ChatItemOperations.ForLog(unknown.Kind), ChatItemOperations.ForLog(unknown.Operation));
+            return new ChatResultDto(ChatActions.Reply, parsed.Intent, ChatItemOperations.UnsupportedReply, null, null, null);
         }
 
         if (parsed.Item is { } item && item.Operation != "repay")
