@@ -183,8 +183,7 @@ public static class PurchaseVerdict
             conservative,
             Math.Max(0, -after.AfterCents),
             // Chỉ đưa "mức tối đa" khi chi hằng ngày học từ chi tiêu thật: trên ước lượng thô, con số này gần bằng cả số dư và dễ bị đọc là tiêu tới đó vẫn an toàn.
-            // Không đặt vùng đệm thì "mức tối đa" gần bằng cả số dư, cũng không đưa.
-            buffer > 0 && input.Quality.SpendBasis == SpendingBaseline.BasisHistory ? MaxAffordable(input, buffer) : null,
+            input.Quality.SpendBasis == SpendingBaseline.BasisHistory ? MaxAffordable(input, buffer) : null,
             needsAlternatives ? EarliestSafeDate(input, buffer) : null,
             warnings);
     }
