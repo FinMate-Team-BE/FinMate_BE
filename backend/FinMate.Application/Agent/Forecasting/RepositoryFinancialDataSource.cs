@@ -34,7 +34,7 @@ public sealed class RepositoryFinancialDataSource(
         => loans is null
             ? []
             : (await loans.ListOpenAsync(userId, ct)).Where(l => l.PrincipalCents > l.RepaidCents)
-                .Select(l => new LoanVnd(l.Direction, l.PrincipalCents - l.RepaidCents, l.DueDate)).ToList();
+                .Select(l => new LoanVnd(l.Id, l.Direction, l.PrincipalCents - l.RepaidCents, l.DueDate)).ToList();
 
     public async Task<MonthlySeries> GetMonthlySeriesAsync(Guid userId, int months, DateTimeOffset now, CancellationToken ct = default)
     {

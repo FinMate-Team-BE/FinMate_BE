@@ -13,6 +13,7 @@ namespace FinMate.Tests.Unit.Application.Agent;
 public class GetLoansToolTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 15, 9, 0, 0, TimeSpan.FromHours(7));
+    private static readonly ISystemConfigProvider Config = Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(1, new FinMate.Application.Admin.SystemConfig.SystemConfigDocument(), null)));
     private static readonly JsonElement NoArgs = JsonDocument.Parse("{}").RootElement;
 
     private sealed class Source(IReadOnlyList<LoanVnd> debts) : IFinancialDataSource
@@ -29,10 +30,10 @@ public class GetLoansToolTests
     {
         var tool = new GetLoansTool(new Source(
         [
-            new LoanVnd(LoanDirection.Borrow, 3_000_000, new DateOnly(2026, 11, 25)),
-            new LoanVnd(LoanDirection.Lend, 1_000_000, new DateOnly(2026, 11, 10)),
-            new LoanVnd(LoanDirection.Lend, 500_000, null),
-        ]));
+            new LoanVnd(Guid.NewGuid(), LoanDirection.Borrow, 3_000_000, new DateOnly(2026, 11, 25)),
+            new LoanVnd(Guid.NewGuid(), LoanDirection.Lend, 1_000_000, new DateOnly(2026, 11, 10)),
+            new LoanVnd(Guid.NewGuid(), LoanDirection.Lend, 500_000, null),
+        ]), Config);
 
         var result = await tool.RunAsync(new ToolContext(Guid.NewGuid(), Now), NoArgs);
 
@@ -50,7 +51,7 @@ public class GetLoansToolTests
     [Fact]
     public async Task NoOpenLoan_IsInsufficientData()
     {
-        var result = await new GetLoansTool(new Source([])).RunAsync(new ToolContext(Guid.NewGuid(), Now), NoArgs);
+        var result = await new GetLoansTool(new Source([]), Config).RunAsync(new ToolContext(Guid.NewGuid(), Now), NoArgs);
 
         result.Status.Should().Be(ToolStatus.InsufficientData);
         result.Code.Should().Be("no_open_loans");
@@ -71,7 +72,7 @@ public class GetLoansToolTests
         ]);
         var source = new RepositoryFinancialDataSource(Mock.Of<IReportRepository>(), Mock.Of<IFinancialAccountRepository>(), Mock.Of<IUserRepository>(), debts.Object);
 
-        var result = await new GetLoansTool(source).RunAsync(new ToolContext(userId, Now), NoArgs);
+        var result = await new GetLoansTool(source, Config).RunAsync(new ToolContext(userId, Now), NoArgs);
 
         JsonSerializer.Serialize(result).Should().NotContain("Bí Mật").And.NotContain("Nguyễn").And.NotContain("Cho ");
         result.Evidence.Single(e => e.Id == "loans_owed_to_me").ValueVnd.Should().Be(700_000);
@@ -80,9 +81,40 @@ public class GetLoansToolTests
     [Fact]
     public void TheToolIsOnTheAllowlist_AndTakesNoArguments()
     {
-        var tool = new GetLoansTool(new Source([]));
+        var tool = new GetLoansTool(new Source([]), Config);
 
         new ToolRegistry([tool]).Allowlist.Should().Contain("get_loans");
         tool.Spec.Args.Should().BeEmpty();
+    }
+
+    // ---- thẻ ghi trả nợ ----
+
+    [Fact]
+    public async Task BorrowLoan_AddsRepayCardForSoonestDue()
+    {
+        var soonest = Guid.NewGuid();
+        var result = await new GetLoansTool(new Source(
+        [
+            new LoanVnd(Guid.NewGuid(), LoanDirection.Borrow, 2_000_000, new DateOnly(2027, 1, 10)),
+            new LoanVnd(soonest, LoanDirection.Borrow, 1_000_000, new DateOnly(2027, 1, 5)),
+            new LoanVnd(Guid.NewGuid(), LoanDirection.Lend, 9_000_000, new DateOnly(2026, 12, 1)),
+        ]), Config).RunAsync(new ToolContext(Guid.NewGuid(), Now), NoArgs);
+
+        var action = result.Actions.Should().ContainSingle().Subject;
+        action.Kind.Should().Be(SuggestedActionKinds.RepayLoan);
+        action.TargetId.Should().Be(soonest.ToString());
+        action.AmountVnd.Should().Be(1_000_000);
+        var cited = result.Evidence.Single(e => e.Id == action.EvidenceIds.Single());
+        cited.ValueVnd.Should().Be(1_000_000);
+        cited.Id.Should().StartWith("loan_");
+    }
+
+    [Fact]
+    public async Task OnlyLendLoans_NoCard()
+    {
+        var result = await new GetLoansTool(new Source([new LoanVnd(Guid.NewGuid(), LoanDirection.Lend, 1_000_000, null)]), Config)
+            .RunAsync(new ToolContext(Guid.NewGuid(), Now), NoArgs);
+
+        result.Actions.Should().BeNullOrEmpty();
     }
 }

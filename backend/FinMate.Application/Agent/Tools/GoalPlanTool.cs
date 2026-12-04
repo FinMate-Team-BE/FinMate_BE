@@ -22,6 +22,7 @@ public sealed class GoalPlanTool(
     IFinancialDataSource source, ISavingGoalRepository goals, PreliminaryCapacityService preliminary, ISystemConfigProvider config) : IAgentTool
 {
     private const int Alternatives = 2;
+    private const string GoalCutBundle = "goal_cut";
     private const int MonthsPerYear = 12;
 
     public ToolSpec Spec { get; } = new(
@@ -216,10 +217,28 @@ public sealed class GoalPlanTool(
         {
             // số trên nút "Đặt hạn mức" cũng phải có trong "Vì sao?": mọi số tiền trên thẻ đều có bằng chứng
             evidence.Add(Money(context.Now, "cut_limit", limit, EvidenceSource.Estimated, Text(t, "cut_limit", ("category", top.Name), ("percent", percent))));
+            // Kế hoạch cắt giảm bấm một lần: tạo mục tiêu đúng hạn có cắt giảm + đặt hạn mức. Đã có nút tạo mục tiêu cùng hạn (phương án kéo dài) thì dùng chính nút đó;
+            // người dùng đã có mục tiêu cùng số tiền (thẻ đổi hạn) thì không gộp, các nút lẻ vẫn còn.
+            var deadline = today.AddMonths(n).ToString("yyyy-MM-dd");
+            var same = actions.FindIndex(a => a.Kind == SuggestedActionKinds.CreateGoal && a.Date == deadline);
+            string? bundle = null;
+            if (same >= 0)
+            {
+                actions[same] = actions[same] with { BundleKey = GoalCutBundle };
+                bundle = GoalCutBundle;
+            }
+            else if (!actions.Any(a => a.Kind == SuggestedActionKinds.ChangeGoalDeadline))
+            {
+                actions.Add(new SuggestedActionDto(
+                    SuggestedActionKinds.CreateGoal, Text(t, "action_create_goal", ("duration", Years(n, t)), ("monthly", LocalTemplateComposer.FormatVnd(monthly))),
+                    target, deadline, null, null, ["cut_horizon_monthly"], BundleKey: GoalCutBundle));
+                bundle = GoalCutBundle;
+            }
+
             actions.Add(new SuggestedActionDto(
                 SuggestedActionKinds.SetBudgetLimit,
                 Text(t, "action_cut_limit", ("category", top.Name), ("limit", LocalTemplateComposer.FormatVnd(limit)), ("duration", Years(n, t))),
-                limit, null, top.Slug, top.Name, ["cut_limit", "cut_saving", "cut_horizon_monthly"]));
+                limit, null, top.Slug, top.Name, ["cut_limit", "cut_saving", "cut_horizon_monthly"], BundleKey: bundle));
         }
     }
 

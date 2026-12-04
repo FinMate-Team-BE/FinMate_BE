@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Agent;
+using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.FinanceMethods;
 using FinMate.Application.Forecasting;
@@ -415,6 +416,23 @@ public class ManagementToolsTests
     public void YearsReadsNaturally(int months, string text)
     {
         GoalPlanTool.Years(months).Should().Be(text);
+    }
+
+    [Fact]
+    public async Task TheCutPlanIsOneBundle_CreateGoalAtTheCutHorizonPlusTheLimit()
+    {
+        _categories = [new CategorySpendVnd("food", "Ăn uống", 9_000_000), new CategorySpendVnd("shopping", "Mua sắm", 3_000_000)];
+
+        var result = await GoalPlan(Income, Spend).RunAsync(Context, Args(new { target_vnd = 2_000_000_000L, months = 36 }));
+
+        var bundled = result.Actions!.Where(a => a.BundleKey == "goal_cut").ToList();
+        bundled.Select(a => a.Kind).Should().BeEquivalentTo([SuggestedActionKinds.CreateGoal, SuggestedActionKinds.SetBudgetLimit]);
+        var goal = bundled.Single(a => a.Kind == SuggestedActionKinds.CreateGoal);
+        goal.AmountVnd.Should().Be(2_000_000_000L);
+        var monthly = result.Evidence.Single(e => e.Id == "cut_horizon_monthly").ValueVnd!.Value;
+        var months = (int)Math.Ceiling(2_000_000_000d / monthly);
+        goal.Date.Should().Be(VietnamTime.DateOf(Context.Now).AddMonths(months).ToString("yyyy-MM-dd"));
+        result.Actions!.Count(a => a.Kind == SuggestedActionKinds.CreateGoal && a.Date == goal.Date).Should().Be(1, "không có hai nút tạo cùng một mục tiêu");
     }
 
     [Fact]

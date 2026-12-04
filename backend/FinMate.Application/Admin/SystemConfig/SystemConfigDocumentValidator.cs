@@ -28,6 +28,8 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         RuleFor(x => x.Monitoring).NotNull().SetValidator(new MonitoringValidator());
         RuleFor(x => x.OpsNotifications).NotNull().SetValidator(new OpsNotificationsValidator());
         RuleFor(x => x.Agent).NotNull();
+        RuleFor(x => x.Agent.EmergencyFundMonths).InclusiveBetween(0, 12).When(x => x.Agent is not null).WithMessage("Số tháng của quỹ khẩn cấp phải từ 0 đến 12.");
+        RuleFor(x => x.Agent.EmergencyFundHorizonMonths).InclusiveBetween(1, 60).When(x => x.Agent is not null).WithMessage("Hạn của quỹ khẩn cấp phải từ 1 đến 60 tháng.");
         RuleFor(x => x.Agent.CutSuggestionPercent).InclusiveBetween(0, 50).When(x => x.Agent is not null)
             .WithMessage("Mức giảm chi giả định của gợi ý cắt giảm phải từ 0 đến 50 phần trăm.");
         RuleFor(x => x.Agent.SurveySavingShare).NotNull()

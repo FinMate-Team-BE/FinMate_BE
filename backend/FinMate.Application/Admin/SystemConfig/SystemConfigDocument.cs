@@ -808,6 +808,15 @@ public sealed record AgentSettings
     public int CutSuggestionPercent { get; init; } = 10;
 
     /// <summary>
+    /// Số tháng chi tiêu cao (Q90) của quỹ khẩn cấp: <c>runway</c> / <c>stress_test</c> thấy số dư đủ sống ít hơn chừng này tháng thì gợi ý thẻ tạo mục tiêu quỹ khẩn cấp
+    /// (khi chưa có mục tiêu đang hoạt động cùng tên). 0 = tắt gợi ý; admin chỉnh 0–12.
+    /// </summary>
+    public int EmergencyFundMonths { get; init; } = 3;
+
+    /// <summary>Hạn của mục tiêu quỹ khẩn cấp gợi ý: hôm nay + chừng này tháng (1–60).</summary>
+    public int EmergencyFundHorizonMonths { get; init; } = 12;
+
+    /// <summary>
     /// Ước tính sơ khảo "mỗi tháng dành được bao nhiêu % thu nhập" từ câu trả lời khảo sát ban đầu khi chưa có chi tiêu thật và cách quản lý đã chọn không có phần tiết kiệm:
     /// khóa <c>"mãCâuHỏi:mãĐápÁn"</c> → phần trăm 0–100 (vd <c>"month_end_balance:C"</c>). Nhiều câu có mức thì lấy mức thấp nhất. Mặc định RỖNG: admin nhập, code không giữ tỉ lệ nào.
     /// </summary>

@@ -234,6 +234,8 @@ public sealed class AgentOrchestrator(
 
         // Công cụ tra kho luôn trả TopK đoạn gần nhất, kể cả đoạn lạc đề: đoạn không câu hay nút nào trích thì không phải nguồn. Bằng chứng khác giữ nguyên.
         var cited = claims.SelectMany(c => c.EvidenceIds).Concat(actions.SelectMany(a => a.EvidenceIds)).ToHashSet();
+        var shown = actions.DistinctBy(a => (a.Kind, a.Date, a.AmountVnd, a.CategorySlug)).Take(AgentLimits.MaxSuggestedActions).ToList();
+        var texts = config is null ? null : (await config.GetAsync(ct)).Document.Agent.Texts;
 
         return new AgentAnswerDto(
             AgentStatus.Answered,
@@ -243,7 +245,8 @@ public sealed class AgentOrchestrator(
             VerdictOf(evidence),
             traceId,
             usedTemplate,
-            actions.DistinctBy(a => (a.Kind, a.Date, a.AmountVnd, a.CategorySlug)).Take(AgentLimits.MaxSuggestedActions).ToList());
+            shown,
+            AgentBundles.Build(shown, actions, texts));
     }
 
     private AgentPlanResult? DirectPlan(AgentGateResult gate)

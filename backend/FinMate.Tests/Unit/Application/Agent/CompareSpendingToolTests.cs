@@ -1,5 +1,7 @@
 using System.Text.Json;
+using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Agent;
+using FinMate.Application.Common.Interfaces;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -13,6 +15,8 @@ namespace FinMate.Tests.Unit.Application.Agent;
 public class CompareSpendingToolTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 8, 9, 0, 0, TimeSpan.FromHours(7));
+
+    private static readonly ISystemConfigProvider Config = Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new SystemConfigSnapshot(1, new SystemConfigDocument(), null)));
 
     private static JsonElement Args(object args) => JsonDocument.Parse(JsonSerializer.Serialize(args)).RootElement.Clone();
 
@@ -29,7 +33,7 @@ public class CompareSpendingToolTests
                 calls.Add((from, to));
                 return Task.FromResult(calls.Count == 1 ? current : previous);  // lần gọi đầu là kỳ hiện tại, lần hai là kỳ trước
             });
-        var result = await new CompareSpendingTool(source.Object).RunAsync(new ToolContext(Guid.NewGuid(), Now), Args(new { months }));
+        var result = await new CompareSpendingTool(source.Object, Config).RunAsync(new ToolContext(Guid.NewGuid(), Now), Args(new { months }));
         return (result, calls);
     }
 
@@ -109,10 +113,50 @@ public class CompareSpendingToolTests
     [InlineData(7)]
     public async Task RejectsMonthsOutsideOneToSix(int months)
     {
-        var executor = new ToolExecutor(new ToolRegistry([new CompareSpendingTool(Mock.Of<IFinancialDataSource>())]));
+        var executor = new ToolExecutor(new ToolRegistry([new CompareSpendingTool(Mock.Of<IFinancialDataSource>(), Config)]));
 
         var result = await executor.ExecuteAsync(new ToolContext(Guid.NewGuid(), Now), "compare_spending", Args(new { months }));
 
         result.Status.Should().NotBe(ToolStatus.Ok);
+    }
+
+    // ---- thẻ đặt hạn mức cho nhóm tăng mạnh nhất ----
+
+    [Fact]
+    public async Task BiggestRise_AddsBudgetLimitCard()
+    {
+        var (result, _) = await RunAsync([C("an-uong", 5_000_000), C("mua-sam", 1_200_000)], [C("an-uong", 3_000_000), C("mua-sam", 1_000_000)]);
+
+        var action = result.Actions.Should().ContainSingle().Subject;
+        action.Kind.Should().Be(SuggestedActionKinds.SetBudgetLimit);
+        action.CategorySlug.Should().Be("an-uong");
+        action.CategoryName.Should().Be("AN-UONG");
+        action.AmountVnd.Should().Be(3_000_000);
+        action.EvidenceIds.Should().Equal("compare_limit");
+        result.Evidence.Single(e => e.Id == "compare_limit").ValueVnd.Should().Be(3_000_000);
+    }
+
+    [Fact]
+    public async Task Months3_LimitIsMonthlyAverageRoundedDown()
+    {
+        var (result, _) = await RunAsync([C("an-uong", 12_000_000)], [C("an-uong", 9_100_000)], months: 3);
+
+        result.Actions!.Single().AmountVnd.Should().Be(3_033_000);
+    }
+
+    [Fact]
+    public async Task NoCategoryRose_NoCard()
+    {
+        var (result, _) = await RunAsync([C("an-uong", 2_000_000)], [C("an-uong", 3_000_000)]);
+
+        result.Actions.Should().BeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task RiseFromZero_NoCard()
+    {
+        var (result, _) = await RunAsync([C("an-uong", 5_000_000), C("mua-sam", 3_100_000)], [C("mua-sam", 3_000_000)]);
+
+        result.Actions.Should().BeNullOrEmpty(); // ăn uống tăng nhiều nhất nhưng kỳ trước = 0: không có mức cũ để đặt
     }
 }
