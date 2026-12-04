@@ -26,7 +26,7 @@ public sealed record GroupInvitationDto(
     string? JoinUrl = null);
 
 /// <param name="ExpiresAt">Null với mã tham gia chung của nhóm (không hết hạn).</param>
-/// <param name="FundBalanceCents">Tổng số dư các quỹ chưa lưu trữ; null khi nhóm chưa có quỹ nào.</param>
+/// <remarks>Phase 106 (M2): người chưa vào nhóm chỉ thấy tối thiểu để quyết định (tên, loại, biểu tượng, số thành viên, người mời); không có số dư quỹ.</remarks>
 public sealed record GroupInvitationPreviewDto(
     string GroupName,
     GroupType GroupType,
@@ -35,7 +35,6 @@ public sealed record GroupInvitationPreviewDto(
     DateTimeOffset? ExpiresAt,
     string? GroupIcon = null,
     int MemberCount = 0,
-    long? FundBalanceCents = null,
     GroupRole? InvitedByRole = null,
     string? Message = null);
 
@@ -85,7 +84,6 @@ public class GroupInvitationService : IGroupInvitationService
     private readonly IAuditLogService _audit;
     private readonly IValidator<CreateGroupInvitationCommand> _validator;
     private readonly IFinancialAccountRepository? _accounts;
-    private readonly IGroupFundRepository? _funds;
 
     public GroupInvitationService(
         IGroupRepository groups,
@@ -95,11 +93,9 @@ public class GroupInvitationService : IGroupInvitationService
         ISystemConfigProvider config,
         IAuditLogService audit,
         IValidator<CreateGroupInvitationCommand> validator,
-        IFinancialAccountRepository? accounts = null,
-        IGroupFundRepository? funds = null)
+        IFinancialAccountRepository? accounts = null)
     {
         _accounts = accounts;
-        _funds = funds;
         _groups = groups;
         _access = access;
         _users = users;
@@ -149,7 +145,7 @@ public class GroupInvitationService : IGroupInvitationService
             return ToDto(invitation) with { Token = token, JoinUrl = $"{settings.InviteLinkBaseUrl.TrimEnd('/')}/{token}" };
         }
 
-        var sent = await _email.SendAsync(invitation.Email, $"Lời mời tham gia nhóm \"{access.Group.Name}\" trên FinMate", InvitationEmailBody(access.Group.Name, token, settings.InvitationTtlDays), ct);
+        var sent = await _email.SendAsync(invitation.Email, InvitationEmailSubject, InvitationEmailBody(access.Group.Name, token, settings.InvitationTtlDays), ct);
         return ToDto(invitation) with { EmailSent = sent };
     }
 
@@ -206,16 +202,9 @@ public class GroupInvitationService : IGroupInvitationService
     {
         var inviter = invitation?.CreatedByUserId is { } inviterId ? await _users.GetByIdAsync(inviterId, ct) : null;
         var inviterMember = inviter is null ? null : await _groups.GetMemberAsync(group.Id, inviter.Id, ct);
-        long? fundBalance = null;
-        if (_funds is not null)
-        {
-            var funds = (await _funds.ListAsync(group.Id, ct)).Where(f => !f.IsArchived).ToList();
-            fundBalance = funds.Count == 0 ? null : funds.Sum(f => f.BalanceCents);
-        }
-
         return new GroupInvitationPreviewDto(
             group.Name, group.Type, role, inviter?.DisplayName, invitation?.ExpiresAt,
-            group.Icon, await _groups.CountActiveMembersAsync(group.Id, ct), fundBalance,
+            group.Icon, await _groups.CountActiveMembersAsync(group.Id, ct),
             inviterMember is { LeftAt: null } ? inviterMember.Role : null, invitation?.Message);
     }
 
@@ -351,6 +340,9 @@ public class GroupInvitationService : IGroupInvitationService
     private static string? NormalizeEmail(string? email) => email?.Trim().ToLowerInvariant();
 
     private static string HashToken(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>Phase 106 (G5): tiêu đề chung, không có tên nhóm. Tiêu đề hiện ở thông báo khoá màn hình và trong log nhà cung cấp; tên nhóm chỉ ở nội dung.</summary>
+    internal const string InvitationEmailSubject = "Bạn có lời mời tham gia nhóm trên FinMate";
 
     private static string InvitationEmailBody(string groupName, string token, int ttlDays)
         => $"Bạn được mời tham gia nhóm \"{groupName}\" trên FinMate.\n\n"

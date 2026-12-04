@@ -113,10 +113,15 @@ public class Program
             // không cho user đó ghi.
             if (context.HostingEnvironment.IsDevelopment())
             {
+                // Review độc lập PR #60 (P2-2): mặc định Serilog dừng ghi khi file chạm 1 GB (không cuộn), nên log của cả ngày còn lại mất
+                // và các test đọc log qua mà không kiểm gì. Cuộn theo kích thước, giữ một số file có hạn để thư mục logs không phình hàng chục GB.
                 configuration.WriteTo.File(
                     new Serilog.Formatting.Json.JsonFormatter(),
                     "logs/finmate-api-.json",
-                    rollingInterval: RollingInterval.Day);
+                    rollingInterval: RollingInterval.Day,
+                    fileSizeLimitBytes: 256L * 1024 * 1024,
+                    rollOnFileSizeLimit: true,
+                    retainedFileCountLimit: 12);
             }
         });
 
