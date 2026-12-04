@@ -73,7 +73,7 @@ class PlanRequest(BaseModel):
 
     text: str = Field(min_length=1, max_length=500)
     segment: Literal["stable", "variable", "unknown"] = "unknown"
-    tools: list[PlanTool] = Field(min_length=1, max_length=16)
+    tools: list[PlanTool] = Field(min_length=1, max_length=32)  # trần chống request quá lớn; backend đang gửi 17 công cụ
     max_steps: int = Field(default=4, ge=1, le=8)
     state: PlanState | None = None
     memory: list[MemoryItem] = Field(default_factory=list, max_length=16)

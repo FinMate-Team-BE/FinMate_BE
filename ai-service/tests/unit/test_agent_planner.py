@@ -395,3 +395,10 @@ async def test_a_kind_the_llm_picked_from_the_list_is_kept():
     result = await plan(FakeProvider([step("simulate_gold_purchase", gold_phan=20, gold_type="sjc_bar")]), PlanRequest(text="mua 2 chỉ vàng SJC được không", tools=GOLD_TOOLS))
 
     assert result.steps[0].args == {"gold_phan": 20, "gold_type": "sjc_bar"}
+
+
+def test_the_plan_request_takes_every_tool_the_backend_registers():
+    # Backend gửi 17 công cụ (thêm simulate_gold_purchase ngày 03/12); trần 16 cũ làm mọi câu agent phải lập kế hoạch trả 422.
+    tools = [{"name": f"tool_{i}", "description": "", "args_schema": {}} for i in range(17)]
+
+    assert len(PlanRequest(text="tôi đủ sống bao lâu", tools=tools).tools) == 17
