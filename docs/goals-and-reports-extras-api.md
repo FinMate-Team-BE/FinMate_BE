@@ -41,6 +41,8 @@ Quy ước chung như `docs/transaction-extras-api.md`: `Authorization: Bearer`,
 }, "error": null, "meta": null }
 ```
 
+**Hạn hoàn thành (`deadline`)** ở cả tạo và sửa: hạn mới phải ở tương lai và không xa hơn `savingGoals.maxDeadlineYears` năm kể từ hôm nay (cấu hình hệ thống, mặc định 50, khoảng 1–100; so theo ngày giờ Việt Nam, nên cuối ngày trần vẫn hợp lệ; `GET /app-config` có trường này để app giới hạn bộ chọn ngày). Khi sửa, hạn gửi lại **giữ nguyên** thì không kiểm lại, để mục tiêu đã quá hạn vẫn đổi được tên hay số tiền. Sai → `400` `VALIDATION_ERROR` ("Hạn hoàn thành phải ở tương lai." / "Hạn hoàn thành tối đa N năm kể từ hôm nay."). Trước 2026-12-04 `PATCH` không kiểm hạn.
+
 Lỗi: số đã có không nhỏ hơn mục tiêu hoặc âm, biểu tượng quá 40 ký tự → `400` mã `VALIDATION_ERROR` (`details` chứa thông điệp tiếng Việt, ví dụ "Số tiền đã có phải từ 0 và nhỏ hơn số tiền mục tiêu."). `contributionFrequency` sai giá trị → `400`.
 
 ### Theo giá thị trường (vàng)
