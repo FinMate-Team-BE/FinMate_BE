@@ -19,6 +19,9 @@ public interface IOpsNotificationRepository
 
     Task AddRangeAsync(IReadOnlyList<OpsNotification> notifications, CancellationToken ct = default);
 
+    /// <summary>Gỡ khỏi ChangeTracker mọi dòng chuông đã thêm mà chưa lưu được, để lần lưu kế tiếp trên cùng DbContext (vd audit) không chèn lại chúng (review PR #61, P2-1).</summary>
+    void DiscardUnsaved();
+
     Task<(IReadOnlyList<OpsNotification> Items, int Total)> ListAsync(Guid userId, bool unreadOnly, string? search, int skip, int take, CancellationToken ct = default);
 
     Task<int> CountUnreadAsync(Guid userId, CancellationToken ct = default);

@@ -41,6 +41,14 @@ public class OpsNotificationRepository : IOpsNotificationRepository
         await _context.SaveChangesAsync(ct);
     }
 
+    public void DiscardUnsaved()
+    {
+        foreach (var entry in _context.ChangeTracker.Entries<OpsNotification>().Where(e => e.State == EntityState.Added).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
+    }
+
     public async Task<(IReadOnlyList<OpsNotification> Items, int Total)> ListAsync(
         Guid userId, bool unreadOnly, string? search, int skip, int take, CancellationToken ct = default)
     {

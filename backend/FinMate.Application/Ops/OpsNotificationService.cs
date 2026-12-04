@@ -59,6 +59,12 @@ public interface IOpsNotificationService
         Guid? relatedEntityId,
         CancellationToken ct = default);
 
+    /// <summary>Những người <see cref="NotifyCapabilityAsync"/> cùng tham số sẽ gửi tới (không xét loại bị tắt hay dòng chưa đọc). Job cần biết có người nhận trước khi ghi dấu đã báo.</summary>
+    Task<IReadOnlyList<Guid>> ListRecipientsAsync(OpsCapability capability, IReadOnlyCollection<Guid>? exclude = null, CancellationToken ct = default);
+
+    /// <summary>Người này còn nhận được chuông không (tài khoản nội bộ đang hoạt động), cùng điều kiện <see cref="NotifyUserAsync"/> dùng.</summary>
+    Task<bool> CanReceiveAsync(Guid userId, CancellationToken ct = default);
+
     Task<PagedResult<OpsNotificationDto>> ListAsync(Guid actorId, bool unreadOnly, string? search, int offset, int limit, CancellationToken ct = default);
     Task<int> CountUnreadAsync(Guid actorId, CancellationToken ct = default);
     Task MarkReadAsync(Guid actorId, Guid id, CancellationToken ct = default);
@@ -97,22 +103,11 @@ public sealed class OpsNotificationService : IOpsNotificationService
                 return;
             }
 
-            var roles = new List<UserRole>();
-            foreach (var role in InternalRoles)
-            {
-                if (await _access.HasAsync(role, capability, ct))
-                {
-                    roles.Add(role);
-                }
-            }
-
-            var recipients = roles.Count == 0 ? [] : await _repository.ListActiveUserIdsByRolesAsync(roles, ct);
-            await AddAsync(type, recipients.Where(id => exclude is null || !exclude.Contains(id)).ToList(), title, body, relatedEntityType, relatedEntityId, ct);
+            await AddAsync(type, await ListRecipientsAsync(capability, exclude, ct), title, body, relatedEntityType, relatedEntityId, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Chỉ tên kiểu lỗi: thông báo không mang dữ liệu khách nhưng lỗi thì có thể.
-            _logger.LogWarning("Could not create ops notification {Type} ({ErrorType})", OpsNotificationTypes.Name(type), ex.GetType().Name);
+            Swallow(type, ex);
         }
     }
 
@@ -126,17 +121,34 @@ public sealed class OpsNotificationService : IOpsNotificationService
                 return;
             }
 
-            var active = await _repository.ListActiveUserIdsByRolesAsync(InternalRoles, ct);
-            if (active.Contains(userId))
+            if (await CanReceiveAsync(userId, ct))
             {
                 await AddAsync(type, [userId], title, body, relatedEntityType, relatedEntityId, ct);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning("Could not create ops notification {Type} ({ErrorType})", OpsNotificationTypes.Name(type), ex.GetType().Name);
+            Swallow(type, ex);
         }
     }
+
+    public async Task<IReadOnlyList<Guid>> ListRecipientsAsync(OpsCapability capability, IReadOnlyCollection<Guid>? exclude = null, CancellationToken ct = default)
+    {
+        var roles = new List<UserRole>();
+        foreach (var role in InternalRoles)
+        {
+            if (await _access.HasAsync(role, capability, ct))
+            {
+                roles.Add(role);
+            }
+        }
+
+        var recipients = roles.Count == 0 ? [] : await _repository.ListActiveUserIdsByRolesAsync(roles, ct);
+        return recipients.Where(id => exclude is null || !exclude.Contains(id)).ToList();
+    }
+
+    public async Task<bool> CanReceiveAsync(Guid userId, CancellationToken ct = default)
+        => (await _repository.ListActiveUserIdsByRolesAsync(InternalRoles, ct)).Contains(userId);
 
     public async Task<PagedResult<OpsNotificationDto>> ListAsync(Guid actorId, bool unreadOnly, string? search, int offset, int limit, CancellationToken ct = default)
     {
@@ -171,6 +183,17 @@ public sealed class OpsNotificationService : IOpsNotificationService
     {
         var settings = (await _config.GetAsync(ct)).Document.OpsNotifications;
         return await _repository.DeleteOlderThanAsync(now.AddDays(-settings.RetentionDays), ct);
+    }
+
+    /// <summary>
+    /// Nuốt lỗi chuông. Dòng chuông lưu hỏng vẫn nằm trong ChangeTracker ở trạng thái Added: không gỡ thì lần lưu kế tiếp của chính luồng nghiệp vụ (audit, hay việc
+    /// lưu sau chuông) chèn lại chúng và hỏng theo, biến lỗi chuông thành 500 sau khi việc chính đã lưu (review PR #61, P2-1).
+    /// </summary>
+    private void Swallow(OpsNotificationType type, Exception ex)
+    {
+        _repository.DiscardUnsaved();
+        // Chỉ tên kiểu lỗi: thông báo không mang dữ liệu khách nhưng lỗi thì có thể.
+        _logger.LogWarning("Could not create ops notification {Type} ({ErrorType})", OpsNotificationTypes.Name(type), ex.GetType().Name);
     }
 
     private async Task<bool> IsEnabledAsync(OpsNotificationType type, CancellationToken ct)

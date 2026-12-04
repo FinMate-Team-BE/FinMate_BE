@@ -1,4 +1,5 @@
 using System.Data.Common;
+using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Ops;
 using FinMate.Application.Support;
 using FinMate.Domain.Entities;
@@ -177,6 +178,73 @@ public class OpsNotificationJobBacklogTests : IClassFixture<AuthApiFactory>
 
         var (sent, _) = await RunAsync(sp => sp.GetRequiredService<ISupportOverdueNotifier>().NotifyAsync(now));
         sent.Should().Be(0);
+    }
+
+    /// <summary>
+    /// Review độc lập PR #61 (P2-4): người phụ trách đã bị khóa hoặc hạ quyền thì dịch vụ chuông bỏ qua họ (không còn là nhân sự hoạt động), nhưng job vẫn ghi dấu
+    /// "đã báo", nên ca trễ không đến được ai. Nay ca đó được báo cho người điều phối như ca chưa giao.
+    /// </summary>
+    [Theory]
+    [InlineData(true, UserRole.Staff)]
+    [InlineData(false, UserRole.User)]
+    public async Task AnOverdueTicketWhoseAssigneeWasLockedOrDemoted_GoesToTheDispatchers(bool locked, UserRole roleNow)
+    {
+        var now = DateTimeOffset.UtcNow;
+        Guid ticketId;
+        Guid assigneeId;
+        Guid dispatcherId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            var customer = await UserAsync(db, UserRole.User);
+            var assignee = await UserAsync(db, roleNow);
+            assignee.IsLocked = locked;
+            assigneeId = assignee.Id;
+            dispatcherId = (await UserAsync(db, UserRole.OpsManager)).Id;
+            var ticket = new SupportTicket
+            {
+                Id = Guid.NewGuid(), RequesterUserId = customer.Id, AssigneeUserId = assignee.Id, Category = SupportTicketCategory.Account,
+                Priority = SupportTicketPriority.P3, Status = SupportTicketStatus.InProgress, Subject = "Ca",
+                FirstResponseDueAt = now.AddMinutes(-5), ResolveDueAt = now.AddDays(2), CreatedAt = now.AddHours(-1), UpdatedAt = now.AddHours(-1),
+            };
+            ticketId = ticket.Id;
+            db.SupportTickets.Add(ticket);
+            await db.SaveChangesAsync();
+        }
+
+        await RunAsync(sp => sp.GetRequiredService<ISupportOverdueNotifier>().NotifyAsync(now));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            var sentTo = await db.OpsNotifications.Where(n => n.Type == OpsNotificationType.TicketOverdue && n.RelatedEntityId == ticketId).Select(n => n.UserId).ToListAsync();
+            sentTo.Should().Contain(dispatcherId, "người phụ trách không còn nhận được, nên người điều phối phải biết");
+            sentTo.Should().NotContain(assigneeId);
+            (await db.OpsNotificationMarks.AnyAsync(m => m.Kind == OpsNotificationMarkKinds.TicketOverdue && m.EntityId == ticketId)).Should().BeTrue();
+        }
+    }
+
+    /// <summary>Review độc lập PR #61 (P2-6): hai lượt job chạy chồng cùng giành một ca: đúng một lượt được báo.</summary>
+    [Fact]
+    public async Task TwoOverlappingRunsClaimingTheSameTicket_OnlyOneWins()
+    {
+        var entity = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        var due = now.AddMinutes(-5);
+
+        async Task<bool> ClaimAsync()
+        {
+            using var scope = _factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<IOpsNotificationRepository>().TryMarkAsync(OpsNotificationMarkKinds.TicketOverdue, entity, due, now);
+        }
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(ClaimAsync)));
+
+        results.Count(r => r).Should().Be(1, "ON CONFLICT … WHERE marked_at < hạn: chỉ một lượt chèn hoặc cập nhật được dòng dấu");
+        (await ClaimAsync()).Should().BeFalse("đã báo cho mốc này");
+        using var check = _factory.Services.CreateScope();
+        (await check.ServiceProvider.GetRequiredService<IOpsNotificationRepository>().TryMarkAsync(OpsNotificationMarkKinds.TicketOverdue, entity, now.AddMinutes(1), now.AddMinutes(2)))
+            .Should().BeTrue("mốc mới (hạn giải quyết) sau dấu cũ thì được báo lần nữa");
     }
 
     private async Task<(int Sent, int Commands)> RunAsync(Func<IServiceProvider, Task<int>> run)
