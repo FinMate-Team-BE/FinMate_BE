@@ -1,0 +1,102 @@
+<mxfile host="Electron" version="26.1.1">
+  <diagram id="activity1-personalization" name="Activity 1 - Personalization">
+    <mxGraphModel dx="1418" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1020" pageHeight="1500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="ACTIVITY DIAGRAM 1: PERSONALIZATION" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=15;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry width="1020" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lane0" value="Customer" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=15;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="0" y="55" width="320" height="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="System" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=15;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="320" y="55" width="380" height="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="lane2" value="AI" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;swimlaneFillColor=#ffffff;fontStyle=1;fontSize=15;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="700" y="55" width="320" height="1450" as="geometry" />
+        </mxCell>
+
+        <!-- Start / End -->
+        <mxCell id="start" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;strokeWidth=1;fontSize=15;labelBackgroundColor=none;fillColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="80" y="115" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="endRing" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;strokeWidth=2;fontSize=15;labelBackgroundColor=none;" parent="1" vertex="1">
+          <mxGeometry x="78" y="1360" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endDot" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;strokeWidth=1;fontSize=15;labelBackgroundColor=none;fillColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="85" y="1367" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Customer actions -->
+        <mxCell id="register" value="Register or log in" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="40" y="190" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="acceptaction" value="Accept terms and privacy policy" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="40" y="370" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="completesurvey" value="Complete onboarding survey" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="40" y="730" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="reviewmethod" value="Review and select finance method" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="40" y="1000" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- System actions -->
+        <mxCell id="authsys" value="Authenticate account" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="410" y="280" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="checkonboard" value="Check onboarding status" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="410" y="550" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="savemethod" value="Save selected method" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="410" y="1090" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="buildhome" value="Build personalized home screen" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="410" y="1270" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- AI actions -->
+        <mxCell id="airecommend" value="Recommend finance method (AI proposes, falls back to rule-based internally)" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fontSize=15;align=center;verticalAlign=middle;labelBackgroundColor=none;strokeWidth=1.5;" parent="1" vertex="1">
+          <mxGeometry x="740" y="910" width="240" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Decision / merge nodes -->
+        <mxCell id="acceptterms" value="" style="rhombus;whiteSpace=wrap;html=1;labelBackgroundColor=none;fontSize=15;strokeWidth=1.5;align=center;" parent="1" vertex="1">
+          <mxGeometry x="135" y="460" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="surveydone" value="" style="rhombus;whiteSpace=wrap;html=1;labelBackgroundColor=none;fontSize=15;strokeWidth=1.5;align=center;" parent="1" vertex="1">
+          <mxGeometry x="495" y="640" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="skipsurvey" value="" style="rhombus;whiteSpace=wrap;html=1;labelBackgroundColor=none;fontSize=15;strokeWidth=1.5;align=center;" parent="1" vertex="1">
+          <mxGeometry x="135" y="820" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mergeHome" value="" style="rhombus;whiteSpace=wrap;html=1;labelBackgroundColor=none;fontSize=15;strokeWidth=1.5;align=center;" parent="1" vertex="1">
+          <mxGeometry x="495" y="1180" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="start" target="register" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-register" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="register" target="authsys" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-authsys" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="authsys" target="acceptaction" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-acceptaction" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="acceptaction" target="acceptterms" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-declined" value="[Declined]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" parent="1" source="acceptterms" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-accepted" value="[Accepted]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="acceptterms" target="checkonboard" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-checkonboard" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="checkonboard" target="surveydone" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-already" value="[Already completed]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;exitX=1;exitY=0.5;" parent="1" source="surveydone" target="mergeHome" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-notcompleted" value="[Not completed]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="surveydone" target="completesurvey" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-completesurvey" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="completesurvey" target="skipsurvey" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-skipped" value="[Skipped]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;exitX=1;exitY=0.5;" parent="1" source="skipsurvey" target="mergeHome" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-completed" value="[Completed]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="skipsurvey" target="airecommend" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-airecommend" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="airecommend" target="reviewmethod" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-reviewmethod" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="reviewmethod" target="savemethod" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-savemethod" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="savemethod" target="mergeHome" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-mergehome" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="mergeHome" target="buildhome" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-buildhome" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=8;strokeWidth=1.5;fontSize=15;labelBackgroundColor=none;fontColor=default;" parent="1" source="buildhome" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

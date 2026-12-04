@@ -1409,6 +1409,8 @@ Hai điểm dễ đọc nhầm thành vi phạm quy tắc:
 | `RecurringDetectionJob` | 01:30 mỗi ngày | Cập nhật khoản định kỳ đã có (thấy thanh toán thì đẩy ngày đến hạn) và đề xuất khoản mới (§2.6). Thay phần `RecurringDetected` của `InsightGeneratorJob` |
 | `ForecastDailyAlertJob` | 08:00 mỗi ngày | Cảnh báo dự báo hằng ngày (§2.6 đợt 2) và quét chi tiêu bất thường (đợt 3) |
 | `ForecastAlertDispatchJob` | Mỗi 15 phút | Gửi cảnh báo đã hẹn giờ (hết giờ yên lặng, đổi giá chờ tới sáng) |
+| `LoanReminderJob` | 08:05 mỗi ngày | Nhắc khoản vay/cho vay sắp đến hoặc quá hạn, qua `forecast_alerts` kind `loan_due` (thay `LoanDueReminderJob` cũ, gỡ ở Phase 90) |
+| `WeeklyDigestJob` | 08:00 Thứ Hai | Bản tin tuần: số ngân sách có nguy cơ vượt (tối đa 3 tên nhóm) + tiến độ % mục tiêu gần hạn nhất; dựng bằng code, không LLM, không số tiền (Phase 92, merge từ `main` 2026-11-25) |
 
 **Không tồn tại (cập nhật 2026-11-02):** `ForecastJob` (dự báo chỉ tính khi client gọi) và `DataCleanupJob` (tên trong tài liệu cũ; việc xóa `notification_body` sau 90 ngày do `NotificationBodyPurgeJob` làm từ 2026-11-12). `StreakCheckJob` và `MissionResetJob` đã gỡ cùng gamification; `Program.cs` gọi `RecurringJob.RemoveIfExists` cho hai id cũ. Giờ trong bảng là giờ VN; Hangfire đọc cron theo UTC nên `Program.cs` quy đổi.
 
