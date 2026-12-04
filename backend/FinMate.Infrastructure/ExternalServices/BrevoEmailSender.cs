@@ -68,9 +68,31 @@ public class BrevoEmailSender : IEmailSender
         }
     }
 
-    /// <summary>Review độc lập PR #60 (P2-4): thông báo lỗi của Brevo có thể nhắc lại địa chỉ người nhận; thay mọi địa chỉ bằng <c>[email]</c>.</summary>
+    /// <summary>
+    /// Review độc lập PR #60 (P2-4): thông báo lỗi của Brevo có thể nhắc lại địa chỉ người nhận; thay mọi địa chỉ bằng <c>[email]</c>.
+    /// Review lượt 2 (F3): giải mã URL trước (tối đa ba lớp, để <c>%40</c> và <c>%2540</c> thành <c>@</c>), và regex chạy
+    /// <see cref="System.Text.RegularExpressions.RegexOptions.NonBacktracking"/> nên thân phản hồi dài không làm nó chạy lâu.
+    /// Không bắt: thực thể HTML (<c>&amp;#64;</c>), <c>@</c> toàn khổ, phần tên trong ngoặc kép.
+    /// </summary>
     private static string RedactEmails(string text)
-        => System.Text.RegularExpressions.Regex.Replace(text, @"[^\s@""'<>(),;:]+@[^\s@""'<>(),;:]+", "[email]");
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var decoded = Uri.UnescapeDataString(text);
+            if (decoded == text)
+            {
+                break;
+            }
+
+            text = decoded;
+        }
+
+        return EmailAddress.Replace(text, "[email]");
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex EmailAddress = new(
+        @"[^\s@""'<>(),;:]+@[^\s@""'<>(),;:]+",
+        System.Text.RegularExpressions.RegexOptions.NonBacktracking | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     private static async Task<string> ReadFailureReasonAsync(
         HttpResponseMessage response, CancellationToken ct)

@@ -1,4 +1,5 @@
 using FinMate.Application.Common;
+using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Enums;
 
@@ -56,7 +57,7 @@ public class GroupSummaryService : IGroupSummaryService
             var permissions = GroupPermissions.Effective(g.Member.Role, g.Group.TransactionVisibility, g.Member.PermissionsGranted, g.Member.PermissionsRevoked);
             if (permissions.HasFlag(GroupPermission.ViewOverview))
             {
-                spent += (await _reports.GetMonthlyAsync(g.Group.Id, userId, y, m, ct)).TotalSpentCents;
+                spent += await MonthlySpentOrZeroAsync(g.Group.Id, userId, y, m, ct);
             }
 
             share += await _bills.SumUserShareAsync(g.Group.Id, userId, start, end, ct);
@@ -73,6 +74,22 @@ public class GroupSummaryService : IGroupSummaryService
         }
 
         return new MyGroupSummaryDto(y, m, spent, memberships.Count, share, usesDebt ? payable : null, closing);
+    }
+
+    /// <summary>
+    /// Review lượt 2 PR #60 (F5): <c>GetMonthlyAsync</c> kiểm quyền lại từ DB, nên một nhóm vừa đổi giữa lúc đọc danh sách và lúc gọi (bị thu
+    /// <c>ViewOverview</c>: 403; vừa rời hoặc nhóm vừa bị xoá: 404) vẫn có thể ném. Bỏ riêng nhóm đó khỏi tổng thay vì làm cả trang lỗi.
+    /// </summary>
+    private async Task<long> MonthlySpentOrZeroAsync(Guid groupId, Guid userId, int year, int month, CancellationToken ct)
+    {
+        try
+        {
+            return (await _reports.GetMonthlyAsync(groupId, userId, year, month, ct)).TotalSpentCents;
+        }
+        catch (Exception ex) when (ex is ForbiddenException or NotFoundException)
+        {
+            return 0;
+        }
     }
 
     /// <summary>Ngày chốt sổ gần nhất không trước hôm nay: ngày <paramref name="closingDay"/> của tháng này, hoặc cuối tháng khi null; qua rồi thì sang tháng sau.</summary>

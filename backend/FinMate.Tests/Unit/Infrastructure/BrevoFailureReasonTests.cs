@@ -71,6 +71,28 @@ public class BrevoFailureReasonTests
             .Should().Be("invalid_parameter: email is not valid: [email]");
     }
 
+    [Theory]
+    [InlineData("""{"code":"invalid_parameter","message":"email is not valid: BAN.BE@FINMATE.TEST"}""", "invalid_parameter: email is not valid: [email]")]
+    [InlineData("""{"message":"{\"to\":[{\"email\":\"ban.be@finmate.test\"}]}"}""", """{"to":[{"email":"[email]"}]}""")]
+    [InlineData("""{"message":"to: ban.be@finmate.test"}""", "to: [email]")]
+    [InlineData("""{"message":"to=ban.be%40finmate.test"}""", "[email]")]
+    [InlineData("""{"message":"to ban.be%2540finmate.test"}""", "to [email]")]
+    public void EveryFormOfAnEchoedAddressIsRedacted(string body, string expected)
+    {
+        // Review lượt 2 PR #60 (F3): viết hoa, nằm trong JSON (kể cả escape @), mã hoá URL một và hai lớp.
+        BrevoEmailSender.DescribeFailure(body).Should().Be(expected);
+    }
+
+    [Fact]
+    public void AVeryLongReasonWithoutAnAddressStaysFast()
+    {
+        var reason = new string('a', 2_000_000);
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        BrevoEmailSender.DescribeFailure($$"""{"message":"{{reason}}"}""").Should().Be(reason);
+        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+    }
+
     private sealed class ListLogger : Microsoft.Extensions.Logging.ILogger<BrevoEmailSender>
     {
         public List<string> Messages { get; } = [];

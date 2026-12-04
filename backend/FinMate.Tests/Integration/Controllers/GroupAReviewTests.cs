@@ -148,7 +148,9 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
             () => SendAsync(HttpMethod.Delete, $"/api/v1/groups/{groupId}", owner.Token),
             db => SwapOwnerAsync(db, groupId, owner.Id, b.Id));
 
-        ((int)response.StatusCode).Should().BeOneOf([403, 409], await response.Content.ReadAsStringAsync());
+        // Review lượt 2 (F1): request chắc chắn đang chờ khoá, tức đã qua bước kiểm "là chủ" trước khoá, nên chỉ 409 là đúng.
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict, await response.Content.ReadAsStringAsync());
+        (await ErrorCodeAsync(response)).Should().Be("CONCURRENT_UPDATE");
         (await WithDbAsync(db => db.Groups.IgnoreQueryFilters().Where(g => g.Id == groupId).Select(g => g.DeletedAt).SingleAsync())).Should().BeNull();
     }
 
@@ -228,16 +230,21 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
     [Fact]
     public async Task MySummaryStillLoads_WhenOneGroupLacksViewOverview()
     {
-        // P1-1: cùng kịch bản G2 cho GET /groups/me/summary.
+        // P1-1: cùng kịch bản G2 cho GET /groups/me/summary. Review lượt 2 (F2): mỗi nhóm có một khoản chi chung, nên tổng phải đúng bằng
+        // phần của Y; nếu X bị cộng vào thì tổng lệch.
         var (owner, x) = await NewGroupAsync();
         var member = await JoinAsync(owner, x);
         await ReadAsync<object>(HttpMethod.Patch, $"/api/v1/groups/{x}/members/{member.Id}", owner.Token, new { revokedPermissions = new[] { "ViewOverview" } });
-        await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/groups", member.Token, new { name = "Y", type = "Friends" });
+        var y = await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/groups", member.Token, new { name = "Y", type = "Friends" });
+        await SpendSharedAsync(owner, x, 70_000);
+        await SpendSharedAsync(member, y.Id, 30_000);
 
         var summary = await ReadAsync<SummaryData>(HttpMethod.Get, "/api/v1/groups/me/summary", member.Token);
+        var ownerSummary = await ReadAsync<SummaryData>(HttpMethod.Get, "/api/v1/groups/me/summary", owner.Token);
 
         summary.ActiveGroupCount.Should().Be(2);
-        summary.TotalSpentCents.Should().Be(0);
+        summary.TotalSpentCents.Should().Be(30_000);
+        ownerSummary.TotalSpentCents.Should().Be(70_000, "khoản chi ở X đã thật sự vào số liệu của nhóm");
     }
 
     // ---------- G2 ----------
@@ -338,8 +345,10 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
     // ---------- helpers ----------
 
     /// <summary>
-    /// Giữ khoá hàng <c>groups</c> trong một transaction riêng, khởi động <paramref name="start"/> (phải chờ khoá), đổi DB bằng
-    /// <paramref name="change"/> như một thao tác đồng thời vừa commit, rồi nhả khoá và chờ kết quả.
+    /// Giữ khoá hàng <c>groups</c> trong một transaction riêng, khởi động <paramref name="start"/>, chờ tới khi Postgres thấy nó đang đợi
+    /// chính khoá này, đổi DB bằng <paramref name="change"/> như một thao tác đồng thời vừa commit, rồi nhả khoá và chờ kết quả.
+    /// Review lượt 2 PR #60 (F1): không chờ một khoảng cố định, vì một request chậm có thể chưa tới bước kiểm quyền trước khoá; khi đó
+    /// nó đọc trạng thái sau thay đổi và test không còn kiểm nhánh "đọc lại sau khoá".
     /// </summary>
     private async Task<T> WhileGroupLockedAsync<T>(Guid groupId, Func<Task<T>> start, Func<FinMateDbContext, Task> change)
     {
@@ -347,14 +356,46 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM groups WHERE id = {groupId} FOR NO KEY UPDATE");
+        var holder = await db.Database.SqlQuery<int>($"SELECT pg_backend_pid() AS \"Value\"").SingleAsync();
 
         var operation = Task.Run(start);
-        await Task.Delay(TimeSpan.FromMilliseconds(800));
-        operation.IsCompleted.Should().BeFalse("thao tác phải chờ khoá nhóm");
+        await WaitUntilBlockedByAsync(holder, operation);
 
         await change(db);
         await transaction.CommitAsync();
         return await operation;
+    }
+
+    /// <summary>
+    /// Thăm dò <c>pg_stat_activity</c> từ một kết nối khác (không trong transaction, vì trong transaction Postgres giữ nguyên ảnh chụp
+    /// của view này) tới khi có tiến trình đang chờ khoá do <paramref name="holderPid"/> giữ. Tổng thời gian chờ tối đa 10 giây.
+    /// </summary>
+    private async Task WaitUntilBlockedByAsync(int holderPid, Task operation)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            if (operation.IsCompleted)
+            {
+                await operation;
+                throw new Xunit.Sdk.XunitException("Thao tác đã xong mà không chờ khoá nhóm.");
+            }
+
+            var waiting = await WithDbAsync(db => db.Database.SqlQuery<int>(
+                    $"SELECT count(*)::int AS \"Value\" FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND {holderPid} = ANY(pg_blocking_pids(pid))")
+                .SingleAsync());
+            if (waiting > 0)
+            {
+                return;
+            }
+
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new Xunit.Sdk.XunitException("Sau 10 giây vẫn không thấy thao tác nào chờ khoá nhóm.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(25));
+        }
     }
 
     private Task WhileGroupLockedAsync(Guid groupId, Func<Task> start, Func<FinMateDbContext, Task> change)
@@ -411,6 +452,20 @@ public class GroupAReviewTests : IClassFixture<AuthApiFactory>, IAsyncLifetime
         var owner = await NewUserAsync();
         var group = await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/groups", owner.Token, new { name, type = "Friends" });
         return (owner, group.Id);
+    }
+
+    /// <summary>Một khoản chi tiền mặt chia sẻ vào nhóm, từ một ví mới của người đó.</summary>
+    private async Task SpendSharedAsync(TestUser user, Guid groupId, long amount)
+    {
+        var account = await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/financial-accounts", user.Token, new { accountType = "Cash", accountName = "Ví", initialBalanceCents = 50_000_000L });
+        await ReadAsync<IdData>(HttpMethod.Post, "/api/v1/transactions", user.Token, new
+        {
+            financialAccountId = account.Id,
+            amountCents = amount,
+            transactionType = "Debit",
+            transactedAt = DateTimeOffset.UtcNow,
+            groupId,
+        });
     }
 
     private async Task<TestUser> JoinAsync(TestUser owner, Guid groupId, string role = "Member")
