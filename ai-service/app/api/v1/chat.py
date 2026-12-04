@@ -228,6 +228,10 @@ def _to_response(parsed: ChatParse) -> ChatParseResponse:
             next_due=parsed.item.next_due,
             direction=parsed.item.direction,
             counterparty=parsed.item.counterparty,
+            target_name=parsed.item.target_name,
+            date_from=parsed.item.date_from,
+            date_to=parsed.item.date_to,
+            deadline=parsed.item.deadline,
             operation=parsed.item.operation,
         )
         if parsed.item

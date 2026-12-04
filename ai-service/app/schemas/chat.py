@@ -103,7 +103,7 @@ class ChatPurchase(BaseModel):
 class ChatItem(BaseModel):
     """Ngân sách / khoản định kỳ / khoản vay nợ đủ thông tin (intent ``create_item``). App gọi API tạo luôn (có nút Hoàn tác); thiếu thông tin thì ``item`` là None và ``reply_text`` là câu hỏi lại."""
 
-    kind: str  # budget | recurring | loan
+    kind: str  # budget | recurring | loan | budget_total | any | goal | transaction | transfer
     amount_cents: int  # đồng VND: hạn mức tháng / số tiền mỗi lần / số tiền vay
     # recurring: tên khoản ("Claude Pro"); loan: tiêu đề ("Cho Bạn An vay")
     name: str | None = None
@@ -112,7 +112,13 @@ class ChatItem(BaseModel):
     next_due: date | None = None  # recurring: ngày thanh toán tiếp theo
     direction: str | None = None  # loan: borrow (mình đi vay) | lend (mình cho vay)
     counterparty: str | None = None  # loan: tên người
+    target_name: str | None = None  # transfer: ví đích (name là ví nguồn)
+    date_from: date | None = None  # transaction: khoảng ngày app tìm giao dịch khớp tên
+    date_to: date | None = None
+    deadline: date | None = None  # goal + reschedule_named: hạn mới
     # create | update (đổi số tiền việc vừa làm) | add (cộng thêm) | delete (hủy việc vừa làm); update/add/delete mang định danh của việc đó (nhóm / tên / người) lấy từ item_context
+    # update_named / delete_named (budget, recurring, loan, any, goal, transaction) | contribute_named / reschedule_named (goal) | pause_named / resume_named (recurring)
+    # | recategorize_named (transaction, category_slug) | transfer (kind transfer)
     operation: str = "create"
 
 

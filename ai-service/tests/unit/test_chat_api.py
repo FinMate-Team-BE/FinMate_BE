@@ -375,3 +375,16 @@ async def test_an_amount_at_the_money_limit_is_still_read():
     body = (await post("mua đất 100 tỷ")).json()
 
     assert body["intent"] != "amount_too_large"
+
+
+async def test_new_item_commands_carry_their_fields_on_the_wire():
+    transfer = (await post("chuyển 2 triệu từ tiền mặt sang Vietcombank")).json()["item"]
+    assert (transfer["kind"], transfer["operation"], transfer["name"], transfer["target_name"], transfer["amount_cents"]) == (
+        "transfer", "transfer", "Tiền mặt", "Vietcombank", 2_000_000)
+
+    goal = (await post("dời mục tiêu mua xe đến tháng 12 năm 2027")).json()["item"]
+    assert (goal["kind"], goal["operation"], goal["deadline"]) == ("goal", "reschedule_named", "2027-12-31")
+
+    tx = (await post("đổi khoản grab hôm qua sang nhóm đi lại")).json()["item"]
+    assert (tx["kind"], tx["operation"], tx["category_slug"]) == ("transaction", "recategorize_named", "transport")
+    assert tx["date_from"] == tx["date_to"] is not None
