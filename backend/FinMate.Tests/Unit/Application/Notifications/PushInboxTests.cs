@@ -54,7 +54,7 @@ public class PushInboxTests
     [Fact]
     public async Task RecordPush_AttachesDataToItemTheSenderAlreadyWrote_InsteadOfDuplicating()
     {
-        // Cảnh báo hóa đơn: ForecastAlertService ghi mục hộp thư lúc phát hiện, outbox đẩy push sau đó.
+        // Nơi gửi tự ghi mục hộp thư TRƯỚC push thì push chỉ gắn data vào mục đó. (ForecastAlertService không còn tự ghi: push là đường duy nhất.)
         var userId = Guid.NewGuid();
         var itemId = Guid.NewGuid();
         var existing = new UserNotification { UserId = userId, Type = UserNotificationType.RecurringBillDue, RelatedEntityId = itemId };

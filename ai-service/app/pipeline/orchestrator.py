@@ -31,6 +31,7 @@ from app.db.repositories import pipeline_repo, sample_repo
 from app.pipeline.models.model_registry import ModelRegistry, registry
 from app.pipeline.stages import duplicate_detector
 from app.pipeline.stages.ai_categorizer import AiDeps, categorize_with_ai
+from app.pipeline.stages.ai_counterparty import counterparty_with_ai
 from app.pipeline.stages.categorizer import Categorizer
 from app.pipeline.stages.classifier import MANUAL_ENTRY_PACKAGE, Classifier
 from app.pipeline.stages.extractor import (
@@ -123,6 +124,8 @@ class Pipeline:
                 result = PipelineResult.EXTRACTION_FAILED
             else:
                 result = PipelineResult.FINANCIAL
+                # Lớp phụ: luật chưa ra tên đối tác thì (khi người dùng đã đồng ý AI) nhờ AI tìm trong nội dung; chạy TRƯỚC phân loại để từ điển cửa hàng thấy tên.
+                extraction = await counterparty_with_ai(extraction, request.allow_ai, ai, timeout=settings.notification_ai_timeout_seconds)
                 categorization = Categorizer(self._registry).categorize(
                     extraction.merchant_name,
                     extraction.description,

@@ -40,8 +40,10 @@ public class GoalPlanningServiceTests
         _snapshots.Setup(s => s.GetGoalDepositsAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, long>());
 
-        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendOf("incomplete", null));
+        // Thu nhập của chi an toàn theo thu nhập đã khai của người dùng thử (không có khoản phải trừ), để các test tiền khả dụng cũ giữ nguyên ý nghĩa.
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(() => SafeSpendOf("incomplete", null) with { IncomeCents = _user.MonthlyIncomeCents ?? 0 });
 
+        _goals.Setup(g => g.GetListForUserAsync(_userId, SavingGoalStatus.Active, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _service = new GoalPlanningService(
             _methods.Object, _userMethods.Object, _surveys.Object, _users.Object, _budgets.Object, _goals.Object, _snapshots.Object,
             _safeSpend.Object);
@@ -299,7 +301,7 @@ public class GoalPlanningServiceTests
     [Fact]
     public async Task Preview_FeasibleAndInfeasible_UseIncomeMinusTheBudgetLimits()
     {
-        _user.MonthlyIncomeCents = 10_000_000;
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendOf("incomplete", null) with { IncomeCents = 10_000_000 });
         _budgets.Setup(b => b.GetListForUserAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Budget { LimitCents = 6_000_000 }]);   // còn 4 triệu mỗi tháng
 
@@ -311,5 +313,47 @@ public class GoalPlanningServiceTests
         infeasible!.IsFeasible.Should().BeFalse();
         infeasible.SuggestedDeadline.Should().NotBeNull("còn dư 4 triệu mỗi tháng nên kéo dài hạn là gợi ý hợp lý");
         infeasible.SuggestedTargetCents.Should().Be(16_000_000);
+    }
+
+    // Lỗi thật 04/12/2026: "có thể dành" chỉ lấy thu nhập trừ ngân sách, bỏ sót tiền nhà và trả nợ nên cao hơn khả năng thật.
+    [Fact]
+    public async Task Preview_TakesTheSafeSpendExpectedSaving_AndSubtractsTheOtherGoals()
+    {
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SafeSpendOf("ok", 100_000) with { IncomeCents = 10_000_000, FixedCents = 2_500_000, ExpectedSavingCents = 3_000_000 });
+        _goals.Setup(g => g.GetListForUserAsync(_userId, SavingGoalStatus.Active, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Goal(12_000_000, 0, 120)]);   // mục tiêu khác cần 3 triệu mỗi tháng
+
+        var result = await _service.PreviewFeasibilityAsync(_userId, 6_000_000, 0, DateTimeOffset.UtcNow.AddDays(120));
+
+        result!.AvailablePerMonthCents.Should().Be(0, "3 triệu dự kiến để dành trừ 3 triệu mục tiêu kia");
+        result.IsFeasible.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Preview_WithoutALivingEstimate_SubtractsTheFixedCostsToo()
+    {
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SafeSpendOf("incomplete", null) with { IncomeCents = 10_000_000, FixedCents = 2_500_000, DebtCents = 500_000 });
+        _budgets.Setup(b => b.GetListForUserAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync([new Budget { LimitCents = 3_000_000 }]);
+
+        var result = await _service.PreviewFeasibilityAsync(_userId, 6_000_000, 0, DateTimeOffset.UtcNow.AddDays(120));
+
+        result!.AvailablePerMonthCents.Should().Be(4_000_000);
+    }
+
+    // Thống nhất dòng tiền 04/12/2026: tiền khả dụng ở màn quản lý trừ cả khoản phải trừ hằng tháng, như chi an toàn.
+    [Fact]
+    public async Task Spendable_SubtractsTheMonthlyDeductionsOfSafeSpend()
+    {
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(SafeSpendOf("ok", 100_000) with { IncomeCents = 10_000_000, DebtCents = 500_000, FixedCents = 2_500_000, IrregularCents = 0, LivingSpentCents = 1_000_000 });
+        Month(spent: 0);
+
+        var spendable = await _service.GetSpendableAsync(_userId);
+
+        spendable.IncomeCents.Should().Be(10_000_000);
+        spendable.DeductionsCents.Should().Be(3_000_000);
+        spendable.SpendableCents.Should().Be(10_000_000 - 3_000_000 - 1_000_000);
     }
 }

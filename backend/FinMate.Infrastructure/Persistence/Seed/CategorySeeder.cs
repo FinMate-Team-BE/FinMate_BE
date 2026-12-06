@@ -22,6 +22,37 @@ public static class CategorySeeder
         ("other", "Khác", "category"),
     };
 
+    // Danh mục con mặc định (cha, slug, tên, icon). Chỉ là điểm xuất phát: admin thêm, đổi cha, tắt hoặc đổi tên được trên trang quản trị,
+    // và bộ nạp chỉ thêm slug còn thiếu nên không ghi đè những gì admin đã sửa.
+    private static readonly (string Parent, string Slug, string Name, string IconName)[] Children =
+    {
+        ("food", "food_dining_out", "Ăn ngoài", "restaurant"),
+        ("food", "food_groceries", "Đi chợ, nấu ăn", "shopping_basket"),
+        ("food", "food_coffee", "Cà phê, trà sữa", "local_cafe"),
+        ("transport", "transport_fuel", "Xăng xe", "local_gas_station"),
+        ("transport", "transport_parking", "Gửi xe, phí đường", "local_parking"),
+        ("transport", "transport_ride_hailing", "Taxi, xe công nghệ", "local_taxi"),
+        ("shopping", "shopping_clothes", "Quần áo", "checkroom"),
+        ("shopping", "shopping_cosmetics", "Mỹ phẩm", "face"),
+        ("shopping", "shopping_household", "Đồ gia dụng", "chair"),
+        ("housing", "housing_rent", "Tiền nhà", "home"),
+        ("housing", "housing_maintenance", "Sửa chữa, bảo trì", "build"),
+        ("bills", "bills_electricity_water", "Điện, nước", "bolt"),
+        ("bills", "bills_internet_phone", "Internet, điện thoại", "wifi"),
+        ("entertainment", "entertainment_subscriptions", "Dịch vụ đăng ký", "subscriptions"),
+        ("entertainment", "entertainment_social", "Giao lưu, vui chơi", "celebration"),
+        ("health", "health_medical", "Khám chữa bệnh", "medical_services"),
+        ("health", "health_fitness", "Thể thao, làm đẹp", "fitness_center"),
+        ("education", "education_tuition", "Học phí", "school"),
+        ("education", "education_books", "Sách, khóa học", "menu_book"),
+        ("income", "income_salary", "Tiền lương", "payments"),
+        ("income", "income_allowance", "Tiền phụ cấp", "savings"),
+        ("income", "income_bonus", "Tiền thưởng", "card_giftcard"),
+        ("income", "income_side", "Thu nhập phụ", "work"),
+        ("income", "income_investment", "Đầu tư", "trending_up"),
+        ("income", "income_temporary", "Thu nhập tạm thời", "volunteer_activism"),
+    };
+
     public static async Task SeedAsync(FinMateDbContext context, CancellationToken ct = default)
     {
         var existingSlugs = await context.Categories
@@ -44,6 +75,32 @@ public static class CategorySeeder
                 Slug = category.Slug,
                 IconName = category.IconName,
                 Kind = category.Slug == "income" ? Category.KindIncome : Category.KindExpense,
+                IsSystem = true,
+                IsActive = true,
+                CreatedAt = now,
+                UpdatedAt = now,
+            });
+        }
+
+        await context.SaveChangesAsync(ct);
+
+        var all = await context.Categories.Where(c => c.UserId == null).ToListAsync(ct);
+        foreach (var (parentSlug, slug, name, icon) in Children)
+        {
+            var parent = all.FirstOrDefault(c => c.Slug == parentSlug);
+            if (parent is null || all.Any(c => c.Slug == slug))
+            {
+                continue;
+            }
+
+            context.Categories.Add(new Category
+            {
+                UserId = null,
+                Name = name,
+                Slug = slug,
+                IconName = icon,
+                Kind = parent.Kind,
+                ParentCategoryId = parent.Id,
                 IsSystem = true,
                 IsActive = true,
                 CreatedAt = now,

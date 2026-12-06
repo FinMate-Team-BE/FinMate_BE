@@ -7,6 +7,9 @@ namespace FinMate.Application.SafeSpend;
 
 public sealed record SafeSpendCosts(long Debt, long Fixed, long Irregular, bool PossibleDuplicateDebt);
 
+/// <summary>Các khoản phải trừ hằng tháng cho kế hoạch tháng: theo danh mục (khoản định kỳ có danh mục) và phần còn lại (trả nợ, khoản không có danh mục).</summary>
+public sealed record PlanFixedCosts(IReadOnlyDictionary<Guid, long> ByCategory, long Other);
+
 /// <summary>Dựng các khoản của BR-SAFE từ dữ liệu đang có. Hàm thuần.</summary>
 public static class SafeSpendComponents
 {
@@ -40,6 +43,22 @@ public static class SafeSpendComponents
             rest.Where(i => i.Cadence != RecurringCadence.Yearly).Sum(Monthly),
             rest.Where(i => i.Cadence == RecurringCadence.Yearly).Sum(Monthly),
             duplicate);
+    }
+
+    /// <summary>
+    /// Cùng các khoản phải trừ với <see cref="MonthlyCosts"/> (nên khớp chi an toàn), chia theo danh mục để kế hoạch tháng dùng: khoản định kỳ KHÔNG phải trả góp
+    /// và có danh mục vào đúng danh mục đó (khoản năm chia 12); trả góp, khoản vay và khoản không có danh mục vào "khác". Tổng luôn bằng nợ + cố định + khoản năm.
+    /// </summary>
+    public static PlanFixedCosts PlanCosts(IReadOnlyList<RecurringItem> items, IReadOnlyList<Loan> openLoans, DateOnly today, int graceDays)
+    {
+        var costs = MonthlyCosts(items, openLoans, today, graceDays);
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var byCategory = items
+            .Where(i => i.Direction == RecurringDirection.Outflow && i.TotalOccurrences is null && i.CategoryId is not null && CountsThisMonth(i, monthStart, monthEnd))
+            .GroupBy(i => i.CategoryId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(Monthly));
+        return new PlanFixedCosts(byCategory, costs.Debt + costs.Fixed + costs.Irregular - byCategory.Values.Sum());
     }
 
     /// <summary>

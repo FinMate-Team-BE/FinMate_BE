@@ -8,9 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FinMate.API.Controllers.Ops;
 
-public sealed record OpsCreateCategoryRequest(string Name, string Slug, string? IconName);
+public sealed record OpsCreateCategoryRequest(string Name, string Slug, string? IconName, string? Kind = null, Guid? ParentCategoryId = null);
 
-public sealed record OpsUpdateCategoryRequest(string? Name, string? Slug, string? IconName);
+public sealed record OpsUpdateCategoryRequest(string? Name, string? Slug, string? IconName, string? Kind = null, Guid? ParentCategoryId = null, bool ClearParent = false);
 
 public sealed record OpsSetActivationRequest(bool IsActive);
 
@@ -45,14 +45,14 @@ public class OpsCatalogController : OpsControllerBase
     [HttpPost("categories")]
     public async Task<IActionResult> CreateCategory([FromBody] OpsCreateCategoryRequest request, CancellationToken ct)
     {
-        var category = await _catalog.CreateCategoryAsync(CurrentActorId, request.Name, request.Slug, request.IconName, CurrentIpAddress, ct);
+        var category = await _catalog.CreateCategoryAsync(CurrentActorId, request.Name, request.Slug, request.IconName, CurrentIpAddress, ct, request.Kind, request.ParentCategoryId);
         return StatusCode(StatusCodes.Status201Created, ApiResponse<AdminCategoryDto>.Ok(category));
     }
 
     /// <summary>Gửi <c>slug</c> khác slug hiện tại → 422 (slug bất biến).</summary>
     [HttpPatch("categories/{id:guid}")]
     public async Task<IActionResult> UpdateCategory(Guid id, [FromBody] OpsUpdateCategoryRequest request, CancellationToken ct)
-        => Ok(ApiResponse<AdminCategoryDto>.Ok(await _catalog.UpdateCategoryAsync(CurrentActorId, id, request.Name, request.Slug, request.IconName, CurrentIpAddress, ct)));
+        => Ok(ApiResponse<AdminCategoryDto>.Ok(await _catalog.UpdateCategoryAsync(CurrentActorId, id, request.Name, request.Slug, request.IconName, CurrentIpAddress, ct, request.Kind, request.ParentCategoryId, request.ClearParent)));
 
     /// <summary>Ẩn = tắt. Danh mục được bảo vệ (<c>income</c>, <c>loan</c>, <c>other</c>) → 422 <c>PROTECTED_CATEGORY</c>.</summary>
     [HttpPatch("categories/{id:guid}/activation")]

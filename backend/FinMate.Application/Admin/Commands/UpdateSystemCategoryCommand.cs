@@ -10,4 +10,7 @@ public record UpdateSystemCategoryCommand(
     string? Slug,
     string? IconName,
     string? IpAddress,
-    AuditChannel Channel = AuditChannel.Admin);
+    AuditChannel Channel = AuditChannel.Admin,
+    string? Kind = null,
+    Guid? ParentCategoryId = null,
+    bool ClearParent = false);

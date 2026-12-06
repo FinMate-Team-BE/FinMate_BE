@@ -3,7 +3,7 @@ import pytest
 
 from app.bill.rules_admin import RuleError
 from app.core.enums import TransactionType
-from app.pipeline.stages.extractor import _infer_type, _merchant_after_preposition, _merchant_from_description, relation_hint_for, transfer_kind_for
+from app.pipeline.stages.extractor import _infer_type, _merchant_after_preposition, relation_hint_for, transfer_kind_for
 from app.services import config_documents as docs
 from app.services import notification_vocab
 
@@ -64,12 +64,12 @@ def test_merchant_after_the_first_declared_preposition():
         ("THANH TOAN QR CIRCLE K", "CIRCLE K"),  # tiền tố dài thắng tiền tố ngắn
         ("Thanh toán - Grab", "Grab"),
         ("TTOAN abc", "abc"),  # "tt" không cắt giữa từ "ttoan"
-        ("TTX store", "TTX store"),  # không phải tiền tố nguyên từ
-        ("HIGHLANDS", "HIGHLANDS"),
+        ("TTX store", None),  # không phải tiền tố nguyên từ, cũng không có bằng chứng nào khác
+        ("HIGHLANDS", None),  # không tiền tố, không hậu tố: chỉ là ghi chú (đổi 05/12/2026, trước đây giữ nguyên làm đối tác)
     ],
 )
 def test_merchant_prefix_is_stripped_only_at_a_word_boundary(description, expected):
-    assert _merchant_from_description(description) == expected
+    assert notification_vocab.counterparty_from_note(description) == expected
 
 
 @pytest.mark.parametrize(
@@ -78,11 +78,23 @@ def test_merchant_prefix_is_stripped_only_at_a_word_boundary(description, expect
         # MB thật (bug report): "chuyen tien" + mã tham chiếu dính liền sau tên người chuyển.
         ("LE XUAN THO Chuyen tien cJI1SU2A/031960", "LE XUAN THO"),
         ("MBCT LE XUAN THO chuyen tien DLLWIF57/844935", "MBCT LE XUAN THO"),
-        ("HIGHLANDS COFFEE", "HIGHLANDS COFFEE"),  # không có hậu tố thì giữ nguyên
+        ("HIGHLANDS COFFEE", None),  # không có hậu tố cũng không có tiền tố: không có bằng chứng, không phải đối tác
     ],
 )
 def test_merchant_suffix_boilerplate_is_stripped_along_with_everything_after_it(description, expected):
-    assert _merchant_from_description(description) == expected
+    assert notification_vocab.counterparty_from_note(description) == expected
+
+
+def test_a_stored_vocab_document_from_before_the_counterparty_groups_still_names_a_counterparty():
+    """Bản admin đã lưu trong DB trước 05/12/2026 không có hai nhóm counterparty_* (và còn "chuyen khoan" làm tiền tố cũ): nhóm mới được tự điền từ mặc định, luật vẫn đúng."""
+    stored = {group: terms for group, terms in notification_vocab.default_data().items() if not group.startswith("counterparty_")}
+    stored["merchant_prefixes"] = ["tt qr", "thanh toan", "chuyen tien", "chuyen khoan", "tt"]
+    stored["merchant_suffixes"] = ["chuyen tien"]
+
+    notification_vocab.apply(SPEC.upgrade(stored))
+
+    assert notification_vocab.counterparty_from_note("QR - LE XUAN THO Chuyen tien; tai iPay") == "LE XUAN THO"
+    assert notification_vocab.counterparty_from_note("chuyen khoan mua com") is None
 
 
 def test_stored_document_missing_a_new_group_is_filled_from_defaults():

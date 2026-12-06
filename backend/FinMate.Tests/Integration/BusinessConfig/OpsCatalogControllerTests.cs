@@ -148,6 +148,21 @@ public class OpsCatalogControllerTests : IClassFixture<AuthApiFactory>
         (await ErrorCodeAsync(response)).Should().Be("ADMIN_IMMUTABLE_FIELD");
     }
 
+    [Fact]
+    public async Task StaffPutsACategoryUnderAParent_ButCannotMoveAProtectedOne()
+    {
+        var staff = await AccountAsync(UserRole.Staff);
+        var foodId = await SystemCategoryIdAsync("food");
+
+        var child = await DataAsync(await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
+            new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId }));
+        child.GetProperty("parentCategoryId").GetGuid().Should().Be(foodId);
+
+        var moveProtected = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{await SystemCategoryIdAsync("income")}", staff.Token, new { parentCategoryId = foodId });
+        moveProtected.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(moveProtected)).Should().Be("PROTECTED_CATEGORY");
+    }
+
     [Theory]
     [InlineData("income")]
     [InlineData("loan")]

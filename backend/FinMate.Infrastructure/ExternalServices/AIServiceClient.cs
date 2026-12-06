@@ -63,6 +63,19 @@ public class AIServiceClient : IAIServiceClient
             response.ProcessingMs);
     }
 
+    public async Task<NotificationFilterMarkers> GetNotificationFilterAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var response = await _api.NotificationFilterAsync(ct);
+            return new NotificationFilterMarkers(response.NonFinancialMarkers, response.FinancialMarkers);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            throw new AIServiceUnavailableException("AI Service không phản hồi hoặc trả lỗi.");
+        }
+    }
+
     // Ghi nhớ chỉ là phần thêm sau khi giao dịch đã lưu: chờ quá vài giây là bỏ, không để AI Service treo kéo theo việc lưu.
     private static readonly TimeSpan LearnTimeout = TimeSpan.FromSeconds(3);
 

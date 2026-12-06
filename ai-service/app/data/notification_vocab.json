@@ -76,7 +76,28 @@
   ],
   "merchant_suffixes": [
     "chuyen tien",
-    "chuyển tiền"
+    "chuyển tiền",
+    "tai ipay",
+    "số hóa đơn",
+    "so hoa don",
+    "số điện thoại hỗ trợ",
+    "so dien thoai ho tro"
+  ],
+  "counterparty_prefixes": [
+    "tt qr",
+    "thanh toan qr",
+    "thanh toan",
+    "thanh toán",
+    "qr",
+    "tt",
+    "ttoan"
+  ],
+  "counterparty_suffixes": [
+    "chuyen tien",
+    "chuyển tiền",
+    "chuyen khoan",
+    "chuyển khoản",
+    "tai ipay"
   ],
   "balance_markers": [
     "so du",

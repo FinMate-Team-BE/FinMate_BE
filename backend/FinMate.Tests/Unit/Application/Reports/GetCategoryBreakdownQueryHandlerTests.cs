@@ -26,6 +26,30 @@ public class GetCategoryBreakdownQueryHandlerTests
         => _handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9));
 
     [Fact]
+    public async Task GroupByParent_AddsChildrenIntoTheirParent_AndLeavesTheDefaultPerCategory()
+    {
+        var food = new FinMate.Domain.Entities.Category { Id = Guid.NewGuid(), Name = "Ăn uống", Slug = "food", IsSystem = true };
+        var coffee = new FinMate.Domain.Entities.Category { Id = Guid.NewGuid(), Name = "Cà phê", Slug = "food_coffee", ParentCategoryId = food.Id, IsSystem = true };
+        var fuel = new FinMate.Domain.Entities.Category { Id = Guid.NewGuid(), Name = "Xăng xe", Slug = "transport_fuel", IsSystem = true };
+        var categories = new Mock<ICategoryRepository>();
+        categories.Setup(c => c.GetListForUserAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())).ReturnsAsync([food, coffee, fuel]);
+        SetupSpend(
+            new CategorySpend(food.Id, "Ăn uống", "food", 300_000, 2),
+            new CategorySpend(coffee.Id, "Cà phê", "food_coffee", 200_000, 3),
+            new CategorySpend(fuel.Id, "Xăng xe", "transport_fuel", 500_000, 1));
+        var handler = new GetCategoryBreakdownQueryHandler(_reportRepository.Object, null, categories.Object);
+
+        var grouped = await handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9, "expense", true));
+        var flat = await handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9));
+
+        grouped.Items.Should().HaveCount(2);
+        grouped.Items.Single(i => i.CategorySlug == "food").SpentCents.Should().Be(500_000);
+        grouped.Items.Single(i => i.CategorySlug == "food").TransactionCount.Should().Be(5);
+        grouped.TotalSpentCents.Should().Be(1_000_000);
+        flat.Items.Should().HaveCount(3);
+    }
+
+    [Fact]
     public async Task Handle_NoSpending_ReturnsEmptyWithZeroTotal()
     {
         SetupSpend();

@@ -42,6 +42,28 @@ public class SafeSpendComponentsTests
     private static SafeSpendCosts Costs(IReadOnlyList<RecurringItem> items, params Loan[] loans)
         => SafeSpendComponents.MonthlyCosts(items, loans, Today, GraceDays);
 
+    // Kế hoạch tháng dùng đúng các khoản người dùng đã khai ở "Các khoản phải trừ": theo danh mục nếu khoản có danh mục, còn lại là "khác" (trả nợ, khoản không có danh mục).
+    [Fact]
+    public void PlanCosts_GroupFixedItemsByCategory_AndKeepTheRestAsOther_SumsToTheSafeSpendCosts()
+    {
+        var housing = Guid.NewGuid();
+        var bills = Guid.NewGuid();
+        var rent = Item(2_500_000); rent.CategoryId = housing;
+        var internet = Item(300_000, RecurringCadence.Weekly); internet.CategoryId = bills;
+        var insurance = Item(6_000_000, RecurringCadence.Yearly); insurance.CategoryId = bills;
+        var nameless = Item(400_000);                       // không có danh mục
+        var installment = Item(1_000_000, total: 6); installment.CategoryId = housing; // trả góp luôn là nợ, không vào danh mục
+        var items = new[] { rent, internet, insurance, nameless, installment };
+
+        var plan = SafeSpendComponents.PlanCosts(items, [], Today, GraceDays);
+        var costs = SafeSpendComponents.MonthlyCosts(items, [], Today, GraceDays);
+
+        plan.ByCategory[housing].Should().Be(2_500_000);
+        plan.ByCategory[bills].Should().Be(1_300_000 + 500_000, "tuần quy về tháng + khoản năm chia 12");
+        plan.Other.Should().Be(400_000 + 1_000_000);
+        (plan.ByCategory.Values.Sum() + plan.Other).Should().Be(costs.Debt + costs.Fixed + costs.Irregular);
+    }
+
     [Fact]
     public void WeeklyAndMonthlyAreFixed_YearlyIsSpreadOverTwelveMonths()
     {

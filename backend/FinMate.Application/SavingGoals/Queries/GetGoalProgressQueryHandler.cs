@@ -1,5 +1,6 @@
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.SafeSpend;
 using FinMate.Application.Common.Models;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
@@ -13,12 +14,15 @@ public class GetGoalProgressQueryHandler : IGetGoalProgressQueryHandler
     private readonly ISavingGoalRepository _savingGoalRepository;
     private readonly IUserRepository _userRepository;
     private readonly IBudgetRepository _budgetRepository;
+    private readonly ISafeSpendService _safeSpend;
 
     public GetGoalProgressQueryHandler(
         ISavingGoalRepository savingGoalRepository,
         IUserRepository userRepository,
-        IBudgetRepository budgetRepository)
+        IBudgetRepository budgetRepository,
+        ISafeSpendService safeSpend)
     {
+        _safeSpend = safeSpend;
         _savingGoalRepository = savingGoalRepository;
         _userRepository = userRepository;
         _budgetRepository = budgetRepository;
@@ -81,16 +85,19 @@ public class GetGoalProgressQueryHandler : IGetGoalProgressQueryHandler
             return null;
         }
 
-        // Công thức nằm ở GoalFeasibilityCalculator, dùng chung với bản xem trước cho mục tiêu chưa tạo.
-        var user = await _userRepository.GetByIdAsync(userId, ct);
-        var income = user?.MonthlyIncomeCents;
+        // Công thức nằm ở GoalFeasibilityCalculator, dùng chung với bản xem trước cho mục tiêu chưa tạo; thu nhập và khả năng dành tiền lấy từ chi an toàn.
+        var safe = await _safeSpend.GetAsync(userId, ct);
+        var available = 0L;
+        if (safe.IncomeCents > 0)
+        {
+            var budgetLimits = (await _budgetRepository.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents);
+            var others = (await _savingGoalRepository.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
+                .Where(g => g.Id != goal.Id && g.Deadline is not null && g.TargetCents > g.SavedCents)
+                .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, now));
+            available = GoalFeasibilityCalculator.Capacity(safe, budgetLimits, others);
+        }
 
-        // Chỉ nạp ngân sách khi đã biết thu nhập: không có thu nhập thì tổng hạn mức không dùng vào đâu.
-        var budgetLimits = income is > 0
-            ? (await _budgetRepository.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents)
-            : 0;
-
-        return GoalFeasibilityCalculator.Compute(remaining, goal.SavedCents, goal.Deadline.Value, now, income, budgetLimits);
+        return GoalFeasibilityCalculator.Compute(remaining, goal.SavedCents, goal.Deadline.Value, now, safe.IncomeCents, available);
     }
 
     /// <summary>

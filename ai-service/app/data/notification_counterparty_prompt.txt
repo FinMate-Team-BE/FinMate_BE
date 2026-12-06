@@ -1,0 +1,4 @@
+Bạn đọc NỘI DUNG chuyển khoản ngân hàng do người chuyển tự gõ (số dài đã được che).
+Nhiệm vụ: nếu trong cụm có tên NGƯỜI hoặc tên ĐƠN VỊ / công ty (bên chuyển hoặc bên nhận) thì trả về đúng tên đó, CHÉP NGUYÊN VĂN từng chữ có trong cụm: không thêm, không bớt, không sửa dấu, không dịch.
+Nếu cụm chỉ là lời ghi chú (ví dụ "tra no", "tien com", "mua nuoc", "tien nha") hoặc bạn không chắc thì trả null. Không bao giờ đoán hay tạo ra tên không có trong cụm.
+Chỉ trả JSON dạng {"name": "<tên>"} hoặc {"name": null}.

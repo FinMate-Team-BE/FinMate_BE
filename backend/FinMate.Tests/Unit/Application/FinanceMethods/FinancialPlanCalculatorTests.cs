@@ -35,6 +35,139 @@ public class FinancialPlanCalculatorTests
         new() { ["food"] = food, ["transport"] = 500_000, ["shopping"] = 1_000_000 },
         FiftyThirtyTwenty);
 
+    // Mục tiêu tiết kiệm (Flow 3): cảnh báo khi tổng tiền cần để dành mỗi tháng lớn hơn phần dư của kế hoạch.
+    [Fact]
+    public void NoGoals_NoGoalsWarning()
+    {
+        var plan = FinancialPlanCalculator.Calculate(UnderTheCapInput());
+
+        plan.Warnings.Should().NotContain("goals_exceed_surplus");
+    }
+
+    [Fact]
+    public void GoalsExactlyEqualToSurplus_NoGoalsWarning()
+    {
+        var surplus = FinancialPlanCalculator.Calculate(UnderTheCapInput()).SurplusVnd;
+
+        var plan = FinancialPlanCalculator.Calculate(UnderTheCapInput() with { GoalsPerMonthVnd = surplus });
+
+        plan.Warnings.Should().NotContain("goals_exceed_surplus");
+    }
+
+    [Fact]
+    public void GoalsAboveSurplus_AddsGoalsWarning_WithoutChangingTheNumbers()
+    {
+        var baseline = FinancialPlanCalculator.Calculate(UnderTheCapInput());
+
+        var plan = FinancialPlanCalculator.Calculate(UnderTheCapInput() with { GoalsPerMonthVnd = baseline.SurplusVnd + 1 });
+
+        plan.Warnings.Should().Contain("goals_exceed_surplus");
+        plan.SurplusVnd.Should().Be(baseline.SurplusVnd);
+        plan.PlannedSpendVnd.Should().Be(baseline.PlannedSpendVnd);
+    }
+
+    [Fact]
+    public void Deficit_KeepsOnlyTheDeficitWarning_EvenWithGoals()
+    {
+        var plan = FinancialPlanCalculator.Calculate(
+            Input(Income, new() { ["housing"] = 12_000_000 }, new(), FiftyThirtyTwenty) with { GoalsPerMonthVnd = 1_000_000 });
+
+        plan.Warnings.Should().Contain("deficit").And.NotContain("goals_exceed_surplus");
+    }
+
+    // Lỗi thật 04/12/2026: khảo sát rút gọn không còn câu chi theo nhóm, người dùng không khai gì thì kế hoạch trống ("Hạn mức từng khoản" không có dòng nào).
+    [Fact]
+    public void NothingDeclared_SuggestsLimitsFromTheMethodsGroupCaps()
+    {
+        var plan = FinancialPlanCalculator.Calculate(Input(Income, new(), new(), FiftyThirtyTwenty));
+
+        // nhóm nhu cầu: 50% = 5.000.000 chia đều 6 khoản, làm tròn xuống nghìn; nhóm mong muốn: 30% = 3.000.000 chia 3 khoản
+        plan.Categories.Should().HaveCount(9);
+        plan.Categories.Where(c => c.GroupKey == "needs_pct").Should().OnlyContain(c => c.LimitVnd == 833_000 && c.Suggested);
+        plan.Categories.Where(c => c.GroupKey == "wants_pct").Should().OnlyContain(c => c.LimitVnd == 1_000_000 && c.Suggested);
+        plan.Categories.Should().OnlyContain(c => c.FixedVnd == 0 && c.DeclaredVnd == 0 && c.ReducedByVnd == 0);
+        plan.PlannedSpendVnd.Should().Be(7_998_000);
+        plan.SurplusVnd.Should().Be(2_002_000, "phần để dành 20% còn nguyên");
+        plan.Warnings.Should().BeEmpty();
+    }
+
+    // Người dùng đã khai khoản cố định ở "Các khoản phải trừ" nhưng chưa khai chi linh hoạt: cố định giữ nguyên, phần trần còn lại chia cho các khoản chưa có số.
+    [Fact]
+    public void FixedCostsOnly_KeepTheFixed_AndShareTheRoomLeftInTheGroupCap()
+    {
+        var plan = FinancialPlanCalculator.Calculate(Input(
+            Income, new() { ["housing"] = 2_500_000, ["bills"] = 500_000 }, new(), FiftyThirtyTwenty));
+
+        // nhu cầu: trần 5.000.000, cố định 3.000.000, còn 2.000.000 chia 4 khoản chưa có số (ăn uống, đi lại, sức khỏe, gia đình)
+        Line(plan, "housing").Should().Match<PlanCategoryLine>(l => l.LimitVnd == 2_500_000 && l.FixedVnd == 2_500_000 && !l.Suggested);
+        Line(plan, "bills").LimitVnd.Should().Be(500_000);
+        plan.Categories.Where(c => c.GroupKey == "needs_pct" && c.Suggested).Should().HaveCount(4).And.OnlyContain(c => c.LimitVnd == 500_000);
+        plan.Categories.Where(c => c.GroupKey == "wants_pct").Should().HaveCount(3).And.OnlyContain(c => c.Suggested && c.LimitVnd == 1_000_000);
+        plan.FixedVnd.Should().Be(3_000_000);
+        plan.PlannedSpendVnd.Should().Be(8_000_000);
+        plan.SurplusVnd.Should().Be(2_000_000);
+        plan.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FixedCostsAboveTheGroupCap_WarnAndSuggestNothingForThatGroup()
+    {
+        var plan = FinancialPlanCalculator.Calculate(Input(Income, new() { ["housing"] = 6_000_000 }, new(), FiftyThirtyTwenty));
+
+        plan.Categories.Where(c => c.GroupKey == "needs_pct").Select(c => c.Slug).Should().Equal("housing");
+        plan.Warnings.Should().Contain(FinancialPlanCalculator.WarningFixedExceedsGroupPrefix + "needs_pct");
+        plan.Categories.Where(c => c.GroupKey == "wants_pct").Should().OnlyContain(c => c.Suggested);
+    }
+
+    [Fact]
+    public void DeclaringEvenOneThing_MeansNoSuggestionsAtAll()
+    {
+        // chỉ khai ăn uống: giữ đúng số khai, không thêm số gợi ý cho nhóm hay danh mục họ không nói tới
+        var plan = FinancialPlanCalculator.Calculate(Input(Income, new(), new() { ["food"] = 1_500_000 }, FiftyThirtyTwenty));
+
+        plan.Categories.Select(c => c.Slug).Should().Equal("food");
+        Line(plan, "food").Suggested.Should().BeFalse();
+        plan.PlannedSpendVnd.Should().Be(1_500_000);
+    }
+
+    [Fact]
+    public void GroupsWithoutACapOrWithoutCategories_SuggestNothing()
+    {
+        PlanGroup[] groups =
+        [
+            new(null, "Phần còn lại", AllocationKinds.Spend, ["food"], null),
+            new("needs_pct", "Nhu cầu", AllocationKinds.Spend, [], 50),
+            new("goals_pct", "Mục tiêu", AllocationKinds.Save, ["shopping"], 20),
+        ];
+
+        FinancialPlanCalculator.Calculate(Input(Income, new(), new(), groups)).Categories.Should().BeEmpty();
+    }
+
+    // 04/12/2026: phương pháp không có tỉ lệ trần (Dòng tiền, Phong bì...) làm kế hoạch trống; chia phần còn lại theo trọng số (chi tiêu thật hoặc mẫu admin).
+    [Fact]
+    public void AGroupWithoutACap_SharesWhatIsLeftByTheWeights_AndStretchesWithIncome()
+    {
+        PlanGroup[] groups = [new(null, "Chi tiêu", AllocationKinds.Spend, ["food", "transport", "shopping"], null), new("saving_pct", "Tiết kiệm", AllocationKinds.Save, [], 20)];
+        var weights = new Dictionary<string, long> { ["food"] = 50, ["transport"] = 30, ["shopping"] = 20 };
+
+        var plan = FinancialPlanCalculator.Calculate(new PlanInput(10_000_000, new Dictionary<string, long> { ["housing"] = 2_000_000 }, 0, new Dictionary<string, long>(), groups, weights));
+
+        // còn lại = 10tr − 2tr cố định − 2tr để dành = 6tr
+        plan.Categories.Where(l => l.Suggested).ToDictionary(l => l.Slug, l => l.LimitVnd)
+            .Should().BeEquivalentTo(new Dictionary<string, long> { ["food"] = 3_000_000, ["transport"] = 1_800_000, ["shopping"] = 1_200_000 });
+
+        var richer = FinancialPlanCalculator.Calculate(new PlanInput(20_000_000, new Dictionary<string, long> { ["housing"] = 2_000_000 }, 0, new Dictionary<string, long>(), groups, weights));
+        richer.Categories.Single(l => l.Slug == "food").LimitVnd.Should().BeGreaterThan(3_000_000, "thu nhập tăng thì phần chia tăng theo");
+    }
+
+    [Fact]
+    public void AGroupWithoutACap_WithNoWeights_SuggestsNothing()
+    {
+        PlanGroup[] groups = [new(null, "Chi tiêu", AllocationKinds.Spend, ["food"], null)];
+
+        FinancialPlanCalculator.Calculate(new PlanInput(10_000_000, new Dictionary<string, long>(), 0, new Dictionary<string, long>(), groups, null)).Categories.Should().BeEmpty();
+    }
+
     [Fact]
     public void UnderTheCap_KeepsWhatTheUserDeclared()
     {

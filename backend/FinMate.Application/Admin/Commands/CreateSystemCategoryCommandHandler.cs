@@ -55,13 +55,14 @@ public class CreateSystemCategoryCommandHandler : ICreateSystemCategoryCommandHa
             UpdatedAt = now,
         };
 
+        await CategoryHierarchy.ApplyAsync(_categoryRepository, category, command.ParentCategoryId, false, command.Kind, ct);
         await _categoryRepository.AddAsync(category, ct);
 
         await _auditLogService.LogAsync(
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryCreated : AuditEvents.AdminCategoryCreated,
             command.AdminId,
             command.IpAddress,
-            new { category.Id, category.Slug, category.Name },
+            new { category.Id, category.Slug, category.Name, category.Kind, category.ParentCategoryId },
             ct);
 
         // AI Service nhận danh mục mới ngay (không cần migration hay deploy bên đó). Thất bại không làm hỏng việc admin vừa làm: job định kỳ kéo lại.

@@ -149,7 +149,7 @@ public sealed class PlanBudgetTool(IFinancialDataSource source, ISystemConfigPro
     }
 
     /// <summary>Mẫu hợp lệ: object JSON, slug không rỗng và không trùng, phần trăm nguyên dương, tổng đúng 100. Sai bất kỳ điều gì thì null (coi như chưa có mẫu).</summary>
-    private static List<(string Slug, int Percent)>? ParseTemplate(string? json)
+    internal static List<(string Slug, int Percent)>? ParseTemplate(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {

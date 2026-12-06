@@ -82,6 +82,11 @@ public class QrTransferRepository : IQrTransferRepository
             .OrderByDescending(i => i.ScannedAt)
             .FirstOrDefaultAsync(ct);
 
+    public Task<int> CancelExpiredPendingAsync(Guid userId, DateTimeOffset scannedBefore, CancellationToken ct = default)
+        => _context.QrTransferIntents
+            .Where(i => i.UserId == userId && i.Status == QrTransferStatus.Pending && i.ScannedAt < scannedBefore)
+            .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, QrTransferStatus.Cancelled), ct);
+
     public Task<QrTransferIntent?> GetIntentByTransactionAsync(Guid transactionId, Guid userId, CancellationToken ct = default)
         => _context.QrTransferIntents.FirstOrDefaultAsync(i => i.MatchedTransactionId == transactionId && i.UserId == userId, ct);
 

@@ -58,11 +58,7 @@ def build_suggestion(merchant_name: str, corrected: str, users: int, times: int,
 
 def _match(keyword: str, data: dict[str, list[str]]) -> str:
     """Cùng luật với ``categorize_by_rules`` nhưng trên một từ điển truyền vào (dùng trong test)."""
-    lowered = f" {keyword} "
-    for word, slug in categorizer.build_lexicon(data):
-        if word in lowered:
-            return slug
-    return "other"
+    return categorizer.match_lexicon(keyword, categorizer.build_lexicon(data)) or "other"
 
 
 def with_keyword(data: dict[str, list[str]], keyword: str, category: str) -> dict[str, list[str]]:

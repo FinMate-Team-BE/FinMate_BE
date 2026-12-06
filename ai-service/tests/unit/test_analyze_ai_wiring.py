@@ -20,8 +20,8 @@ from app.schemas.response import AnalyzeResponse, ClassifierResult, DuplicateRes
 from tests.unit.test_item_classifier import FakeGemini, FakeKnowledge
 from tests.unit.test_notification_ai_category import RULE_OTHER, extraction
 
-DEBIT = "TK 1234 GD: -1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: mua quan ao"
-CREDIT = "TK 1234 GD: +1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: nhan tien mua quan ao"
+DEBIT = "TK 1234 GD: -1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: gui sep quyen sach"
+CREDIT = "TK 1234 GD: +1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: nhan tien gui sep quyen sach"
 
 
 def make_request(body=DEBIT, allow_ai=None):
@@ -65,9 +65,9 @@ def deps(gemini):
 async def test_allow_ai_with_fake_ai_categorizes_the_narrative(pipe):
     gemini = FakeGemini(lambda n: "shopping")
     got = await pipe.analyze(None, make_request(allow_ai=True), deps(gemini))
-    assert got.extraction.description == "mua quan ao"
+    assert got.extraction.description == "gui sep quyen sach"
     assert (got.categorization.category_slug, got.categorization.confidence) == ("shopping", 0.70)
-    assert gemini.calls == [["mua quan ao"]]
+    assert gemini.calls == [["gui sep quyen sach"]]
 
 
 async def test_without_allow_ai_the_ai_is_never_called(pipe):
@@ -148,3 +148,35 @@ async def test_route_builds_ai_deps_from_the_overridden_dependencies(monkeypatch
             app.dependency_overrides.pop(dep, None)
     assert response.status_code == 200
     assert seen["allow"] is True and seen["ai"] == AiDeps(gemini, knowledge, "CHI DAN")
+
+
+class FakeGeminiWithName(FakeGemini):
+    """Như FakeGemini nhưng còn trả lời lời nhắc tìm tên đối tác (generate_text)."""
+
+    def __init__(self, fn, name):
+        super().__init__(fn)
+        self.name, self.prompts = name, []
+
+    async def generate_text(self, prompt, schema):
+        self.prompts.append(prompt)
+        return '{"name": ' + (f'"{self.name}"' if self.name else "null") + "}"
+
+
+NAMED_CREDIT = "TK 1234 GD: +1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: NGUYEN VAN A tra no"
+
+
+async def test_allow_ai_names_the_counterparty_before_categorizing(pipe):
+    gemini = FakeGeminiWithName(lambda n: "shopping", "NGUYEN VAN A")
+
+    got = await pipe.analyze(None, make_request(NAMED_CREDIT, allow_ai=True), deps(gemini))
+
+    assert got.extraction.merchant_name == "NGUYEN VAN A"
+    assert len(gemini.prompts) == 1 and "1,000,000" not in gemini.prompts[0] and "4,915,000" not in gemini.prompts[0]
+
+
+async def test_without_ai_consent_the_note_stays_unnamed(pipe):
+    gemini = FakeGeminiWithName(lambda n: "shopping", "NGUYEN VAN A")
+
+    got = await pipe.analyze(None, make_request(NAMED_CREDIT, allow_ai=False), deps(gemini))
+
+    assert got.extraction.merchant_name is None and gemini.prompts == []

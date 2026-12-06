@@ -287,6 +287,24 @@ public class QrTransfersControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task APendingTransfer_NotConfirmedWithinTheMatchWindow_IsCancelledByItself()
+    {
+        var token = await NewUserTokenAsync();
+        var stale = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(777_001), HttpStatusCode.Created);
+        var fresh = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(777_002), HttpStatusCode.Created);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.QrTransferIntents.Where(i => i.Id == stale.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.ScannedAt, DateTimeOffset.UtcNow.AddHours(-3)));
+        }
+
+        var list = await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers", token);
+
+        list.Single(t => t.Id == stale.Id).Status.Should().Be("Cancelled");
+        list.Single(t => t.Id == fresh.Id).Status.Should().Be("Pending");
+    }
+
+    [Fact]
     public async Task AnAmountAboveTheConfiguredCeiling_IsRejected_With400()
     {
         var token = await NewUserTokenAsync();

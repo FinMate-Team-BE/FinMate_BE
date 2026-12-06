@@ -24,6 +24,7 @@ public static class AdminErrorCodes
     /// Cố sửa một khoá định danh bất biến (<c>provider_key</c>, <c>slug</c>, <c>code</c>).
     /// Chúng là thứ hệ thống khác join vào, đổi là làm hỏng liên kết một cách im lặng.
     /// </summary>
+    public const string SystemCategoryHierarchyInvalid = "ADMIN_SYSTEM_CATEGORY_HIERARCHY_INVALID";
     public const string ImmutableField = "ADMIN_IMMUTABLE_FIELD";
 
     public const string ProviderKeyDuplicate = "ADMIN_PROVIDER_KEY_DUPLICATE";

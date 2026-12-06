@@ -13,12 +13,15 @@ public class GetGoalProgressQueryHandlerTests
     private readonly Mock<ISavingGoalRepository> _savingGoalRepository = new();
     private readonly Mock<IUserRepository> _userRepository = new();
     private readonly Mock<IBudgetRepository> _budgetRepository = new();
+    private readonly Mock<FinMate.Application.SafeSpend.ISafeSpendService> _safeSpend = new();
     private readonly GetGoalProgressQueryHandler _handler;
 
     public GetGoalProgressQueryHandlerTests()
     {
         _handler = new GetGoalProgressQueryHandler(
-            _savingGoalRepository.Object, _userRepository.Object, _budgetRepository.Object);
+            _savingGoalRepository.Object, _userRepository.Object, _budgetRepository.Object, _safeSpend.Object);
+        _savingGoalRepository.Setup(r => r.GetListForUserAsync(It.IsAny<Guid>(), It.IsAny<SavingGoalStatus?>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        _safeSpend.Setup(s => s.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendWith(0));
 
         // Mặc định: chưa khai thu nhập. Các test tiến độ sẵn có không quan tâm tới tính khả
         // thi, và để mặc định ở "chưa đủ dữ liệu" thì chúng không phải biết tới nó.
@@ -30,14 +33,15 @@ public class GetGoalProgressQueryHandlerTests
     /// <summary>Khai thu nhập và tổng hạn mức ngân sách cho các test về tính khả thi.</summary>
     private void GiveUserFinances(Guid userId, long monthlyIncomeCents, long totalBudgetCents)
     {
-        _userRepository
-            .Setup(r => r.GetByIdAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User { Id = userId, MonthlyIncomeCents = monthlyIncomeCents });
+        _safeSpend.Setup(s => s.GetAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(SafeSpendWith(monthlyIncomeCents));
 
         _budgetRepository
             .Setup(r => r.GetListForUserAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Budget { Id = Guid.NewGuid(), UserId = userId, LimitCents = totalBudgetCents }]);
     }
+
+    private static FinMate.Application.SafeSpend.SafeSpendDto SafeSpendWith(long income) => new(
+        "incomplete", null, new Dictionary<string, string>(), [], income, 0, 0, 0, 0, 0, 0, 0, 30, 2, 0, 2, "plan", false, false, null, false, []);
 
     private SavingGoal Arrange(
         Guid userId,

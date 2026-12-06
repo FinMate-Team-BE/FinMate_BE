@@ -118,3 +118,40 @@ def test_model_answers_when_lexicon_misses():
     )
     assert outcome.category_slug == "shopping"
     assert outcome.model_version == "test"
+
+
+# --- ghi chú đời thường và khớp không dấu theo từ nguyên vẹn (kiểm 47 thông báo thật 06/12/2026) ---
+
+@pytest.mark.parametrize(
+    ("note", "slug"),
+    [
+        ("mua com", "food"),
+        ("QR - Di choi", "entertainment"),
+        ("Di chuyen", "transport"),
+        ("tien xe", "transport"),
+    ],
+)
+def test_a_typed_note_without_accents_is_categorised_below_one_tap(note, slug):
+    from app.pipeline.models.model_registry import ModelRegistry
+    from app.pipeline.stages.categorizer import Categorizer
+
+    outcome = Categorizer(ModelRegistry()).categorize(None, note, TransactionType.DEBIT)
+    assert outcome.category_slug == slug
+    assert outcome.confidence < 0.85  # không phải tên cửa hàng đã biết: người dùng xác nhận
+
+
+def test_a_brand_beats_the_generic_invoice_words_of_a_receipt():
+    """Biên nhận cửa hàng nào cũng có "số hóa đơn": chữ đó không được đè tên cửa hàng."""
+    assert categorize_by_rules("GS25 217A NVC số hóa đơn VN0263020612260427").category_slug == "shopping"
+
+
+@pytest.mark.parametrize("text", ["Nguyen Tien Anh", "Tran Van An", "VILLA SAI GON", "tien nhan duoc"])
+def test_a_keyword_never_matches_inside_a_longer_word_or_a_name(text):
+    from app.pipeline.models.model_registry import ModelRegistry
+    from app.pipeline.stages.categorizer import Categorizer
+
+    assert Categorizer(ModelRegistry()).categorize(None, text, TransactionType.DEBIT).category_slug == "other"
+
+
+def test_the_lexicon_matches_whatever_the_accents():
+    assert categorize_by_rules("BACH HOA XANH").category_slug == categorize_by_rules("Bách Hoá Xanh").category_slug == "shopping"

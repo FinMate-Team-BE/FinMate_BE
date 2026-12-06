@@ -169,9 +169,9 @@ def _fuzzy(norm: str, index: dict[str, str]) -> tuple[str, int] | None:
     return None if best is None or tie else (best[2], best[1])
 
 
-def resolve(text: str, *, chat: bool = False) -> Resolution:
+def resolve(text: str, *, chat: bool = False, fuzzy: bool = True) -> Resolution:
     """``chat=True`` cho câu người gõ: nhận cả từ ngắn của từ vựng chat ("ăn", "lẩu", "chợ") và KHÔNG khớp gần đúng, vì khớp gần đúng chỉ dành cho
-    lỗi OCR còn câu chat thường bị nó khớp nhầm ("đẹp quá" ~ "dép quai"). Mặc định là tên món trên hóa đơn."""
+    lỗi OCR còn câu chat thường bị nó khớp nhầm ("đẹp quá" ~ "dép quai"). Mặc định là tên món trên hóa đơn. ``fuzzy=False`` tắt khớp gần đúng cho chữ không qua OCR (ghi chú chuyển khoản: "tien nhan" không phải "tien nha")."""
     norm = _prepare(text or "")
     if not norm:
         return _NONE
@@ -197,7 +197,7 @@ def resolve(text: str, *, chat: bool = False) -> Resolution:
     best = best or weak_best  # có từ khóa thường ("mua keo cho con") thì nó quyết; chỉ có từ khóa yếu ("cho con 500k") thì từ yếu quyết
     # Khớp gần đúng thắng khi từ khóa của nó DÀI hơn từ khóa khớp chính xác: "kham uot" (OCR đọc nhầm n/m của "khan uot") phải ra khăn ướt,
     # không bị từ khóa ngắn "kham" (khám) kéo đi. Chính xác dài bằng hoặc dài hơn thì vẫn thắng.
-    near = None if chat else _fuzzy(norm, index)
+    near = None if chat or not fuzzy else _fuzzy(norm, index)
     if near and (best is None or near[1] > best[0]):
         return Resolution(near[0], "fuzzy")
     return Resolution(best[2], "keyword") if best else _NONE

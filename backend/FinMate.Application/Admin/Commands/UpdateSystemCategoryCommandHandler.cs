@@ -57,6 +57,7 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
             category.IconName = command.IconName.Trim();
         }
 
+        await CategoryHierarchy.ApplyAsync(_categoryRepository, category, command.ParentCategoryId, command.ClearParent, command.Kind, ct);
         category.UpdatedAt = DateTimeOffset.UtcNow;
         await _categoryRepository.UpdateAsync(category, ct);
 
@@ -64,7 +65,7 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryUpdated : AuditEvents.AdminCategoryUpdated,
             command.AdminId,
             command.IpAddress,
-            new { category.Id, category.Slug, category.Name, category.IconName },
+            new { category.Id, category.Slug, category.Name, category.IconName, category.Kind, category.ParentCategoryId },
             ct);
 
         // AI Service chỉ giữ tên hiển thị của danh mục; đồng bộ để nó không lệch (thất bại thì job định kỳ kéo lại).

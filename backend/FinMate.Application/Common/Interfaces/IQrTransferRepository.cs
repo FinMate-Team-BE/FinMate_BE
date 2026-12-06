@@ -32,6 +32,9 @@ public interface IQrTransferRepository
     Task<QrTransferIntent?> FindPendingAsync(
         Guid userId, string senderBankBin, long amountCents, DateTimeOffset notBefore, DateTimeOffset notAfter, CancellationToken ct = default);
 
+    /// <summary>Hủy các ý định còn chờ mà quét trước <paramref name="scannedBefore"/> (đã quá cửa sổ khớp nên không thể khớp nữa). Trả số dòng đã hủy.</summary>
+    Task<int> CancelExpiredPendingAsync(Guid userId, DateTimeOffset scannedBefore, CancellationToken ct = default);
+
     Task<QrTransferIntent?> GetIntentByTransactionAsync(Guid transactionId, Guid userId, CancellationToken ct = default);
     Task UpdateIntentAsync(QrTransferIntent intent, CancellationToken ct = default);
 

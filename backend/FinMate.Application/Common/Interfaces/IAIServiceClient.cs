@@ -244,9 +244,15 @@ public record LearnItemEntry(string Name, Guid CategoryId, string Kind);
 
 public record LearnItemsRequest(Guid UserId, IReadOnlyList<LearnItemEntry> Items);
 
+/// <summary>Dấu hiệu (chuỗi con trên văn bản viết thường) để app loại thông báo chắc chắn không phải giao dịch ngay trên máy. Nguồn: từ vựng thông báo của AI Service, admin sửa ở đó.</summary>
+public record NotificationFilterMarkers(IReadOnlyList<string> NonFinancialMarkers, IReadOnlyList<string> FinancialMarkers);
+
 public interface IAIServiceClient
 {
     Task<AnalyzeResponse> AnalyzeAsync(AnalyzeRequest request, CancellationToken ct = default);
+
+    /// <summary>Ném <see cref="Exceptions.AIServiceUnavailableException"/> khi AI Service không phản hồi; app giữ danh sách cũ (hoặc gửi hết nếu chưa có).</summary>
+    Task<NotificationFilterMarkers> GetNotificationFilterAsync(CancellationToken ct = default);
 
     // Best-effort — lỗi không được chặn luồng chính (UpdateTransactionCommand).
     Task SendFeedbackAsync(FeedbackRequest request, CancellationToken ct = default);

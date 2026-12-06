@@ -182,6 +182,7 @@ Vòng đời hiện tại của một thông báo ngân hàng. `Merged` không p
 | Mã | Yêu cầu | Ưu tiên | Tiêu chí chấp nhận |
 | --- | --- | --- | --- |
 | FR-TXN-01 | Nhận thông báo từ client (`POST /notifications/analyze`) | Must | Ghi `notification_logs`, gọi AI Service (kèm cờ `allow_ai` theo đồng ý của user), trả kết quả khi là giao dịch |
+| FR-TXN-01a | Tên đối tác của giao dịch từ thông báo chỉ được đặt khi có bằng chứng | Must | Nội dung chuyển khoản là ghi chú người chuyển gõ ("tra no"), không phải tên đối tác: ai-service lấy tên từ trường có cấu trúc của mẫu (MB QR, VCB "CT tu…", MoMo, ZaloPay), tiền tố thanh toán/QR, hoặc ghi chú mặc định "TÊN chuyen tien" (`notification_vocab.counterparty_from_note`); không có thì `merchant_name` trống (app hiện "Chưa rõ") và ghi chú nằm ở `description`. Khi người dùng đã đồng ý AI, AI làm lớp phụ cho ca luật không ra tên: chỉ nhận cụm nội dung đã che số, tên trả về phải có nguyên văn trong cụm. Thiết kế `docs/superpowers/specs/2026-12-05-bank-notification-counterparty-design.md` |
 | FR-TXN-02 | Chống trùng khi đồng bộ offline | Must | Khoá = `contentHash` (gồm `ReceivedAt` làm tròn phút), không cửa sổ thời gian |
 | FR-TXN-03 | Thông báo từ ví chưa theo dõi → `Ignored` | Must | `Ignored` chỉ chặn trùng trong cửa sổ ngắn để được đánh giá lại khi user thêm ví |
 | FR-TXN-04 | Thử lại khi AI Service lỗi | Should | `RetryFailedNotificationJob`; khoảng chạy (mặc định 15 phút) và số lần tối đa (mặc định 5) đặt ở cấu hình hệ thống (FR-CFG-01) |
