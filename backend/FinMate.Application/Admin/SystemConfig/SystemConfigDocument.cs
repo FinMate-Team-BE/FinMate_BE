@@ -1088,6 +1088,16 @@ public sealed record KpiSettings
     public int MinCellSize { get; init; } = 5;
 }
 
+/// <summary>Mục tiêu tiết kiệm (review PR #61, P2-3).</summary>
+public sealed record SavingGoalSettings
+{
+    /// <summary>
+    /// Hạn hoàn thành mới (tạo, sửa, lệnh chat đổi hạn) xa nhất bao nhiêu năm kể từ hôm nay. Mặc định 50 năm = trần phương án kéo dài của trợ lý
+    /// (<c>AgentLimits.MaxSearchMonths</c> 600 tháng): hạ thấp hơn thì thẻ "tạo mục tiêu" của trợ lý ở hạn xa có thể bị từ chối khi bấm.
+    /// </summary>
+    public int MaxDeadlineYears { get; init; } = 50;
+}
+
 /// <summary>Toàn bộ cấu hình hệ thống không bí mật. Giá trị mặc định ở đây là cấu hình khi chưa ai lưu (version 0).</summary>
 public sealed record SystemConfigDocument
 {
@@ -1121,6 +1131,7 @@ public sealed record SystemConfigDocument
     public DataExportSettings DataExport { get; init; } = new();
     public KpiSettings Kpi { get; init; } = new();
     public DataRequestSettings DataRequests { get; init; } = new();
+    public SavingGoalSettings SavingGoals { get; init; } = new();
 }
 
 /// <summary>Cấu hình đang chạy kèm số phiên bản (0 = chưa ai lưu, đang dùng giá trị mặc định).</summary>

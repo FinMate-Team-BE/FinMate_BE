@@ -1,4 +1,6 @@
+using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Budgets.Commands;
+using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common;
 using FinMate.Application.FinancialAccounts.Commands;
 using FinMate.Application.Groups.Bills;
@@ -9,6 +11,7 @@ using FinMate.Application.Transactions.Commands;
 using FinMate.Domain.Enums;
 using FluentAssertions;
 using FluentValidation.Results;
+using Moq;
 using Xunit;
 
 namespace FinMate.Tests.Unit.Application.Common;
@@ -36,10 +39,10 @@ public class MoneyLimitsTests
         { "số dư ban đầu của ví", "InitialBalanceCents", a => new CreateFinancialAccountCommandValidator().Validate(
             new CreateFinancialAccountCommand(U, "Ví", AccountType.Cash, null, a)).Errors },
         { "đóng góp mục tiêu", "AmountCents", a => new ContributeToGoalCommandValidator().Validate(new ContributeToGoalCommand(U, U, a, null, null)).Errors },
-        { "tạo mục tiêu", "TargetCents", a => new CreateSavingGoalCommandValidator().Validate(
-            new CreateSavingGoalCommand(U, "Mục tiêu", a, Now.AddYears(1))).Errors },
-        { "sửa mục tiêu", "TargetCents", a => new UpdateSavingGoalCommandValidator().Validate(
-            new UpdateSavingGoalCommand(U, U, "Mục tiêu", a, Now.AddYears(1))).Errors },
+        { "tạo mục tiêu", "TargetCents", a => new CreateSavingGoalCommandValidator(DefaultConfig()).ValidateAsync(
+            new CreateSavingGoalCommand(U, "Mục tiêu", a, Now.AddYears(1))).GetAwaiter().GetResult().Errors },
+        { "sửa mục tiêu", "TargetCents", a => new UpdateSavingGoalCommandValidator(DefaultConfig(), Mock.Of<ISavingGoalRepository>()).ValidateAsync(
+            new UpdateSavingGoalCommand(U, U, "Mục tiêu", a, Now.AddYears(1))).GetAwaiter().GetResult().Errors },
         { "chuyển khoản QR", "AmountCents", a => new CreateQrTransferCommandValidator().Validate(
             new CreateQrTransferCommand(U, "970436", "12345678", null, "970422", a, null, null)).Errors },
         { "hóa đơn nhóm", "AmountCents", a => new CreateGroupBillCommandValidator().Validate(
@@ -56,6 +59,13 @@ public class MoneyLimitsTests
 
         validate(MoneyLimits.MaxAmountCents + 1).Should().Contain(e => e.PropertyName == property);
         validate(9_007_199_254_740_991).Should().Contain(e => e.PropertyName == property); // đúng giá trị pentest đã tạo được
+    }
+
+    private static ISystemConfigProvider DefaultConfig()
+    {
+        var config = new Mock<ISystemConfigProvider>();
+        config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, new SystemConfigDocument(), null));
+        return config.Object;
     }
 
     [Fact]

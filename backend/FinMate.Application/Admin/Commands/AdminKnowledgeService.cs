@@ -92,12 +92,12 @@ public sealed partial class AdminKnowledgeService(
             await RecordSubmissionAsync(created, adminId, ct);
         }
 
+        await audit.LogAsync(AuditEvents.AdminKnowledgeSubmitted, adminId, ip, new { DocumentId = documentId?.ToString(), Chunks = IntOf(result, "chunks") }, ct);
         if (documentId is { } submitted)
         {
-            await NotifyPendingAsync(submitted, adminId, ct);
+            await NotifyPendingAsync(submitted, adminId, ct); // audit trước, chuông sau (review PR #61, P2-1)
         }
 
-        await audit.LogAsync(AuditEvents.AdminKnowledgeSubmitted, adminId, ip, new { DocumentId = documentId?.ToString(), Chunks = IntOf(result, "chunks") }, ct);
         return result;
     }
 

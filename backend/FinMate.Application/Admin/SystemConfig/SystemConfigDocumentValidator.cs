@@ -86,6 +86,9 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         RuleFor(x => x.DataExport).NotNull().SetValidator(new DataExportValidator());
         RuleFor(x => x.Kpi).NotNull().SetValidator(new KpiValidator());
         RuleFor(x => x.DataRequests).NotNull().SetValidator(new DataRequestValidator());
+        RuleFor(x => x.SavingGoals).NotNull();
+        RuleFor(x => x.SavingGoals.MaxDeadlineYears).InclusiveBetween(1, 100).WithMessage("Hạn mục tiêu tiết kiệm xa nhất phải từ 1 đến 100 năm.")
+            .When(x => x.SavingGoals is not null);
     }
 
     private sealed class AssistantValidator : AbstractValidator<AssistantSettings>

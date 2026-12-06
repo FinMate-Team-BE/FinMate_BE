@@ -112,6 +112,8 @@ public sealed class AgentOrchestrator(
         var usedUserData = false;
         var slots = new Dictionary<string, string>(state?.Slots ?? []);
         string? insufficient = null;
+        var run = 0;
+        var ran = new HashSet<string>(StringComparer.Ordinal);   // (công cụ, tham số chuẩn hóa) đã chạy thành công trong lượt này
         for (var replan = 0; ; replan++)
         {
             if (plan.RefusalText is not null)
@@ -127,13 +129,19 @@ public sealed class AgentOrchestrator(
             var rejected = new List<AgentPlanFeedback>();
             foreach (var step in plan.Steps.Take(AgentLimits.MaxPlanSteps))
             {
+                var stepKey = AgentRuns.StepKey(step.Tool, step.Args);
+                if (ran.Contains(stepKey))
+                {
+                    continue; // đã có kết quả của đúng bước này (lượt cuối review PR #61, N1)
+                }
+
                 var result = await tools.ExecuteAsync(context, step.Tool, step.Args, ct);
                 trace.Steps.Add((step.Tool, result.Status.ToString()));
                 switch (result.Status)
                 {
                     case ToolStatus.Ok:
-                        evidence.AddRange(result.Evidence.Where(e => evidence.All(x => x.Id != e.Id)));
-                        actions.AddRange(result.Actions ?? []);
+                        AgentRuns.Merge(++run, result.Evidence, result.Actions, evidence, actions); // mỗi lần chạy có gói và bằng chứng riêng (review PR #61, P1-1)
+                        ran.Add(stepKey);
                         usedUserData |= !NonUserDataTools.Contains(step.Tool);
                         Remember(slots, step);
                         break;
@@ -234,7 +242,8 @@ public sealed class AgentOrchestrator(
 
         // Công cụ tra kho luôn trả TopK đoạn gần nhất, kể cả đoạn lạc đề: đoạn không câu hay nút nào trích thì không phải nguồn. Bằng chứng khác giữ nguyên.
         var cited = claims.SelectMany(c => c.EvidenceIds).Concat(actions.SelectMany(a => a.EvidenceIds)).ToHashSet();
-        var shown = actions.DistinctBy(a => (a.Kind, a.Date, a.AmountVnd, a.CategorySlug)).Take(AgentLimits.MaxSuggestedActions).ToList();
+        // Thẻ thuộc gói chỉ bỏ trùng trong cùng lần chạy: hai kế hoạch cùng đặt một hạn mức vẫn mỗi gói một nút (tiêu đề và bằng chứng theo kế hoạch của nó).
+        var shown = actions.DistinctBy(a => (a.Kind, a.Date, a.AmountVnd, a.CategorySlug, a.BundleKey is null ? 0 : a.BundleRun)).Take(AgentLimits.MaxSuggestedActions).ToList();
         var texts = config is null ? null : (await config.GetAsync(ct)).Document.Agent.Texts;
 
         return new AgentAnswerDto(

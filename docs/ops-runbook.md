@@ -160,6 +160,14 @@ ORDER BY created_at;
     - Tài khoản **đang chờ xoá** (`Auth.AccountDeletionRequested`): không làm lại được qua API (tài khoản bị ẩn khỏi trang quản trị). Muốn chặn ngay thì dùng cách "Chờ".
 - Ghi lại trong nhật ký triển khai: đã kiểm gì và đã làm gì.
 
+### Triển khai đợt dev/tuan 04/12 (Phase 107, một lần): thứ tự migration và rollback
+
+Đợt này có 5 migration: `20261201163737_AddGoldPriceConfirmedAt`, ba migration `AddOpsNotificationWave{1,2,3}Types`, rồi `20261204100916_AddOpsNotificationMarks`.
+
+- **Thứ tự.** `AddGoldPriceConfirmedAt` mang timestamp **sớm hơn** `20261203163516_GroupB2ReviewFixes` (Phase 105) đã chạy ở mọi môi trường. EF chạy mọi migration chưa có trong `__EFMigrationsHistory`, nên migration này vẫn được áp, chỉ là **sau** `GroupB2ReviewFixes` dù đứng trước trong danh sách. Hai migration không đụng cùng bảng (`gold_prices` và nhóm), nên thứ tự không đổi kết quả. Không cần làm gì thêm. Sau khi chuyển bản, kiểm `SELECT migration_id FROM "__EFMigrationsHistory" ORDER BY migration_id DESC LIMIT 6;` thấy đủ cả 5 migration.
+- **Điền dữ liệu.** `AddGoldPriceConfirmedAt` gán `confirmed_at = first_seen_at` cho giá cũ, nên giá cũ hơn `marketData.gold.maxQuoteAgeHours` (36 giờ) không được trợ lý dùng cho tới lần đọc giá kế tiếp (3 giờ một lần). `AddOpsNotificationMarks` lấy dấu "đã báo" từ chuông `ticket_overdue` / `approval_problem` đã gửi, để môi trường đã chạy `dev/tuan` không báo lại.
+- **Rollback.** `Down` của ba migration loại chuông **xoá** các dòng `ops_notifications` mang loại của đợt đó trước khi thu hẹp CHECK (chỉ là chuông nội bộ, không phải dữ liệu khách). `Down` của `AddOpsNotificationMarks` xoá bảng dấu: lên lại bản mới thì hai job sẽ báo lại một lần các ca/đề xuất đang quá hạn. Lùi về trước `GroupB2ReviewFixes` sẽ rollback cả `AddGoldPriceConfirmedAt` (đứng trước theo timestamp); muốn giữ Phase 105 thì lùi tới `20261203163516_GroupB2ReviewFixes`.
+
 ### `TRUSTED_PROXIES: "*"` trong `docker-compose.prod.yml` (đánh giá 2026-12-01, review Greptile PR #49)
 
 Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Với cách triển khai trong repo thì **không khai thác được**:

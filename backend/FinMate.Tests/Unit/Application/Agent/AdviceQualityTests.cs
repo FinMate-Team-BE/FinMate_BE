@@ -42,9 +42,10 @@ public class AdviceQualityTests
     }
 
     [Fact]
-    public void WithoutABuffer_NoMaximumPriceIsOffered()
+    public void TheMaximumPrice_IsTheLowestBalanceInThePeriodMinusTheBuffer_EvenWithoutABuffer()
     {
-        PurchaseVerdict.Evaluate(Input(1_000_000)).MaxAffordableCents.Should().BeNull("không có vùng đệm thì con số này gần bằng cả số dư");
+        // Chủ dự án chốt 2026-12-04: không đặt vùng đệm thì vẫn trả mức tối đa như trước (điểm thấp nhất trong kỳ − 0).
+        PurchaseVerdict.Evaluate(Input(1_000_000)).MaxAffordableCents.Should().Be(30_000_000);
         PurchaseVerdict.Evaluate(Input(1_000_000, buffer: 2_000_000)).MaxAffordableCents.Should().Be(28_000_000);
     }
 

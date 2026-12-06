@@ -23,6 +23,10 @@ namespace FinMate.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Thu hẹp danh sách loại sẽ lỗi nếu còn dòng mang loại của đợt này. Đây chỉ là chuông nội bộ (không phải dữ liệu khách hay sổ sách),
+            // nên rollback xoá các dòng đó thay vì đổi sang một loại khác mang nghĩa sai.
+            migrationBuilder.Sql("DELETE FROM ops_notifications WHERE type IN ('ticket_escalation_handled','draft_stale','legal_draft_ready','staff_access_changed','approval_problem','data_request_due');");
+
             migrationBuilder.DropCheckConstraint(
                 name: "chk_ops_notifications_type",
                 table: "ops_notifications");

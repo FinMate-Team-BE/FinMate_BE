@@ -82,6 +82,14 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
             }
         }
 
+        await _auditLogService.LogAsync(
+            command.IsLocked ? AuditEvents.AdminUserLocked : AuditEvents.AdminUserUnlocked,
+            command.AdminId,
+            command.IpAddress,
+            new { targetUserId = user.Id, reason = command.Reason?.Trim() },
+            ct);
+
+        // Audit trước, chuông sau: chuông không bao giờ được làm mất dòng audit của việc đã lưu (review PR #61, P2-1).
         // Khóa khách là việc thường ngày; khóa hay mở khóa nhân sự mới là thay đổi quyền hạn.
         if (_notifications is not null && user.Role != UserRole.User)
         {
@@ -91,13 +99,6 @@ public class SetUserLockCommandHandler : ISetUserLockCommandHandler
                 "Vai trò hoặc trạng thái của một tài khoản nhân sự vừa thay đổi. Xem nhật ký quản trị để biết chi tiết.",
                 "User", user.Id, new[] { command.AdminId, user.Id }, ct);
         }
-
-        await _auditLogService.LogAsync(
-            command.IsLocked ? AuditEvents.AdminUserLocked : AuditEvents.AdminUserUnlocked,
-            command.AdminId,
-            command.IpAddress,
-            new { targetUserId = user.Id, reason = command.Reason?.Trim() },
-            ct);
 
         return AdminMapper.ToDto(user);
     }

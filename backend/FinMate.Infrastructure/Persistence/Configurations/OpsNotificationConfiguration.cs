@@ -31,3 +31,15 @@ public class OpsNotificationConfiguration : IEntityTypeConfiguration<OpsNotifica
         builder.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+public class OpsNotificationMarkConfiguration : IEntityTypeConfiguration<OpsNotificationMark>
+{
+    public void Configure(EntityTypeBuilder<OpsNotificationMark> builder)
+    {
+        builder.ToTable("ops_notification_marks");
+        builder.HasKey(m => new { m.Kind, m.EntityId });
+        builder.Property(m => m.Kind).HasColumnName("kind").HasMaxLength(40).IsRequired();
+        builder.Property(m => m.EntityId).HasColumnName("entity_id").IsRequired();
+        builder.Property(m => m.MarkedAt).HasColumnName("marked_at").IsRequired();
+    }
+}

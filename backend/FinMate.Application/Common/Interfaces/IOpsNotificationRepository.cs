@@ -11,10 +11,16 @@ public interface IOpsNotificationRepository
     /// <summary>Trong số <paramref name="userIds"/>, ai đang có thông báo CHƯA ĐỌC cùng loại cùng mục liên quan. Dùng để không dồn thông báo trùng.</summary>
     Task<IReadOnlySet<Guid>> ListUsersWithUnreadAsync(OpsNotificationType type, Guid? relatedEntityId, IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
 
-    /// <summary>Đã có thông báo loại này về mục này, của bất kỳ ai, từ thời điểm <paramref name="since"/> (kể cả đã đọc)? Dùng cho việc chỉ được báo một lần, như ca trễ hạn.</summary>
-    Task<bool> ExistsSinceAsync(OpsNotificationType type, Guid relatedEntityId, DateTimeOffset since, CancellationToken ct = default);
+    /// <summary>
+    /// Giành quyền báo một mục cho mốc hạn <paramref name="dueAt"/>: ghi dấu <paramref name="now"/> nếu chưa có dấu nào không sớm hơn mốc đó. Một câu SQL
+    /// nguyên tử, nên hai lượt job chạy chồng nhau chỉ một lượt nhận true. Gọi TRƯỚC khi gửi: gửi lỗi thì mất một lần báo, không bao giờ báo hai lần.
+    /// </summary>
+    Task<bool> TryMarkAsync(string kind, Guid entityId, DateTimeOffset dueAt, DateTimeOffset now, CancellationToken ct = default);
 
     Task AddRangeAsync(IReadOnlyList<OpsNotification> notifications, CancellationToken ct = default);
+
+    /// <summary>Gỡ khỏi ChangeTracker mọi dòng chuông đã thêm mà chưa lưu được, để lần lưu kế tiếp trên cùng DbContext (vd audit) không chèn lại chúng (review PR #61, P2-1).</summary>
+    void DiscardUnsaved();
 
     Task<(IReadOnlyList<OpsNotification> Items, int Total)> ListAsync(Guid userId, bool unreadOnly, string? search, int skip, int take, CancellationToken ct = default);
 

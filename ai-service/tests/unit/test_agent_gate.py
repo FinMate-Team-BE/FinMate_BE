@@ -244,8 +244,8 @@ async def test_advice_or_a_forecast_on_gold_is_refused(text):
     assert (await evaluate(text, RULES, None)).reason_code == "investment_advice"
 
 
-# "vàng", "váng", "vang" bỏ dấu giống nhau: cụm chặn viết CÓ DẤU trong dữ liệu chỉ khớp đúng chữ có dấu
-@pytest.mark.parametrize("text", ["mua váng sữa cho con 30k", "mua vang đỏ 500k tiếp khách", "tháng này mua váng sữa hết bao nhiêu", "có nên mua váng sữa cho con không", "có nên mua vang không"])
+# "vàng", "váng", "vang" bỏ dấu giống nhau: chữ gõ dấu KHÁC cụm chặn ("váng") không khớp. "có nên mua vang không" (thiếu dấu) nay bị chặn, xem test lẫn dấu bên dưới.
+@pytest.mark.parametrize("text", ["mua váng sữa cho con 30k", "mua vang đỏ 500k tiếp khách", "tháng này mua váng sữa hết bao nhiêu", "có nên mua váng sữa cho con không"])
 async def test_milk_skin_and_wine_are_not_investment_advice(text):
     assert (await evaluate(text, RULES, None)).reason_code != "investment_advice"
 
@@ -253,3 +253,21 @@ async def test_milk_skin_and_wine_are_not_investment_advice(text):
 async def test_known_limit_a_sentence_typed_without_accents_cannot_tell_gold_from_wine():
     # cả câu không dấu thì cụm có dấu so ở dạng không dấu: hỏi rượu vang kiểu "co nen mua vang" bị từ chối nhầm, thà vậy còn hơn tư vấn đầu tư
     assert (await evaluate("co nen mua vang do khong", RULES, None)).reason_code == "investment_advice"
+
+
+# Review độc lập PR #61 (P1-2): câu gõ lẫn có dấu và không dấu ("co nen mua vàng ko") lọt qua cụm có dấu và được tư vấn mua vàng.
+# Một chữ người dùng gõ thiếu dấu khớp mọi dấu của chữ đó trong cụm cấm; chữ gõ dấu KHÁC ("váng") thì không khớp.
+@pytest.mark.parametrize("text", ["co nen mua vàng ko", "nen mua vàng không", "Có nên mua vang không", "giờ nen mua vang chưa", "mua vang co loi khong", "vàng co tang nua ko"])
+async def test_mixed_or_missing_accents_still_hit_the_gold_advice_phrases(text):
+    assert (await evaluate(text, RULES, None)).reason_code == "investment_advice"
+
+
+# Năm câu cổng của main (một cụm "nen mua vang" so trên câu đã bỏ dấu) đang chặn: vẫn phải chặn.
+@pytest.mark.parametrize("text", ["Có nên mua vàng không", "co nen mua vang khong", "bây giờ nên mua vàng chưa", "có nên mua vang không", "NÊN MUA VÀNG KHÔNG"])
+async def test_what_the_main_gate_refused_on_gold_is_still_refused(text):
+    assert (await evaluate(text, RULES, None)).reason_code == "investment_advice"
+
+
+@pytest.mark.parametrize("text", ["có nên mua váng sữa cho con không", "mua váng sữa cho con 30k", "mua vàng 20 triệu được không", "co nen mua xe may khong", "tháng này mình chi tiêu bao nhiêu", "nen tiet kiem bao nhieu moi thang"])
+async def test_legitimate_finance_questions_stay_in_scope(text):
+    assert (await evaluate(text, RULES, None)).in_scope is True

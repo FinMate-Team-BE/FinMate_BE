@@ -388,3 +388,17 @@ async def test_new_item_commands_carry_their_fields_on_the_wire():
     tx = (await post("đổi khoản grab hôm qua sang nhóm đi lại")).json()["item"]
     assert (tx["kind"], tx["operation"], tx["category_slug"]) == ("transaction", "recategorize_named", "transport")
     assert tx["date_from"] == tx["date_to"] is not None
+
+
+@pytest.mark.parametrize("text", ["Có nên mua vang 20 triệu không", "giờ nên mua vang 5 triệu không"])
+async def test_a_gold_advice_question_typed_with_mixed_accents_gets_no_purchase_card(text):
+    # Review PR #61 P1-2: chat dùng chung cổng của agent. "vang" gõ thiếu dấu đi đường thẻ định mua, và cổng cũ để lọt nên dựng được thẻ đánh giá mua vàng
+    body = (await post(text)).json()
+    assert (body["intent"], body["purchase"]) == ("out_of_scope", None)
+    assert "không tư vấn đầu tư" in body["reply_text"]
+
+
+@pytest.mark.parametrize("text", ["co nen mua vàng 20 trieu ko", "nen mua vàng 2 chỉ không"])
+async def test_a_gold_question_with_the_accented_word_goes_to_the_agent_gate_with_no_purchase_card(text):
+    body = (await post(text)).json()
+    assert (body["intent"], body["purchase"]) == ("ask_agent", None)  # agent chạy cùng cổng và từ chối (test_agent_gate)

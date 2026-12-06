@@ -28,13 +28,25 @@ public class OpsNotificationRepository : IOpsNotificationRepository
             .Select(n => n.UserId)
             .ToListAsync(ct)).ToHashSet();
 
-    public Task<bool> ExistsSinceAsync(OpsNotificationType type, Guid relatedEntityId, DateTimeOffset since, CancellationToken ct = default)
-        => _context.OpsNotifications.AsNoTracking().AnyAsync(n => n.Type == type && n.RelatedEntityId == relatedEntityId && n.CreatedAt >= since, ct);
+    public async Task<bool> TryMarkAsync(string kind, Guid entityId, DateTimeOffset dueAt, DateTimeOffset now, CancellationToken ct = default)
+        => await _context.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO ops_notification_marks (kind, entity_id, marked_at) VALUES ({kind}, {entityId}, {now})
+            ON CONFLICT (kind, entity_id) DO UPDATE SET marked_at = EXCLUDED.marked_at
+            WHERE ops_notification_marks.marked_at < {dueAt}
+            """, ct) == 1;
 
     public async Task AddRangeAsync(IReadOnlyList<OpsNotification> notifications, CancellationToken ct = default)
     {
         _context.OpsNotifications.AddRange(notifications);
         await _context.SaveChangesAsync(ct);
+    }
+
+    public void DiscardUnsaved()
+    {
+        foreach (var entry in _context.ChangeTracker.Entries<OpsNotification>().Where(e => e.State == EntityState.Added).ToList())
+        {
+            entry.State = EntityState.Detached;
+        }
     }
 
     public async Task<(IReadOnlyList<OpsNotification> Items, int Total)> ListAsync(
