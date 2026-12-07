@@ -1,6 +1,6 @@
 # Bản nháp Điều khoản và Chính sách quyền riêng tư, phiên bản 5
 
-**Trạng thái: NHÁP để người phụ trách pháp lý duyệt. Không xuất bản khi còn dấu ngoặc vuông `[...]`.** Người soạn không phải luật sư; bản này chỉ phản ánh những gì hệ thống làm đến ngày 2026-12-04 và đánh dấu mọi chỗ cần người có thẩm quyền điền hoặc xác nhận.
+**Trạng thái: NHÁP để người phụ trách pháp lý duyệt. Không xuất bản khi còn dấu ngoặc vuông `[...]`.** Người soạn không phải luật sư; bản này chỉ phản ánh những gì hệ thống làm đến ngày 2026-12-07 và đánh dấu mọi chỗ cần người có thẩm quyền điền hoặc xác nhận.
 
 Cách nạp vào hệ thống: file `legal-draft-v5.sections.json` có đúng dạng `termsSections` / `privacySections` của `PUT /api/v1/ops/legal/draft` (`ManageLegalDocuments`); chỉ Admin xuất bản. Xuất bản tạo phiên bản mới và hỏi lại đồng ý của mọi người dùng.
 
@@ -11,7 +11,7 @@ Cách nạp vào hệ thống: file `legal-draft-v5.sections.json` có đúng d�
 1. FinMate ghi chép và dự báo; không giữ và không chuyển tiền. FinMate không bao giờ hỏi mật khẩu hay mã OTP ngân hàng.
 2. Dữ liệu tài chính và câu trả lời khảo sát được lưu trên máy chủ FinMate để đồng bộ và khôi phục khi bạn đổi máy.
 3. Thông báo ngân hàng: chỉ đọc ứng dụng bạn chọn và chỉ khi bạn bật quyền. Nội dung gốc được xóa sau 90 ngày.
-4. Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
+4. Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
 5. FinMate không bán dữ liệu, không quảng cáo, và không dùng dữ liệu của bạn để huấn luyện mô hình trừ khi bạn bật.
 6. Bạn có thể xem, xuất, sửa, xóa dữ liệu và rút lại đồng ý trong Cá nhân.
 
@@ -76,7 +76,7 @@ Khi điều khoản hoặc chính sách thay đổi, chúng tôi hiển thị b�
 - FinMate ghi chép và dự báo; không giữ và không chuyển tiền. FinMate không bao giờ hỏi mật khẩu hay mã OTP ngân hàng.
 - Dữ liệu tài chính và câu trả lời khảo sát được lưu trên máy chủ FinMate để đồng bộ và khôi phục khi bạn đổi máy.
 - Thông báo ngân hàng: chỉ đọc ứng dụng bạn chọn và chỉ khi bạn bật quyền. Nội dung gốc được xóa sau 90 ngày.
-- Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
+- Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
 - FinMate không bán dữ liệu, không quảng cáo, và không dùng dữ liệu của bạn để huấn luyện mô hình trừ khi bạn bật.
 - Bạn có thể xem, xuất, sửa, xóa dữ liệu và rút lại đồng ý trong Cá nhân.
 
@@ -106,6 +106,7 @@ FinMate dùng một số nhà cung cấp để vận hành. Mỗi bên chỉ nh�
 - Google Cloud Vision (đọc chữ trên hóa đơn): ảnh hóa đơn được gửi nguyên bản, chưa che thông tin cá nhân. FinMate không lưu ảnh gốc; chỉ phần chữ đọc được dùng để tạo giao dịch.
 - Dịch vụ AI bên thứ ba (Google Gemini; khi Gemini quá tải có thể dùng OpenRouter và nhà cung cấp mô hình do OpenRouter chọn), cho ba việc:
   (a) Phân loại món chi: tên món và cụm sản phẩm trên hóa đơn, tin nhắn, giọng nói, đã bỏ số tiền. Kết quả phân loại của từng tên món được nhớ trên máy chủ FinMate, không gắn với tài khoản của bạn. Chúng tôi không gửi cho việc này giá tiền, tổng hóa đơn, ảnh, âm thanh, thông tin tài khoản hay danh tính của bạn; khoản thu nhập, chuyển tiền và chi cho người khác cũng không được gửi; thuốc và đồ y tế không bao giờ được gửi.
+  Nhận diện người chuyển hoặc người nhận: khi thông báo ngân hàng không ghi riêng tên người chuyển hoặc người nhận, phần nội dung chuyển khoản (do người chuyển gõ, có thể chứa tên của người khác) được gửi để tìm tên đó. Trước khi gửi, FinMate bỏ số tiền và mọi chuỗi có chữ số, che thông tin nhận dạng tìm được, và không gửi nếu nội dung có cụm về sức khỏe; không gửi cả thông báo, số dư hay số tài khoản. Tên do AI trả chỉ được dùng khi có nguyên văn trong nội dung đã gửi. Việc này chỉ diễn ra khi bạn bật AI, và bạn tắt được trong Cá nhân.
   (b) Gợi ý cách quản lý tiền: một bộ nhãn đặc điểm ẩn danh suy ra từ câu trả lời khảo sát (ví dụ "thu nhập không đều"), không kèm email, tên hay số tiền.
   (c) Trợ lý AI: câu hỏi bạn gõ cùng các số liệu tài chính liên quan cần để trả lời (ví dụ số dư, thu nhập, khoản phải trả). Bạn có thể không dùng trợ lý AI.
   [CẦN BỘ PHẬN KỸ THUẬT XÁC NHẬN: trường nào chính xác được gửi ở (c), nhà cung cấp dự phòng, và chế độ không lưu/không huấn luyện của từng nhà cung cấp.]
@@ -122,7 +123,7 @@ Một số nhà cung cấp ở mục 4 (Google, OpenRouter và các nhà cung c�
 
 ### 6. Lựa chọn của bạn về AI và dữ liệu
 
-Bạn có thể tắt phân loại bằng AI trong Cá nhân; khi đó FinMate vẫn dùng bình thường và chỉ phân loại bằng quy tắc có sẵn.
+Bạn có thể tắt AI trong Cá nhân (một công tắc cho cả phân loại món chi và nhận diện người chuyển hoặc người nhận); khi đó FinMate vẫn dùng bình thường và chỉ dùng quy tắc có sẵn.
 Tùy chọn "Đóng góp dữ liệu ẩn danh để cải thiện mô hình" mặc định tắt. Khi bạn bật, FinMate lưu chữ trên hóa đơn đã ẩn thông tin cá nhân cùng danh mục bạn chọn (không lưu ảnh) để cải thiện mô hình. Bạn tắt lúc nào cũng được; khi rút lại, dữ liệu đã đóng góp được xóa [XÁC NHẬN VỚI BỘ PHẬN KỸ THUẬT].
 
 ### 7. Thời gian lưu dữ liệu
@@ -180,6 +181,7 @@ Tên và địa chỉ đơn vị, đầu mối và email về dữ liệu cá nh
 | 9 | Nhật ký kiểm toán được giữ sau khi xóa tài khoản | Đã nêu ở mục 9; cần quyết thời hạn giữ |
 | 10 | Bản 4 cũ có các câu "tiêu chuẩn quốc tế", "TLS 1.3" không chứng minh được | Đã bỏ ở bản 5; chỉ nêu điều kiểm chứng được |
 | 11 | Tiêu đề và mô tả của công tắc "Đóng góp dữ liệu ẩn danh" vẫn là chữ trong app (mô tả chức năng của công tắc, không phải văn bản chính sách) | Quyết: để trong app hay lấy từ máy chủ |
+| 12 | **Gửi dữ liệu của người thứ ba (tên trong nội dung chuyển khoản) cho AI.** Từ 2026-12-07 lớp nhận diện người chuyển/người nhận đã bật ở mọi môi trường (chủ dự án quyết): nội dung chuyển khoản do người chuyển gõ, có thể chứa họ tên người thứ ba (không phải người dùng FinMate, không đồng ý gì), được gửi cho Gemini khi người dùng đã bật AI. Đã bỏ số tiền, chuỗi có chữ số và cụm sức khỏe. Bản đang công bố (4) chưa nói tới việc này | Pháp lý quyết: căn cứ xử lý dữ liệu của người thứ ba, có cần nêu thêm ở mục 5 (chuyển ra nước ngoài), hay tắt lại cho tới khi xuất bản bản 5 (đổi `NOTIFICATION_AI_COUNTERPARTY_ENABLED` trong `docker-compose.yml`) |
 
 ### D.3 Tính năng đang tắt, văn bản chưa viết
 Cộng đồng, gói trả phí (SePay), cảnh báo thị trường đang tắt trong cấu hình. Khi bật phải **bổ sung mục riêng và xuất bản phiên bản mới**: cộng đồng (bài ẩn danh, ảnh, kiểm duyệt), thanh toán gói (SePay là bên nhận dữ liệu), cảnh báo thị trường.
