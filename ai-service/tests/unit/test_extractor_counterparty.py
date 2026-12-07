@@ -36,7 +36,6 @@ def test_vietinbank_free_note_is_a_note_not_a_counterparty(matcher, now):
         ("CT DI:504K26B0LGD04NYZ QR - LE XUAN THO Chuyen tien; tai iPay", "-", "LE XUAN THO", "QR - LE XUAN THO Chuyen tien; tai iPay", "504K26B0LGD04NYZ"),
         ("CT DEN:504T26C06141GKL0 Le Minh Tuan chuyen khoan nhanh qua Zalo", "+", "Le Minh Tuan", "Le Minh Tuan chuyen khoan nhanh qua Zalo", "504T26C06141GKL0"),
         ("CT DI:628111031960 tra no", "-", None, "tra no", "628111031960"),
-        ("CT DEN:504T26C06206E5KQ 0982815244_Mua com", "+", None, "0982815244_Mua com", "504T26C06206E5KQ"),
         ("CT DEN:504T26C06206E5KR tien com", "+", None, "tien com", "504T26C06206E5KR"),
     ],
 )
@@ -45,6 +44,15 @@ def test_vietinbank_name_only_with_evidence(matcher, now, nd, sign, merchant, de
 
     assert (outcome.merchant_name, outcome.description) == (merchant, description)
     assert (outcome.extra_fields or {}).get("counterparty_source") == ("rule" if merchant else None)
+
+
+def test_vietinbank_note_with_more_than_a_generic_phrase_is_named_like_main(matcher, now):
+    """Review lượt 2 PR #62 P1-1: ND chỉ thành ghi chú khi TOÀN BỘ ND là cụm trong ``GENERIC_NOTES``. "0982815244_Mua com" có thêm chữ nên ra tên
+    như ``main`` (giới hạn đã biết, TASKS Phase 108), không còn luật "có chữ số" đoán thay."""
+    outcome = run(matcher, now, "com.vietinbank.ipay", vietin("CT DEN:504T26C06206E5KQ 0982815244_Mua com"))
+
+    assert (outcome.merchant_name, outcome.description) == ("0982815244_Mua com", "0982815244_Mua com")
+    assert outcome.extra_fields["counterparty_source"] == "description"
 
 
 @pytest.mark.parametrize(

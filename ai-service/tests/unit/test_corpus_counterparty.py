@@ -1,7 +1,7 @@
 """Review PR #62, P1-1: tên đối tác theo từng ngân hàng trên corpus không được ít hơn ``main``.
 
-Ngân hàng chỉ có ND (VCB, VNPay, MB không QR) lấy tên từ ND như ``main`` (``_merchant_from_description``), TRỪ khi ND là ghi chú chung
-(``notification_vocab.is_generic_note``). Mất tên thì ``CounterpartyKey`` null, khoản định kỳ cũ hết khớp và chi an toàn trừ hai lần.
+Ngân hàng chỉ có ND (VCB, VNPay, MB không QR) lấy tên từ ND như ``main`` (``_merchant_from_description``), TRỪ khi TOÀN BỘ ND nằm trong danh sách
+ghi chú chung (``notification_vocab.GENERIC_NOTES``). Mất tên thì ``CounterpartyKey`` null, khoản định kỳ cũ hết khớp và chi an toàn trừ hai lần.
 
 Mức sàn đo trên ``main`` @ 37831583 bằng cùng Extractor và cùng file seed (bảng trước/sau trong ``.context/TASKS.md`` Phase 108):
 (số thông báo tài chính có tên, số tên trùng nhãn ``label.merchant_name``)."""
@@ -62,41 +62,47 @@ def _extract(matcher, now, bank, nd, sign="+"):
     return Extractor(matcher).extract(package, template.format(nd=nd, sign=sign), now)
 
 
+# Review lượt 2 PR #62: bảng của reviewer. Mọi ND mà ``main`` ra tên thì PR ra ĐÚNG chuỗi đó (đo trên ``main`` @ 37831583, cả ba ngân hàng ra ND nguyên văn).
+# Những ca này từng bị các luật đoán (động từ chi ở đầu, có số, quá 6 từ, chứa cụm trả nợ) xoá mất tên.
+MAIN_NAMES = [
+    "CONG TY ABC TRA LUONG THANG 11",
+    "TRA LUONG T12 CONG TY ABC",
+    "TRA LUONG CONG TY ABC",
+    "EVN HCMC THANH TOAN TIEN DIEN KY 12",
+    "DAT XANH GROUP",
+    "DI DONG VIET",
+    "AN KHANG",
+    "DONG A BANK",
+    "AN BINH BANK",
+    "NAP TIEN VIETTEL",
+    "DONG HOC PHI",
+    "MUA HANG SHOPEE",
+    "TRA TIEN NHA CO LAN",
+    "CONG TY TNHH THUONG MAI DICH VU ABC",
+    "TRUONG DAI HOC BACH KHOA HA NOI",
+    "CONG TY ABC TRA LUONG THANG",
+    "PHARMACITY",
+    "TIEN NHA THANG",
+    "TRA NO THANG 11",  # ghi chú chung có thêm chữ: vẫn ra tên như main (giới hạn đã biết)
+    "Mua com",
+]
+
+
 @pytest.mark.parametrize("bank", sorted(PACKAGES))
-@pytest.mark.parametrize(
-    ("nd", "merchant"),
-    [
-        ("CONG TY ABC TRA LUONG THANG", "CONG TY ABC TRA LUONG THANG"),  # lương: khóa đối tác của khoản định kỳ cũ
-        ("PHARMACITY", "PHARMACITY"),
-        ("TT QR HIGHLANDS COFFEE", "HIGHLANDS COFFEE"),
-        ("TIEN NHA THANG", "TIEN NHA THANG"),  # chữ in như ngân hàng ghi: giữ như main
-    ],
-)
-def test_a_payee_in_the_note_is_named_again_like_main(matcher, now, bank, nd, merchant):
+@pytest.mark.parametrize("nd", MAIN_NAMES)
+def test_a_note_main_names_gives_the_same_name(matcher, now, bank, nd):
     outcome = _extract(matcher, now, bank, nd)
 
-    assert outcome.merchant_name == merchant
-    if not nd.startswith("TT QR"):  # "TT QR …": mẫu QR của MB hoặc luật có bằng chứng của Tuấn
-        assert (outcome.extra_fields or {}).get("counterparty_source") == "description"
+    assert outcome.merchant_name == nd
+    assert (outcome.extra_fields or {}).get("counterparty_source") in ("description", "rule")
 
 
 @pytest.mark.parametrize("bank", sorted(PACKAGES))
-@pytest.mark.parametrize(
-    "nd",
-    [
-        "tra no",  # cụm trả nợ
-        "TRA NO THANG 11",  # cụm trả nợ, có số
-        "gui tra tien",  # cụm trả nợ yếu
-        "0982815244_Mua com",  # có số
-        "Mua com",  # bắt đầu bằng động từ chi
-        "chuyen tien",  # cụm chuyển tiền chung
-        "ck",
-        "chuyen khoan",
-        "tien com",  # chữ thường, từ vựng chung đọc ra là chi tiêu
-        "an trua",
-    ],
-)
-def test_a_generic_note_stays_a_note(matcher, now, bank, nd):
-    outcome = _extract(matcher, now, bank, nd)
+def test_a_qr_payment_note_still_names_the_shop(matcher, now, bank):
+    assert _extract(matcher, now, bank, "TT QR HIGHLANDS COFFEE").merchant_name == "HIGHLANDS COFFEE"
 
-    assert outcome.merchant_name is None
+
+@pytest.mark.parametrize("bank", sorted(PACKAGES))
+@pytest.mark.parametrize("nd", ["tra no", "Trả nợ", "TRA NO", "tien com", "TIEN COM", "chuyen tien", "chuyen khoan", "ck", "an trua", "nhan tien", "  tra   no  "])
+def test_a_note_that_is_entirely_a_generic_note_has_no_counterparty(matcher, now, bank, nd):
+    assert _extract(matcher, now, bank, nd).merchant_name is None

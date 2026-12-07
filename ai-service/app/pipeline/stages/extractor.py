@@ -78,10 +78,10 @@ def _from_pattern(matched, body: str, received_at: datetime) -> ExtractionOutcom
         merchant = _clean_merchant(notification_vocab.counterparty_from_note(matched.description))
         source = "rule" if merchant else None
     if merchant is None:
-        # Review PR #62 P1-1: không có bằng chứng thì lùi về cách của main (ND bỏ tiền tố/hậu tố), trừ khi ND là ghi chú chung. Ngân hàng chỉ có ND
+        # Review PR #62 P1-1: không có bằng chứng thì lùi về cách của main (ND bỏ tiền tố/hậu tố), trừ khi TOÀN BỘ ND là ghi chú chung (GENERIC_NOTES). Ngân hàng chỉ có ND
         # (VCB, VNPay, MB) mất tên thì khoản định kỳ cũ (khóa theo tên) hết khớp và chi an toàn trừ hai lần.
         fallback = _merchant_from_description(matched.description)
-        if fallback and not notification_vocab.is_generic_note(fallback):
+        if fallback and not notification_vocab.is_generic_note(matched.description):
             merchant, source = fallback, "description"
 
     # Bóc được càng nhiều trường thì càng chắc là đúng template, không phải khớp may.
