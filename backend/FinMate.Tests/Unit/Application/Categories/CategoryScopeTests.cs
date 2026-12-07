@@ -1,6 +1,7 @@
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Categories;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Common.Models;
 using FluentAssertions;
 using Moq;
 using Xunit;
@@ -75,5 +76,39 @@ public class CategoryScopeTests
             map.Should().BeEmpty();
             repository.Verify(r => r.GetParentMapAsync(U, It.IsAny<CancellationToken>()), Times.Never);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RollUpAsync_folds_child_rows_into_parent_with_parent_name(bool enabled)
+    {
+        var repository = new Mock<ICategoryRepository>();
+        repository.Setup(r => r.GetParentMapAsync(U, It.IsAny<CancellationToken>())).ReturnsAsync(ParentOf);
+        repository.Setup(r => r.GetByIdAsync(A, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FinMate.Domain.Entities.Category { Id = A, Name = "Ăn uống", Slug = "food" });
+        var config = new Mock<ISystemConfigProvider>();
+        config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(
+            0, new SystemConfigDocument { Features = new FeatureSettings { CategoryHierarchy = enabled } }, null));
+        var rows = new List<CategorySpend>
+        {
+            new(C, "Cà phê", "coffee", 500, 2), new(D, "Trà sữa", "milk_tea", 200, 1), new(E, "Giải trí", "fun", 300, 1), new(null, null, null, 50, 1),
+        };
+
+        var rolled = await new CategoryScopeProvider(repository.Object, config.Object).RollUpAsync(U, rows);
+
+        if (enabled)
+        {
+            rolled.Should().BeEquivalentTo(new List<CategorySpend>
+            {
+                new(A, "Ăn uống", "food", 700, 3), new(E, "Giải trí", "fun", 300, 1), new(null, null, null, 50, 1),
+            });
+        }
+        else
+        {
+            rolled.Should().BeEquivalentTo(rows);
+        }
+
+        rolled.Sum(r => r.SpentCents).Should().Be(rows.Sum(r => r.SpentCents));
     }
 }

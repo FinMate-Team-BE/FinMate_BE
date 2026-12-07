@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 
@@ -13,7 +14,8 @@ public sealed class RepositoryFinancialDataSource(
     IUserRepository users,
     ILoanRepository? loans = null,
     IRecurringItemRepository? recurring = null,
-    ICategoryRepository? categories = null) : IFinancialDataSource
+    ICategoryRepository? categories = null,
+    ICategoryScope? categoryScope = null) : IFinancialDataSource
 {
     public async Task<IReadOnlySet<string>> GetFixedCostSlugsAsync(Guid userId, CancellationToken ct = default)
     {
@@ -24,6 +26,10 @@ public sealed class RepositoryFinancialDataSource(
 
         var fixedIds = (await recurring.ListAsync(userId, Domain.Enums.RecurringStatus.Active, ct))
             .Where(i => i.Direction == Domain.Enums.RecurringDirection.Outflow && i.CategoryId is not null).Select(i => i.CategoryId!.Value).ToHashSet();
+        if (categoryScope is not null && await categoryScope.ParentMapAsync(userId, ct) is { Count: > 0 } parentOf)
+        {
+            fixedIds = fixedIds.Select(id => CategoryScope.Root(id, parentOf)).ToHashSet();   // Phase 109: cùng mức với GetCategorySpendAsync (đã gom theo cha)
+        }
         return fixedIds.Count == 0
             ? new HashSet<string>()
             : (await categories.GetListForUserAsync(userId, ct)).Where(c => fixedIds.Contains(c.Id) && c.Slug is not null).Select(c => c.Slug!).ToHashSet(StringComparer.Ordinal);
@@ -70,6 +76,11 @@ public sealed class RepositoryFinancialDataSource(
     public async Task<IReadOnlyList<CategorySpendVnd>> GetCategorySpendAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default)
     {
         var rows = await reports.GetCategorySpendAsync(userId, from, to, ct);
+        if (categoryScope is not null)
+        {
+            rows = await categoryScope.RollUpAsync(userId, rows, ct);   // Phase 109 (R8): chia ngân sách, mục tiêu, trọng số kế hoạch theo cha
+        }
+
         return rows
             .Select(r => r.CategoryId is null
                 ? new CategorySpendVnd("uncategorized", "Chưa phân loại", r.SpentCents)

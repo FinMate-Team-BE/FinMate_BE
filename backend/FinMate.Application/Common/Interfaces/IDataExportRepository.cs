@@ -14,7 +14,8 @@ public sealed record TransactionExportFilter(
     Guid? CategoryId,
     IReadOnlyCollection<TransactionStatus> Statuses,
     bool DeletedOnly = false,
-    bool IncludeDeleted = false);
+    bool IncludeDeleted = false,
+    IReadOnlyCollection<Guid>? CategoryIds = null);   // Phase 109: CategoryId cùng các con (ICategoryScope.ExpandAsync); null = chỉ CategoryId
 
 /// <summary>Đọc dữ liệu để xuất (Phase 91). Mọi truy vấn lọc theo <c>userId</c>; không bao giờ đọc giao dịch của người khác kể cả cùng nhóm.</summary>
 public interface IDataExportRepository

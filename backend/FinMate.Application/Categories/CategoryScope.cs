@@ -47,6 +47,12 @@ public interface ICategoryScope
     Task<IReadOnlyDictionary<Guid, Guid>> ParentMapAsync(Guid? userId, CancellationToken ct = default);
     Task<IReadOnlyList<Guid>> ExpandAsync(Guid? userId, Guid categoryId, CancellationToken ct = default);
     Task<IReadOnlyList<Guid>> WithParentAsync(Guid? userId, Guid categoryId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gom các dòng chi/thu theo danh mục của con vào dòng của cha (mang tên và slug của cha). Tổng không đổi; dòng "chưa phân loại" giữ nguyên.
+    /// Cờ tắt = trả đúng <paramref name="rows"/>. Dùng cho số "theo danh mục" mà người dùng hỏi theo cha: trợ lý, trọng số kế hoạch, thống kê chat.
+    /// </summary>
+    Task<List<CategorySpend>> RollUpAsync(Guid userId, IReadOnlyList<CategorySpend> rows, CancellationToken ct = default);
 }
 
 public sealed class CategoryScopeProvider(ICategoryRepository categories, ISystemConfigProvider config) : ICategoryScope
@@ -77,4 +83,24 @@ public sealed class CategoryScopeProvider(ICategoryRepository categories, ISyste
 
     public async Task<IReadOnlyList<Guid>> WithParentAsync(Guid? userId, Guid categoryId, CancellationToken ct = default)
         => CategoryScope.WithParent(categoryId, await ParentMapAsync(userId, ct));
+
+    public async Task<List<CategorySpend>> RollUpAsync(Guid userId, IReadOnlyList<CategorySpend> rows, CancellationToken ct = default)
+    {
+        var parentOf = await ParentMapAsync(userId, ct);
+        if (parentOf.Count == 0 || !rows.Any(r => r.CategoryId is { } c && parentOf.ContainsKey(c)))
+        {
+            return [.. rows];
+        }
+
+        var result = new List<CategorySpend>();
+        foreach (var group in rows.GroupBy(r => r.CategoryId is { } c ? CategoryScope.Root(c, parentOf) : (Guid?)null))
+        {
+            var own = group.FirstOrDefault(r => r.CategoryId == group.Key);
+            var parent = own is null && group.Key is { } id ? await categories.GetByIdAsync(id, ct) : null;
+            result.Add(new CategorySpend(
+                group.Key, own?.CategoryName ?? parent?.Name, own?.CategorySlug ?? parent?.Slug, group.Sum(r => r.SpentCents), group.Sum(r => r.TransactionCount)));
+        }
+
+        return result;
+    }
 }
