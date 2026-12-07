@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Linq.Expressions;
 using FinMate.Application.Common;
 using FinMate.Application.Transactions;
@@ -110,6 +111,43 @@ public static class BudgetSpendScope
     public static GroupSpendScope GroupAll(Guid groupId, Guid? systemCategoryId, Guid? groupCategoryId, DateTimeOffset from, DateTimeOffset to)
         => new(Group(groupId, systemCategoryId, groupCategoryId, from, to), GroupFund(groupId, systemCategoryId, groupCategoryId, from, to),
             GroupBillScope(groupId, systemCategoryId, groupCategoryId, from, to));
+
+    /// <summary>
+    /// Phase 109: như <see cref="GroupAll"/> với ngân sách theo một danh mục hệ thống cùng các con của nó. Một id thì đúng các biểu thức cũ,
+    /// nên khi cờ tắt SQL không đổi. Danh mục nhóm vẫn phẳng (R9): luật "danh mục nhóm thắng" giữ nguyên.
+    /// </summary>
+    public static GroupSpendScope GroupAllIn(Guid groupId, IReadOnlyCollection<Guid> systemCategoryIds, DateTimeOffset from, DateTimeOffset to)
+    {
+        if (systemCategoryIds.Count == 1)
+        {
+            return GroupAll(groupId, systemCategoryIds.First(), null, from, to);
+        }
+
+        return new(
+            t => t.GroupId == groupId && t.GroupCategoryId == null && t.CategoryId != null && systemCategoryIds.Contains(t.CategoryId.Value)
+                && t.TransactedAt >= from && t.TransactedAt < to,
+            e => e.GroupId == groupId && e.Kind == GroupFundEntryKind.Expense && e.DeletedAt == null && e.GroupCategoryId == null
+                && e.CategoryId != null && systemCategoryIds.Contains(e.CategoryId.Value) && e.TransactedAt >= from && e.TransactedAt < to,
+            b => b.GroupId == groupId && b.GroupCategoryId == null && b.CategoryId != null && systemCategoryIds.Contains(b.CategoryId.Value)
+                && b.OccurredAt >= from && b.OccurredAt < to);
+    }
+
+    /// <summary>
+    /// Phase 109: phạm vi chi của MỘT ngân sách cá nhân — danh mục của nó cùng các con (<see cref="ICategoryScope"/>). Mọi chỗ tính lại hay
+    /// backfill kỳ ngân sách cá nhân đi qua đây. <paramref name="categoryScope"/> null hoặc cờ tắt = đúng <see cref="Personal(Guid, Guid?, DateTimeOffset, DateTimeOffset)"/>.
+    /// </summary>
+    public static async Task<Expression<Func<Transaction, bool>>> PersonalForBudgetAsync(
+        ICategoryScope? categoryScope, Guid userId, Guid? categoryId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+        => categoryId is { } id && categoryScope is not null
+            ? PersonalIn(userId, await categoryScope.ExpandAsync(userId, id, ct), from, to)
+            : Personal(userId, categoryId, from, to);
+
+    /// <summary>Như <see cref="PersonalForBudgetAsync"/> cho ngân sách nhóm. Danh mục nhóm vẫn phẳng (R9); con riêng của mọi thành viên được tính.</summary>
+    public static async Task<GroupSpendScope> GroupForBudgetAsync(
+        ICategoryScope? categoryScope, Guid groupId, Guid? systemCategoryId, Guid? groupCategoryId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct = default)
+        => groupCategoryId is null && systemCategoryId is { } id && categoryScope is not null
+            ? GroupAllIn(groupId, await categoryScope.ExpandAsync(null, id, ct), from, to)
+            : GroupAll(groupId, systemCategoryId, groupCategoryId, from, to);
 
     /// <summary>Phần của MỘT dòng quỹ (đang ở trong bộ nhớ) vào một phạm vi: số tiền chi nếu khớp, ngược lại 0.</summary>
     public static long ContributionOf(GroupFundEntry entry, Expression<Func<GroupFundEntry, bool>> scope)

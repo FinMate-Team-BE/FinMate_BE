@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -16,13 +17,17 @@ public class CreateBudgetCommandHandler : ICreateBudgetCommandHandler
     private readonly ICacheService _cache;
     private readonly IValidator<CreateBudgetCommand> _validator;
 
+    private readonly ICategoryScope? _categoryScope;
+
     public CreateBudgetCommandHandler(
         IBudgetRepository budgetRepository,
         ICategoryRepository categoryRepository,
         ITransactionRepository transactionRepository,
         ICacheService cache,
-        IValidator<CreateBudgetCommand> validator)
+        IValidator<CreateBudgetCommand> validator,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _budgetRepository = budgetRepository;
         _categoryRepository = categoryRepository;
         _transactionRepository = transactionRepository;
@@ -69,7 +74,7 @@ public class CreateBudgetCommandHandler : ICreateBudgetCommandHandler
 
         // Budget tạo giữa tháng vẫn phải phản ánh phần đã tiêu từ đầu chu kỳ. Tổng THÔ (chi − hoàn), qua SetNetSpend: một khoản hoàn khác tháng
         // trong kỳ phải được nhớ cho các khoản chi sau (Greptile PR #55, cùng gốc G10).
-        var net = await _transactionRepository.SumNetSpendAsync(Budgets.BudgetSpendScope.Personal(command.UserId, command.CategoryId, periodStart, periodEnd), [], ct);
+        var net = await _transactionRepository.SumNetSpendAsync(await Budgets.BudgetSpendScope.PersonalForBudgetAsync(_categoryScope, command.UserId, command.CategoryId, periodStart, periodEnd, ct), [], ct);
         var period = new BudgetPeriod
         {
             Id = Guid.NewGuid(),

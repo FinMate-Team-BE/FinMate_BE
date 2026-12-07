@@ -130,4 +130,24 @@ public class BudgetHierarchyTests
 
         _periods.Keys.Should().BeEquivalentTo([food.Id, coffee.Id, total.Id]);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ForBudget_helpers_expand_parent_budget_only_when_enabled(bool enabled)
+    {
+        Hierarchy(enabled);
+        _scope.Setup(s => s.ExpandAsync(null, It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid? _, Guid id, CancellationToken _) => CategoryScope.Expand(id, enabled ? new Dictionary<Guid, Guid> { [_coffee] = _food } : []));
+        var group = Guid.NewGuid();
+        var coffee = new Transaction { UserId = _user, GroupId = group, CategoryId = _coffee, TransactedAt = Dec7 };
+
+        var personal = await BudgetSpendScope.PersonalForBudgetAsync(_scope.Object, _user, _food, Dec7.AddDays(-6), Dec7.AddDays(20));
+        var grouped = await BudgetSpendScope.GroupForBudgetAsync(_scope.Object, group, _food, null, Dec7.AddDays(-6), Dec7.AddDays(20));
+        var noScope = await BudgetSpendScope.PersonalForBudgetAsync(null, _user, _food, Dec7.AddDays(-6), Dec7.AddDays(20));
+
+        personal.Compile()(coffee).Should().Be(enabled);
+        grouped.Shared.Compile()(coffee).Should().Be(enabled);
+        noScope.Compile()(coffee).Should().BeFalse();
+    }
 }

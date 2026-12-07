@@ -96,9 +96,7 @@ public class BudgetPeriodService : IBudgetPeriodService
                     continue;
                 }
 
-                var scope = budget.CategoryId is { } budgetCategory && _categoryScope is not null
-                    ? BudgetSpendScope.PersonalIn(userId, await _categoryScope.ExpandAsync(userId, budgetCategory, ct), periodStart, periodEnd)
-                    : BudgetSpendScope.Personal(userId, budget.CategoryId, periodStart, periodEnd);
+                var scope = await BudgetSpendScope.PersonalForBudgetAsync(_categoryScope, userId, budget.CategoryId, periodStart, periodEnd, ct);
                 var spent = await transactions.SumNetSpendAsync(scope, pendingIds, ct)
                     + pending.Sum(t => BudgetSpendScope.ContributionOf(t, scope));
                 var period = await GetOrAddPeriodAsync(budget, periodStart, periodEnd, now, ct);
