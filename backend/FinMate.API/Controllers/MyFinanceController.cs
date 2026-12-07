@@ -118,7 +118,7 @@ public class MyFinanceController : ControllerBase
     public async Task<IActionResult> GetFinancialPlanDraft(CancellationToken ct)
         => Ok(ApiResponse<FinancialPlanDto>.Ok(await _plan.GetDraftAsync(CurrentUserId, ct)));
 
-    /// <summary>Tiền khả dụng của tháng này, tính một chỗ theo cách mục tiêu đi vào dòng tiền của cách chính.</summary>
+    /// <summary>Tiền khả dụng của tháng này: phần còn lại của tháng ở chi an toàn trừ chi sinh hoạt hôm nay đã lọc (Phase 108, <c>docs/forecast-cashflow-api.md</c>).</summary>
     [HttpGet("spendable")]
     public async Task<IActionResult> GetSpendable(CancellationToken ct)
         => Ok(ApiResponse<SpendableDto>.Ok(await _planning.GetSpendableAsync(CurrentUserId, ct)));
