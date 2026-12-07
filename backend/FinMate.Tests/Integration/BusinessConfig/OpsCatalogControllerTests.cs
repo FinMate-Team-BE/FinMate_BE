@@ -148,6 +148,21 @@ public class OpsCatalogControllerTests : IClassFixture<AuthApiFactory>
         (await ErrorCodeAsync(response)).Should().Be("ADMIN_IMMUTABLE_FIELD");
     }
 
+    // Review PR #62 P2-4: "Có phải thu nhập" đọc Kind, nên đổi loại danh mục hệ thống làm "Ăn uống" thành thu nhập ở mọi nơi. Như trước PR, không kênh nào đổi được.
+    [Fact]
+    public async Task StaffCannotChangeTheKindOfASystemCategory()
+    {
+        var staff = await AccountAsync(UserRole.Staff);
+        var id = await SystemCategoryIdAsync("food");
+
+        var response = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{id}", staff.Token, new { kind = "income" });
+        var same = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{id}", staff.Token, new { kind = "expense" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(response)).Should().Be("ADMIN_IMMUTABLE_FIELD");
+        same.StatusCode.Should().Be(HttpStatusCode.OK, "gửi lại đúng loại hiện tại không phải là đổi");
+    }
+
     [Fact]
     public async Task StaffPutsACategoryUnderAParent_ButCannotMoveAProtectedOne()
     {

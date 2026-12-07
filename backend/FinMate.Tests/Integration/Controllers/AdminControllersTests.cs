@@ -241,6 +241,19 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
         (await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("PROTECTED_CATEGORY");
     }
 
+    [Fact]
+    public async Task AdminCannotChangeTheKindOfAnySystemCategory()
+    {
+        var token = await AdminTokenAsync();
+        var list = (await (await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories", token))).Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions))!.Data;
+        var food = list.First(c => c.Slug == "food");
+
+        var response = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{food.Id}", token, new UpdateSystemCategoryRequest(null, null, null, "income")));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("ADMIN_IMMUTABLE_FIELD");
+    }
+
     private async Task BuildCategoryTreeAsync()
     {
         var token = await AdminTokenAsync();

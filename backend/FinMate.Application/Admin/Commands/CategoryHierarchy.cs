@@ -12,7 +12,7 @@ namespace FinMate.Application.Admin.Commands;
 internal static class CategoryHierarchy
 {
     /// <summary>"Cho vay / Mượn" có luật riêng (tự quản lý bởi sổ vay và bị loại khỏi chi/thu theo slug), chưa cho gắn con vào.</summary>
-    /// <param name="hierarchyEnabled"><c>features.categoryHierarchy</c> (Phase 108): tắt thì không đặt được danh mục cha; gỡ cha và đổi loại vẫn được.</param>
+    /// <param name="hierarchyEnabled"><c>features.categoryHierarchy</c> (Phase 108): tắt thì không đặt được danh mục cha; gỡ cha vẫn được. Loại chỉ đặt lúc tạo.</param>
     public static async Task ApplyAsync(
         ICategoryRepository repository, Category category, Guid? parentId, bool clearParent, string? kind, bool hierarchyEnabled, CancellationToken ct)
     {
@@ -21,6 +21,14 @@ internal static class CategoryHierarchy
             && ((kind is not null && kind != category.Kind) || parentId is not null || clearParent))
         {
             throw new BusinessRuleException(ProtectedCategories.ErrorCode, $"Danh mục '{category.Slug}' được hệ thống dùng trực tiếp nên không đổi loại hay nhóm cha.");
+        }
+
+        // Review PR #62 P2-4: "có phải thu nhập" đọc Kind (Category.IsIncome), nên đổi loại một danh mục hệ thống đã có làm nó thành thu nhập/chi tiêu ở mẫu huấn luyện,
+        // bộ nhớ hóa đơn, đồng bộ AI… cho MỌI người dùng. Như trước PR #62: loại của danh mục hệ thống không đổi được ở kênh nào; gửi lại đúng loại hiện tại thì không sao.
+        if (category.Id != Guid.Empty && category.UserId is null && kind is not null && kind != category.Kind)
+        {
+            throw new BusinessRuleException(
+                AdminErrorCodes.ImmutableField, $"Không đổi được loại của danh mục hệ thống '{category.Slug}'. Tạo danh mục mới đúng loại và tắt danh mục cũ.");
         }
 
         if (parentId is not null && !hierarchyEnabled)
@@ -88,14 +96,7 @@ internal static class CategoryHierarchy
                 throw Invalid("Danh mục này đang có danh mục con nên không thể trở thành con của nhóm khác (chỉ hai cấp).");
             }
         }
-        else if (category.Id != Guid.Empty && kind is not null)
-        {
-            var children = (await repository.GetSystemListAsync(true, ct)).Where(c => c.ParentCategoryId == category.Id && c.Kind != category.Kind);
-            if (children.Any())
-            {
-                throw Invalid("Không đổi loại khi còn danh mục con khác loại: hãy chuyển các con trước.");
-            }
-        }
+
     }
 
     private static BusinessRuleException Invalid(string message) => new(AdminErrorCodes.SystemCategoryHierarchyInvalid, message);
