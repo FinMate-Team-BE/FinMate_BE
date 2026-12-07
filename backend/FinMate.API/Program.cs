@@ -525,6 +525,7 @@ public class Program
         });
         builder.Services.AddScoped<IProviderConfigRepository, ProviderConfigRepository>();
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryScope, FinMate.Application.Categories.CategoryScopeProvider>();
         builder.Services.AddScoped<ISetCategoryHiddenCommandHandler, SetCategoryHiddenCommandHandler>();
         builder.Services.AddScoped<IMerchantCategoryOverrideRepository, MerchantCategoryOverrideRepository>();
         builder.Services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
