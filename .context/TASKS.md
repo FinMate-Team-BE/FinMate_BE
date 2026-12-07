@@ -2136,7 +2136,7 @@ Review-only PR #59 (Greptile + đối chiếu tay). Test chính `GroupAReviewTes
   - Nguồn và thời điểm giá vàng chỉ chắc chắn có ở `evidence[]` (màn "Vì sao?"), không bắt buộc trong câu trả lời chính.
   - `ops_notification_marks` không bị dọn khi ca / đề xuất bị xoá (không chứa dữ liệu người dùng, mỗi mục một dòng).
 
-## Phase 108 — Review và merge đợt `dev/tuan` 05–07/12 (2026-12-07, nhánh `merge/dev-tuan-1207`, chưa push)
+## Phase 108 — Review và merge đợt `dev/tuan` 05–07/12 (2026-12-07, nhánh `merge/dev-tuan-1207`, PR #62)
 
 Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba`, không rebase, không push `dev/tuan`). Đợt của Tuấn: tên đối tác trong thông báo ngân hàng (cách trích có bằng chứng `counterparty_from_note` + lớp phụ Gemini), `GET /notifications/filter-vocabulary`, cây danh mục hệ thống (25 danh mục con, `?groupByParent=`), VietinBank v4, `applyNow` khi áp ngân sách theo danh mục, cảnh báo kế hoạch `goals_exceed_surplus`, `/me/spendable` dùng chung thu nhập và khoản trừ với chi an toàn, ghép chuyển ví chặt hơn, tự hủy lần quét QR quá hạn. Các quyết định dưới do chủ dự án chốt ngày 2026-12-07 sau báo cáo chỉ đọc (bước 1).
 - [x] **`/me/spendable` = chi an toàn (`aa407fb3`).** `spendableCents = SafeSpend.MonthRemainingCents − chi sinh hoạt hôm nay đã lọc`, tức `A − B − C − D − E − S − hôm nay` (kèm trần ngân sách của chi an toàn); không tự tính lại A/B/C/D/mục tiêu. Chi hôm nay đi qua cùng `RecurringPaymentFilter` với S (`SafeSpendComponents.LivingSpentOn`, lọc trên cả tháng rồi chỉ cộng hôm nay): trước đó khoản định kỳ trả trong ngày bị trừ hai lần đúng một ngày (ví dụ (c): 9,7 → 7,7 → 9,7 triệu). Spendable giờ trừ E như chi an toàn (phương pháp để dành 20% → cả hai cùng trừ). `GoalSetAsideCents` chỉ còn để hiển thị. Response thêm `incomeSource` (`declared` / `recurring` / `estimated`, dùng chung `SafeSpendComponents.IncomeWithSource`), `SafeSpendDto` thêm `livingSpentTodayCents`, `incomeSource`. Test: `SafeSpendServiceSpendableTests` (đỏ trước: 7.700.000), bất biến `spendableCents + livingSpentTodayCents = monthRemainingCents`, phương pháp 20%. Người chưa khai thu nhập giờ có số (từ khoản thu định kỳ hoặc ước tính): app hiện ghi chú "ước tính" khi `incomeSource = estimated`.
@@ -2149,6 +2149,41 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
 - [x] Tài liệu: `docs/forecast-cashflow-api.md` (`/me/spendable`, `applyNow`, `goals_exceed_surplus`), `docs/notifications-filter-vocabulary-api.md`, bàn giao mobile `docs/mobile-handoff/2026-12-07-dev-tuan.md`.
 - [ ] **Giới hạn đã biết, chưa sửa:**
   - Lần trả khoản định kỳ lệch giá ngoài dung sai **và** ngoài cửa sổ trả vẫn bị trừ hai lần (trong C/B và trong S hay chi hôm nay). Giới hạn chung của `RecurringPaymentFilter`, chi an toàn và spendable cùng chịu.
-  - `GET /qr/transfers` **ghi DB**: trước khi đọc, `CancelExpiredPendingAsync` hủy các lần quét chờ quá cửa sổ khớp (`MatchWindowMinutes + ClockSkewMinutes`), thay cho một job. GET không còn an toàn để lặp hay để cache phía trung gian; hai lần đọc song song cùng hủy một tập dòng (vô hại, cùng kết quả).
+  - `GET /qr/transfers` **ghi DB** (thông báo đồng bộ muộn vẫn khớp lần quét tự huỷ, review P2-2 ở dưới): trước khi đọc, `CancelExpiredPendingAsync` hủy các lần quét chờ quá cửa sổ khớp (`MatchWindowMinutes + ClockSkewMinutes`), thay cho một job. GET không còn an toàn để lặp hay để cache phía trung gian; hai lần đọc song song cùng hủy một tập dòng (vô hại, cùng kết quả).
   - Gemini tìm tên đối tác: chờ Điều khoản và màn đồng ý AI (ở trên).
   - Cây danh mục: chờ đủ điều kiện bật lại (ở trên).
+
+### Review độc lập PR #62 (2026-12-07)
+
+| Mục | Mức | Kết quả | Commit |
+|---|---|---|---|
+| P1-1 tên đối tác ngân hàng chỉ có ND | P1 | Sửa | `70f86c2f` |
+| P2-2 QR: thông báo đồng bộ muộn mất lần quét tự huỷ | P2 | Sửa | `c6e45837` |
+| P2-3 lớp Gemini tìm tên đối tác không lọc như bộ phân loại | P2 | Sửa | `9daaefd5` |
+| P2-4 ops/admin đổi được `Kind` danh mục hệ thống | P2 | Sửa | `165c9ac1` |
+| P2-5 cờ `categoryHierarchy` không áp cho danh mục người dùng | P2 (có từ trước) | Ghi nhận | — |
+| P2-6 nâng cấp v4 ghi đè kỳ vọng mọi mẫu nên cổng luôn qua | P2 | Sửa | `65bc4902` |
+| P2-7 B5 hiện các dòng không cộng ra số khả dụng | P2 | Sửa (backend + bàn giao mobile) | `adb737bf` |
+| P2-8 ghép chuyển ví hai ngân hàng chặt hơn | P2 | Ghi nhận (giữ quyết định của Tuấn) | — |
+| P2-9 thiếu test | P2 | Test đỏ trước cho từng mục trên | — |
+
+- [x] **P1-1 tên đối tác (`70f86c2f`).** Lớp có bằng chứng của Tuấn (`counterparty_from_note`) chạy trước; không ra tên thì lùi về `_merchant_from_description` như `main`, **trừ khi** ND là ghi chú chung (`notification_vocab.is_generic_note`). ND là ghi chú chung khi: rỗng; có chữ số; quá 6 từ; chứa cụm trả nợ (`debt_repayment_markers`: "tra no", "trả nợ", "tra tien muon", "hoan tien muon"…) hay cụm trả nợ yếu (`debt_repayment_weak_markers`: "tra lai tien", "gui tra"…); bắt đầu bằng động từ chi (`debit_verbs`: "chi", "tra", "mua", "an", "gui", "dong", "nap", "rut", "di"…); cả cụm là câu chuyển tiền (`merchant_prefixes`, `counterparty_suffixes`, thêm "ck", "ck tien", "chuyen", "gui tien", "nhan tien"); hoặc viết thường toàn bộ và từ vựng chung đọc ra là một khoản chi ("tien com", "an trua"). Nguồn ghi `counterparty_source = description`. Hồi quy corpus `ai-service/data/corpus` (`test_corpus_counterparty.py`, sàn đo trên `main` @ `37831583`), số thông báo có tên / số tên đúng nhãn:
+
+  | Ngân hàng | main | PR #62 trước sửa | sau sửa | có nhãn |
+  |---|---|---|---|---|
+  | manual_entry | 8/8 | 8/8 | 8/8 | 15 |
+  | mb_bank | 32/31 | 25/24 | 32/31 | 34 |
+  | momo | 33/33 | 33/33 | 33/33 | 34 |
+  | vietcombank | 34/32 | 0/0 | 34/32 | 34 |
+  | vnpay | 26/22 | 0/0 | 26/22 | 26 |
+  | zalopay | 34/33 | 34/33 | 34/33 | 34 |
+
+  VCB, VNPay và MB hồi phục 67 thông báo có tên, khác `main` 0 thông báo. Các ca Tuấn sửa ("tra no", "0982815244_Mua com", "tien com"…) vẫn ra None. Backend `NotificationRecurringCounterpartyTests`: thông báo VCB `ND CONG TY ABC TRA LUONG THANG` và hoá đơn nước khớp khoản định kỳ cũ theo `CounterpartyKey`, không vào chi sinh hoạt, spendable không đổi; test đặc tả kèm theo cho thấy không có tên thì hoá đơn bị trừ hai lần. **Giới hạn:** ghi chú gõ chữ in ("TIEN COM") vẫn thành tên, như `main`.
+- [x] **P2-2 QR (`c6e45837`).** Tự huỷ vì quá cửa sổ ghi `qr_transfer_intents.expired_at` (migration `AddQrTransferIntentExpiredAt`, một cột null). Khớp nhận `Pending` hoặc `Cancelled` có `expired_at`, vẫn theo cửa sổ quanh lúc quét, và xoá `expired_at` khi khớp. Người dùng huỷ thì xoá `expired_at`, nên lần quét nhầm không bao giờ khớp. Test: quét 10:00, thông báo 10:05 đồng bộ 10:50 sau khi GET đã huỷ lúc 10:40 → khớp (đỏ trước); lần người dùng huỷ → không khớp. Vẫn không có concurrency token: GET huỷ và thông báo khớp cùng lúc thì dòng thắng sau cùng quyết định, nhưng cả hai trạng thái giờ đều khớp được.
+- [x] **P2-3 (`9daaefd5`).** `ai_categorizer.shareable_phrase` là bộ lọc chung của mọi lớp AI thông báo (che dữ liệu, chặn cụm sức khỏe, phải còn chữ sau khi bỏ số tiền). Lớp tìm tên đối tác dùng nó rồi bỏ mọi từ có chữ số ("500k", "2tr"). Test: cụm sức khỏe → không gửi; số tiền không có trong cụm gửi.
+- [x] **P2-4 (`165c9ac1`).** Loại (`Kind`) của danh mục hệ thống đã có không đổi được ở admin lẫn ops (422 `ADMIN_IMMUTABLE_FIELD`), như trước PR; gửi lại đúng loại hiện tại vẫn 200, loại chỉ chọn lúc tạo. Test: Staff `PATCH /ops/catalog/categories/{food}` `{kind:"income"}` → 422 (đỏ trước), Admin cũng vậy.
+- [x] **P2-6 (`65bc4902`).** `upgrade_for_seed` chỉ điền kỳ vọng theo pattern mới cho mẫu đi kèm dòng seed (cùng câu) và mẫu chưa có kỳ vọng; mẫu khác giữ nguyên, nên v4 đọc sai mẫu người vận hành đã khẳng định thì cổng chặn, bản draft ở lại, bản cũ vẫn chạy. Lần khởi động sau không tự thử lại; cách xử lý trong `docs/ops-runbook.md`. Test trên Postgres: chặn và ở lại nháp (đỏ trước), mẫu `{}` được điền.
+- [x] **P2-7 (`adb737bf`).** `/me/spendable` thêm `payablesCents` (B+C+D, bằng `deductionsCents`), `savingsCents` (E), `budgetLimitCents` (F − pool khi ngân sách tổng nhỏ hơn F); `livingSpentCents` đã là chi sinh hoạt tháng gồm hôm nay. Bất biến `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents = spendableCents`. `budgetLimitCents` là thêm so với yêu cầu: không có nó thì trần ngân sách tổng làm tổng lệch. Bàn giao mobile có bảng B5 theo các trường này.
+- [ ] **Giới hạn đã biết từ review, chưa sửa:**
+  - **P2-5 (có từ trước PR):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
+  - **P2-8:** `TransferMatcher.cs:187`. Nạp ví (hai bên "nạp tiền") và rút ví (bên kia nhắc MoMo qua `providerAliases`) vẫn ghép. Chuyển chính chủ giữa hai ngân hàng mà chỉ bên trừ ghi "CK chinh chu", bên cộng ghi "TEN chuyen tien" không còn ghép thành cặp, chỉ còn gợi ý một chiều. Giữ theo quyết định đã chốt ở trên.
