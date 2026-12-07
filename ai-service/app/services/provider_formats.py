@@ -290,7 +290,7 @@ async def format_for_seed(session: AsyncSession, row: dict[str, Any]) -> Provide
 async def upgrade_for_seed(session: AsyncSession, row: dict[str, Any]) -> ProviderFormat | None:
     """Pattern mặc định có ``supersedes`` trên một DB đang chạy (bản active còn pattern cũ): đi đúng vòng đời thay vì nhét vào bản active.
 
-    Clone bản active -> thêm pattern mới -> mẫu nào giờ khớp pattern mới thì cập nhật kỳ vọng theo nó -> cổng kích hoạt -> kích hoạt bản mới, lưu trữ bản cũ (pattern cũ
+    Clone bản active -> thêm pattern mới -> mẫu đi kèm dòng seed và mẫu chưa có kỳ vọng nhận kỳ vọng theo pattern mới (mẫu khác giữ nguyên) -> cổng kích hoạt -> kích hoạt bản mới, lưu trữ bản cũ (pattern cũ
     vẫn đi theo làm dự phòng). Trả ``None`` khi không cần nâng cấp (DB mới, hoặc bản active không có pattern cũ). Không qua cổng thì bản draft ở lại cho người vận hành
     và log chỉ ghi số lỗi: lý do có thể chứa chữ của câu mẫu. Không commit."""
     old_name = row.get("supersedes")
@@ -320,7 +320,12 @@ async def upgrade_for_seed(session: AsyncSession, row: dict[str, Any]) -> Provid
 
     fmt, patterns, fields, samples = await _load(session, draft.id)
     matcher = PatternMatcher(specs_for_format(fmt, patterns, fields))
+    # Review PR #62 P2-6: chỉ hai loại mẫu nhận kỳ vọng từ pattern mới. (1) Mẫu đi kèm dòng seed (cùng câu với ``sample_text`` của nó): người viết dòng seed
+    # đã chủ động đổi kết quả cho câu đó (v4 cố ý đưa ND sang ghi chú). (2) Mẫu chưa khẳng định gì (``{}``). Mọi mẫu khác GIỮ kỳ vọng, nên pattern mới đọc
+    # sai một mẫu người vận hành đã khẳng định thì cổng chặn thay vì ghi đè.
     for sample in samples:
+        if sample.expected_fields and sample.sample_text != pattern.sample_text:
+            continue
         matched = matcher.match(fmt.package_name, sample.sample_text)
         if matched is not None and matched.pattern_name == pattern.pattern_name:
             sample.expected_fields = expected_from_match(matched)

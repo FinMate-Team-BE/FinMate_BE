@@ -7,6 +7,7 @@ kích hoạt, nên mẫu kiểm tra cũ (cùng câu mẫu, kết quả của v3)
 import json
 
 from sqlalchemy import select
+from structlog.testing import capture_logs
 
 from app.db import seed_patterns
 from app.db.models.bill import BillRuleAudit
@@ -126,3 +127,43 @@ async def test_rolling_back_to_the_archived_version_survives_the_next_boot(sessi
     assert await seed_patterns.seed(session) == 0
     assert [(f.version, f.status) for f in await _formats(session)] == [(1, "archived"), (2, "archived"), (3, "active")]
     assert PatternMatcher(await provider_formats.load_specs(session)).match(VIETINBANK, SAMPLE).pattern_name == "vietinbank_v3"
+
+
+OPERATOR_SAMPLE = "VietinBank:09/10/2026 08:15 TK:107876452515 GD:+250,000 VND SDC:3,110,075 VND ND:CT DEN:504T26C06141GKL9 TRAN THI B"
+
+
+async def test_an_operator_sample_v4_reads_differently_blocks_the_upgrade(session, tmp_path, monkeypatch):
+    """Review PR #62 P2-6: chỉ mẫu đi kèm dòng seed (cùng câu) lấy kỳ vọng của dòng seed; mẫu người vận hành đã khẳng định thì giữ nguyên, nên v4 đọc
+    sai nó thì cổng chặn: không kích hoạt, bản draft ở lại, bản đang chạy không đổi, lần khởi động sau không tự thử lại."""
+    await _seed_running_database(session, tmp_path, monkeypatch)
+    (active,) = await _formats(session)
+    session.add(ProviderFormatSample(format_id=active.id, sample_text=OPERATOR_SAMPLE, expected_fields={"merchant_name": "TRAN THI B"}))
+    await session.commit()
+
+    with capture_logs() as logs:
+        await seed_patterns.seed(session)
+
+    old, draft = await _formats(session)
+    assert (old.id, old.status, draft.status) == (active.id, "active", "draft")
+    kept = (await session.execute(select(ProviderFormatSample).where(ProviderFormatSample.format_id == draft.id, ProviderFormatSample.sample_text == OPERATOR_SAMPLE))).scalar_one()
+    assert kept.expected_fields == {"merchant_name": "TRAN THI B"}
+    assert PatternMatcher(await provider_formats.load_specs(session)).match(VIETINBANK, SAMPLE).pattern_name == "vietinbank_v3"
+    blocked = [entry for entry in logs if entry["event"] == "provider_pattern_upgrade_blocked"]
+    assert blocked == [{"event": "provider_pattern_upgrade_blocked", "pattern": "vietinbank_v4", "problems": 1, "log_level": "warning"}]
+
+    assert await seed_patterns.seed(session) == 0  # không tự thử lại: tên vietinbank_v4 đã có trong bản draft
+    assert [f.status for f in await _formats(session)] == ["active", "draft"]
+
+
+async def test_a_sample_with_no_expectation_is_filled_from_v4(session, tmp_path, monkeypatch):
+    await _seed_running_database(session, tmp_path, monkeypatch)
+    (active,) = await _formats(session)
+    session.add(ProviderFormatSample(format_id=active.id, sample_text=OPERATOR_SAMPLE, expected_fields={}))
+    await session.commit()
+
+    await seed_patterns.seed(session)
+
+    _, new = await _formats(session)
+    assert new.status == "active"
+    filled = (await session.execute(select(ProviderFormatSample).where(ProviderFormatSample.format_id == new.id, ProviderFormatSample.sample_text == OPERATOR_SAMPLE))).scalar_one()
+    assert filled.expected_fields["description"] == "TRAN THI B" and "merchant_name" not in filled.expected_fields
