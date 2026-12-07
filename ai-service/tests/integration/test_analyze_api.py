@@ -304,6 +304,8 @@ async def test_transacted_at_is_returned_in_utc(client, auth_headers, user_hash,
 
 
 NARRATIVE = "TK 1234 GD: -1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: mua quan ao"
+# Ghi chú không có trong từ vựng chung (categorizer.note_hit), để các test nhánh AI đi tới AI: "mua quan ao" giờ được từ vựng trả lời trước (dev/tuan 2026-12).
+NARRATIVE_UNSEEN = "TK 1234 GD: -1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: qua tang sinh nhat"
 NARRATIVE_CREDIT = "TK 1234 GD: +1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: nhan tien mua quan ao"
 UNKNOWN_BANK = "com.unknown.bank"
 
@@ -336,29 +338,36 @@ async def post(client, auth_headers, user_hash, now, body=NARRATIVE, **extra):
 
 async def test_allow_ai_categorizes_the_narrative_of_an_unknown_provider(client, auth_headers, user_hash, now, fake_ai):
     gemini, _ = fake_ai
-    body = (await post(client, auth_headers, user_hash, now, allow_ai=True)).json()
-    assert body["extraction"]["description"] == "mua quan ao"
+    body = (await post(client, auth_headers, user_hash, now, body=NARRATIVE_UNSEEN, allow_ai=True)).json()
+    assert body["extraction"]["description"] == "qua tang sinh nhat"
     assert body["categorization"] == {"category_slug": "shopping", "confidence": 0.70}
-    assert gemini.calls == [["mua quan ao"]]
+    assert gemini.calls == [["qua tang sinh nhat"]]
+
+
+async def test_a_note_in_the_shared_vocabulary_is_answered_by_rules_before_ai(client, auth_headers, user_hash, now, fake_ai):
+    gemini, _ = fake_ai
+    body = (await post(client, auth_headers, user_hash, now, allow_ai=True)).json()
+    assert body["categorization"] == {"category_slug": "shopping", "confidence": 0.80}  # categorizer.note_hit: dưới ngưỡng một chạm 0,85
+    assert gemini.calls == []
 
 
 async def test_without_allow_ai_the_result_is_other_and_ai_is_not_called(client, auth_headers, user_hash, now, fake_ai):
     gemini, _ = fake_ai
-    body = (await post(client, auth_headers, user_hash, now)).json()
+    body = (await post(client, auth_headers, user_hash, now, body=NARRATIVE_UNSEEN)).json()
     assert body["categorization"]["category_slug"] == "other" and gemini.calls == []
 
 
 async def test_ai_error_still_answers_200_with_other(client, auth_headers, user_hash, now, fake_ai):
     gemini, _ = fake_ai
     gemini.fail = True
-    response = await post(client, auth_headers, user_hash, now, allow_ai=True)
+    response = await post(client, auth_headers, user_hash, now, body=NARRATIVE_UNSEEN, allow_ai=True)
     assert response.status_code == 200 and response.json()["categorization"]["category_slug"] == "other"
 
 
 async def test_remembered_phrase_is_answered_without_calling_ai_again(client, auth_headers, user_hash, now, fake_ai):
     gemini, knowledge = fake_ai
-    knowledge.cache["mua quan ao"] = "shopping"  # bản nhớ chung có sẵn; bước thông báo không tự ghi thêm
-    body = (await post(client, auth_headers, user_hash, now, allow_ai=True)).json()
+    knowledge.cache["qua tang sinh nhat"] = "shopping"  # bản nhớ chung có sẵn; bước thông báo không tự ghi thêm
+    body = (await post(client, auth_headers, user_hash, now, body=NARRATIVE_UNSEEN, allow_ai=True)).json()
     assert body["categorization"]["category_slug"] == "shopping" and gemini.calls == []
 
 
