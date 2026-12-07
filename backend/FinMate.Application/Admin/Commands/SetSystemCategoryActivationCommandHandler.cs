@@ -10,12 +10,15 @@ public class SetSystemCategoryActivationCommandHandler : ISetSystemCategoryActiv
     private readonly ICategoryRepository _categoryRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IAiCategorySyncService _aiCategorySync;
+    private readonly ISystemConfigProvider? _config;
 
     public SetSystemCategoryActivationCommandHandler(
         ICategoryRepository categoryRepository,
         IAuditLogService auditLogService,
-        IAiCategorySyncService aiCategorySync)
+        IAiCategorySyncService aiCategorySync,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _auditLogService = auditLogService;
         _aiCategorySync = aiCategorySync;
@@ -41,6 +44,18 @@ public class SetSystemCategoryActivationCommandHandler : ISetSystemCategoryActiv
         category.IsActive = command.IsActive;
         category.UpdatedAt = DateTimeOffset.UtcNow;
         await _categoryRepository.UpdateAsync(category, ct);
+
+        // Phase 109 (R6): tắt cha thì tắt luôn các con (con của một danh mục không còn cho chọn thì cũng không chọn được). Bật lại cha
+        // KHÔNG tự bật con: admin bật từng con. Cờ tắt = như cũ.
+        if (!command.IsActive && await Categories.CategoryRules.HierarchyEnabledAsync(_config, ct))
+        {
+            foreach (var child in (await _categoryRepository.GetSystemListAsync(true, ct)).Where(c => c.ParentCategoryId == category.Id && c.IsActive))
+            {
+                child.IsActive = false;
+                child.UpdatedAt = category.UpdatedAt;
+                await _categoryRepository.UpdateAsync(child, ct);
+            }
+        }
 
         await _auditLogService.LogAsync(
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryActivationChanged : AuditEvents.AdminCategoryActivationChanged,

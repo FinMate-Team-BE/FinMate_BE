@@ -11,7 +11,7 @@ public interface ISetCategoryHiddenCommandHandler
 }
 
 /// <summary>Ẩn/hiện danh mục hệ thống cho riêng một người dùng. Chỉ danh mục hệ thống đang dùng; "Khác" là chỗ rơi cuối của phân loại nên không ẩn được.</summary>
-public class SetCategoryHiddenCommandHandler(ICategoryRepository categories) : ISetCategoryHiddenCommandHandler
+public class SetCategoryHiddenCommandHandler(ICategoryRepository categories, ISystemConfigProvider? config = null) : ISetCategoryHiddenCommandHandler
 {
     public const string FallbackSlug = "other";
 
@@ -29,6 +29,15 @@ public class SetCategoryHiddenCommandHandler(ICategoryRepository categories) : I
         }
 
         await categories.SetHiddenAsync(command.UserId, category.Id, command.Hidden, ct);
+
+        // Phase 109 (R6): ẩn cha thì ẩn luôn các con cho người này. Hiện lại cha thì con giữ nguyên. Cờ tắt = như cũ.
+        if (command.Hidden && await CategoryRules.HierarchyEnabledAsync(config, ct))
+        {
+            foreach (var child in (await categories.GetSystemListAsync(true, ct)).Where(c => c.ParentCategoryId == category.Id))
+            {
+                await categories.SetHiddenAsync(command.UserId, child.Id, true, ct);
+            }
+        }
     }
 }
 
