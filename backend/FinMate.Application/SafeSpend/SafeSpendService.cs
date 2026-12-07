@@ -61,6 +61,9 @@ public sealed record SafeSpendDto(
 public interface ISafeSpendService
 {
     Task<SafeSpendDto> GetAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Thu nhập hằng tháng dùng để tính (BR-SAFE-03), cùng số mà <see cref="GetAsync"/> dùng; kế hoạch tháng lấy từ đây để hai màn không lệch nhau. 0 = chưa có nguồn thu nào.</summary>
+    Task<long> GetIncomeAsync(Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -214,6 +217,18 @@ public class SafeSpendService : ISafeSpendService
             living is { } l ? SafeSpendCalculator.ExpectedSaving(saving, result.Free, l) : null, reference, warnings);
     }
 
+    public async Task<long> GetIncomeAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
+        var settings = (await _config.GetAsync(ct)).Document.Forecast;
+        var rules = ForecastRules.From(settings);
+        var today = VietnamTime.DateOf(_now());
+        var active = await _items.ListAsync(userId, RecurringStatus.Active, ct);
+        var completed = await _items.ListAsync(userId, RecurringStatus.Completed, ct);
+        var excluded = RecurringExclusions.With(active.Select(i => i.ToView()).ToList(), completed, today, settings.HistoryWindowDays);
+        return await IncomeAsync(userId, user, active, excluded, today, settings, rules, ct);
+    }
+
     private async Task<long> IncomeAsync(
         Guid userId, User user, IReadOnlyList<RecurringItem> active, IReadOnlyList<RecurringItemView> excluded, DateOnly today,
         ForecastSettings settings, ForecastRules rules, CancellationToken ct)
@@ -238,9 +253,7 @@ public class SafeSpendService : ISafeSpendService
         };
 
     private async Task<long> GoalsPerMonthAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
-        => (await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
-            .Where(g => g.Deadline is not null && g.TargetCents > g.SavedCents)
-            .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, now));
+        => GoalFeasibilityCalculator.ActiveGoalsPerMonth(await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct), now).Sum(g => g.PerMonthCents);
 
     private async Task<long> MethodSavingPercentAsync(Guid userId, AgentSettings agent, CancellationToken ct)
     {

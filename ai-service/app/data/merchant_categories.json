@@ -37,7 +37,7 @@
     "bánh mì",
     "an trua",
     "an toi",
-    "ăn "
+    "mcdonalds"
   ],
   "transport": [
     "grab",
@@ -63,7 +63,10 @@
     "gửi xe",
     "bai xe",
     "bãi xe",
-    "parking"
+    "parking",
+    "grabcar",
+    "grabbike",
+    "grabtaxi"
   ],
   "shopping": [
     "shopee",
@@ -89,7 +92,8 @@
     "sieu thi",
     "siêu thị",
     "mua sam",
-    "mua sắm"
+    "mua sắm",
+    "shopeepay"
   ],
   "education": [
     "hoc phi",
@@ -142,8 +146,6 @@
     "vinaphone",
     "vtvcab",
     "internet",
-    "hoa don",
-    "hóa đơn",
     "nap dien thoai",
     "nạp điện thoại"
   ],

@@ -550,14 +550,11 @@ public sealed record ThemeSettings
 /// </summary>
 public sealed record QrTransferSettings
 {
-    /// <summary>Thông báo ngân hàng phải đến trong vòng này SAU lúc quét thì mới khớp với lần quét. Quá hẹp thì lỡ người dùng nhập OTP chậm, quá rộng thì khớp nhầm giao dịch cùng số tiền.</summary>
+    /// <summary>Thông báo ngân hàng phải đến trong vòng này SAU lúc quét thì mới khớp với lần quét; quá hạn mà chưa có thì lần quét "Chờ ngân hàng xác nhận" tự hủy. Quá hẹp thì lỡ người dùng nhập OTP chậm, quá rộng thì khớp nhầm giao dịch cùng số tiền.</summary>
     public int MatchWindowMinutes { get; init; } = 30;
 
     /// <summary>Đồng hồ điện thoại (gắn vào thông báo) và máy chủ (gắn vào lúc quét) có thể lệch: cho phép lần quét "sau" thông báo tối đa chừng này.</summary>
     public int ClockSkewMinutes { get; init; } = 2;
-
-    /// <summary>Lần quét chưa khớp quá chừng này thì được đánh dấu hết hạn (chỉ để hiển thị).</summary>
-    public int PendingLifetimeHours { get; init; } = 24;
 
     /// <summary>Trần số tiền một lần quét (đồng): chặn số rác, không phải hạn mức nghiệp vụ.</summary>
     public long MaxAmount { get; init; } = 100_000_000_000;
@@ -606,6 +603,7 @@ public sealed record FinanceMethodSettings
     {
         ["deficit"] = "Chi dự kiến đang vượt thu nhập. Trước hết hãy giảm bớt chi hoặc tìm thêm thu nhập để không bị hụt cuối tháng, rồi mới tính đến để dành.",
         ["below_save_target"] = "Phần dư chưa đạt mức để dành mà cách quản lý này đề xuất. Bạn có thể giảm bớt vài hạn mức để dư nhiều hơn.",
+        ["goals_exceed_surplus"] = "Các mục tiêu tiết kiệm đang cần để dành nhiều hơn phần dư của kế hoạch này. Bạn có thể giảm bớt hạn mức, kéo dài hạn mục tiêu hoặc giảm số tiền mục tiêu.",
         ["fixed_exceeds_group"] = "Khoản cố định đã vượt phần dành cho nhóm \"{group}\", nên các khoản linh hoạt trong nhóm này tạm để 0.",
     };
 }

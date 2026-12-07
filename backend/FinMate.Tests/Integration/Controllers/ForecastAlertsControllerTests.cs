@@ -35,6 +35,8 @@ public class ForecastAlertsControllerTests : IClassFixture<AuthApiFactory>
     private record CategoryData(Guid Id, string Slug);
     private record SettingsData(long? LowBalanceThresholdCents, string? QuietHoursStart, string? QuietHoursEnd, bool ForecastAlertsEnabled, string DefaultQuietHoursStart);
     private record AlertData(Guid Id, string Kind, string Title, string Status, bool MarkedInaccurate);
+    private record InboxItemData(string Type, string Title);
+    private record InboxData(List<InboxItemData> Items);
     private record BudgetData(Guid Id, long LimitCents);
     private record TransferData(BudgetData From, BudgetData To);
     private record BudgetForecastData(Guid BudgetId, long LimitCents, string Status);
@@ -130,6 +132,33 @@ public class ForecastAlertsControllerTests : IClassFixture<AuthApiFactory>
         var stranger = await NewUserTokenAsync();
         (await SendRawAsync(HttpMethod.Post, $"/api/v1/forecast/alerts/{low.Id}/feedback", stranger, new { feedback = "inaccurate" }))
             .StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>Lỗi cũ: mỗi lượt kiểm tra hằng ngày thêm một mục hộp thư trùng cho cùng hóa đơn (kể cả khi cảnh báo đã bị chặn gửi lặp hoặc user tắt cảnh báo).</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task BillReminder_LandsInTheInboxOncePerBill_AndNotAtAllWhenAlertsAreOff(bool alertsOn, int expectedInboxItems)
+    {
+        var token = await NewUserTokenAsync();
+        await CashWalletAsync(token, 100_000_000);
+        await SendAsync<IdData>(HttpMethod.Post, "/api/v1/recurring-items", token, new
+        {
+            direction = "Outflow", name = "Tiền điện", counterpartyName = "EVN", amountCents = 800_000, cadence = "Monthly",
+            nextDueDate = VietnamTime.Today().AddDays(2),
+        }, HttpStatusCode.Created);
+        await SendAsync<SettingsData>(HttpMethod.Put, "/api/v1/me/forecast-settings", token,
+            new { quietHoursStart = "00:00", quietHoursEnd = "00:00", forecastAlertsEnabled = alertsOn });
+        var userId = await MeAsync(token);
+
+        for (var run = 0; run < 3; run++)
+        {
+            using var scope = _factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<IForecastAlertService>().RunDailyAsync(userId);
+        }
+
+        var inbox = await SendAsync<InboxData>(HttpMethod.Get, "/api/v1/me/notifications?tab=ai_alert", token);
+        inbox.Items.Count(i => i.Type == "RecurringBillDue" && i.Title == "Sắp đến hạn Tiền điện").Should().Be(expectedInboxItems);
     }
 
     [Fact]

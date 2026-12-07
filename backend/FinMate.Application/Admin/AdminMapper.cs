@@ -38,5 +38,7 @@ public static class AdminMapper
         category.IconName,
         category.IsActive,
         category.CreatedAt,
-        category.UpdatedAt);
+        category.UpdatedAt,
+        category.Kind,
+        category.ParentCategoryId);
 }

@@ -178,6 +178,9 @@ public class FakeAIServiceClient : IAIServiceClient
 
     public Task SendFeedbackAsync(FeedbackRequest request, CancellationToken ct = default) => Task.CompletedTask;
 
+    public Task<NotificationFilterMarkers> GetNotificationFilterAsync(CancellationToken ct = default)
+        => Task.FromResult(new NotificationFilterMarkers(["otp", "khuyen mai"], ["gd:", "vnd"]));
+
     /// <summary>
     /// Mô phỏng AI Service ĐANG CHẾT: màn hình quản trị phải vẫn trả 200 với phần số liệu của
     /// backend. Đây là hành vi đáng test hơn là nhánh thành công — nhánh hỏng mới là nhánh

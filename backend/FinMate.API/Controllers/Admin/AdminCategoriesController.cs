@@ -40,7 +40,8 @@ public class AdminCategoriesController : AdminControllerBase
     {
         var category = await _createHandler.HandleAsync(
             new CreateSystemCategoryCommand(
-                CurrentAdminId, request.Name, request.Slug, request.IconName, CurrentIpAddress),
+                CurrentAdminId, request.Name, request.Slug, request.IconName, CurrentIpAddress,
+                Kind: request.Kind, ParentCategoryId: request.ParentCategoryId),
             ct);
 
         return StatusCode(StatusCodes.Status201Created, ApiResponse<AdminCategoryDto>.Ok(category));
@@ -52,7 +53,8 @@ public class AdminCategoriesController : AdminControllerBase
     {
         var category = await _updateHandler.HandleAsync(
             new UpdateSystemCategoryCommand(
-                CurrentAdminId, id, request.Name, request.Slug, request.IconName, CurrentIpAddress),
+                CurrentAdminId, id, request.Name, request.Slug, request.IconName, CurrentIpAddress,
+                Kind: request.Kind, ParentCategoryId: request.ParentCategoryId, ClearParent: request.ClearParent),
             ct);
 
         return Ok(ApiResponse<AdminCategoryDto>.Ok(category));
@@ -69,5 +71,5 @@ public class AdminCategoriesController : AdminControllerBase
     }
 }
 
-public record CreateSystemCategoryRequest(string Name, string Slug, string? IconName);
-public record UpdateSystemCategoryRequest(string? Name, string? Slug, string? IconName);
+public record CreateSystemCategoryRequest(string Name, string Slug, string? IconName, string? Kind = null, Guid? ParentCategoryId = null);
+public record UpdateSystemCategoryRequest(string? Name, string? Slug, string? IconName, string? Kind = null, Guid? ParentCategoryId = null, bool ClearParent = false);

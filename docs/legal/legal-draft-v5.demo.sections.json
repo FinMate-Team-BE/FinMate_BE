@@ -1,0 +1,98 @@
+{
+  "termsSections": [
+    {
+      "Title": "1. Về FinMate",
+      "Body": "FinMate là ứng dụng giúp bạn ghi chép thu chi, theo dõi ngân sách, mục tiêu và khoản vay, đồng thời đưa ra dự báo và gợi ý quản lý tiền cá nhân. Dịch vụ do Nhóm đồ án FinMate (sản phẩm trình diễn cho đồ án tốt nghiệp, chạy trong môi trường thử nghiệm) cung cấp. Khi tạo tài khoản và dùng FinMate, bạn đồng ý với các điều khoản này và Chính sách quyền riêng tư. Dịch vụ dành cho người từ đủ 16 tuổi."
+    },
+    {
+      "Title": "2. Tài khoản của bạn",
+      "Body": "Bạn cần cung cấp thông tin đúng, tự giữ bí mật mật khẩu và mã xác thực, và báo cho chúng tôi ngay khi nghi ngờ tài khoản bị lạm dụng. FinMate không bao giờ hỏi mật khẩu hay mã OTP ngân hàng của bạn. Nếu ai nhân danh FinMate hỏi các thông tin này, đó là lừa đảo."
+    },
+    {
+      "Title": "3. FinMate không giữ và không chuyển tiền",
+      "Body": "FinMate chỉ ghi chép và phân tích. Chúng tôi không giữ tiền của bạn, không thay bạn chuyển hay nhận tiền. Chức năng quét mã QR chỉ mở ứng dụng ngân hàng của bạn; bạn tự kiểm tra và xác nhận giao dịch trong ứng dụng ngân hàng. Quỹ chung và sổ vay nợ trong FinMate chỉ là sổ ghi chép, không phải tài khoản thanh toán."
+    },
+    {
+      "Title": "4. Số liệu tự động và gợi ý chỉ để tham khảo",
+      "Body": "Giao dịch lấy từ thông báo ngân hàng, ảnh hóa đơn, giọng nói hoặc tin nhắn được máy đọc tự động và có thể sai hoặc thiếu. Hãy kiểm tra các giao dịch ở mục \"Chờ duyệt\" trước khi xác nhận.\nDự báo, số \"chi an toàn\", kế hoạch tháng và câu trả lời của trợ lý AI là ước tính dựa trên dữ liệu bạn có trên FinMate. Nếu thiếu thông báo hoặc dữ liệu chưa đủ thì kết quả kém chính xác.\nĐây không phải lời khuyên đầu tư, thuế, pháp lý hay dịch vụ tư vấn tài chính chuyên nghiệp. Bạn tự quyết định và chịu trách nhiệm về quyết định của mình."
+    },
+    {
+      "Title": "5. Nhóm và quỹ chung",
+      "Body": "Khi bạn chủ động chia sẻ giao dịch vào nhóm, số tiền, nơi chi, ghi chú và tên của bạn hiện với các thành viên khác trong nhóm. Nếu bạn rời nhóm, phần đã chia sẻ vẫn còn trong nhóm. Người quản lý nhóm có thể thêm, xóa thành viên và các mục chung theo quyền của họ. Việc trả tiền giữa các thành viên diễn ra ngoài FinMate; FinMate không đảm bảo các thành viên sẽ trả nhau."
+    },
+    {
+      "Title": "6. Hỗ trợ khách hàng",
+      "Body": "Khi bạn gửi yêu cầu hỗ trợ, nhân viên chỉ xem dữ liệu tài chính của bạn nếu bạn đồng ý cho từng yêu cầu cụ thể, trong thời gian giới hạn, và mọi lần xem đều được ghi nhật ký. Nhân viên chỉ tạo giao dịch nháp; giao dịch chỉ có hiệu lực khi bạn xác nhận."
+    },
+    {
+      "Title": "7. Quy tắc sử dụng",
+      "Body": "Bạn không được dùng FinMate vào mục đích trái pháp luật, cố truy cập dữ liệu của người khác, làm ảnh hưởng hoạt động của hệ thống (dò quét, gửi yêu cầu hàng loạt), hoặc dùng dữ liệu của FinMate để xâm hại người khác. Chúng tôi có thể hạn chế hoặc khóa tài khoản khi phát hiện vi phạm hoặc vì lý do an ninh."
+    },
+    {
+      "Title": "8. Tạm ngưng, chấm dứt và xóa tài khoản",
+      "Body": "Bạn có thể xuất dữ liệu và yêu cầu xóa tài khoản bất cứ lúc nào trong mục Cá nhân. Thời gian xóa nằm trong Chính sách quyền riêng tư. Chúng tôi có thể tạm ngưng dịch vụ để bảo trì hoặc khi có sự cố; trường hợp dự kiến kéo dài, chúng tôi sẽ thông báo trước trong khả năng có thể."
+    },
+    {
+      "Title": "9. Giới hạn trách nhiệm",
+      "Body": "Trong phạm vi pháp luật cho phép, chúng tôi không chịu trách nhiệm về thiệt hại gián tiếp phát sinh khi bạn dựa vào số liệu tự động, dự báo hoặc gợi ý mà chưa kiểm tra, hoặc từ sự cố ngoài tầm kiểm soát hợp lý (mất mạng, lỗi của ngân hàng, ngân hàng đổi định dạng thông báo). Điều này không loại trừ trách nhiệm mà pháp luật không cho phép loại trừ."
+    },
+    {
+      "Title": "10. Thay đổi điều khoản",
+      "Body": "Khi điều khoản hoặc chính sách thay đổi, chúng tôi hiển thị bản mới trong ứng dụng và hỏi lại sự đồng ý của bạn. Nếu không đồng ý bản mới, bạn có thể xuất dữ liệu và xóa tài khoản."
+    },
+    {
+      "Title": "11. Luật áp dụng và liên hệ",
+      "Body": "Điều khoản này theo pháp luật Việt Nam. Thắc mắc và khiếu nại xin gửi nhóm phát triển qua mục Hỗ trợ (Yêu cầu hỗ trợ) trong ứng dụng. Tranh chấp được giải quyết theo thương lượng; nếu không thỏa thuận được thì do tòa án có thẩm quyền của Việt Nam giải quyết."
+    }
+  ],
+  "privacySections": [
+    {
+      "Title": "1. Ai xử lý dữ liệu của bạn",
+      "Body": "Nhóm đồ án FinMate (sản phẩm trình diễn cho đồ án tốt nghiệp) quyết định mục đích và cách xử lý dữ liệu cá nhân của bạn trong FinMate. Đầu mối về dữ liệu cá nhân: nhóm phát triển FinMate, liên hệ qua mục Hỗ trợ (Yêu cầu hỗ trợ) trong ứng dụng. Chính sách này áp dụng theo quy định pháp luật Việt Nam về bảo vệ dữ liệu cá nhân (Luật Bảo vệ dữ liệu cá nhân và các văn bản hướng dẫn hiện hành)."
+    },
+    {
+      "Title": "2. Dữ liệu chúng tôi thu thập",
+      "Body": "- Tài khoản: email, tên hiển thị, mật khẩu (lưu dạng đã băm). Nếu đăng nhập bằng Google: email và tên do Google cung cấp.\n- Dữ liệu tài chính bạn nhập hoặc xác nhận: ví, giao dịch, ngân sách, mục tiêu, khoản vay, khoản định kỳ, nhóm.\n- Câu trả lời khảo sát và các số bạn khai (thu nhập, chi tiêu).\n- Thông báo từ ứng dụng ngân hàng và ví điện tử: chỉ các ứng dụng bạn chọn theo dõi, và chỉ khi bạn bật quyền đọc thông báo. Chúng tôi không đọc tin nhắn hay thông báo khác.\n- Ảnh hóa đơn và giọng nói bạn gửi để ghi giao dịch.\n- Thông tin thiết bị: mã cài đặt, hãng máy, phiên bản ứng dụng, mã nhận thông báo đẩy, trạng thái quyền đọc thông báo (để báo khi việc đọc bị gián đoạn).\n- Yêu cầu hỗ trợ: nội dung và ảnh bạn gửi.\n- Nhật ký bảo mật: các thao tác quan trọng như đăng nhập, đổi mật khẩu, xóa tài khoản, để phát hiện lạm dụng."
+    },
+    {
+      "Title": "3. Chúng tôi dùng dữ liệu để làm gì",
+      "Body": "Để ghi chép và phân loại giao dịch; tính số dư, ngân sách, dự báo và số \"chi an toàn\"; gợi ý cách quản lý tiền theo khảo sát của bạn; gửi nhắc nhở và cảnh báo; hỗ trợ khi bạn yêu cầu; giữ an toàn hệ thống.\nChúng tôi không bán dữ liệu của bạn và không dùng nó để quảng cáo. Chúng tôi không dùng dữ liệu của bạn để huấn luyện mô hình trừ khi bạn bật tùy chọn đóng góp dữ liệu (mục 6)."
+    },
+    {
+      "Title": "4. Dữ liệu được gửi cho bên thứ ba",
+      "Body": "FinMate dùng một số nhà cung cấp để vận hành. Mỗi bên chỉ nhận phần dữ liệu cần cho việc của họ:\n- Google Cloud Vision (đọc chữ trên hóa đơn): ảnh hóa đơn được gửi nguyên bản, chưa che thông tin cá nhân. FinMate không lưu ảnh gốc; chỉ phần chữ đọc được dùng để tạo giao dịch.\n- Dịch vụ AI bên thứ ba (Google Gemini; khi Gemini quá tải có thể dùng OpenRouter và nhà cung cấp mô hình do OpenRouter chọn), cho ba việc:\n  (a) Phân loại món chi: tên món và cụm sản phẩm trên hóa đơn, tin nhắn, giọng nói, đã bỏ số tiền. Kết quả phân loại của từng tên món được nhớ trên máy chủ FinMate, không gắn với tài khoản của bạn. Chúng tôi không gửi cho việc này giá tiền, tổng hóa đơn, ảnh, âm thanh, thông tin tài khoản hay danh tính của bạn; khoản thu nhập, chuyển tiền và chi cho người khác cũng không được gửi; thuốc và đồ y tế không bao giờ được gửi.\n  (b) Gợi ý cách quản lý tiền: một bộ nhãn đặc điểm ẩn danh suy ra từ câu trả lời khảo sát (ví dụ \"thu nhập không đều\"), không kèm email, tên hay số tiền.\n  (c) Trợ lý AI: câu hỏi bạn gõ cùng các số liệu tài chính liên quan cần để trả lời (ví dụ số dư, thu nhập, khoản phải trả). Bạn có thể không dùng trợ lý AI.\n\n- Google (đăng nhập bằng Google): cung cấp email và tên cho FinMate.\n- Firebase Cloud Messaging (Google): mã thiết bị để gửi thông báo đẩy.\n- Brevo: gửi email xác thực, đặt lại mật khẩu và thông báo.\n- Máy chủ của nhóm đồ án (môi trường thử nghiệm): nơi lưu trữ dữ liệu.\n- Thành viên nhóm: những giao dịch bạn chủ động chia sẻ vào nhóm.\n- Cơ quan nhà nước có thẩm quyền, khi pháp luật yêu cầu."
+    },
+    {
+      "Title": "5. Chuyển dữ liệu ra nước ngoài",
+      "Body": "Một số nhà cung cấp ở mục 4 (Google, OpenRouter và các nhà cung cấp mô hình) xử lý dữ liệu ngoài Việt Nam. Các nhà cung cấp này đặt hệ thống ở nước ngoài (chủ yếu Hoa Kỳ và Liên minh châu Âu). Vì đây là sản phẩm trình diễn, chúng tôi chỉ gửi phần dữ liệu tối thiểu nêu ở mục 4."
+    },
+    {
+      "Title": "6. Lựa chọn của bạn về AI và dữ liệu",
+      "Body": "Bạn có thể tắt phân loại bằng AI trong Cá nhân; khi đó FinMate vẫn dùng bình thường và chỉ phân loại bằng quy tắc có sẵn.\nTùy chọn \"Đóng góp dữ liệu ẩn danh để cải thiện mô hình\" mặc định tắt. Khi bạn bật, FinMate lưu chữ trên hóa đơn đã ẩn thông tin cá nhân cùng danh mục bạn chọn (không lưu ảnh) để cải thiện mô hình. Bạn tắt lúc nào cũng được; khi rút lại, dữ liệu đã đóng góp được xóa."
+    },
+    {
+      "Title": "7. Thời gian lưu dữ liệu",
+      "Body": "- Tài khoản và dữ liệu tài chính: đến khi bạn xóa tài khoản.\n- Nội dung gốc thông báo ngân hàng (có số tiền, số dư): 90 ngày rồi xóa; giao dịch đã tạo vẫn giữ.\n- Ảnh hóa đơn và bản ghi âm: không lưu.\n- Tệp xuất dữ liệu: tự xóa sau 72 giờ.\n- Ảnh trong yêu cầu hỗ trợ: 30 ngày.\n- Lịch sử trạng thái đọc thông báo của thiết bị: 90 ngày.\n- Bản chụp phục vụ hoàn tác khi gộp hoặc chuyển giao dịch: 365 ngày.\n- Nhật ký lỗi kỹ thuật: 30 ngày.\n- Nhật ký bảo mật và kiểm toán: 12 tháng."
+    },
+    {
+      "Title": "8. Quyền của bạn",
+      "Body": "Bạn có quyền: biết và xem dữ liệu của mình; nhận bản sao (Cá nhân → Sao lưu, xuất và nhập dữ liệu); sửa dữ liệu; xóa dữ liệu và tài khoản; rút lại sự đồng ý (AI, đóng góp dữ liệu); phản đối hoặc yêu cầu hạn chế xử lý; khiếu nại. Bạn thực hiện trong ứng dụng hoặc gửi yêu cầu qua mục Hỗ trợ trong ứng dụng. Chúng tôi phản hồi trong thời hạn pháp luật quy định và có thể cần xác minh bạn là chủ tài khoản."
+    },
+    {
+      "Title": "9. Khi bạn xóa tài khoản",
+      "Body": "Tài khoản bị khóa ngay và bạn bị đăng xuất khỏi mọi thiết bị. Dữ liệu cá nhân của bạn được xóa vĩnh viễn trong 20 ngày kể từ lúc yêu cầu. Nếu bạn đổi ý, hãy liên hệ nhóm phát triển qua mục Hỗ trợ để được xem xét hủy yêu cầu trước thời điểm xóa.\nNhững phần còn lại sau khi xóa: phần bạn đã chia sẻ vào quỹ chung của nhóm được giữ lại và hiển thị là \"Thành viên cũ\"; một số nhật ký bảo mật không chứa nội dung tài chính được giữ theo mục 7."
+    },
+    {
+      "Title": "10. Bảo mật",
+      "Body": "Dữ liệu giữa ứng dụng và máy chủ được mã hóa khi truyền (HTTPS). Mật khẩu được lưu dạng băm. Khóa kết nối của nhà cung cấp được mã hóa khi lưu. Nhân viên chỉ truy cập dữ liệu theo phân quyền, và mọi truy cập vào dữ liệu của khách hàng đều được ghi nhật ký. Không hệ thống nào an toàn tuyệt đối. Khi có sự cố ảnh hưởng dữ liệu của bạn, chúng tôi thông báo theo quy định pháp luật trong thời hạn pháp luật quy định."
+    },
+    {
+      "Title": "11. Trẻ em",
+      "Body": "FinMate không dành cho người dưới 16 tuổi. Nếu phát hiện tài khoản của người dưới độ tuổi này, chúng tôi sẽ khóa tài khoản đó và xóa dữ liệu."
+    },
+    {
+      "Title": "12. Thay đổi chính sách và liên hệ",
+      "Body": "Khi chính sách thay đổi, chúng tôi hiển thị bản mới trong ứng dụng và xin lại sự đồng ý của bạn. Liên hệ về dữ liệu cá nhân: nhóm phát triển qua mục Hỗ trợ (Yêu cầu hỗ trợ) trong ứng dụng."
+    }
+  ]
+}

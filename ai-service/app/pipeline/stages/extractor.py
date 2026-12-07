@@ -70,7 +70,13 @@ def _from_pattern(matched, body: str, received_at: datetime) -> ExtractionOutcom
         # mốc khác: lệch thời gian làm giao dịch rơi nhầm chu kỳ ngân sách.
         transacted_at = received_at
 
-    merchant = _clean_merchant(matched.merchant_name) or _merchant_from_description(matched.description)
+    # Trường merchant của mẫu là tên có cấu trúc (MB QR, VCB "CT tu ... TÊN", MoMo, ZaloPay): tin nguyên văn. Còn lại NỘI DUNG là ghi chú người chuyển gõ, chỉ ra tên khi có bằng chứng
+    # (tiền tố thanh toán/QR, hoặc ghi chú mặc định "TÊN chuyen tien"); không thì để trống, ghi chú vẫn ở description.
+    merchant = _clean_merchant(matched.merchant_name)
+    source = "pattern" if merchant else None
+    if merchant is None:
+        merchant = _clean_merchant(notification_vocab.counterparty_from_note(matched.description))
+        source = "rule" if merchant else None
 
     # Bóc được càng nhiều trường thì càng chắc là đúng template, không phải khớp may.
     filled = sum(
@@ -98,7 +104,7 @@ def _from_pattern(matched, body: str, received_at: datetime) -> ExtractionOutcom
         method=ExtractionMethod.RULE,
         matched_pattern_name=matched.pattern_name,
         pattern_id=matched.pattern_id,
-        extra_fields=matched.extra_fields or None,
+        extra_fields={**(matched.extra_fields or {}), **({"counterparty_source": source} if source == "rule" else {})} or None,
         description_is_narrative=is_narrative,
     )
 
@@ -114,7 +120,7 @@ def extract_generic(
         return None
 
     transacted_at = parse_datetime(normalized, received_at) or received_at
-    merchant = _merchant_after_preposition(normalized, candidate.end)
+    merchant = _clean_merchant(_merchant_after_preposition(normalized, candidate.end))  # biên nhận "cho GS25 217A NVC, số hóa đơn…, số điện thoại hỗ trợ…": chỉ lấy tên đơn vị
     narrative = extract_description(text)
 
     return ExtractionOutcome(
@@ -195,14 +201,6 @@ def _infer_type(text: str) -> TransactionType:
 
 def _merchant_after_preposition(text: str, from_index: int) -> str | None:
     return notification_vocab.merchant_after_preposition(text[from_index:])
-
-
-def _merchant_from_description(description: str | None) -> str | None:
-    """VNPay/VCB/MB chỉ có trường nội dung — gỡ tiền tố ("TT QR") và hậu tố ("chuyen tien" kèm
-    mọi thứ sau nó: tên app, mã tham chiếu) nghiệp vụ để lộ tên đơn vị/người chuyển."""
-    if not description:
-        return None
-    return _clean_merchant(notification_vocab.strip_merchant_prefix(normalize_whitespace(description)))
 
 
 def _clean_merchant(merchant: str | None) -> str | None:

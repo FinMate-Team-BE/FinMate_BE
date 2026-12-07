@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -378,6 +379,10 @@ public static class FinanceMethodSeeder
 
     private static AllocationGroup Rest() => new(null, "Chi tiêu", AllocationKinds.Spend, AllSpendCategories);
 
+    private static AllocationGroup Needs() => new(null, "Thiết yếu", AllocationKinds.Spend, ["housing", "bills", "food", "transport", "health", "family"]);
+
+    private static AllocationGroup Wants() => new(null, "Mong muốn", AllocationKinds.Spend, ["shopping", "entertainment", "education"]);
+
     private static AllocationGroup Save(string key, string label) => new(key, label, AllocationKinds.Save, []);
 
     /// <summary>
@@ -408,14 +413,32 @@ public static class FinanceMethodSeeder
             Save("debt_goal_pct", "Trả nợ hoặc mục tiêu khác"),
         ],
         [FinanceMethodCodes.Rule8020] = [Rest(), Save("saving_pct", "Tiết kiệm")],
-        [FinanceMethodCodes.GoalFund] = [Rest(), Save("saving_pct", "Để dành cho mục tiêu")],
-        [FinanceMethodCodes.EmergencyBuffer] = [Rest(), Save("contribution_pct", "Quỹ khẩn cấp")],
+        // Các cách không có tỉ lệ trần: nhóm chỉ để gom danh mục cho dễ nhìn, phần còn lại chia theo chi tiêu thật của người dùng hoặc mẫu admin.
+        [FinanceMethodCodes.GoalFund] = [Needs(), Wants(), Save("saving_pct", "Để dành cho mục tiêu")],
+        [FinanceMethodCodes.EmergencyBuffer] = [Needs(), Wants(), Save("contribution_pct", "Quỹ khẩn cấp")],
         [FinanceMethodCodes.MinimalTracking] = [Rest()],
         [FinanceMethodCodes.AvailableToSpend] = [Rest()],
+        [FinanceMethodCodes.CashFlowBudget] = [new(null, "Bắt buộc", AllocationKinds.Spend, ["housing", "bills", "health", "family", "transport"]), new(null, "Linh hoạt", AllocationKinds.Spend, ["food", "shopping", "entertainment", "education", "other"])],
+        // Phong bì: 3 phong bì, đúng tham số envelope_count mặc định.
+        [FinanceMethodCodes.EnvelopeBudget] =
+        [
+            new(null, "Phong bì thiết yếu", AllocationKinds.Spend, ["housing", "bills", "food", "transport"]),
+            new(null, "Phong bì gia đình và sức khỏe", AllocationKinds.Spend, ["health", "family", "education"]),
+            new(null, "Phong bì cá nhân", AllocationKinds.Spend, ["shopping", "entertainment", "other"]),
+        ],
+        [FinanceMethodCodes.DebtRepayment] = [new(null, "Chi bắt buộc", AllocationKinds.Spend, ["housing", "bills", "food", "transport", "health", "family"]), new(null, "Chi linh hoạt", AllocationKinds.Spend, ["shopping", "entertainment", "education", "other"])],
+        [FinanceMethodCodes.LowEffortAutomation] = [Rest()],
+        [FinanceMethodCodes.ZeroBased] = [Needs(), Wants(), new(null, "Khác", AllocationKinds.Spend, ["other"])],
+    };
+
+    /// <summary>Bảng phân bổ mặc định CŨ (trước 04/12/2026) của các cách vừa có danh mục riêng: chỉ khi cột còn đúng bản này (admin chưa sửa) mới được nâng lên bản mới.</summary>
+    private static readonly Dictionary<string, AllocationGroup[]> LegacyAllocations = new()
+    {
+        [FinanceMethodCodes.GoalFund] = [Rest(), Save("saving_pct", "Để dành cho mục tiêu")],
+        [FinanceMethodCodes.EmergencyBuffer] = [Rest(), Save("contribution_pct", "Quỹ khẩn cấp")],
         [FinanceMethodCodes.CashFlowBudget] = [Rest()],
         [FinanceMethodCodes.EnvelopeBudget] = [Rest()],
         [FinanceMethodCodes.DebtRepayment] = [Rest()],
-        [FinanceMethodCodes.LowEffortAutomation] = [Rest()],
         [FinanceMethodCodes.ZeroBased] = [Rest()],
     };
 
@@ -428,6 +451,16 @@ public static class FinanceMethodSeeder
         foreach (var method in await context.FinanceMethods.Where(m => m.Allocation == "[]").ToListAsync(ct))
         {
             method.Allocation = AllocationJson(method.Code);
+        }
+
+        // Nâng bảng phân bổ cũ lên bản có danh mục riêng cho từng cách; bản admin đã sửa khác bản cũ thì giữ nguyên.
+        foreach (var method in await context.FinanceMethods.Where(m => LegacyAllocations.Keys.Contains(m.Code)).ToListAsync(ct))
+        {
+            // So theo nội dung JSON (cột jsonb chuẩn hóa thứ tự khóa và dấu cách), không so chuỗi.
+            if (JsonNode.DeepEquals(JsonNode.Parse(method.Allocation), JsonNode.Parse(JsonSerializer.Serialize(LegacyAllocations[method.Code], Json))))
+            {
+                method.Allocation = AllocationJson(method.Code);
+            }
         }
 
         var existing = await context.FinanceMethods.Select(m => m.Code).ToListAsync(ct);

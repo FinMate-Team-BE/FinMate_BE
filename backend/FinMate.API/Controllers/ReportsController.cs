@@ -63,10 +63,10 @@ public class ReportsController : ControllerBase
 
     /// <param name="type">"expense" (mặc định, tương thích ngược) hoặc "income" — F2 tab "Thu nhập".</param>
     [HttpGet("category-breakdown")]
-    public async Task<IActionResult> GetCategoryBreakdown([FromQuery] int? year, [FromQuery] int? month, [FromQuery] string type = "expense", CancellationToken ct = default)
+    public async Task<IActionResult> GetCategoryBreakdown([FromQuery] int? year, [FromQuery] int? month, [FromQuery] string type = "expense", [FromQuery] bool groupByParent = false, CancellationToken ct = default)
     {
         var breakdown = await _breakdownHandler.HandleAsync(
-            new GetCategoryBreakdownQuery(CurrentUserId, year, month, type), ct);
+            new GetCategoryBreakdownQuery(CurrentUserId, year, month, type, groupByParent), ct);
         return Ok(ApiResponse<CategoryBreakdownDto>.Ok(breakdown));
     }
 

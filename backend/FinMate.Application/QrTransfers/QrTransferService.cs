@@ -139,11 +139,13 @@ public class QrTransferService : IQrTransferService
 
     public async Task<QrTransferListResult> ListAsync(Guid userId, QrTransferStatus? status, string? cursor, int limit, CancellationToken ct = default)
     {
+        var now = DateTimeOffset.UtcNow;
+        var lifetime = PendingLifetime(await SettingsAsync(ct));
+        // Lần quét chưa được ngân hàng xác nhận trong cửa sổ khớp (admin cấu hình, tính bằng phút) thì không thể khớp nữa: tự hủy, tính lúc đọc để không cần job.
+        await _repository.CancelExpiredPendingAsync(userId, now - lifetime, ct);
         var page = await _repository.ListIntentsAsync(userId, status, cursor, QrTransferPaging.Clamp(limit), ct);
         var banks = await BankNamesAsync(ct);
         var categories = (await _categories.GetListForUserAsync(userId, ct)).ToDictionary(c => c.Id, c => c.Name);
-        var now = DateTimeOffset.UtcNow;
-        var lifetime = PendingLifetime(await SettingsAsync(ct));
 
         // Issue B: C3 không được tự đọc thẳng QrTransferIntent.ReceiverName (tên gốc của lần quét
         // này) — phải ưu tiên tên người dùng đã lưu/đổi cho người nhận này, giống D1.
@@ -264,7 +266,8 @@ public class QrTransferService : IQrTransferService
             m.Id, m.BankBin, banks.GetValueOrDefault(m.BankBin, m.BankBin), m.AccountNumber, m.DisplayName, m.CategoryId,
             categories.GetValueOrDefault(m.CategoryId, "(danh mục đã bị xóa)"), m.UpdatedAt);
 
-    private static TimeSpan PendingLifetime(QrTransferSettings settings) => TimeSpan.FromHours(settings.PendingLifetimeHours);
+    /// <summary>Sau chừng này kể từ lúc quét mà chưa có thông báo ngân hàng thì lần quét không còn khớp được (cùng cửa sổ khớp + độ lệch đồng hồ của <see cref="QrTransferLinker"/>).</summary>
+    private static TimeSpan PendingLifetime(QrTransferSettings settings) => TimeSpan.FromMinutes(settings.MatchWindowMinutes + settings.ClockSkewMinutes);
 
     private static QrTransferDto ToDto(
         QrTransferIntent i, IReadOnlyDictionary<string, string> banks, IReadOnlyDictionary<Guid, string>? categories, string? resolvedReceiverName, DateTimeOffset now, TimeSpan lifetime)

@@ -69,7 +69,7 @@ public record SpendableGoalDto(Guid GoalId, string Name, long RequiredPerMonthCe
 /// "Tiền khả dụng" của tháng hiện tại, tính MỘT chỗ để mọi màn hình dùng chung một con số.
 /// </summary>
 /// <param name="GoalMode">Cách phương pháp CHÍNH đang dùng đưa khoản để dành vào dòng tiền; null khi chưa dùng phương pháp nào.</param>
-/// <param name="IncomeCents">Thu nhập dự kiến người dùng đã khai; null = chưa khai (khi đó <paramref name="SpendableCents"/> cũng null — "chưa biết" không phải "bằng 0").</param>
+/// <param name="IncomeCents">Thu nhập hằng tháng dùng chung với chi an toàn (người thu nhập thất thường: số thận trọng); null = chưa khai (khi đó <paramref name="SpendableCents"/> cũng null — "chưa biết" không phải "bằng 0").</param>
 /// <param name="GoalSetAsideCents">Tổng khoản đã/đang phải dành cho mục tiêu trong tháng theo <paramref name="GoalMode"/>.</param>
 public record SpendableDto(
     string? GoalMode,
@@ -83,7 +83,10 @@ public record SpendableDto(
     // Trạng thái của SafeTodayCents (BR-SAFE): plan (có số) | incomplete | shortfall | no_income (không đưa số).
     string? SafeTodayBasis = null,
     // Toàn bộ cách tính, để màn hình hiện được từng khoản (BR-SAFE-20).
-    SafeSpend.SafeSpendDto? SafeSpend = null);
+    SafeSpend.SafeSpendDto? SafeSpend = null,
+    // Các khoản phải trừ hằng tháng (nợ + cố định + khoản năm) và chi sinh hoạt đã trừ khoản định kỳ: cùng số với chi an toàn để các màn khớp nhau.
+    long DeductionsCents = 0,
+    long LivingSpentCents = 0);
 
 internal static class FinanceMapper
 {

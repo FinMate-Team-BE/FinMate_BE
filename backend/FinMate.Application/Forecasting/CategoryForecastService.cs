@@ -45,7 +45,8 @@ public interface ICategoryForecastService
     Task<CategoryForecastDto> GetAsync(Guid userId, string? month, CancellationToken ct = default);
 
     /// <summary>"Dùng làm ngân sách kỳ tới": lưu hạn mức (user đã xem và chỉnh) cho từng danh mục.</summary>
-    Task<IReadOnlyList<AppliedCategoryBudgetDto>> ApplyAsync(Guid userId, IReadOnlyList<CategoryBudgetItem> items, CancellationToken ct = default);
+    /// <param name="applyNow">true: hạn mức đổi ngay trong tháng này (kế hoạch tháng từ cách quản lý); false: danh mục đã có ngân sách chỉ đổi từ kỳ sau (dự báo tháng tới).</param>
+    Task<IReadOnlyList<AppliedCategoryBudgetDto>> ApplyAsync(Guid userId, IReadOnlyList<CategoryBudgetItem> items, CancellationToken ct = default, bool applyNow = false);
 }
 
 public class CategoryForecastService : ICategoryForecastService
@@ -64,6 +65,7 @@ public class CategoryForecastService : ICategoryForecastService
     private readonly ICategoryRepository _categories;
     private readonly ITransactionRepository _transactions;
     private readonly ICreateBudgetCommandHandler _createBudget;
+    private readonly IUpdateBudgetLimitCommandHandler _updateLimit;
     private readonly ISystemConfigProvider _config;
     private readonly ICacheService _cache;
 
@@ -74,6 +76,7 @@ public class CategoryForecastService : ICategoryForecastService
         ICategoryRepository categories,
         ITransactionRepository transactions,
         ICreateBudgetCommandHandler createBudget,
+        IUpdateBudgetLimitCommandHandler updateLimit,
         ISystemConfigProvider config,
         ICacheService cache)
     {
@@ -83,6 +86,7 @@ public class CategoryForecastService : ICategoryForecastService
         _categories = categories;
         _transactions = transactions;
         _createBudget = createBudget;
+        _updateLimit = updateLimit;
         _config = config;
         _cache = cache;
     }
@@ -115,7 +119,7 @@ public class CategoryForecastService : ICategoryForecastService
     }
 
     public async Task<IReadOnlyList<AppliedCategoryBudgetDto>> ApplyAsync(
-        Guid userId, IReadOnlyList<CategoryBudgetItem> items, CancellationToken ct = default)
+        Guid userId, IReadOnlyList<CategoryBudgetItem> items, CancellationToken ct = default, bool applyNow = false)
     {
         Validate(items);
         foreach (var item in items)
@@ -134,7 +138,7 @@ public class CategoryForecastService : ICategoryForecastService
         foreach (var item in items)
         {
             applied.Add(existing.TryGetValue(item.CategoryId, out var budget)
-                ? await ScheduleForNextPeriodAsync(userId, budget, item.LimitCents, ct)
+                ? applyNow ? await UpdateNowAsync(userId, budget, item.LimitCents, ct) : await ScheduleForNextPeriodAsync(userId, budget, item.LimitCents, ct)
                 : await CreateNowAsync(userId, item, ct));
         }
 
@@ -172,6 +176,12 @@ public class CategoryForecastService : ICategoryForecastService
         budget.UpdatedAt = now;
         await _budgets.UpdateAsync(budget, ct);
         return new AppliedCategoryBudgetDto(budget.Id, budget.CategoryId!.Value, limitCents, EffectiveNextPeriod);
+    }
+
+    private async Task<AppliedCategoryBudgetDto> UpdateNowAsync(Guid userId, Budget budget, long limitCents, CancellationToken ct)
+    {
+        var updated = await _updateLimit.HandleAsync(new UpdateBudgetLimitCommand(userId, budget.Id, limitCents), ct);
+        return new AppliedCategoryBudgetDto(updated.Id, budget.CategoryId!.Value, limitCents, EffectiveNow);
     }
 
     private async Task<AppliedCategoryBudgetDto> CreateNowAsync(Guid userId, CategoryBudgetItem item, CancellationToken ct)

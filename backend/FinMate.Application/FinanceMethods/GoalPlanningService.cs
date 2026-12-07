@@ -85,8 +85,10 @@ public class GoalPlanningService : IGoalPlanningService
 
     public async Task<SpendableDto> GetSpendableAsync(Guid userId, CancellationToken ct = default)
     {
-        var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
-        long? income = user.MonthlyIncomeCents is > 0 ? user.MonthlyIncomeCents : null;
+        // Thu nhập và các khoản phải trừ lấy từ chi an toàn, không đọc riêng thu nhập đã khai: màn quản lý, kế hoạch tháng và chi an toàn dùng cùng một số.
+        var safe = await _safeSpend.GetAsync(userId, ct);
+        long? income = safe.IncomeCents > 0 ? safe.IncomeCents : null;
+        var deductions = safe.DebtCents + safe.FixedCents + safe.IrregularCents;
 
         var now = DateTimeOffset.UtcNow;
         var (start, end) = VietnamTime.MonthRange(now);
@@ -113,18 +115,19 @@ public class GoalPlanningService : IGoalPlanningService
         }
 
         var setAside = goals.Sum(g => g.SetAsideCents);
-        var safe = await _safeSpend.GetAsync(userId, ct);
         return new SpendableDto(
             mode is null ? null : FinanceMapper.GoalModeText(mode.Value),
             income,
             spent,
             setAside,
-            income - spent - setAside,   // null khi chưa khai thu nhập: "chưa biết" không phải "bằng 0"
+            income - deductions - (safe.LivingSpentCents + spentToday) - setAside,   // chi sinh hoạt tới hôm qua của chi an toàn + chi hôm nay   // null khi chưa có thu nhập: "chưa biết" không phải "bằng 0"
             goals,
             spentToday,
             safe.TodayCents,
             safe.Status,
-            safe);
+            safe,
+            deductions,
+            safe.LivingSpentCents + spentToday);
     }
 
     public async Task<GoalFeasibilityDto?> PreviewFeasibilityAsync(
@@ -149,15 +152,18 @@ public class GoalPlanningService : IGoalPlanningService
             return null;
         }
 
-        var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
-        var income = user.MonthlyIncomeCents;
+        var safe = await _safeSpend.GetAsync(userId, ct);
+        var available = 0L;
+        if (safe.IncomeCents > 0)
+        {
+            var budgetLimits = (await _budgets.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents);
+            var others = (await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
+                .Where(g => g.Deadline is not null && g.TargetCents > g.SavedCents)
+                .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, DateTimeOffset.UtcNow));
+            available = GoalFeasibilityCalculator.Capacity(safe, budgetLimits, others);
+        }
 
-        // Giống GetGoalProgressQueryHandler: chỉ nạp ngân sách khi đã biết thu nhập.
-        var budgetLimits = income is > 0
-            ? (await _budgets.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents)
-            : 0;
-
-        return GoalFeasibilityCalculator.Compute(remaining, savedCents, deadline, DateTimeOffset.UtcNow, income, budgetLimits, frequency);
+        return GoalFeasibilityCalculator.Compute(remaining, savedCents, deadline, DateTimeOffset.UtcNow, safe.IncomeCents, available, frequency);
     }
 
     /// <summary>

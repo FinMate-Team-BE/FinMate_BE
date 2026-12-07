@@ -1,4 +1,6 @@
 using FinMate.Application.Common.Models;
+using FinMate.Application.SafeSpend;
+using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 
 namespace FinMate.Application.SavingGoals;
@@ -27,16 +29,29 @@ internal static class GoalFeasibilityCalculator
     public static long RequiredPerMonth(long remainingCents, DateTimeOffset deadline, DateTimeOffset now)
         => (long)Math.Ceiling(remainingCents / (double)MonthsRemaining(deadline, now));
 
+    /// <summary>Tiền cần để dành mỗi tháng cho từng mục tiêu đang chạy có hạn và còn thiếu; mục tiêu không hạn không có "mỗi tháng".</summary>
+    public static IEnumerable<(SavingGoal Goal, long PerMonthCents)> ActiveGoalsPerMonth(IEnumerable<SavingGoal> goals, DateTimeOffset now)
+        => goals.Where(g => g.Deadline is not null && g.TargetCents > g.SavedCents)
+            .Select(g => (g, RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, now)));
+
+    /// <summary>
+    /// Phần tiền có thể góp cho MỘT mục tiêu mỗi tháng, cùng con số "tiết kiệm dự kiến" của chi an toàn (thu nhập − nợ − cố định − khoản năm − chi sống ước tính),
+    /// trừ phần các mục tiêu KHÁC đang cần góp. Chưa ước được chi sống (thiếu lịch sử và khảo sát) thì thay bằng tổng hạn mức ngân sách đã đặt.
+    /// Trước đây chỉ lấy thu nhập trừ ngân sách nên bỏ sót tiền nhà và trả nợ, cho con số cao hơn khả năng thật.
+    /// </summary>
+    public static long Capacity(SafeSpendDto safe, long budgetLimitsCents, long otherGoalsPerMonthCents)
+        => (safe.ExpectedSavingCents ?? safe.IncomeCents - safe.DebtCents - safe.FixedCents - safe.IrregularCents - budgetLimitsCents) - otherGoalsPerMonthCents;
+
     /// <param name="remainingCents">Phần còn thiếu, &gt; 0.</param>
-    /// <param name="incomeCents">Thu nhập dự kiến; null hoặc ≤ 0 = chưa khai.</param>
-    /// <param name="budgetLimitsCents">Tổng hạn mức ngân sách đã đặt.</param>
+    /// <param name="incomeCents">Thu nhập hằng tháng của chi an toàn; null hoặc ≤ 0 = chưa có.</param>
+    /// <param name="availablePerMonthCents">Phần có thể dành cho mục tiêu mỗi tháng, từ <see cref="Capacity"/>; có thể âm (đang thiếu).</param>
     public static GoalFeasibilityDto Compute(
         long remainingCents,
         long savedCents,
         DateTimeOffset deadline,
         DateTimeOffset now,
         long? incomeCents,
-        long budgetLimitsCents,
+        long availablePerMonthCents,
         GoalContributionFrequency? frequency = null)
     {
         var monthsRemaining = MonthsRemaining(deadline, now);
@@ -51,7 +66,7 @@ internal static class GoalFeasibilityCalculator
             return new GoalFeasibilityDto(requiredPerMonth, null, null, null, null, null, perWeek, perDay, null, null);
         }
 
-        var available = income - budgetLimitsCents;
+        var available = availablePerMonthCents;
         if (requiredPerMonth <= available)
         {
             return new GoalFeasibilityDto(

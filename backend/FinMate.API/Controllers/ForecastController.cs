@@ -146,7 +146,7 @@ public class ForecastController : ControllerBase
     public async Task<IActionResult> ApplyCategories([FromBody] ApplyCategoryBudgetsRequest request, CancellationToken ct)
     {
         var items = (request.Items ?? []).Select(i => new CategoryBudgetItem(i.CategoryId, i.LimitCents)).ToList();
-        return Ok(ApiResponse<IReadOnlyList<AppliedCategoryBudgetDto>>.Ok(await _categories.ApplyAsync(CurrentUserId, items, ct)));
+        return Ok(ApiResponse<IReadOnlyList<AppliedCategoryBudgetDto>>.Ok(await _categories.ApplyAsync(CurrentUserId, items, ct, request.ApplyNow)));
     }
 
     /// <summary>Ngày dự kiến đạt mục tiêu tiết kiệm (trung bình và thận trọng), kịp hạn chưa, cần góp bao nhiêu. Thử mức góp khác qua query, không lưu.</summary>
@@ -161,7 +161,7 @@ public record AnomalyFeedbackRequest(string? Resolution);
 
 public record CategoryBudgetItemRequest(Guid CategoryId, long LimitCents);
 
-public record ApplyCategoryBudgetsRequest(IReadOnlyList<CategoryBudgetItemRequest>? Items);
+public record ApplyCategoryBudgetsRequest(IReadOnlyList<CategoryBudgetItemRequest>? Items, bool ApplyNow = false);
 
 public record AlertFeedbackRequest(string? Feedback);
 

@@ -33,7 +33,7 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
     private record ProviderConfigBody(bool Success, ProviderConfigData Data);
     private record ProviderConfigListBody(bool Success, List<ProviderConfigData> Data);
 
-    private record CategoryData(Guid Id, string Name, string Slug, bool IsActive);
+    private record CategoryData(Guid Id, string Name, string Slug, bool IsActive, string Kind = "expense", Guid? ParentCategoryId = null);
     private record CategoryBody(bool Success, CategoryData Data);
     private record CategoryListBody(bool Success, List<CategoryData> Data);
     private record UserCategoryData(Guid Id, string Name, string Slug, bool IsSystem);
@@ -189,6 +189,40 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
         var adminView = await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories?includeInactive=true", token));
         var adminList = await adminView.Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions);
         adminList!.Data.Should().Contain(x => x.Id == category.Id && !x.IsActive);
+    }
+
+    [Fact]
+    public async Task AdminBuildsACategoryTree_ParentThenChildren_AndTheRulesHold()
+    {
+        var token = await AdminTokenAsync();
+        string Slug() => $"cay_{Guid.NewGuid():N}"[..20];
+        async Task<HttpResponseMessage> Post(object body) => await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/admin/categories", token, body));
+
+        var parent = (await (await Post(new CreateSystemCategoryRequest("Cha thu", Slug(), null, "income"))).Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        parent.Kind.Should().Be("income");
+
+        // Con không nói loại thì theo cha.
+        var childResponse = await Post(new CreateSystemCategoryRequest("Con thu", Slug(), null, null, parent.Id));
+        childResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var child = (await childResponse.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        child.ParentCategoryId.Should().Be(parent.Id);
+        child.Kind.Should().Be("income");
+
+        // Con khác loại với cha, cháu (3 cấp) và con của "Cho vay / Mượn" đều bị từ chối.
+        (await Post(new CreateSystemCategoryRequest("Sai loại", Slug(), null, "expense", parent.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Post(new CreateSystemCategoryRequest("Cháu", Slug(), null, null, child.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var loan = (await (await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories", token))).Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions))!.Data.First(c => c.Slug == "loan");
+        (await Post(new CreateSystemCategoryRequest("Con vay", Slug(), null, null, loan.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // Cha đang có con thì không thành con của nhóm khác; gỡ con ra khỏi cha thì được.
+        var other = (await (await Post(new CreateSystemCategoryRequest("Cha khác", Slug(), null, "income"))).Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        (await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{parent.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, other.Id)))).StatusCode
+            .Should().Be(HttpStatusCode.UnprocessableEntity);
+        var moved = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{child.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, other.Id)));
+        moved.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await moved.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data.ParentCategoryId.Should().Be(other.Id);
+        var cleared = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{child.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, null, true)));
+        (await cleared.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data.ParentCategoryId.Should().BeNull();
     }
 
     [Fact]
