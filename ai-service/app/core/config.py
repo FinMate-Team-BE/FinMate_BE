@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     chat_goal_timeout_seconds: float = 8.0  # đọc hộ câu đặt mục tiêu: hiếm khi chạy, người dùng chịu chờ lâu hơn ghi chi tiêu (đo: Gemini 2–4 giây)
     chat_rewrite_timeout_seconds: float = 4.0  # trần của bước Gemini sửa chính tả câu chat khi luật không hiểu: ngắn hơn bước phân loại sản phẩm vì chạy trước nó và người dùng đang chờ
     chat_ai_timeout_seconds: float = 9.0 # trần ngoài cùng của bước AI trong chat, lớn hơn hai trần trên để chuỗi tự thất bại trước
+    # Lớp phụ Gemini tìm tên đối tác trong nội dung chuyển khoản (chỉ chạy khi người dùng đã đồng ý AI và luật chưa ra tên). MẶC ĐỊNH TẮT (Phase 108):
+    # nó gửi tên NGƯỜI cho Gemini, loại dữ liệu Điều khoản và màn đồng ý AI chưa nói tới. Chỉ bật sau khi hai chỗ đó được cập nhật (.context/TASKS.md Phase 108).
+    # Tắt thì chỉ dùng cách trích có bằng chứng (notification_vocab.counterparty_from_note).
+    notification_ai_counterparty_enabled: bool = False
+    notification_ai_counterparty_min_cap_words: int = 2  # chỉ gọi AI khi nội dung có chừng này chữ viết hoa đầu liền nhau ("NGUYEN VAN A"); ghi chú toàn chữ thường như "tra no" không đáng một lần gọi
     notification_ai_timeout_seconds: float = 8.0  # trần ngoài cùng của bước AI phân loại nội dung thông báo trong /analyze, phải lớn hơn chat_gemini_overall_seconds (7.5) để chuỗi Gemini tự thất bại và mở cầu dao trước khi wait_for hủy; quá hạn thì giữ kết quả luật ('other')
     # Dự phòng khi mọi model Gemini đều lỗi (OpenRouter). Để trống khóa thì tắt. Đo 2026-10-13: nemotron-3-super:free 6-16s, đúng 5-6/6; gemma-4 :free bị 429
     openrouter_api_key: str | None = None

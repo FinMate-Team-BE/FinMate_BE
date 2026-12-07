@@ -40,6 +40,21 @@ public class AiCategorySyncServiceTests
     private static List<JsonElement> Items(AiRulesRequest request) =>
         ((JsonElement)request.Body!).GetProperty("categories").EnumerateArray().ToList();
 
+    // Phase 108: danh mục con dưới "Thu nhập" (slug khác "income") phải sang AI là thu nhập, không phải khoản chi.
+    [Fact]
+    public async Task AnIncomeChildCategoryIsSyncedAsIncome_ReadFromItsKindNotItsSlug()
+    {
+        var salary = Cat("income_salary", "Tiền lương");
+        salary.Kind = Category.KindIncome;
+        var service = Service(true, Cat("food", "Ăn uống"), salary);
+
+        await service.SyncAsync(Guid.NewGuid(), null, default);
+
+        var items = Items(_sent.Single()).ToDictionary(i => i.GetProperty("slug").GetString()!);
+        items["income_salary"].GetProperty("kind").GetString().Should().Be("income");
+        items["food"].GetProperty("kind").GetString().Should().Be("expense");
+    }
+
     [Fact]
     public async Task SendsSlugLabelKindAndActiveFlagToTheCategoriesArea()
     {

@@ -9,9 +9,15 @@ import pathlib
 import re
 from dataclasses import dataclass
 
+from app.services.vi_text import fold
+
 _PATH = pathlib.Path(__file__).resolve().parent.parent / "data" / "notification_vocab.json"
 GROUPS = (
-    "credit_verbs", "debit_verbs", "merchant_prepositions", "merchant_prefixes", "merchant_suffixes", "balance_markers", "non_financial_markers", "financial_markers",
+    "credit_verbs", "debit_verbs", "merchant_prepositions", "merchant_prefixes", "merchant_suffixes",
+    # 05/12/2026: bằng chứng cho TÊN ĐỐI TÁC trong nội dung chuyển khoản (``counterparty_from_note``). Nhóm MỚI, vì bản từ vựng đã lưu trong DB chỉ được tự bổ sung nhóm còn thiếu,
+    # không bị đổi nội dung nhóm cũ: sửa ``merchant_*`` sẽ không có hiệu lực ở nơi đã có bản admin.
+    "counterparty_prefixes", "counterparty_suffixes",
+    "balance_markers", "non_financial_markers", "financial_markers",
     # Phase 81: khoản tiền VÀO là hoàn tiền, đảo giao dịch lỗi, hay cashback khuyến mãi (cashback là thu nhập, không phải hoàn). Khớp nguyên từ.
     "refund_markers", "reversal_markers", "cashback_markers",
     # Phase 83: chuyển tiền giữa các ví của chính người dùng. Nhóm loại trừ (nạp điện thoại, VETC, hoá đơn…) là THANH TOÁN dù có chữ "nạp".
@@ -57,6 +63,12 @@ def _any_word(terms: list[str]) -> re.Pattern[str] | None:
     return re.compile(r"(?<!\w)(?:" + "|".join(re.escape(term) for term in ordered) + r")(?!\w)", re.IGNORECASE)
 
 
+def _start_word(terms: list[str]) -> re.Pattern[str] | None:
+    """Như ``_any_word`` nhưng chỉ khớp ở ĐẦU chuỗi."""
+    pattern = _any_word(terms)
+    return re.compile(r"^" + pattern.pattern, re.IGNORECASE) if pattern else None
+
+
 @dataclass(frozen=True)
 class _Vocab:
     credit: re.Pattern[str] | None
@@ -64,6 +76,8 @@ class _Vocab:
     prepositions: tuple[re.Pattern[str], ...]
     prefix: re.Pattern[str] | None
     suffix: re.Pattern[str] | None
+    cp_prefix: re.Pattern[str] | None  # bằng chứng tên đối tác: tiền tố thanh toán / QR đứng đầu nội dung
+    cp_suffix: re.Pattern[str] | None  # bằng chứng tên đối tác: "TÊN chuyen tien" (tên đứng trước cụm)
     balance: re.Pattern[str] | None
     non_financial: tuple[str, ...]
     financial: tuple[str, ...]
@@ -85,6 +99,8 @@ def build(content: dict) -> _Vocab:
         prepositions=tuple(re.compile(rf"(?<!\w){re.escape(term)}(?!\w)", re.IGNORECASE) for term in content["merchant_prepositions"]),
         prefix=re.compile(r"^" + prefix.pattern, re.IGNORECASE) if prefix else None,
         suffix=_any_word(content["merchant_suffixes"]),
+        cp_prefix=_start_word(content["counterparty_prefixes"]),
+        cp_suffix=_any_word(content["counterparty_suffixes"]),
         balance=_any_word(content["balance_markers"]),
         non_financial=tuple(content["non_financial_markers"]),
         financial=tuple(content["financial_markers"]),
@@ -152,6 +168,60 @@ def strip_merchant_suffix(merchant: str) -> str:
     tham chiếu) để lộ đúng tên người chuyển/đơn vị; không có cụm này thì giữ nguyên."""
     found = _vocab.suffix.search(merchant) if _vocab.suffix else None
     return merchant[: found.start()].strip(_STRIP_MERCHANT) if found else merchant
+
+
+_MAX_NAME_WORDS = 6  # quá chừng này chữ thì là một câu ghi chú, không phải tên
+
+
+def counterparty_from_note(note: str | None) -> str | None:
+    """Tên người/đơn vị trong NỘI DUNG chuyển khoản, chỉ khi ghi chú CÓ BẰNG CHỨNG; không thì None (ghi chú vẫn ở ``description``).
+
+    Nội dung là ghi chú do người chuyển tự gõ ("tra no", "tien com"), không phải tên đối tác. Bằng chứng: tiền tố thanh toán/QR (``counterparty_prefixes``: "TT QR", "QR -")
+    cho tên đơn vị phía sau; hoặc ghi chú mặc định "TÊN chuyen tien" (``counterparty_suffixes``) cho tên phía trước. Ứng viên có số, quá dài, hoặc chứa cụm trả nợ / hoàn tiền
+    là ghi chú, bị từ chối. Mọi cụm nằm ở ``notification_vocab.json``."""
+    if not note:
+        return None
+    text = " ".join(note.split())
+    prefix = _vocab.cp_prefix.match(text) if _vocab.cp_prefix else None
+    if prefix:
+        text = text[prefix.end() :].strip(_STRIP_PREFIX)
+    suffix = _vocab.cp_suffix.search(text) if _vocab.cp_suffix else None
+    if suffix:
+        text = text[: suffix.start()]
+    elif not prefix:
+        return None
+    name = text.strip(_STRIP_MERCHANT)
+    return name[:MAX_MERCHANT_CHARS] if is_plausible_name(name) else None
+
+
+# Review lượt 2 PR #62, P1-1: ghi chú chung. ND (ngân hàng chỉ có ND: VCB, VNPay, MB) chỉ KHÔNG thành tên đối tác khi TOÀN BỘ ND, sau khi bỏ dấu,
+# viết thường và gộp khoảng trắng, nằm trọn trong danh sách này. Không đoán (không xét chữ số, độ dài, động từ đầu câu): mọi ND khác ra tên y như ``main``,
+# kể cả ghi chú chung có thêm chữ ("TRA NO THANG 11"). Thêm cụm vào đây phải là cụm không bao giờ là tên người hay đơn vị.
+GENERIC_NOTES = frozenset(
+    {
+        # trả nợ / mượn
+        "tra no", "tra tien no", "tra tien muon", "tra lai tien", "gui tra", "gui tra tien", "hoan tien muon", "muon tien", "cho muon",
+        # ăn uống
+        "tien com", "an com", "an trua", "an sang", "an toi", "tien an", "tien an trua", "an uong", "cafe", "ca phe",
+        # chuyển tiền chung
+        "chuyen tien", "chuyen khoan", "ck", "ck tien", "chuyen", "gui tien", "nhan tien", "chuyen tien nhanh", "chuyen khoan nhanh", "thanh toan",
+    }
+)
+
+
+def is_generic_note(note: str | None) -> bool:
+    """True khi TOÀN BỘ ND là một cụm trong ``GENERIC_NOTES`` (bỏ dấu, chữ thường, gộp khoảng trắng, bỏ dấu câu hai đầu). Rỗng cũng là ghi chú."""
+    if not note:
+        return True
+    return " ".join(fold(note).split()).strip(_STRIP_MERCHANT) in GENERIC_NOTES
+
+
+def is_plausible_name(name: str | None) -> bool:
+    """Chuỗi có thể là tên người/đơn vị: không rỗng, không có số, không quá dài, không chứa cụm trả nợ / hoàn tiền (khi đó là ghi chú). Dùng chung cho luật và cho kiểm đầu ra của AI."""
+    if not name or any(char.isdigit() for char in name) or len(name.split()) > _MAX_NAME_WORDS:
+        return False
+    lowered = f" {name.lower()} "
+    return not any(marker is not None and marker.search(lowered) for marker in (_vocab.debt_strong, _vocab.debt_weak, _vocab.refund))
 
 
 def has_balance_marker(prefix: str) -> bool:

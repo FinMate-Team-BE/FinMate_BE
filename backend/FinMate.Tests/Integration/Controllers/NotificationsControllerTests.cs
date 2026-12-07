@@ -81,6 +81,30 @@ public class NotificationsControllerTests : IClassFixture<AuthApiFactory>
         return body!.Data.Id;
     }
 
+    private record FilterBody(bool Success, FilterData Data);
+    private record FilterData(List<string> NonFinancialMarkers, List<string> FinancialMarkers);
+
+    [Fact]
+    public async Task FilterVocabulary_WithoutToken_Returns401()
+    {
+        var response = await _client.GetAsync("/api/v1/notifications/filter-vocabulary");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task FilterVocabulary_ReturnsBothMarkerGroupsFromAiService()
+    {
+        var accessToken = await RegisterAndLoginAsync();
+
+        var response = await _client.SendAsync(AuthedRequest(HttpMethod.Get, "/api/v1/notifications/filter-vocabulary", accessToken));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<FilterBody>(JsonOptions);
+        body!.Data.NonFinancialMarkers.Should().Contain("otp");
+        body.Data.FinancialMarkers.Should().Contain("gd:");
+    }
+
     [Fact]
     public async Task Analyze_PackageNotWhitelisted_ReturnsIgnored()
     {

@@ -41,6 +41,13 @@ public class QrTransferIntent
     public Guid? MatchedTransactionId { get; set; }
 
     public DateTimeOffset? MatchedAt { get; set; }
+
+    /// <summary>
+    /// Lúc hệ thống tự huỷ vì quá cửa sổ khớp (<c>Status = Cancelled</c>); null khi người dùng tự huỷ hoặc chưa huỷ. Thông báo đồng bộ muộn mà thời điểm
+    /// nằm trong cửa sổ quanh lần quét vẫn khớp được lần quét tự huỷ, không bao giờ khớp lần người dùng huỷ (review PR #62 P2-2).
+    /// </summary>
+    public DateTimeOffset? ExpiredAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public User? User { get; set; }

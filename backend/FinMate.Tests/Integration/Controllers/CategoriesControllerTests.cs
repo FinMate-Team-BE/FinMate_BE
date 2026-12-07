@@ -23,7 +23,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
     private record AuthResultBody(bool Success, AuthResultData Data);
     private record AuthResultData(string AccessToken);
     private record CategoryBody(bool Success, CategoryData Data);
-    private record CategoryData(Guid Id, string Name, string Slug, string? IconName, bool IsSystem);
+    private record CategoryData(Guid Id, string Name, string Slug, string? IconName, bool IsSystem, Guid? ParentCategoryId = null);
     private record CategoryListBody(bool Success, List<CategoryData> Data);
 
     private async Task<string> RegisterAndLoginAsync()
@@ -47,7 +47,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
-    public async Task GetList_IncludesAllTwelveSystemCategories()
+    public async Task GetList_IncludesTheTwelveSystemCategories_AndNoChildWhileTheHierarchyFlagIsOff()
     {
         var accessToken = await RegisterAndLoginAsync();
 
@@ -56,6 +56,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
         var body = await response.Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions);
 
         body!.Data.Count(c => c.IsSystem).Should().Be(12);  // 11 danh mục chi/thu + "loan" (Cho vay / Mượn)
+        body.Data.Should().NotContain(c => c.IsSystem && c.ParentCategoryId != null, "Phase 108: danh mục con chỉ được gieo khi features.categoryHierarchy bật");
         body.Data.Select(c => c.Slug).Should().Contain(new[] { "food", "income", "loan", "other" });
     }
 

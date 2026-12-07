@@ -57,7 +57,9 @@ public record AdminCategoryDto(
     string? IconName,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string Kind = "expense",
+    Guid? ParentCategoryId = null);
 
 /// <param name="Metadata">
 /// Chuỗi JSON thô do handler ghi ra, mỗi loại sự kiện một hình dạng khác nhau. Trả nguyên văn

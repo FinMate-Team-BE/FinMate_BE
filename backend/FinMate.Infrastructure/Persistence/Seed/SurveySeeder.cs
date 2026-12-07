@@ -32,6 +32,19 @@ public static class SurveySeeder
 
     private const string GroupMoney = "money";
 
+    /// <summary>
+    /// Câu có trong bộ gốc nhưng TẮT mặc định khi gieo vào một DB mới (rút gọn khảo sát 04/12/2026): 23 câu làm người dùng nản.
+    /// Giữ 10 câu: 8 câu chọn (so sánh trên 3.000 hồ sơ giả lập, bỏ <c>unexpected_expense</c> và <c>saving_style</c> thì phương pháp chính vẫn
+    /// giống 94,1% và không phương pháp nào bị mất), một câu mức chi trung bình và một câu tiền tiết kiệm hiện có.
+    /// Thu nhập đã hỏi ở bước thiết lập, khoản cố định đã hỏi ở "Các khoản phải trừ", chi theo nhóm dời sang phần tinh chỉnh kế hoạch.
+    /// Chỉ ảnh hưởng lúc tạo câu: DB đã có câu thì không đụng (admin bật/tắt ở trang quản trị). Câu bị tắt vẫn tính cho người đã trả lời.
+    /// </summary>
+    private static readonly HashSet<string> DefaultInactive =
+    [
+        QShock, QSaving, "income_amount", "fixed_housing", "fixed_bills", "fixed_debt",
+        "flex_food", "flex_transport", "flex_shopping", "flex_entertainment", "flex_health", "flex_education", "flex_family",
+    ];
+
     private sealed record OptionSeed(string Code, string Text, (string Signal, int Weight)[] Signals, int? ShareMinPct = null, int? ShareMaxPct = null);
 
     private sealed record QuestionSeed(
@@ -201,7 +214,7 @@ public static class SurveySeeder
                     CategorySlug = seed.CategorySlug,
                     PlanRole = seed.PlanRole,
                     SortOrder = i + 1,
-                    IsActive = true,
+                    IsActive = !DefaultInactive.Contains(seed.Code),
                     CreatedAt = now,
                     UpdatedAt = now,
                 });

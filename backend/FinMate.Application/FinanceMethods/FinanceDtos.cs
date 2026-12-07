@@ -69,8 +69,10 @@ public record SpendableGoalDto(Guid GoalId, string Name, long RequiredPerMonthCe
 /// "Tiền khả dụng" của tháng hiện tại, tính MỘT chỗ để mọi màn hình dùng chung một con số.
 /// </summary>
 /// <param name="GoalMode">Cách phương pháp CHÍNH đang dùng đưa khoản để dành vào dòng tiền; null khi chưa dùng phương pháp nào.</param>
-/// <param name="IncomeCents">Thu nhập dự kiến người dùng đã khai; null = chưa khai (khi đó <paramref name="SpendableCents"/> cũng null — "chưa biết" không phải "bằng 0").</param>
-/// <param name="GoalSetAsideCents">Tổng khoản đã/đang phải dành cho mục tiêu trong tháng theo <paramref name="GoalMode"/>.</param>
+/// <param name="IncomeCents">Thu nhập hằng tháng dùng chung với chi an toàn (người thu nhập thất thường: số thận trọng); null = chưa khai (khi đó <paramref name="SpendableCents"/> cũng null — "chưa biết" không phải "bằng 0").</param>
+/// <param name="GoalSetAsideCents">Tổng khoản đã/đang phải dành cho mục tiêu trong tháng theo <paramref name="GoalMode"/>. Chỉ để hiển thị: số để dành của chi an toàn đã gồm nó.</param>
+/// <param name="SpendableCents">Phase 108: <c>SafeSpend.MonthRemainingCents</c> (phần còn lại của tháng sau nợ, cố định, khoản năm, để dành và chi sinh hoạt tới hôm qua) trừ chi sinh hoạt hôm nay đã lọc khoản định kỳ.</param>
+/// <param name="IncomeSource">Nguồn của <paramref name="IncomeCents"/>: <c>declared</c> (người dùng khai), <c>recurring</c> (tổng khoản thu định kỳ) hoặc <c>estimated</c> (ước tính thận trọng từ lịch sử); null khi chưa có thu nhập.</param>
 public record SpendableDto(
     string? GoalMode,
     long? IncomeCents,
@@ -83,7 +85,18 @@ public record SpendableDto(
     // Trạng thái của SafeTodayCents (BR-SAFE): plan (có số) | incomplete | shortfall | no_income (không đưa số).
     string? SafeTodayBasis = null,
     // Toàn bộ cách tính, để màn hình hiện được từng khoản (BR-SAFE-20).
-    SafeSpend.SafeSpendDto? SafeSpend = null);
+    SafeSpend.SafeSpendDto? SafeSpend = null,
+    // Các khoản phải trừ hằng tháng (nợ + cố định + khoản năm) và chi sinh hoạt đã trừ khoản định kỳ: cùng số với chi an toàn để các màn khớp nhau.
+    long DeductionsCents = 0,
+    long LivingSpentCents = 0,
+    string? IncomeSource = null,
+    // Review PR #62 P2-7: thành phần để hiện ở B5, luôn cộng đúng khi có số:
+    // IncomeCents − PayablesCents − SavingsCents − BudgetLimitCents − LivingSpentCents = SpendableCents.
+    // PayablesCents = nợ + cố định + khoản năm (B+C+D, bằng DeductionsCents); SavingsCents = để dành E của chi an toàn;
+    // BudgetLimitCents = phần ngân sách tổng giữ lại khi nó nhỏ hơn F (0 khi không có ngân sách tổng nhỏ hơn); LivingSpentCents = chi sinh hoạt tháng gồm hôm nay.
+    long PayablesCents = 0,
+    long SavingsCents = 0,
+    long BudgetLimitCents = 0);
 
 internal static class FinanceMapper
 {

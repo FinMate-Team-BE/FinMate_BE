@@ -52,7 +52,9 @@ public sealed record SafeSpendDto(
     bool LimitedByBudget,
     long? ExpectedSavingCents,
     bool ExpectedSavingIsReference,
-    IReadOnlyList<string> Warnings)
+    IReadOnlyList<string> Warnings,
+    long LivingSpentTodayCents = 0,
+    string? IncomeSource = null)
 {
     /// <summary>BR-SAFE-27: phần còn lại của tháng tính từ đầu ngày. Hiện riêng, không phải mức "an toàn" của một ngày.</summary>
     public long MonthRemainingCents => PoolCents - LivingSpentCents;
@@ -61,6 +63,9 @@ public sealed record SafeSpendDto(
 public interface ISafeSpendService
 {
     Task<SafeSpendDto> GetAsync(Guid userId, CancellationToken ct = default);
+
+    /// <summary>Thu nhập hằng tháng dùng để tính (BR-SAFE-03), cùng số mà <see cref="GetAsync"/> dùng; kế hoạch tháng lấy từ đây để hai màn không lệch nhau. 0 = chưa có nguồn thu nào.</summary>
+    Task<long> GetIncomeAsync(Guid userId, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -136,7 +141,7 @@ public class SafeSpendService : ISafeSpendService
         var past = rows.Where(t => t.Date < today).ToList();
 
         var costs = SafeSpendComponents.MonthlyCosts([.. active, .. completed], loans, today, rules.OverdueGraceDays);
-        var income = await IncomeAsync(userId, user, active, excluded, today, settings, rules, ct);
+        var (income, incomeSource) = await IncomeAsync(userId, user, active, excluded, today, settings, rules, ct);
         var (monthFrom, monthTo) = VietnamTime.MonthRange(now);
         var deposits = await _snapshots.GetGoalDepositsAsync(userId, monthFrom, monthTo, ct);
         var deposited = deposits.Values.Sum();
@@ -157,6 +162,8 @@ public class SafeSpendService : ISafeSpendService
         var enough = past.Select(t => t.Date).Distinct().Count() >= settings.MinHistoryDays
             && !(await _coverage.GetForecastSummaryAsync(userId, ct)).IsPoor;
         var spent = SafeSpendComponents.LivingSpent(past.Where(t => t.Date >= monthStart).ToList(), excluded, rules);
+        // Chi sinh hoạt hôm nay, lọc khoản định kỳ như S: /me/spendable trừ số này, không trừ tổng chi thô của hôm nay (Phase 108).
+        var spentToday = SafeSpendComponents.LivingSpentOn(rows.Where(t => t.Date >= monthStart && t.Date <= today).ToList(), today, excluded, rules);
         var totalBudget = (await _budgets.GetListForUserAsync(userId, ct))
             .FirstOrDefault(b => b.CategoryId == null && b.GroupId == null && b.PeriodType == BudgetPeriodType.Monthly && b.LimitCents > 0);
 
@@ -211,10 +218,22 @@ public class SafeSpendService : ISafeSpendService
             status, status == SafeSpendStatuses.Ok ? result.Today : null, groups, missing,
             income, costs.Debt, costs.Fixed, costs.Irregular, saving, result.Free, result.Pool, spent,
             daysInMonth, daysLeft, result.CashCap, daysToIncome, result.Binding, enough, result.LimitedByBudget,
-            living is { } l ? SafeSpendCalculator.ExpectedSaving(saving, result.Free, l) : null, reference, warnings);
+            living is { } l ? SafeSpendCalculator.ExpectedSaving(saving, result.Free, l) : null, reference, warnings, spentToday, incomeSource);
     }
 
-    private async Task<long> IncomeAsync(
+    public async Task<long> GetIncomeAsync(Guid userId, CancellationToken ct = default)
+    {
+        var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
+        var settings = (await _config.GetAsync(ct)).Document.Forecast;
+        var rules = ForecastRules.From(settings);
+        var today = VietnamTime.DateOf(_now());
+        var active = await _items.ListAsync(userId, RecurringStatus.Active, ct);
+        var completed = await _items.ListAsync(userId, RecurringStatus.Completed, ct);
+        var excluded = RecurringExclusions.With(active.Select(i => i.ToView()).ToList(), completed, today, settings.HistoryWindowDays);
+        return (await IncomeAsync(userId, user, active, excluded, today, settings, rules, ct)).Amount;
+    }
+
+    private async Task<(long Amount, string? Source)> IncomeAsync(
         Guid userId, User user, IReadOnlyList<RecurringItem> active, IReadOnlyList<RecurringItemView> excluded, DateOnly today,
         ForecastSettings settings, ForecastRules rules, CancellationToken ct)
     {
@@ -222,7 +241,7 @@ public class SafeSpendService : ISafeSpendService
         var history = await _data.GetTransactionsAsync(userId, today.AddDays(-ForecastService.IrregularLookbackDays(settings)), today, ct);
         var conservative = IncomeEstimator.Irregular(history, excluded, today, settings.IrregularIncomeMonths, rules)?.ConservativeMonthlyCents;
         var variable = user.MonthlyIncomeCents is > 0 && await HasVariableIncomeAsync(userId, user, ct);
-        return SafeSpendComponents.Income(user.MonthlyIncomeCents, recurring, conservative is > 0 ? conservative : null, variable);
+        return SafeSpendComponents.IncomeWithSource(user.MonthlyIncomeCents, recurring, conservative is > 0 ? conservative : null, variable);
     }
 
     /// <summary>Theo chính lời người dùng: ghi đè trong hồ sơ, không có thì tín hiệu của câu trả lời khảo sát.</summary>
@@ -238,9 +257,7 @@ public class SafeSpendService : ISafeSpendService
         };
 
     private async Task<long> GoalsPerMonthAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
-        => (await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
-            .Where(g => g.Deadline is not null && g.TargetCents > g.SavedCents)
-            .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, now));
+        => GoalFeasibilityCalculator.ActiveGoalsPerMonth(await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct), now).Sum(g => g.PerMonthCents);
 
     private async Task<long> MethodSavingPercentAsync(Guid userId, AgentSettings agent, CancellationToken ct)
     {

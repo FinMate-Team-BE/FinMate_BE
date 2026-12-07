@@ -53,7 +53,7 @@
 **Khi chưa đủ chi tiêu thật** (`basis` khác `history`):
 
 - `POST /forecast/purchase-check` không trả `maxAffordableCents`; kết luận không bao giờ là `fits_plan`, nhưng nguy cơ thiếu tiền vẫn được báo. Cảnh báo `low_confidence` nói rõ căn cứ. Công cụ agent `simulate_purchase` gửi thêm bằng chứng `prelim_note` (app hiện thành ghi chú cố định) khi căn cứ là `survey` hoặc `none`.
-- `GET /me/spendable` trả `safeTodayCents`, `safeTodayBasis` (`plan` / `incomplete` / `shortfall` / `no_income`) và `safeSpend`: toàn bộ cách tính theo BR-SAFE (thu nhập, bốn khoản trừ, tiền tự do, chi sinh hoạt đã ghi, trần số dư, mức đang chặn, `monthRemainingCents` = phần còn lại của tháng tính từ đầu ngày (BR-SAFE-27), mức ngày không vượt phần chia đều cả tháng (BR-SAFE-12), nhóm còn thiếu, tiết kiệm dự kiến, cảnh báo). Chỉ `plan` mới có số; khảo sát không bao giờ tham gia số này. Khai các nhóm chi bằng `GET/PUT /api/v1/me/cost-declarations` (`{ confirmed: ["debt","fixed","irregular","saving"], savingAmountCents }`, thay toàn bộ).
+- `GET /me/spendable` (công thức đổi ở Phase 108, xem mục "Tiền khả dụng của tháng" bên dưới) trả `safeTodayCents`, `safeTodayBasis` (`plan` / `incomplete` / `shortfall` / `no_income`) và `safeSpend`: toàn bộ cách tính theo BR-SAFE (thu nhập, bốn khoản trừ, tiền tự do, chi sinh hoạt đã ghi, trần số dư, mức đang chặn, `monthRemainingCents` = phần còn lại của tháng tính từ đầu ngày (BR-SAFE-27), mức ngày không vượt phần chia đều cả tháng (BR-SAFE-12), nhóm còn thiếu, tiết kiệm dự kiến, cảnh báo). Chỉ `plan` mới có số; khảo sát không bao giờ tham gia số này. Khai các nhóm chi bằng `GET/PUT /api/v1/me/cost-declarations` (`{ confirmed: ["debt","fixed","irregular","saving"], savingAmountCents }`, thay toàn bộ).
 - `GET /forecast/spendable` (và `/scenario`): `spendableCents` giữ công thức cũ (số dư + thu dự kiến − khoản phải trả − mục tiêu − dự phòng), **không** trừ chi hằng ngày. `perDayCents` không vượt `safeTodayCents` ở trên (âm tính là 0), và là 0 khi không có số; `perDayBasis` mang cùng giá trị với `safeTodayBasis`, `enoughHistory` cho biết đủ chi tiêu thật chưa. App chỉ gọi số tổng là "Có thể chi" khi `perDayBasis = plan` và `enoughHistory`. Khoản chi giả định trong kịch bản làm đổi số tổng nhưng không đổi mức chi an toàn.
 
 - **Chi linh hoạt:** trung bình theo thứ trong tuần của 90 ngày gần nhất (ngày không chi = 0), không gồm lần trả của khoản định kỳ, chuyển khoản, vay/mượn, khoản hoàn, khoản bị loại khỏi dự báo. Thiếu lịch sử thì lần lượt: ngân sách tháng, mức chi khảo sát, trung bình đang có, 0.
@@ -92,3 +92,55 @@ Ví dụ chạy qua engine thật (`PurchaseCheckEngineExamplesTests`). Hôm nay
 | 40 ngày | 25tr | tới 12/01 `next_income` (không đổi) | `consider` (không đổi) | 3,0tr (không đổi) |
 
 Lương sau 2 ngày, không có bảo hiểm, tiền tự do còn 3tr: `fits_plan` → `consider` kèm `over_month_free`.
+
+## Tiền khả dụng của tháng — `GET /api/v1/me/spendable` (2026-12-07, Phase 108)
+
+`spendableCents` giờ là đúng số của chi an toàn, không tự tính lại:
+
+```
+spendableCents = safeSpend.monthRemainingCents − safeSpend.livingSpentTodayCents
+               = A − B − C − D − E − S − chi sinh hoạt hôm nay        (kèm trần ngân sách của chi an toàn)
+```
+
+- A thu nhập, B trả nợ, C chi cố định, D khoản năm ÷ 12, E để dành (số lớn nhất giữa mục tiêu cần mỗi tháng, tỷ lệ để dành của phương pháp và số đã gửi; hoặc số người dùng khai), S chi sinh hoạt từ đầu tháng tới hôm qua. Định nghĩa đầy đủ ở `docs/business-rules/chi-an-toan.md`.
+- **Chi hôm nay đã lọc lần trả khoản định kỳ**, cùng `RecurringPaymentFilter` với S: trả góp hay tiền nhà trả hôm nay không bị trừ lần thứ hai (đã có trong B/C).
+- Bất biến: `spendableCents + safeSpend.livingSpentTodayCents == safeSpend.monthRemainingCents`.
+- `incomeCents` null (không khai, không có khoản thu định kỳ, không ước tính được) thì `spendableCents` null: "chưa biết", không phải 0.
+- `goalSetAsideCents` / `goals[]` chỉ để hiển thị: E của chi an toàn đã gồm tiền dành cho mục tiêu.
+
+Trường mới:
+
+| Trường | Kiểu | Nghĩa |
+|---|---|---|
+| `incomeSource` | `string?` | Nguồn của `incomeCents`: `declared` (người dùng khai), `recurring` (tổng khoản thu định kỳ), `estimated` (ước tính thận trọng từ lịch sử; cũng dùng khi đã khai nhưng thu nhập thất thường và ước tính thấp hơn số khai). null khi chưa có thu nhập. App hiện ghi chú "ước tính" khi khác `declared`. |
+| `safeSpend.livingSpentTodayCents` | `long` | Chi sinh hoạt hôm nay đã lọc (vay mượn, chuyển khoản, khoản hoàn, lần trả khoản định kỳ). |
+| `safeSpend.incomeSource` | `string?` | Như trên. |
+| `payablesCents` | `long` | Khoản phải trả của tháng: nợ + cố định + khoản năm ÷ 12 (B+C+D). Bằng `deductionsCents` (giữ trường cũ cho app hiện có). Review PR #62 P2-7. |
+| `savingsCents` | `long` | Để dành E của chi an toàn (bằng `safeSpend.savingCents`). |
+| `budgetLimitCents` | `long` | Phần ngân sách tổng giữ lại khi ngân sách tổng (trừ B+C+D) nhỏ hơn F = A − B − C − D − E: `safeSpend.freeCents − safeSpend.poolCents`. 0 khi không có ngân sách tổng nhỏ hơn. |
+
+Bất biến của các thành phần (khi `spendableCents` khác null): `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents == spendableCents`. Màn B5 hiện đúng các dòng này thay cho `spentCents` (chi thô, gồm cả tiền nhà và trả góp đã nằm trong `payablesCents`, nên các dòng cũ không cộng ra số khả dụng).
+
+`livingSpentCents` của spendable = `safeSpend.livingSpentCents + safeSpend.livingSpentTodayCents` (cả tháng tới giờ).
+
+**Giới hạn đã biết:** lần trả khoản định kỳ lệch giá ngoài dung sai và ngoài cửa sổ trả vẫn bị tính vào chi sinh hoạt (trừ hai lần). Chi an toàn cũng chịu giới hạn này.
+
+## Áp hạn mức theo danh mục ngay trong tháng — `applyNow` (dev/tuan 2026-12)
+
+`POST /api/v1/forecast/categories/apply`
+
+```json
+{ "items": [{ "categoryId": "…", "limitCents": 3000000 }], "applyNow": false }
+```
+
+| `applyNow` | Danh mục đã có ngân sách | Danh mục chưa có |
+|---|---|---|
+| `false` (mặc định, dự báo tháng tới) | hạn mức mới áp **từ tháng sau**, tháng này giữ snapshot cũ; `effective = "next_period"` | tạo ngân sách, áp ngay; `effective = "now"` |
+| `true` (kế hoạch tháng từ cách quản lý) | đổi hạn mức **ngay** trong tháng này (cùng đường với sửa hạn mức ngân sách, cảnh báo ngưỡng chạy lại); `effective = "now"` | như trên |
+
+1–50 danh mục mỗi lần, hạn mức > 0. Lỗi kiểm tra trả 400.
+
+## Cảnh báo kế hoạch `goals_exceed_surplus` (dev/tuan 2026-12)
+
+`GET /api/v1/me/financial-plan/draft` → `warnings[]` có thể chứa `goals_exceed_surplus`: kế hoạch không thiếu (`surplus ≥ 0`, nếu thiếu thì đã có `deficit`) nhưng tổng số các mục tiêu tiết kiệm đang cần mỗi tháng lớn hơn phần dư của kế hoạch. Câu hiển thị lấy từ cấu hình (`goals_exceed_surplus`: "Các mục tiêu tiết kiệm đang cần để dành nhiều hơn phần dư của kế hoạch này…"). Các mã khác: `deficit`, `below_save_target`, `fixed_exceeds_group:<key>`. App gặp mã lạ thì bỏ qua.
+

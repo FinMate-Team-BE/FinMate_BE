@@ -56,7 +56,7 @@ def pattern_rows() -> list[dict]:
 @pytest.fixture(scope="session")
 def pattern_specs() -> list[PatternSpec]:
     return [
-        PatternSpec(**{k: v for k, v in row.items() if k != "notes"})
+        PatternSpec(**{k: v for k, v in row.items() if k not in ("notes", "supersedes")})
         for row in pattern_rows()
     ]
 

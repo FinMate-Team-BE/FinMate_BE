@@ -287,6 +287,89 @@ public class QrTransfersControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task APendingTransfer_NotConfirmedWithinTheMatchWindow_IsCancelledByItself()
+    {
+        var token = await NewUserTokenAsync();
+        var stale = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(777_001), HttpStatusCode.Created);
+        var fresh = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(777_002), HttpStatusCode.Created);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.QrTransferIntents.Where(i => i.Id == stale.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.ScannedAt, DateTimeOffset.UtcNow.AddHours(-3)));
+        }
+
+        var list = await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers", token);
+
+        list.Single(t => t.Id == stale.Id).Status.Should().Be("Cancelled");
+        list.Single(t => t.Id == fresh.Id).Status.Should().Be("Pending");
+    }
+
+    /// <summary>
+    /// Review PR #62 P2-2: quét 10:00, ngân hàng báo 10:05 (giờ điện thoại), thông báo nằm hàng đợi offline tới 10:50. Lúc 10:40 app tải danh sách và lần quét
+    /// tự huỷ vì quá cửa sổ khớp. 10:05 vẫn nằm trong cửa sổ quanh lần quét nên phải khớp: tự huỷ chỉ là hiển thị, không được làm mất người nhận và danh mục.
+    /// </summary>
+    [Fact]
+    public async Task ALateSyncedNotification_StillMatchesAScanThatWasCancelledByItself()
+    {
+        var token = await NewUserTokenAsync();
+        await CreateBankAccountAsync(token, "mb_bank");
+        var food = await SystemCategoryAsync(token, "food");
+        var intent = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(888_001, categoryId: food), HttpStatusCode.Created);
+        var scannedAt = DateTimeOffset.UtcNow.AddMinutes(-50);  // "10:00", bây giờ là "10:50"
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.QrTransferIntents.Where(i => i.Id == intent.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.ScannedAt, scannedAt));
+        }
+
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers", token)).Single(t => t.Id == intent.Id).Status.Should().Be("Cancelled");
+        var analysis = await AnalyzeMbDebitAsync(token, 888_001, scannedAt.AddMinutes(5));  // "10:05"
+
+        var draft = await SendAsync<TransactionData>(HttpMethod.Get, $"/api/v1/transactions/{analysis.DraftTransactionId}", token);
+        (draft.CategoryId, draft.MerchantName).Should().Be((food, "NGUYEN VAN A"));
+        var matched = (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers?status=Matched", token)).Single(t => t.Id == intent.Id);
+        matched.MatchedTransactionId.Should().Be(analysis.DraftTransactionId);
+    }
+
+    // Review lượt 2 PR #62 P2-2b: lần quét đã tự huỷ vì quá giờ, sau đó người dùng bấm huỷ (quét nhầm): thông báo đồng bộ muộn không được khớp nữa.
+    [Fact]
+    public async Task AScanTheUserCancelsAfterItExpiredByItself_NeverMatches()
+    {
+        var token = await NewUserTokenAsync();
+        await CreateBankAccountAsync(token, "mb_bank");
+        var intent = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(888_003), HttpStatusCode.Created);
+        var scannedAt = DateTimeOffset.UtcNow.AddMinutes(-50);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.QrTransferIntents.Where(i => i.Id == intent.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.ScannedAt, scannedAt));
+        }
+
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers", token)).Single(t => t.Id == intent.Id).Status.Should().Be("Cancelled");
+        await SendAsync<TransferData>(HttpMethod.Post, $"/api/v1/qr/transfers/{intent.Id}/cancel", token);
+        var analysis = await AnalyzeMbDebitAsync(token, 888_003, scannedAt.AddMinutes(5));
+
+        var draft = await SendAsync<TransactionData>(HttpMethod.Get, $"/api/v1/transactions/{analysis.DraftTransactionId}", token);
+        draft.MerchantName.Should().NotBe("NGUYEN VAN A", "người dùng đã huỷ lần quét này");
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers?status=Cancelled", token)).Should().Contain(t => t.Id == intent.Id);
+    }
+
+    [Fact]
+    public async Task AScanTheUserCancelled_NeverMatches()
+    {
+        var token = await NewUserTokenAsync();
+        await CreateBankAccountAsync(token, "mb_bank");
+        var intent = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(888_002), HttpStatusCode.Created);
+        await SendAsync<TransferData>(HttpMethod.Post, $"/api/v1/qr/transfers/{intent.Id}/cancel", token);
+
+        var analysis = await AnalyzeMbDebitAsync(token, 888_002, DateTimeOffset.UtcNow.AddMinutes(1));
+
+        var draft = await SendAsync<TransactionData>(HttpMethod.Get, $"/api/v1/transactions/{analysis.DraftTransactionId}", token);
+        draft.MerchantName.Should().NotBe("NGUYEN VAN A", "người dùng đã huỷ lần quét này (quét nhầm)");
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers?status=Cancelled", token)).Should().Contain(t => t.Id == intent.Id);
+    }
+
+    [Fact]
     public async Task AnAmountAboveTheConfiguredCeiling_IsRejected_With400()
     {
         var token = await NewUserTokenAsync();

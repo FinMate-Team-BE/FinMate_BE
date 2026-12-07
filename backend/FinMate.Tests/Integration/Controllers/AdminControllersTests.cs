@@ -16,9 +16,11 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _client;
+    private readonly AuthApiFactory _factory;
 
     public AdminControllersTests(AuthApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -33,7 +35,7 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
     private record ProviderConfigBody(bool Success, ProviderConfigData Data);
     private record ProviderConfigListBody(bool Success, List<ProviderConfigData> Data);
 
-    private record CategoryData(Guid Id, string Name, string Slug, bool IsActive);
+    private record CategoryData(Guid Id, string Name, string Slug, bool IsActive, string Kind = "expense", Guid? ParentCategoryId = null);
     private record CategoryBody(bool Success, CategoryData Data);
     private record CategoryListBody(bool Success, List<CategoryData> Data);
     private record UserCategoryData(Guid Id, string Name, string Slug, bool IsSystem);
@@ -189,6 +191,100 @@ public class AdminControllersTests : IClassFixture<AuthApiFactory>
         var adminView = await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories?includeInactive=true", token));
         var adminList = await adminView.Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions);
         adminList!.Data.Should().Contain(x => x.Id == category.Id && !x.IsActive);
+    }
+
+    [Fact]
+    public async Task AdminBuildsACategoryTree_ParentThenChildren_AndTheRulesHold()
+    {
+        await _factory.SetFeaturesAsync(categoryHierarchy: true);   // Phase 108: cây danh mục nằm sau cờ, mặc định tắt
+        try
+        {
+            await BuildCategoryTreeAsync();
+        }
+        finally
+        {
+            await _factory.SetFeaturesAsync(categoryHierarchy: false);
+        }
+    }
+
+    // Phase 108: cờ features.categoryHierarchy tắt (mặc định) thì không đặt được danh mục cha; tạo danh mục chỉ có loại vẫn được.
+    [Fact]
+    public async Task WithTheHierarchyFlagOff_AParentIsRefused_ButAKindAloneIsFine()
+    {
+        var token = await AdminTokenAsync();
+        string Slug() => $"tat_{Guid.NewGuid():N}"[..20];
+        async Task<HttpResponseMessage> Post(object body) => await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/admin/categories", token, body));
+
+        var parentResponse = await Post(new CreateSystemCategoryRequest("Cha thu", Slug(), null, "income"));
+        parentResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var parent = (await parentResponse.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+
+        var child = await Post(new CreateSystemCategoryRequest("Con thu", Slug(), null, null, parent.Id));
+        child.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await child.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("ADMIN_CATEGORY_HIERARCHY_DISABLED");
+
+        var move = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{parent.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, parent.Id)));
+        (await move.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("ADMIN_CATEGORY_HIERARCHY_DISABLED");
+    }
+
+    // Phase 108: danh mục được bảo vệ (income, loan, other) không đổi loại ở kênh admin nữa, như ở kênh ops.
+    [Fact]
+    public async Task AdminCannotChangeTheKindOfAProtectedCategory()
+    {
+        var token = await AdminTokenAsync();
+        var list = (await (await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories", token))).Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions))!.Data;
+        var income = list.First(c => c.Slug == "income");
+
+        var response = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{income.Id}", token, new UpdateSystemCategoryRequest(null, null, null, "expense")));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("PROTECTED_CATEGORY");
+    }
+
+    [Fact]
+    public async Task AdminCannotChangeTheKindOfAnySystemCategory()
+    {
+        var token = await AdminTokenAsync();
+        var list = (await (await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories", token))).Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions))!.Data;
+        var food = list.First(c => c.Slug == "food");
+
+        var response = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{food.Id}", token, new UpdateSystemCategoryRequest(null, null, null, "income")));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("ADMIN_IMMUTABLE_FIELD");
+    }
+
+    private async Task BuildCategoryTreeAsync()
+    {
+        var token = await AdminTokenAsync();
+        string Slug() => $"cay_{Guid.NewGuid():N}"[..20];
+        async Task<HttpResponseMessage> Post(object body) => await _client.SendAsync(Request(HttpMethod.Post, "/api/v1/admin/categories", token, body));
+
+        var parent = (await (await Post(new CreateSystemCategoryRequest("Cha thu", Slug(), null, "income"))).Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        parent.Kind.Should().Be("income");
+
+        // Con không nói loại thì theo cha.
+        var childResponse = await Post(new CreateSystemCategoryRequest("Con thu", Slug(), null, null, parent.Id));
+        childResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var child = (await childResponse.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        child.ParentCategoryId.Should().Be(parent.Id);
+        child.Kind.Should().Be("income");
+
+        // Con khác loại với cha, cháu (3 cấp) và con của "Cho vay / Mượn" đều bị từ chối.
+        (await Post(new CreateSystemCategoryRequest("Sai loại", Slug(), null, "expense", parent.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await Post(new CreateSystemCategoryRequest("Cháu", Slug(), null, null, child.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var loan = (await (await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/admin/categories", token))).Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions))!.Data.First(c => c.Slug == "loan");
+        (await Post(new CreateSystemCategoryRequest("Con vay", Slug(), null, null, loan.Id))).StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // Cha đang có con thì không thành con của nhóm khác; gỡ con ra khỏi cha thì được.
+        var other = (await (await Post(new CreateSystemCategoryRequest("Cha khác", Slug(), null, "income"))).Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data;
+        (await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{parent.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, other.Id)))).StatusCode
+            .Should().Be(HttpStatusCode.UnprocessableEntity);
+        var moved = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{child.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, other.Id)));
+        moved.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await moved.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data.ParentCategoryId.Should().Be(other.Id);
+        var cleared = await _client.SendAsync(Request(HttpMethod.Patch, $"/api/v1/admin/categories/{child.Id}", token, new UpdateSystemCategoryRequest(null, null, null, null, null, true)));
+        (await cleared.Content.ReadFromJsonAsync<CategoryBody>(JsonOptions))!.Data.ParentCategoryId.Should().BeNull();
     }
 
     [Fact]

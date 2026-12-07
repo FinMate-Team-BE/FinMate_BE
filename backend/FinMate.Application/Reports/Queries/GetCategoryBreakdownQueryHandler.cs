@@ -10,11 +10,16 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
 
     private readonly IReportRepository _reportRepository;
     private readonly IBudgetRepository? _budgets;   // null (test cũ): không có thông tin ngân sách
+    private readonly ICategoryRepository? _categories;   // null (test cũ): không gộp được theo nhóm cha
+    private readonly ISystemConfigProvider? _config;      // null (test cũ): danh mục cha–con coi như tắt
 
-    public GetCategoryBreakdownQueryHandler(IReportRepository reportRepository, IBudgetRepository? budgets = null)
+    public GetCategoryBreakdownQueryHandler(
+        IReportRepository reportRepository, IBudgetRepository? budgets = null, ICategoryRepository? categories = null, ISystemConfigProvider? config = null)
     {
         _reportRepository = reportRepository;
         _budgets = budgets;
+        _categories = categories;
+        _config = config;
     }
 
     public async Task<CategoryBreakdownDto> HandleAsync(GetCategoryBreakdownQuery query, CancellationToken ct = default)
@@ -33,6 +38,12 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         var spend = query.Type == "income"
             ? await _reportRepository.GetCategoryIncomeAsync(query.UserId, monthFirst, monthLast, ct)
             : await _reportRepository.GetCategorySpendAsync(query.UserId, monthFirst, monthLast, ct);
+        // Phase 108: ?groupByParent= vẫn nhận nhưng chỉ có tác dụng khi features.categoryHierarchy bật; tắt thì kết quả như không gửi.
+        var grouping = query.GroupByParent && _config is not null && (await _config.GetAsync(ct)).Document.Features.CategoryHierarchy;
+        var parentOf = grouping && _categories is not null
+            ? (await _categories.GetListForUserAsync(query.UserId, true, ct)).ToDictionary(c => c.Id)
+            : new Dictionary<Guid, Domain.Entities.Category>();
+        spend = RollUp(spend, parentOf);
         var total = spend.Sum(s => s.SpentCents);
 
         // Tháng liền trước, cùng định nghĩa: để hiện "tiết kiệm X so với tháng trước".
@@ -41,6 +52,7 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         var prevSpend = query.Type == "income"
             ? await _reportRepository.GetCategoryIncomeAsync(query.UserId, prevFirst, prevLast, ct)
             : await _reportRepository.GetCategorySpendAsync(query.UserId, prevFirst, prevLast, ct);
+        prevSpend = RollUp(prevSpend, parentOf);
         var prevByCategory = prevSpend.ToDictionary(s => s.CategoryId ?? Guid.Empty, s => s.SpentCents);   // Guid.Empty = chưa phân loại
 
         var budgetOf = query.Type == "income" || _budgets is null
@@ -102,6 +114,24 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         }
 
         return result;
+    }
+
+    /// <summary>Cộng danh mục con vào nhóm cha (nếu cha có trong <paramref name="categories"/>); không có gì để gộp thì trả nguyên danh sách.</summary>
+    private static List<CategorySpend> RollUp(List<CategorySpend> rows, Dictionary<Guid, Domain.Entities.Category> categories)
+    {
+        if (categories.Count == 0)
+        {
+            return rows;
+        }
+
+        return rows
+            .Select(r => r.CategoryId is { } id && categories.TryGetValue(id, out var c) && c.ParentCategoryId is { } pid && categories.TryGetValue(pid, out var parent)
+                ? r with { CategoryId = parent.Id, CategoryName = parent.Name, CategorySlug = parent.Slug }
+                : r)
+            .GroupBy(r => r.CategoryId)
+            .Select(g => g.First() with { SpentCents = g.Sum(r => r.SpentCents), TransactionCount = g.Sum(r => r.TransactionCount) })
+            .OrderByDescending(r => r.SpentCents)
+            .ToList();
     }
 
     private static int Percent(long spent, long total)

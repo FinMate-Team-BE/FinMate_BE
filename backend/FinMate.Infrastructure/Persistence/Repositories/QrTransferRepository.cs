@@ -74,13 +74,18 @@ public class QrTransferRepository : IQrTransferRepository
         Guid userId, string senderBankBin, long amountCents, DateTimeOffset notBefore, DateTimeOffset notAfter, CancellationToken ct = default)
         => _context.QrTransferIntents
             .Where(i => i.UserId == userId
-                        && i.Status == QrTransferStatus.Pending
+                        && (i.Status == QrTransferStatus.Pending || (i.Status == QrTransferStatus.Cancelled && i.ExpiredAt != null))  // tự huỷ vì quá giờ vẫn khớp được
                         && i.SenderBankBin == senderBankBin
                         && i.AmountCents == amountCents
                         && i.ScannedAt >= notBefore
                         && i.ScannedAt <= notAfter)
             .OrderByDescending(i => i.ScannedAt)
             .FirstOrDefaultAsync(ct);
+
+    public Task<int> CancelExpiredPendingAsync(Guid userId, DateTimeOffset scannedBefore, CancellationToken ct = default)
+        => _context.QrTransferIntents
+            .Where(i => i.UserId == userId && i.Status == QrTransferStatus.Pending && i.ScannedAt < scannedBefore)
+            .ExecuteUpdateAsync(u => u.SetProperty(i => i.Status, QrTransferStatus.Cancelled).SetProperty(i => i.ExpiredAt, DateTimeOffset.UtcNow), ct);
 
     public Task<QrTransferIntent?> GetIntentByTransactionAsync(Guid transactionId, Guid userId, CancellationToken ct = default)
         => _context.QrTransferIntents.FirstOrDefaultAsync(i => i.MatchedTransactionId == transactionId && i.UserId == userId, ct);

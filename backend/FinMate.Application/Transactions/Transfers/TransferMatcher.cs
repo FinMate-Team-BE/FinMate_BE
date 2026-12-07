@@ -181,8 +181,10 @@ public static class TransferMatcher
             return false;
         }
 
-        return debit.Hint == NotificationRelationHint.Transfer
-               || credit.Hint == NotificationRelationHint.Transfer
+        // Hai chiều chỉ ghép khi CẢ HAI bên đều được AI nhận là chuyển ví, hoặc nội dung nhắc tên ví bên kia. Một mình gợi ý của một chiều không đủ:
+        // "chuyển cho người khác" ở ngân hàng A và "người khác chuyển cho mình" ở ngân hàng B cùng số tiền, cùng lúc không phải là chuyển nội bộ
+        // (chiều có gợi ý vẫn được gợi ý MỘT chiều để người dùng tự chọn ví).
+        return (debit.Hint == NotificationRelationHint.Transfer && credit.Hint == NotificationRelationHint.Transfer)
                || Mentions(debit, accounts.GetValueOrDefault(credit.AccountId), settings)
                || Mentions(credit, accounts.GetValueOrDefault(debit.AccountId), settings);
     }

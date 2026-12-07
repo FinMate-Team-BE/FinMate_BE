@@ -193,8 +193,6 @@ public class FinanceSeedTests : IClassFixture<ReceiptScanDbFixture>
                 }
             }
 
-            groups.Count(g => g.GetProperty("kind").GetString() == AllocationKinds.Spend && g.GetProperty("key").ValueKind == JsonValueKind.Null)
-                .Should().BeLessThanOrEqualTo(1, method.Code);
         }
 
         var fiftyThirtyTwenty = await db.FinanceMethods.AsNoTracking().SingleAsync(m => m.Code == FinanceMethodCodes.CategoryBudget);
@@ -328,6 +326,41 @@ public class FinanceSeedTests : IClassFixture<ReceiptScanDbFixture>
             .Where(m => m.Code == FinanceMethodCodes.MinimalTracking || m.Code == FinanceMethodCodes.DebtRepayment)
             .Select(m => m.Id).ToListAsync();
         links.Select(l => l.MethodId).Should().NotIntersectWith(noGoals);
+    }
+
+    // Phase 108: danh mục con nằm sau features.categoryHierarchy (mặc định tắt); code gieo vẫn giữ để bật lại không phải viết lại.
+    [Fact]
+    public async Task CategorySeeder_AddsNoChildrenByDefault_AndTheTwentyFiveChildrenOnlyWhenAskedTo()
+    {
+        await using var db = _fixture.NewContext(_fixture.ConnectionStringFor($"seed_{Guid.NewGuid():N}"));
+        await db.Database.MigrateAsync();
+
+        await CategorySeeder.SeedAsync(db);
+        var system = await db.Categories.AsNoTracking().Where(c => c.UserId == null).ToListAsync();
+        system.Should().HaveCount(12).And.OnlyContain(c => c.ParentCategoryId == null);
+
+        await CategorySeeder.SeedAsync(db, includeChildren: true);
+        await CategorySeeder.SeedAsync(db, includeChildren: true);   // chạy lại không gieo trùng
+        system = await db.Categories.AsNoTracking().Where(c => c.UserId == null).ToListAsync();
+        var byId = system.ToDictionary(c => c.Id);
+        var children = system.Where(c => c.ParentCategoryId != null).ToList();
+        children.Should().HaveCount(25);
+        children.Should().OnlyContain(c => byId[c.ParentCategoryId!.Value].Kind == c.Kind, "con cùng loại với cha");
+        children.Where(c => c.Kind == Category.KindIncome).Should().OnlyContain(c => byId[c.ParentCategoryId!.Value].Slug == "income");
+    }
+
+    /// <summary>Khảo sát rút gọn 04/12/2026: DB mới chỉ bật 10 câu; các câu còn lại vẫn có trong DB nhưng tắt (admin bật lại được).</summary>
+    [Fact]
+    public async Task ANewDatabaseStartsWithTheShortSurvey_AndKeepsTheOtherQuestionsSwitchedOff()
+    {
+        await using var db = await NewSeededDbAsync();
+        var questions = await db.SurveyQuestions.AsNoTracking().OrderBy(q => q.SortOrder).ToListAsync();
+
+        questions.Where(q => q.IsActive).Select(q => q.Code).Should().BeEquivalentTo(
+            "income_pattern", "avg_monthly_spend", "month_end_balance", "hardest_category", "tracking_habit",
+            "limit_reaction", "main_goal", "time_budget", "support_style", "savings_balance");
+        questions.Should().HaveCount(QuestionCount, "câu bị tắt không bị xóa");
+        questions.Where(q => !q.IsActive).Select(q => q.Code).Should().Contain(["income_amount", "fixed_housing", "flex_food", "unexpected_expense", "saving_style"]);
     }
 
     [Fact]

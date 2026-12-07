@@ -12,18 +12,24 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<UpdateSystemCategoryCommand> _validator;
     private readonly IAiCategorySyncService _aiCategorySync;
+    private readonly ISystemConfigProvider? _config;   // null (test cũ): danh mục cha–con coi như tắt
 
     public UpdateSystemCategoryCommandHandler(
         ICategoryRepository categoryRepository,
         IAuditLogService auditLogService,
         IValidator<UpdateSystemCategoryCommand> validator,
-        IAiCategorySyncService aiCategorySync)
+        IAiCategorySyncService aiCategorySync,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _auditLogService = auditLogService;
         _validator = validator;
         _aiCategorySync = aiCategorySync;
     }
+
+    private async Task<bool> HierarchyEnabledAsync(Guid? parentId, CancellationToken ct)
+        => parentId is not null && _config is not null && (await _config.GetAsync(ct)).Document.Features.CategoryHierarchy;
 
     public async Task<AdminCategoryDto> HandleAsync(
         UpdateSystemCategoryCommand command, CancellationToken ct = default)
@@ -57,6 +63,8 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
             category.IconName = command.IconName.Trim();
         }
 
+        await CategoryHierarchy.ApplyAsync(
+            _categoryRepository, category, command.ParentCategoryId, command.ClearParent, command.Kind, await HierarchyEnabledAsync(command.ParentCategoryId, ct), ct);
         category.UpdatedAt = DateTimeOffset.UtcNow;
         await _categoryRepository.UpdateAsync(category, ct);
 
@@ -64,7 +72,7 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryUpdated : AuditEvents.AdminCategoryUpdated,
             command.AdminId,
             command.IpAddress,
-            new { category.Id, category.Slug, category.Name, category.IconName },
+            new { category.Id, category.Slug, category.Name, category.IconName, category.Kind, category.ParentCategoryId },
             ct);
 
         // AI Service chỉ giữ tên hiển thị của danh mục; đồng bộ để nó không lệch (thất bại thì job định kỳ kéo lại).

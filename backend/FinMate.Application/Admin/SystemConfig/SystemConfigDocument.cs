@@ -61,6 +61,12 @@ public sealed record FeatureSettings
     /// <summary>Tự xác nhận nháp từ thông báo ngân hàng khi đủ điều kiện (độ tin cậy trích xuất ≥ 85%, không nghi trùng, không gợi ý hoàn tiền / chuyển ví /
     /// khoản vay). Mặc định TẮT: còn chờ quyết định sản phẩm (spec nói auto-commit, Phase 15 chọn chạm một lần). Tắt thì nháp chờ chạm một lần như trước.</summary>
     public bool NotificationAutoCommit { get; init; }
+
+    /// <summary>Danh mục cha–con của hệ thống (Phase 108). Mặc định TẮT: con chưa được cộng vào cha ở ngân sách, cảnh báo, kế hoạch, dự báo theo danh mục,
+    /// bất thường và báo cáo, và app chưa hiện dạng cây. Tắt thì không gieo 25 danh mục con, API admin/ops từ chối đặt danh mục cha
+    /// (<c>ADMIN_CATEGORY_HIERARCHY_DISABLED</c>) và <c>?groupByParent=</c> bị bỏ qua. Điều kiện bật lại: <c>.context/TASKS.md</c> Phase 108.
+    /// Bật rồi phải khởi động lại backend để seeder gieo danh mục con.</summary>
+    public bool CategoryHierarchy { get; init; }
 }
 
 public sealed record GroupSettings
@@ -550,14 +556,11 @@ public sealed record ThemeSettings
 /// </summary>
 public sealed record QrTransferSettings
 {
-    /// <summary>Thông báo ngân hàng phải đến trong vòng này SAU lúc quét thì mới khớp với lần quét. Quá hẹp thì lỡ người dùng nhập OTP chậm, quá rộng thì khớp nhầm giao dịch cùng số tiền.</summary>
+    /// <summary>Thông báo ngân hàng phải đến trong vòng này SAU lúc quét thì mới khớp với lần quét; quá hạn mà chưa có thì lần quét "Chờ ngân hàng xác nhận" tự hủy. Quá hẹp thì lỡ người dùng nhập OTP chậm, quá rộng thì khớp nhầm giao dịch cùng số tiền.</summary>
     public int MatchWindowMinutes { get; init; } = 30;
 
     /// <summary>Đồng hồ điện thoại (gắn vào thông báo) và máy chủ (gắn vào lúc quét) có thể lệch: cho phép lần quét "sau" thông báo tối đa chừng này.</summary>
     public int ClockSkewMinutes { get; init; } = 2;
-
-    /// <summary>Lần quét chưa khớp quá chừng này thì được đánh dấu hết hạn (chỉ để hiển thị).</summary>
-    public int PendingLifetimeHours { get; init; } = 24;
 
     /// <summary>Trần số tiền một lần quét (đồng): chặn số rác, không phải hạn mức nghiệp vụ.</summary>
     public long MaxAmount { get; init; } = 100_000_000_000;
@@ -606,6 +609,7 @@ public sealed record FinanceMethodSettings
     {
         ["deficit"] = "Chi dự kiến đang vượt thu nhập. Trước hết hãy giảm bớt chi hoặc tìm thêm thu nhập để không bị hụt cuối tháng, rồi mới tính đến để dành.",
         ["below_save_target"] = "Phần dư chưa đạt mức để dành mà cách quản lý này đề xuất. Bạn có thể giảm bớt vài hạn mức để dư nhiều hơn.",
+        ["goals_exceed_surplus"] = "Các mục tiêu tiết kiệm đang cần để dành nhiều hơn phần dư của kế hoạch này. Bạn có thể giảm bớt hạn mức, kéo dài hạn mục tiêu hoặc giảm số tiền mục tiêu.",
         ["fixed_exceeds_group"] = "Khoản cố định đã vượt phần dành cho nhóm \"{group}\", nên các khoản linh hoạt trong nhóm này tạm để 0.",
     };
 }

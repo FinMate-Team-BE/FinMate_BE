@@ -57,12 +57,15 @@ public class TransferMatcherTests
     }
 
     [Fact]
-    public void OnlyOneSideHinted_IsEnough()
+    public void OnlyOneSideHinted_IsNotPaired_ButTheHintedSideStillGetsAOneSidedSuggestion()
     {
         var debit = Probe(TransactionType.Debit, Vcb, kind: TransferKind.WalletTopup);
         var credit = Probe(TransactionType.Credit, Momo, offset: TimeSpan.FromMinutes(5));
 
-        Suggest(credit, [debit])!.PairedId.Should().Be(debit.Id);
+        Suggest(credit, [debit]).Should().BeNull("chiều thu không có tín hiệu, một chiều chi có gợi ý chưa chứng minh đó là ví của mình");
+        var oneSided = Suggest(debit, [credit])!;
+        oneSided.PairedId.Should().BeNull();
+        oneSided.CandidateAccountIds.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -107,7 +110,7 @@ public class TransferMatcherTests
     public void CreditMustArriveWithinTheWindow_OrAtMostTheClockSkewEarlier(int minutesAfterDebit, bool paired)
     {
         var debit = Probe(TransactionType.Debit, Vcb, kind: TransferKind.WalletTopup);
-        var credit = Probe(TransactionType.Credit, Momo, offset: TimeSpan.FromMinutes(minutesAfterDebit));
+        var credit = Probe(TransactionType.Credit, Momo, offset: TimeSpan.FromMinutes(minutesAfterDebit), hinted: true);
 
         (Suggest(debit, [credit])?.PairedId == credit.Id).Should().Be(paired);
     }
@@ -118,7 +121,7 @@ public class TransferMatcherTests
     public void AFeeWithinBothLimits_IsPaired(long debitAmount, long creditAmount, long fee)
     {
         var debit = Probe(TransactionType.Debit, Vcb, debitAmount, kind: TransferKind.WalletTopup);
-        var credit = Probe(TransactionType.Credit, Momo, creditAmount, offset: TimeSpan.FromMinutes(1));
+        var credit = Probe(TransactionType.Credit, Momo, creditAmount, offset: TimeSpan.FromMinutes(1), hinted: true);
 
         var suggestion = Suggest(debit, [credit])!;
 
@@ -134,7 +137,7 @@ public class TransferMatcherTests
     public void AFeeOutsideTheLimits_IsNotAPair(long debitAmount, long creditAmount)
     {
         var debit = Probe(TransactionType.Debit, Vcb, debitAmount, kind: TransferKind.WalletTopup);
-        var credit = Probe(TransactionType.Credit, Momo, creditAmount, offset: TimeSpan.FromMinutes(1));
+        var credit = Probe(TransactionType.Credit, Momo, creditAmount, offset: TimeSpan.FromMinutes(1), hinted: true);
 
         Suggest(debit, [credit])?.PairedId.Should().BeNull();
     }
@@ -152,9 +155,9 @@ public class TransferMatcherTests
     public void SeveralCandidates_PreferTheSmallestFeeThenTheNearest()
     {
         var debit = Probe(TransactionType.Debit, Vcb, 1_003_300, kind: TransferKind.WalletTopup);
-        var withFee = Probe(TransactionType.Credit, Momo, 1_000_000, offset: TimeSpan.FromMinutes(1));
-        var exactLater = Probe(TransactionType.Credit, Momo, 1_003_300, offset: TimeSpan.FromMinutes(20));
-        var exactSooner = Probe(TransactionType.Credit, Momo, 1_003_300, offset: TimeSpan.FromMinutes(10));
+        var withFee = Probe(TransactionType.Credit, Momo, 1_000_000, offset: TimeSpan.FromMinutes(1), hinted: true);
+        var exactLater = Probe(TransactionType.Credit, Momo, 1_003_300, offset: TimeSpan.FromMinutes(20), hinted: true);
+        var exactSooner = Probe(TransactionType.Credit, Momo, 1_003_300, offset: TimeSpan.FromMinutes(10), hinted: true);
 
         Suggest(debit, [withFee, exactLater, exactSooner])!.PairedId.Should().Be(exactSooner.Id);
     }

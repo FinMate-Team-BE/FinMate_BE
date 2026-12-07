@@ -647,7 +647,6 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
         {
             RuleFor(x => x.MatchWindowMinutes).InclusiveBetween(5, 180).WithMessage("Cửa sổ khớp phải từ 5 đến 180 phút.");
             RuleFor(x => x.ClockSkewMinutes).InclusiveBetween(0, 10).WithMessage("Độ lệch đồng hồ cho phép phải từ 0 đến 10 phút.");
-            RuleFor(x => x.PendingLifetimeHours).InclusiveBetween(1, 168).WithMessage("Thời gian hết hạn phải từ 1 đến 168 giờ.");
             RuleFor(x => x.MaxAmount).InclusiveBetween(1_000, 1_000_000_000_000).WithMessage("Trần số tiền phải từ 1.000 đến 1.000 tỷ đồng.");
             RuleFor(x => x.MaxMessageLength).InclusiveBetween(20, 100).WithMessage("Độ dài nội dung chuyển khoản phải từ 20 đến 100 ký tự.");
             RuleFor(x => x.DefaultMessage).NotEmpty().WithMessage("Nội dung chuyển khoản mặc định không được để trống.")

@@ -148,6 +148,52 @@ public class OpsCatalogControllerTests : IClassFixture<AuthApiFactory>
         (await ErrorCodeAsync(response)).Should().Be("ADMIN_IMMUTABLE_FIELD");
     }
 
+    // Review PR #62 P2-4: "Có phải thu nhập" đọc Kind, nên đổi loại danh mục hệ thống làm "Ăn uống" thành thu nhập ở mọi nơi. Như trước PR, không kênh nào đổi được.
+    [Fact]
+    public async Task StaffCannotChangeTheKindOfASystemCategory()
+    {
+        var staff = await AccountAsync(UserRole.Staff);
+        var id = await SystemCategoryIdAsync("food");
+
+        var response = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{id}", staff.Token, new { kind = "income" });
+        var same = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{id}", staff.Token, new { kind = "expense" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(response)).Should().Be("ADMIN_IMMUTABLE_FIELD");
+        same.StatusCode.Should().Be(HttpStatusCode.OK, "gửi lại đúng loại hiện tại không phải là đổi");
+    }
+
+    [Fact]
+    public async Task StaffPutsACategoryUnderAParent_ButCannotMoveAProtectedOne()
+    {
+        var staff = await AccountAsync(UserRole.Staff);
+        var foodId = await SystemCategoryIdAsync("food");
+
+        // Phase 108: cờ tắt (mặc định) thì không đặt được danh mục cha.
+        var refused = await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
+            new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId });
+        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(refused)).Should().Be("ADMIN_CATEGORY_HIERARCHY_DISABLED");
+
+        await AuthApiFactory.SetFeaturesAsync(_factory, categoryHierarchy: true);
+        JsonElement child;
+        try
+        {
+            child = await DataAsync(await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
+                new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId }));
+        }
+        finally
+        {
+            await AuthApiFactory.SetFeaturesAsync(_factory, categoryHierarchy: false);
+        }
+
+        child.GetProperty("parentCategoryId").GetGuid().Should().Be(foodId);
+
+        var moveProtected = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{await SystemCategoryIdAsync("income")}", staff.Token, new { parentCategoryId = foodId });
+        moveProtected.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(moveProtected)).Should().Be("PROTECTED_CATEGORY");
+    }
+
     [Theory]
     [InlineData("income")]
     [InlineData("loan")]

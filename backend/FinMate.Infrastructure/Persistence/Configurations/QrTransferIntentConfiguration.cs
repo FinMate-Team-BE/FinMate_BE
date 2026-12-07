@@ -36,6 +36,7 @@ public class QrTransferIntentConfiguration : IEntityTypeConfiguration<QrTransfer
         builder.Property(i => i.ScannedAt).HasColumnName("scanned_at").IsRequired();
         builder.Property(i => i.MatchedTransactionId).HasColumnName("matched_transaction_id");
         builder.Property(i => i.MatchedAt).HasColumnName("matched_at");
+        builder.Property(i => i.ExpiredAt).HasColumnName("expired_at");
         builder.Property(i => i.CreatedAt).HasColumnName("created_at").IsRequired();
 
         builder.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);

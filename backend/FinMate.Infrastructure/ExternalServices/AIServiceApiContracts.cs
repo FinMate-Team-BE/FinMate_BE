@@ -77,6 +77,10 @@ public record TrainingJobApiResult(
     [property: JsonPropertyName("finished_at")] DateTimeOffset? FinishedAt,
     [property: JsonPropertyName("error_message")] string? ErrorMessage);
 
+public record NotificationFilterApiResponse(
+    [property: JsonPropertyName("non_financial_markers")] IReadOnlyList<string> NonFinancialMarkers,
+    [property: JsonPropertyName("financial_markers")] IReadOnlyList<string> FinancialMarkers);
+
 public record StatsApiResponse(
     [property: JsonPropertyName("models")] IReadOnlyList<ModelStatusApiResult> Models,
     [property: JsonPropertyName("raw_sample_count")] int RawSampleCount,

@@ -9,6 +9,8 @@ Quy trình sửa một regex mà không đụng bản đang chạy:
   4. ``activate <id>``          chỉ thành công khi MỌI mẫu khớp ``expected_fields``; AI Service nạp lại trong vòng 60 giây
   Sai thì ``archive <id>`` bản mới; bản cũ vẫn active suốt thời gian đó.
 
+Quay lại một bản đã lưu trữ (ví dụ bản mới đọc sai sau deploy): ``clone <package_name> --from <id bản cũ>`` -> ``activate <id draft>`` -> ``archive <id bản đang lỗi>``.
+
 ``--actor`` là mã băm SHA-256 ghi vào nhật ký ``kb_audit_log`` (mặc định: mã băm của ``cli``).
 Ví dụ: ``python scripts/provider_format.py activate 3f1c... --reason "thêm mẫu thông báo mới của MB"``
 """
@@ -62,7 +64,12 @@ async def run(args: argparse.Namespace) -> int:
                 await session.commit()
                 print(f"{fmt.package_name} v{fmt.version}: archived.")
             elif args.command == "clone":
-                fmt = await provider_formats.clone(session, args.package_name, actor_hash=actor, reason=args.reason)
+                source = None
+                if args.source:
+                    source = await session.get(ProviderFormat, uuid.UUID(args.source))
+                    if source is None or source.package_name != args.package_name:
+                        raise FormatError([f"không có định dạng {args.source} của package {args.package_name!r}"])
+                fmt = await provider_formats.clone(session, args.package_name, actor_hash=actor, reason=args.reason, source=source)
                 await session.commit()
                 print(f"{fmt.package_name}: tạo bản draft v{fmt.version} ({fmt.id}). Sửa rồi chạy: check, activate.")
         except FormatError as error:
@@ -84,6 +91,7 @@ def main() -> int:
             sub.add_argument("--reason")
     clone = commands.add_parser("clone", help="tạo bản draft mới từ bản mới nhất của package")
     clone.add_argument("package_name")
+    clone.add_argument("--from", dest="source", help="id phiên bản để sao (mặc định: bản mới nhất); dùng để quay lại một bản đã lưu trữ")
     clone.add_argument("--reason")
     return asyncio.run(run(parser.parse_args()))
 

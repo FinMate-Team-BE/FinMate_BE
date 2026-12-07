@@ -238,16 +238,19 @@ async def archive(session: AsyncSession, format_id: uuid.UUID, *, actor_hash: st
     return fmt
 
 
-async def clone(session: AsyncSession, package_name: str, *, actor_hash: str, reason: str | None = None) -> ProviderFormat:
-    """Bản ``draft`` mới (version + 1) sao từ phiên bản MỚI NHẤT của package, kèm pattern, trường và mẫu. Không commit."""
-    source = (
+async def clone(
+    session: AsyncSession, package_name: str, *, actor_hash: str, reason: str | None = None, source: ProviderFormat | None = None
+) -> ProviderFormat:
+    """Bản ``draft`` mới sao từ phiên bản MỚI NHẤT của package (hoặc từ ``source`` nếu đưa), kèm pattern, trường và mẫu; version = lớn nhất + 1. Không commit."""
+    latest = (
         await session.execute(select(ProviderFormat).where(ProviderFormat.package_name == package_name).order_by(ProviderFormat.version.desc()).limit(1))
     ).scalar_one_or_none()
-    if source is None:
+    if latest is None:
         raise FormatError([f"package {package_name!r} chưa có định dạng nào để nhân bản"])
+    source = source or latest
 
     new = ProviderFormat(
-        provider_key=source.provider_key, package_name=source.package_name, version=source.version + 1, status="draft",
+        provider_key=source.provider_key, package_name=source.package_name, version=latest.version + 1, status="draft",
         priority=source.priority, notes=source.notes, created_by=actor_hash,
     )
     session.add(new)
@@ -282,6 +285,60 @@ async def format_for_seed(session: AsyncSession, row: dict[str, Any]) -> Provide
     session.add(fmt)
     await session.flush()
     return fmt
+
+
+async def upgrade_for_seed(session: AsyncSession, row: dict[str, Any]) -> ProviderFormat | None:
+    """Pattern mặc định có ``supersedes`` trên một DB đang chạy (bản active còn pattern cũ): đi đúng vòng đời thay vì nhét vào bản active.
+
+    Clone bản active -> thêm pattern mới -> mẫu đi kèm dòng seed và mẫu chưa có kỳ vọng nhận kỳ vọng theo pattern mới (mẫu khác giữ nguyên) -> cổng kích hoạt -> kích hoạt bản mới, lưu trữ bản cũ (pattern cũ
+    vẫn đi theo làm dự phòng). Trả ``None`` khi không cần nâng cấp (DB mới, hoặc bản active không có pattern cũ). Không qua cổng thì bản draft ở lại cho người vận hành
+    và log chỉ ghi số lỗi: lý do có thể chứa chữ của câu mẫu. Không commit."""
+    old_name = row.get("supersedes")
+    if not old_name:
+        return None
+    active = (
+        await session.execute(
+            select(ProviderFormat)
+            .join(ProviderPattern, ProviderPattern.format_id == ProviderFormat.id)
+            .where(ProviderFormat.package_name == row["package_name"], ProviderFormat.status == "active", ProviderPattern.pattern_name == old_name)
+            .order_by(ProviderFormat.version)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if active is None:
+        return None
+
+    reason = f"seed: {row['pattern_name']} thay {old_name}"
+    draft = await clone(session, row["package_name"], actor_hash=SYSTEM_ACTOR, reason=reason, source=active)
+    pattern = ProviderPattern(
+        format_id=draft.id, pattern_name=row["pattern_name"], regex=row["regex"], transaction_type=row.get("transaction_type"),
+        priority=row.get("priority", 100), sample_text=row.get("sample_text"), notes=row.get("notes"),
+    )
+    session.add(pattern)
+    await session.flush()
+    await sync_fields_and_sample(session, draft, pattern)
+
+    fmt, patterns, fields, samples = await _load(session, draft.id)
+    matcher = PatternMatcher(specs_for_format(fmt, patterns, fields))
+    # Review PR #62 P2-6: chỉ hai loại mẫu nhận kỳ vọng từ pattern mới. (1) Mẫu đi kèm dòng seed (cùng câu với ``sample_text`` của nó): người viết dòng seed
+    # đã chủ động đổi kết quả cho câu đó (v4 cố ý đưa ND sang ghi chú). (2) Mẫu chưa khẳng định gì (``{}``). Mọi mẫu khác GIỮ kỳ vọng, nên pattern mới đọc
+    # sai một mẫu người vận hành đã khẳng định thì cổng chặn thay vì ghi đè.
+    for sample in samples:
+        if sample.expected_fields and sample.sample_text != pattern.sample_text:
+            continue
+        matched = matcher.match(fmt.package_name, sample.sample_text)
+        if matched is not None and matched.pattern_name == pattern.pattern_name:
+            sample.expected_fields = expected_from_match(matched)
+    await session.flush()
+
+    try:
+        await activate(session, draft.id, actor_hash=SYSTEM_ACTOR, reason=reason)
+    except FormatError as error:
+        logger.warning("provider_pattern_upgrade_blocked", pattern=pattern.pattern_name, problems=len(error.problems))
+        return draft
+    await archive(session, active.id, actor_hash=SYSTEM_ACTOR, reason=reason)
+    logger.info("provider_pattern_upgraded", pattern=pattern.pattern_name, version=draft.version)
+    return draft
 
 
 async def sync_fields_and_sample(session: AsyncSession, fmt: ProviderFormat, pattern: ProviderPattern) -> None:

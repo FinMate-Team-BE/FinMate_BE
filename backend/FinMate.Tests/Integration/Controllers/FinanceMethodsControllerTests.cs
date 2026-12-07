@@ -3,9 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FinMate.API.Controllers;
+using FinMate.Application.Common;
 using FinMate.Domain.Entities;
 using FinMate.Infrastructure.Persistence;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -382,7 +384,8 @@ public class FinanceMethodsControllerTests : IClassFixture<AuthApiFactory>
     {
         var (_, list) = await SendAsync(token, HttpMethod.Get, "/api/v1/categories");
         return Data(list).EnumerateArray()
-            .Where(c => c.GetProperty("isSystem").GetBoolean() && c.GetProperty("slug").GetString() != "loan")
+            .Where(c => c.GetProperty("isSystem").GetBoolean() && c.GetProperty("slug").GetString() != "loan"
+                && c.GetProperty("parentCategoryId").ValueKind == JsonValueKind.Null)   // chỉ nhóm cha: danh mục con (kế hoạch theo nhóm) không phải đối tượng của các test này
             .Take(count)
             .Select(c => (c.GetProperty("id").GetGuid(), c.GetProperty("slug").GetString()!))
             .ToArray();
@@ -613,10 +616,19 @@ public class FinanceMethodsControllerTests : IClassFixture<AuthApiFactory>
 
     // ---- kế hoạch tháng từ khảo sát: GET /me/financial-plan/draft ----
 
+    /// <summary>Bộ khảo sát gốc tắt mặc định các câu số tiền (rút gọn 04/12/2026); test kế hoạch cần chúng bật để nhận câu trả lời.</summary>
+    private async Task EnableSeededQuestionsAsync(params string[] codes)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+        await db.SurveyQuestions.Where(q => codes.Contains(q.Code) && !q.IsActive).ExecuteUpdateAsync(u => u.SetProperty(q => q.IsActive, true));
+    }
+
     private const string DraftUrl = "/api/v1/me/financial-plan/draft";
 
     private async Task SubmitMoneyAsync(string token, long? income, long? housing, params (string Question, string Option)[] flexible)
     {
+        await EnableSeededQuestionsAsync("income_amount", "fixed_housing", "flex_food", "flex_transport");
         var answers = new List<object>();
         if (income is { } incomeVnd) { answers.Add(new { questionCode = "income_amount", amountVnd = incomeVnd }); }
         if (housing is { } housingVnd) { answers.Add(new { questionCode = "fixed_housing", amountVnd = housingVnd }); }
@@ -631,6 +643,55 @@ public class FinanceMethodsControllerTests : IClassFixture<AuthApiFactory>
 
     private static JsonElement PlanLine(JsonElement draft, string slug)
         => Data(draft).GetProperty("categories").EnumerateArray().Single(c => c.GetProperty("slug").GetString() == slug);
+
+    // Lỗi thật 04/12/2026: khảo sát rút gọn không còn câu số tiền; người dùng chỉ có thu nhập thì kế hoạch trước đây trống.
+    [Fact]
+    public async Task Draft_WithOnlyTheIncome_SuggestsLimitsFromTheMethodsGroupCaps()
+    {
+        var token = await UserTokenAsync();
+        await SubmitMoneyAsync(token, 10_000_000, null);
+        await ChooseAsync(token, FinanceMethodCodes.CategoryBudget);
+
+        var (status, draft) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+
+        status.Should().Be(HttpStatusCode.OK);
+        var lines = Data(draft).GetProperty("categories").EnumerateArray().ToList();
+        lines.Should().NotBeEmpty("kế hoạch không được trống khi người dùng chưa khai chi theo nhóm");
+        lines.Should().OnlyContain(l => l.GetProperty("isSuggested").GetBoolean() && l.GetProperty("limitVnd").GetInt64() > 0
+            && l.GetProperty("declaredVnd").GetInt64() == 0 && l.GetProperty("categoryId").GetGuid() != Guid.Empty);
+        var planned = Data(draft).GetProperty("plannedSpendVnd").GetInt64();
+        planned.Should().BeLessThanOrEqualTo(8_000_000, "hai nhóm chi có trần 50% và 30%, phần 20% để dành");
+        Data(draft).GetProperty("surplusVnd").GetInt64().Should().Be(10_000_000 - planned);
+        Data(draft).GetProperty("warnings").EnumerateArray().Select(w => w.GetString()).Should().NotContain("deficit");
+    }
+
+    // Lỗi thật 04/12/2026: khoản cố định đã khai ở "Các khoản phải trừ" (khoản định kỳ) không vào kế hoạch tháng, màn này vẫn hiện "Khoản cố định 0 đ".
+    [Fact]
+    public async Task Draft_UsesTheFixedCostsDeclaredAsRecurringItems_AndSharesTheRoomLeftInTheGroup()
+    {
+        var token = await UserTokenAsync();
+        await SubmitMoneyAsync(token, 10_000_000, null);
+        await ChooseAsync(token, FinanceMethodCodes.CategoryBudget);
+        var housing = (await SystemCategoriesAsync(token, 20)).Single(c => c.Slug == "housing");
+        var (created, _) = await SendAsync(token, HttpMethod.Post, "/api/v1/recurring-items", new
+        {
+            direction = "Outflow", name = "Tiền nhà", amountCents = 2_500_000, cadence = "Monthly", nextDueDate = VietnamTime.Today(), categoryId = housing.Id,
+        });
+        created.Should().Be(HttpStatusCode.Created);
+
+        var (status, draft) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+
+        status.Should().Be(HttpStatusCode.OK);
+        Data(draft).GetProperty("fixedVnd").GetInt64().Should().Be(2_500_000);
+        var line = PlanLine(draft, "housing");
+        (line.GetProperty("fixedVnd").GetInt64(), line.GetProperty("limitVnd").GetInt64(), line.GetProperty("isSuggested").GetBoolean())
+            .Should().Be((2_500_000L, 2_500_000L, false));
+        var others = Data(draft).GetProperty("categories").EnumerateArray()
+            .Where(l => l.GetProperty("groupKey").GetString() == "needs_pct" && l.GetProperty("slug").GetString() != "housing").ToList();
+        others.Should().NotBeEmpty().And.OnlyContain(l => l.GetProperty("isSuggested").GetBoolean());
+        var needsCap = 5_000_000L;
+        (2_500_000L + others.Sum(l => l.GetProperty("limitVnd").GetInt64())).Should().BeLessThanOrEqualTo(needsCap);
+    }
 
     [Fact]
     public async Task Draft_FollowsTheChosenMethod()
@@ -664,6 +725,39 @@ public class FinanceMethodsControllerTests : IClassFixture<AuthApiFactory>
         Data(other).GetProperty("saveTargetVnd").GetInt64().Should().Be(2_000_000);
     }
 
+    // Flow 3: mục tiêu tiết kiệm đang chạy vào bản nháp kế hoạch; cần để dành nhiều hơn phần dư thì có cảnh báo kèm chữ (chữ mặc định khi cấu hình đã lưu chưa có mã này).
+    [Fact]
+    public async Task Draft_ListsActiveGoals_AndWarnsWhenTheyNeedMoreThanTheSurplus()
+    {
+        var token = await UserTokenAsync();
+        await SubmitMoneyAsync(token, 10_000_000, 2_500_000, ("flex_food", "D"));
+        await ChooseAsync(token, FinanceMethodCodes.CategoryBudget);
+
+        var (none, noGoals) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+        none.Should().Be(HttpStatusCode.OK);
+        Data(noGoals).GetProperty("goals").GetArrayLength().Should().Be(0);
+        Data(noGoals).GetProperty("warnings").EnumerateArray().Select(w => w.GetString()).Should().NotContain("goals_exceed_surplus");
+
+        // 60 triệu trong ~2 tháng = hơn 20 triệu mỗi tháng, vượt xa phần dư 6 triệu
+        var (created, _) = await SendAsync(token, HttpMethod.Post, "/api/v1/saving-goals", new
+        {
+            name = "Mua xe",
+            targetCents = 60_000_000,
+            deadline = DateTimeOffset.UtcNow.AddDays(55),
+        });
+        created.Should().Be(HttpStatusCode.Created);
+
+        var (status, draft) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+
+        status.Should().Be(HttpStatusCode.OK);
+        var goal = Data(draft).GetProperty("goals").EnumerateArray().Single();
+        goal.GetProperty("name").GetString().Should().Be("Mua xe");
+        goal.GetProperty("requiredPerMonthVnd").GetInt64().Should().BeGreaterThan(6_000_000);
+        Data(draft).GetProperty("goalsPerMonthVnd").GetInt64().Should().Be(goal.GetProperty("requiredPerMonthVnd").GetInt64());
+        Data(draft).GetProperty("warnings").EnumerateArray().Select(w => w.GetString()).Should().Contain("goals_exceed_surplus");
+        Data(draft).GetProperty("warningTexts").GetProperty("goals_exceed_surplus").GetString().Should().NotBeNullOrWhiteSpace();
+    }
+
     [Fact]
     public async Task Draft_WithoutIncome_ReturnsNoIncome()
     {
@@ -675,6 +769,40 @@ public class FinanceMethodsControllerTests : IClassFixture<AuthApiFactory>
 
         status.Should().Be(HttpStatusCode.UnprocessableEntity);
         body.GetRawText().Should().Contain("FINANCE_PLAN_NO_INCOME");
+    }
+
+    // Thống nhất thu nhập 04/12/2026: kế hoạch lấy cùng số thu nhập với chi an toàn, nên người chỉ có khoản thu định kỳ (chưa khai số) vẫn lập được.
+    [Fact]
+    public async Task Draft_UsesTheSameIncomeAsSafeSpend_WhenOnlyARecurringInflowExists()
+    {
+        var token = await UserTokenAsync();
+        await SubmitMoneyAsync(token, null, null, ("flex_food", "D"));
+        await ChooseAsync(token, FinanceMethodCodes.CategoryBudget);
+        var (created, _) = await SendAsync(token, HttpMethod.Post, "/api/v1/recurring-items", new
+        {
+            direction = "Inflow", name = "Lương", amountCents = 12_000_000, cadence = "Monthly", nextDueDate = VietnamTime.Today(),
+        });
+        created.Should().Be(HttpStatusCode.Created);
+
+        var (status, draft) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+
+        status.Should().Be(HttpStatusCode.OK);
+        Data(draft).GetProperty("incomeVnd").GetInt64().Should().Be(12_000_000);
+    }
+
+    // Phương pháp không có tỉ lệ trần và chưa có lịch sử chi lẫn mẫu admin: không bịa hạn mức, kế hoạch vẫn trả được (chỉ có số còn lại).
+    [Fact]
+    public async Task Draft_ForAMethodWithoutCaps_AndNoSpendingBasis_HasNoLimitsButStillAnswers()
+    {
+        var token = await UserTokenAsync();
+        await SubmitMoneyAsync(token, 10_000_000, null);
+        await ChooseAsync(token, FinanceMethodCodes.CashFlowBudget);
+
+        var (status, draft) = await SendAsync(token, HttpMethod.Get, DraftUrl);
+
+        status.Should().Be(HttpStatusCode.OK);
+        Data(draft).GetProperty("categories").GetArrayLength().Should().Be(0);
+        Data(draft).GetProperty("surplusVnd").GetInt64().Should().Be(10_000_000);
     }
 
     [Fact]

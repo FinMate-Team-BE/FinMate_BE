@@ -195,7 +195,7 @@ public class GroupBillService : IGroupBillService
         if (command.CategoryId is { } id)
         {
             var category = await _categories.GetByIdAsync(id, ct);
-            if (category is null || !category.IsSystem || LoanExclusion.IsLoan(category) || category.Slug == "income")
+            if (category is null || !category.IsSystem || LoanExclusion.IsLoan(category) || category.IsIncome)
             {
                 throw Invalid(GroupErrorCodes.BillInvalid, "Danh mục của hóa đơn phải là danh mục chi tiêu chung của hệ thống.");
             }

@@ -303,3 +303,18 @@ def test_real_mb_merchant_drops_chuyen_tien_and_reference_code_suffix(matcher, n
         now,
     )
     assert outcome.merchant_name == "LE XUAN THO"
+
+
+def test_a_store_receipt_gives_the_store_name_not_the_whole_tail():
+    from datetime import datetime, timezone
+
+    from app.pipeline.stages.extractor import extract_generic
+
+    body = "Quý khách đã thanh toán thành công số tiền 50,000 VND cho GS25 217A NVC, số hóa đơn VN0263020612260427. Số điện thoại hỗ trợ: 1900555577."
+    assert extract_generic(body, datetime(2026, 12, 6, tzinfo=timezone.utc)).merchant_name == "GS25 217A NVC"
+
+
+def test_the_ipay_suffix_is_not_part_of_the_counterparty():
+    from app.services import notification_vocab
+
+    assert notification_vocab.counterparty_from_note("QR - Cua hang A; tai iPay") == "Cua hang A"

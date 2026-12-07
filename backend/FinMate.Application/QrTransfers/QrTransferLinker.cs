@@ -69,6 +69,7 @@ public class QrTransferLinker : IQrTransferLinker
     public async Task LinkAsync(QrTransferIntent intent, Guid transactionId, CancellationToken ct = default)
     {
         intent.Status = QrTransferStatus.Matched;
+        intent.ExpiredAt = null;  // có thể đã tự huỷ vì quá giờ trước khi thông báo đồng bộ muộn tới
         intent.MatchedTransactionId = transactionId;
         intent.MatchedAt = DateTimeOffset.UtcNow;
         await _repository.UpdateIntentAsync(intent, ct);

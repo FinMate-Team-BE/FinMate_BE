@@ -586,7 +586,6 @@ internal sealed class FinanceCatalogValidation
 
         var types = ParamTypeByKey(paramDefs);
         var seen = new HashSet<string>();
-        var restGroups = 0;
         for (var i = 0; i < groups.Count; i++)
         {
             var group = groups[i];
@@ -622,10 +621,6 @@ internal sealed class FinanceCatalogValidation
             {
                 Add($"{at}.key", "Nhóm để dành phải gắn với một tham số %.");
             }
-            else if (kind == AllocationKinds.Spend)
-            {
-                restGroups++;
-            }
 
             if (!group.TryGetProperty("categories", out var categories) || categories.ValueKind != JsonValueKind.Array)
             {
@@ -656,10 +651,7 @@ internal sealed class FinanceCatalogValidation
             }
         }
 
-        if (restGroups > 1)
-        {
-            Add(field, "Chỉ được một nhóm chi \"phần còn lại\" (không gắn tham số %).");
-        }
+        // Nhiều nhóm chi không gắn tham số % là hợp lệ (từ 04/12/2026): chúng chỉ gom danh mục cho dễ nhìn và cùng chia phần còn lại.
     }
 
     /// <summary>Các trường kế hoạch của một câu khảo sát: loại câu, vai trò, danh mục và các đáp án theo đúng loại đó.</summary>

@@ -42,7 +42,6 @@ public class FinanceCatalogPlanValidationTests
         yield return [new[] { Group(null, "save") }, "allocation[0].key"];
         yield return [new[] { Group("a_pct", "save", "food") }, "allocation[0].categories"];
         yield return [new[] { Group("a_pct", "spend", "food"), Group("b_pct", "spend", "food") }, "allocation[1].categories"];
-        yield return [new[] { Group(null, "spend", "food"), Group(null, "spend", "transport") }, "allocation"];
         yield return [new[] { Group("a_pct", "spend", "danh_muc_khong_co") }, "allocation"];
         yield return [new[] { new { key = "a_pct", label = new string('x', 41), kind = "spend", categories = new[] { "food" } } }, "allocation[0].label"];
         yield return [Enumerable.Range(0, 9).Select(_ => Group(null, "spend")).ToArray(), "allocation"];

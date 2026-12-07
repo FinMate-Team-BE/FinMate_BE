@@ -144,26 +144,28 @@ def test_real_vietinbank_debit_notification(matcher: PatternMatcher):
         "ND:CT DI:628111031960 LE XUAN THO Chuyen tien; tai iPay",
     )
     assert (matched.pattern_name, matched.amount_cents, matched.balance_after_cents) == (
-        "vietinbank_v3", 5_000, 2_860_075,
+        "vietinbank_v4", 5_000, 2_860_075,
     )
     assert matched.transaction_type.value == "debit"
-    assert matched.merchant_name == "LE XUAN THO Chuyen tien; tai iPay"
+    # v4: ND là ghi chú (description), mã "CT DI:<số>" đã bị lọc; tên đối tác do Extractor tìm bằng chứng (test_extractor_counterparty.py)
+    assert matched.merchant_name is None
+    assert matched.description == "LE XUAN THO Chuyen tien; tai iPay"
 
 
 def test_real_vietinbank_credit_notification_has_no_ct_di_prefix(matcher: PatternMatcher):
     """Credit không có tiền tố 'CT DI:' — regex vẫn phải khớp và không lẫn SDC vào amount.
-    Đây CHÍNH LÀ residual gap đã biết (§16.8): không có 'CT DI:'/'CT DEN:' nào để lọc nên
-    tham chiếu alphanumeric vẫn còn dính trong merchant — chấp nhận, không xử lý thêm."""
+    v4 (05/12/2026) đóng residual gap §16.8: mã tham chiếu alphanumeric dài viết hoa đứng đầu ND cũng bị lọc khỏi ghi chú."""
     matched = matcher.match(
         "com.vietinbank.ipay",
         "VietinBank:19/10/2026 14:34\nTK:107876452515\nGD:+5,000 VND\nSDC:78,975 VND\n"
         "ND:504D610198WKW4EV LE XUAN THO chuyen tien (0889341474)",
     )
     assert (matched.pattern_name, matched.amount_cents, matched.balance_after_cents) == (
-        "vietinbank_v3", 5_000, 78_975,
+        "vietinbank_v4", 5_000, 78_975,
     )
     assert matched.transaction_type.value == "credit"
-    assert matched.merchant_name == "504D610198WKW4EV LE XUAN THO chuyen tien (0889341474)"
+    assert matched.merchant_name is None
+    assert matched.description == "LE XUAN THO chuyen tien (0889341474)"
 
 
 def test_real_vietinbank_qr_debit_notification_strips_alphanumeric_reference_and_qr_dash(matcher: PatternMatcher):
@@ -174,9 +176,9 @@ def test_real_vietinbank_qr_debit_notification_strips_alphanumeric_reference_and
         "ND:CT DI:504K26B0LGD04NYZ QR - LE XUAN THO Chuyen tien; tai iPay",
     )
     assert (matched.pattern_name, matched.amount_cents, matched.balance_after_cents) == (
-        "vietinbank_v3", 5_000, 2_860_075,
+        "vietinbank_v4", 5_000, 2_860_075,
     )
-    assert matched.merchant_name == "LE XUAN THO Chuyen tien; tai iPay"
+    assert matched.description == "QR - LE XUAN THO Chuyen tien; tai iPay"
 
 
 def test_real_vietinbank_credit_with_ct_den_prefix(matcher: PatternMatcher):
@@ -187,10 +189,10 @@ def test_real_vietinbank_credit_with_ct_den_prefix(matcher: PatternMatcher):
         "ND:CT DEN:504T26B0LG7RAJFF LE XUAN THO chuyen tien",
     )
     assert (matched.pattern_name, matched.amount_cents, matched.balance_after_cents) == (
-        "vietinbank_v3", 5_000, 78_975,
+        "vietinbank_v4", 5_000, 78_975,
     )
     assert matched.transaction_type.value == "credit"
-    assert matched.merchant_name == "LE XUAN THO chuyen tien"
+    assert matched.description == "LE XUAN THO chuyen tien"
 
 
 def test_mb_debit_notification_with_den_segment_strips_it_from_merchant(matcher: PatternMatcher):

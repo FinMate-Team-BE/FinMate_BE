@@ -12,8 +12,8 @@ namespace FinMate.Application.Catalog;
 public interface IOpsCatalogService
 {
     Task<PagedResult<AdminCategoryDto>> ListCategoriesAsync(Guid actorId, GetSystemCategoryListQuery query, CancellationToken ct = default);
-    Task<AdminCategoryDto> CreateCategoryAsync(Guid actorId, string name, string slug, string? iconName, string? ip, CancellationToken ct = default);
-    Task<AdminCategoryDto> UpdateCategoryAsync(Guid actorId, Guid categoryId, string? name, string? slug, string? iconName, string? ip, CancellationToken ct = default);
+    Task<AdminCategoryDto> CreateCategoryAsync(Guid actorId, string name, string slug, string? iconName, string? ip, CancellationToken ct = default, string? kind = null, Guid? parentCategoryId = null);
+    Task<AdminCategoryDto> UpdateCategoryAsync(Guid actorId, Guid categoryId, string? name, string? slug, string? iconName, string? ip, CancellationToken ct = default, string? kind = null, Guid? parentCategoryId = null, bool clearParent = false);
     Task<AdminCategoryDto> SetCategoryActivationAsync(Guid actorId, Guid categoryId, bool isActive, string? ip, CancellationToken ct = default);
     Task<JsonElement?> ReadRulesAsync(Guid actorId, HttpMethod method, string path, IReadOnlyDictionary<string, string?>? query, JsonElement? body, CancellationToken ct = default);
     Task<JsonElement?> WriteRuleAsync(Guid actorId, HttpMethod method, string path, string resource, string? key, JsonElement? body, string? ip, CancellationToken ct = default);
@@ -58,16 +58,17 @@ public sealed class OpsCatalogService : IOpsCatalogService
         return await _list.HandleAsync(query, ct);
     }
 
-    public async Task<AdminCategoryDto> CreateCategoryAsync(Guid actorId, string name, string slug, string? iconName, string? ip, CancellationToken ct = default)
+    public async Task<AdminCategoryDto> CreateCategoryAsync(Guid actorId, string name, string slug, string? iconName, string? ip, CancellationToken ct = default, string? kind = null, Guid? parentCategoryId = null)
     {
         await RequireAsync(actorId, ct);
-        return await _create.HandleAsync(new CreateSystemCategoryCommand(actorId, name, slug, iconName, ip, AuditChannel.Ops), ct);
+        return await _create.HandleAsync(new CreateSystemCategoryCommand(actorId, name, slug, iconName, ip, AuditChannel.Ops, kind, parentCategoryId), ct);
     }
 
-    public async Task<AdminCategoryDto> UpdateCategoryAsync(Guid actorId, Guid categoryId, string? name, string? slug, string? iconName, string? ip, CancellationToken ct = default)
+    public async Task<AdminCategoryDto> UpdateCategoryAsync(Guid actorId, Guid categoryId, string? name, string? slug, string? iconName, string? ip, CancellationToken ct = default, string? kind = null, Guid? parentCategoryId = null, bool clearParent = false)
     {
         await RequireAsync(actorId, ct);
-        return await _update.HandleAsync(new UpdateSystemCategoryCommand(actorId, categoryId, name, slug, iconName, ip, AuditChannel.Ops), ct);
+        // Danh mục được bảo vệ không đổi loại / nhóm cha: luật nằm ở CategoryHierarchy, chung cho admin và ops.
+        return await _update.HandleAsync(new UpdateSystemCategoryCommand(actorId, categoryId, name, slug, iconName, ip, AuditChannel.Ops, kind, parentCategoryId, clearParent), ct);
     }
 
     public async Task<AdminCategoryDto> SetCategoryActivationAsync(Guid actorId, Guid categoryId, bool isActive, string? ip, CancellationToken ct = default)

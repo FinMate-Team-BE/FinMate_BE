@@ -23,6 +23,15 @@ public class Category
     /// <summary><see cref="KindExpense"/> hoặc <see cref="KindIncome"/>: để app lọc "Khoản chi tiêu / Khoản thu nhập". Chưa chặn việc dùng danh mục với loại giao dịch khác.</summary>
     public string Kind { get; set; } = KindExpense;
 
+    /// <summary>Slug của danh mục hệ thống "Thu nhập" gốc. Chỉ dùng để TÌM danh mục đó; muốn biết một danh mục có phải thu nhập không thì đọc <see cref="IsIncome"/>.</summary>
+    public const string IncomeSlug = "income";
+
+    /// <summary>
+    /// Danh mục thu nhập (Phase 108): đọc <see cref="Kind"/>, nên nhận cả danh mục con dưới "Thu nhập" (<c>income_salary</c>...) và danh mục thu nhập người dùng tự tạo.
+    /// Danh mục hệ thống slug "income" luôn là thu nhập, kể cả khi Kind chưa được đặt (dữ liệu dựng tay trong test, bản ghi cũ). Đừng so <c>Slug == "income"</c> nữa.
+    /// </summary>
+    public bool IsIncome => Kind == KindIncome || (UserId is null && Slug == IncomeSlug);
+
     /// <summary>Nhóm cha: luôn là một danh mục HỆ THỐNG (không lồng danh mục riêng vào nhau), để báo cáo gộp được theo nhóm.</summary>
     public Guid? ParentCategoryId { get; set; }
 

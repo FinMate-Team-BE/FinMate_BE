@@ -32,12 +32,12 @@ internal sealed class BankBalanceApi
     /// <summary>Một thông báo ngân hàng; trả id nháp. <paramref name="bankAt"/> null: AI không đọc được thời điểm (lùi về lúc nhận).</summary>
     public async Task<Guid> NotifyAsync(
         TransferApi.Wallets w, long amount, DateTimeOffset? bankAt, DateTimeOffset receivedAt, long? balanceAfter, string type = "debit", string package = Vcb,
-        string category = "shopping", string? hint = null)
+        string category = "shopping", string? hint = null, string? merchant = "Cửa hàng", string description = "Giao dịch")
     {
         FakeAIServiceClient.SetScenario(package, new AnalyzeResponse(
             "financial",
             new ClassifierResult("financial", 0.97),
-            new ExtractionResult(amount, type, "Cửa hàng", "Giao dịch", bankAt, balanceAfter, 0.95, hint),
+            new ExtractionResult(amount, type, merchant, description, bankAt, balanceAfter, 0.95, hint),
             new CategorizationResult(type == "debit" ? category : "income", 0.95),
             new DuplicateResult(false, null),
             new ModelVersions("1", "1", "1"),

@@ -59,6 +59,7 @@ public class JarService : IJarService
     private readonly IReportRepository _reports;
     private readonly ICategoryRepository _categories;
     private readonly IAlertThresholdProvider _thresholds;
+    private readonly SafeSpend.ISafeSpendService _safeSpend;
 
     public JarService(
         IFinanceMethodRepository methods,
@@ -66,8 +67,10 @@ public class JarService : IJarService
         IUserRepository users,
         IReportRepository reports,
         ICategoryRepository categories,
-        IAlertThresholdProvider thresholds)
+        IAlertThresholdProvider thresholds,
+        SafeSpend.ISafeSpendService safeSpend)
     {
+        _safeSpend = safeSpend;
         _methods = methods;
         _userMethods = userMethods;
         _users = users;
@@ -99,8 +102,9 @@ public class JarService : IJarService
             return [];
         }
 
-        var user = await _users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("User", userId);
-        long? income = user.MonthlyIncomeCents is > 0 ? user.MonthlyIncomeCents : null;
+        // Cùng thu nhập với chi an toàn và kế hoạch tháng.
+        var sharedIncome = await _safeSpend.GetIncomeAsync(userId, ct);
+        long? income = sharedIncome > 0 ? sharedIncome : null;
         var thresholds = (await _thresholds.ResolveAsync(userId, ct)).Thresholds;
 
         var (year, month) = VietnamTime.YearMonthOf(DateTimeOffset.UtcNow);

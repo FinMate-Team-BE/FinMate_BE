@@ -43,6 +43,16 @@ public class ReceiptLearningTests
         ReceiptMemory.ShouldLearn(TransactionSource.Receipt, System("income"), "Highlands Coffee", false).Should().BeFalse();
     }
 
+    // Phase 108: danh mục con dưới "Thu nhập" là thu nhập (theo Kind), không được học làm cửa hàng.
+    [Fact]
+    public void AnIncomeChildCategoryIsNeverLearned()
+    {
+        var salary = System("income_salary");
+        salary.Kind = Category.KindIncome;
+
+        ReceiptMemory.ShouldLearn(TransactionSource.Receipt, salary, "Highlands Coffee", false).Should().BeFalse();
+    }
+
     // ------------------------------------------------------------ lúc lưu
 
     private readonly Guid _userId = Guid.NewGuid();

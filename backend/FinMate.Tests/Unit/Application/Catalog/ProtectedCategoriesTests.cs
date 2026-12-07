@@ -19,7 +19,7 @@ public class ProtectedCategoriesTests
         string[] lookedUp =
         [
             RefundPolicy.IncomeSlug,
-            TrainingSampleService.IncomeSlug,
+            Category.IncomeSlug,
             LoanTransactionLink.InterestCategoryForLend,
             Category.LoanSlug,
             TransferFee.CategorySlug,
