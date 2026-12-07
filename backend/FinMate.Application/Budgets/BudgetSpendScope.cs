@@ -38,6 +38,15 @@ public static class BudgetSpendScope
             : t => t.UserId == userId && t.TransactedAt >= from && t.TransactedAt < to;
 
     /// <summary>
+    /// Phase 109: ngân sách cá nhân theo một danh mục cùng các con của nó (<see cref="Categories.ICategoryScope.ExpandAsync"/>). Một id thì
+    /// đúng biểu thức của <see cref="Personal(Guid, Guid?, DateTimeOffset, DateTimeOffset)"/>, nên khi cờ tắt SQL không đổi.
+    /// </summary>
+    public static Expression<Func<Transaction, bool>> PersonalIn(Guid userId, IReadOnlyCollection<Guid> categoryIds, DateTimeOffset from, DateTimeOffset to)
+        => categoryIds.Count == 1
+            ? Personal(userId, categoryIds.First(), from, to)
+            : t => t.UserId == userId && t.CategoryId != null && categoryIds.Contains(t.CategoryId.Value) && t.TransactedAt >= from && t.TransactedAt < to;
+
+    /// <summary>
     /// Ngân sách nhóm: khoản đã chia sẻ vào nhóm. Danh mục nhóm thắng danh mục hệ thống; ngân sách theo danh mục hệ thống chỉ đếm khoản
     /// chưa được phân loại lại bằng danh mục nhóm. Cả hai null = ngân sách tổng của nhóm.
     /// </summary>
