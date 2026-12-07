@@ -89,7 +89,14 @@ public record SpendableDto(
     // Các khoản phải trừ hằng tháng (nợ + cố định + khoản năm) và chi sinh hoạt đã trừ khoản định kỳ: cùng số với chi an toàn để các màn khớp nhau.
     long DeductionsCents = 0,
     long LivingSpentCents = 0,
-    string? IncomeSource = null);
+    string? IncomeSource = null,
+    // Review PR #62 P2-7: thành phần để hiện ở B5, luôn cộng đúng khi có số:
+    // IncomeCents − PayablesCents − SavingsCents − BudgetLimitCents − LivingSpentCents = SpendableCents.
+    // PayablesCents = nợ + cố định + khoản năm (B+C+D, bằng DeductionsCents); SavingsCents = để dành E của chi an toàn;
+    // BudgetLimitCents = phần ngân sách tổng giữ lại khi nó nhỏ hơn F (0 khi không có ngân sách tổng nhỏ hơn); LivingSpentCents = chi sinh hoạt tháng gồm hôm nay.
+    long PayablesCents = 0,
+    long SavingsCents = 0,
+    long BudgetLimitCents = 0);
 
 internal static class FinanceMapper
 {

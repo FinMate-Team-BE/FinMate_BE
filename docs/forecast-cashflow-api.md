@@ -115,6 +115,11 @@ Trường mới:
 | `incomeSource` | `string?` | Nguồn của `incomeCents`: `declared` (người dùng khai), `recurring` (tổng khoản thu định kỳ), `estimated` (ước tính thận trọng từ lịch sử; cũng dùng khi đã khai nhưng thu nhập thất thường và ước tính thấp hơn số khai). null khi chưa có thu nhập. App hiện ghi chú "ước tính" khi khác `declared`. |
 | `safeSpend.livingSpentTodayCents` | `long` | Chi sinh hoạt hôm nay đã lọc (vay mượn, chuyển khoản, khoản hoàn, lần trả khoản định kỳ). |
 | `safeSpend.incomeSource` | `string?` | Như trên. |
+| `payablesCents` | `long` | Khoản phải trả của tháng: nợ + cố định + khoản năm ÷ 12 (B+C+D). Bằng `deductionsCents` (giữ trường cũ cho app hiện có). Review PR #62 P2-7. |
+| `savingsCents` | `long` | Để dành E của chi an toàn (bằng `safeSpend.savingCents`). |
+| `budgetLimitCents` | `long` | Phần ngân sách tổng giữ lại khi ngân sách tổng (trừ B+C+D) nhỏ hơn F = A − B − C − D − E: `safeSpend.freeCents − safeSpend.poolCents`. 0 khi không có ngân sách tổng nhỏ hơn. |
+
+Bất biến của các thành phần (khi `spendableCents` khác null): `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents == spendableCents`. Màn B5 hiện đúng các dòng này thay cho `spentCents` (chi thô, gồm cả tiền nhà và trả góp đã nằm trong `payablesCents`, nên các dòng cũ không cộng ra số khả dụng).
 
 `livingSpentCents` của spendable = `safeSpend.livingSpentCents + safeSpend.livingSpentTodayCents` (cả tháng tới giờ).
 

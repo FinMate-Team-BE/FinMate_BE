@@ -130,7 +130,10 @@ public class GoalPlanningService : IGoalPlanningService
             safe,
             deductions,
             safe.LivingSpentCents + safe.LivingSpentTodayCents,
-            safe.IncomeSource);
+            safe.IncomeSource,
+            deductions,
+            safe.SavingCents,
+            safe.FreeCents - safe.PoolCents);
     }
 
     public async Task<GoalFeasibilityDto?> PreviewFeasibilityAsync(

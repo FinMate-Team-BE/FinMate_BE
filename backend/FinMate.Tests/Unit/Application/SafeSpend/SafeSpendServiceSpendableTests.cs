@@ -109,6 +109,38 @@ public partial class SafeSpendServiceTests
         spendable.SpendableCents.Should().Be(4_700_000, "14 − 5 (để dành) − 4 − 0,3 triệu");
     }
 
+    // Review PR #62 P2-7: màn B5 hiện các thành phần của số khả dụng; chúng phải cộng đúng ra số đó, không còn "chi thô" (gồm tiền nhà) cạnh số đã lọc.
+    [Fact]
+    public async Task TheSpendableComponentsAddUpToTheSpendable()
+    {
+        ExampleC(new DateOnly(2026, 12, 20));
+        _rows.Add(Paid(2_000_000, _today, Lender));
+        _rows.Add(Spend(300_000, _today));
+        (_rawDebitsToday, _rawDebitsMonth) = (2_300_000, 12_300_000);
+        _methods.Add(new UserMethodDto(
+            Guid.NewGuid(), new MethodDto("rule_80_20", "80/20", "", "primary", "available_to_spend", "", [], []), "Primary", "survey",
+            new Dictionary<string, long>(), new Dictionary<string, long> { ["saving_pct"] = 20 }, DateTimeOffset.UtcNow));
+
+        var s = await Planning().GetSpendableAsync(_userId);
+
+        (s.IncomeCents, s.PayablesCents, s.SavingsCents, s.BudgetLimitCents, s.LivingSpentCents).Should().Be(((long?)25_000_000, 11_000_000L, 5_000_000L, 0L, 4_300_000L));
+        (s.IncomeCents - s.PayablesCents - s.SavingsCents - s.BudgetLimitCents - s.LivingSpentCents).Should().Be(s.SpendableCents).And.Be(4_700_000);
+    }
+
+    [Fact]
+    public async Task ATotalBudgetBelowTheFreeMoney_ShowsAsItsOwnComponent_SoTheSumStillHolds()
+    {
+        ExampleC(new DateOnly(2026, 12, 20));
+        _rows.Add(Spend(300_000, _today));
+        // Ngân sách tổng 20 triệu gồm cả nợ và cố định (11 triệu): còn 9 triệu, nhỏ hơn F = 14 triệu, nên 5 triệu bị ngân sách giữ lại.
+        _budgets.Add(new Budget { Id = Guid.NewGuid(), UserId = _userId, PeriodType = BudgetPeriodType.Monthly, LimitCents = 20_000_000 });
+
+        var s = await Planning().GetSpendableAsync(_userId);
+
+        s.BudgetLimitCents.Should().Be(5_000_000);
+        (s.IncomeCents - s.PayablesCents - s.SavingsCents - s.BudgetLimitCents - s.LivingSpentCents).Should().Be(s.SpendableCents).And.Be(4_700_000);
+    }
+
     [Fact]
     public async Task SpendableCarriesWhereTheIncomeCameFrom()
     {
