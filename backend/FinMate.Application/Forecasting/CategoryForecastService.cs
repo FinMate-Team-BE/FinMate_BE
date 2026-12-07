@@ -108,7 +108,8 @@ public class CategoryForecastService : ICategoryForecastService
         var excluded = await _anomalies.GetNotNormalTransactionIdsAsync(userId, ct);
         var budgets = await _budgets.GetListForUserAsync(userId, ct);
         var limits = budgets.Where(b => b.CategoryId is not null).ToDictionary(b => b.CategoryId!.Value, b => b.LimitCents);
-        var result = CategoryForecastCalculator.Compute(history, excluded, limits, today, target, rules);
+        var parentOf = _categoryScope is null ? null : await _categoryScope.ParentMapAsync(userId, ct);
+        var result = CategoryForecastCalculator.Compute(history, excluded, limits, today, target, rules, parentOf);
 
         var names = (await _categories.GetListForUserAsync(userId, ct)).ToDictionary(c => c.Id, c => c.Name);
         var items = result.Items.Select(i => ToDto(i, names)).ToList();

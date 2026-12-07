@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
@@ -70,6 +71,7 @@ public class PurchaseCheckService : IPurchaseCheckService
     private readonly IGoalPlanningService _goals;
     private readonly IUserRepository _users;
     private readonly ICategoryRepository _categories;
+    private readonly ICategoryScope? _categoryScope;
     private readonly ISystemConfigProvider _config;
     private readonly ListenerHealth.IDataCoverageService? _coverage;   // null: không gắn độ phủ (test cũ)
     private readonly Func<DateTimeOffset> _now;
@@ -87,9 +89,11 @@ public class PurchaseCheckService : IPurchaseCheckService
         ISystemConfigProvider config,
         ListenerHealth.IDataCoverageService? coverage = null,
         SafeSpend.ISafeSpendService? safeSpend = null,
-        ILogger<PurchaseCheckService>? logger = null)
+        ILogger<PurchaseCheckService>? logger = null,
+        ICategoryScope? categoryScope = null)
         : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage, safeSpend, logger)
     {
+        _categoryScope = categoryScope;
     }
 
     internal PurchaseCheckService(
@@ -254,8 +258,9 @@ public class PurchaseCheckService : IPurchaseCheckService
         var budgets = await _budgets.GetAsync(command.UserId, ct);
         var categoryId = command.CategoryId
             ?? (string.IsNullOrWhiteSpace(command.CategorySlug) ? null : (await _categories.GetVisibleSystemBySlugAsync(command.UserId, command.CategorySlug.Trim(), ct))?.Id);
-        var match = (categoryId is { } id ? budgets.FirstOrDefault(b => b.CategoryId == id) : null)
-            ?? budgets.FirstOrDefault(b => b.CategoryId is null);
+        var match = MatchBudget(budgets, categoryId is { } id
+            ? _categoryScope is null ? [id] : await _categoryScope.WithParentAsync(command.UserId, id, ct)
+            : [], b => b.CategoryId);
         if (match is null)
         {
             return unknown;
@@ -330,4 +335,13 @@ public class PurchaseCheckService : IPurchaseCheckService
            || (e.RecurringItemId is { } id && manual.Contains(id))
             ? PurchaseSources.UserEntered
             : PurchaseSources.Confirmed;
+
+    /// <summary>
+    /// Phase 109 (R3): ngân sách để so một món mua — của chính danh mục, không có thì của danh mục cha (<paramref name="categoryIds"/> theo thứ tự
+    /// <see cref="ICategoryScope.WithParentAsync"/>), cuối cùng là ngân sách tổng. Một id (cờ tắt) = như cũ.
+    /// </summary>
+    internal static T? MatchBudget<T>(IReadOnlyList<T> budgets, IReadOnlyList<Guid> categoryIds, Func<T, Guid?> categoryOf)
+        where T : class
+        => categoryIds.Select(id => budgets.FirstOrDefault(b => categoryOf(b) == id)).FirstOrDefault(b => b is not null)
+            ?? budgets.FirstOrDefault(b => categoryOf(b) is null);
 }

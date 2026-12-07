@@ -16,6 +16,10 @@ public static class CategoryScope
     public static IReadOnlyList<Guid> WithParent(Guid id, IReadOnlyDictionary<Guid, Guid> parentOf)
         => parentOf.TryGetValue(id, out var parent) ? [id, parent] : [id];
 
+    /// <summary>Danh mục <paramref name="categoryId"/> có thuộc phạm vi <paramref name="scopeId"/> không: chính nó, hoặc là con của nó.</summary>
+    public static bool Covers(Guid scopeId, Guid? categoryId, IReadOnlyDictionary<Guid, Guid> parentOf)
+        => categoryId is { } id && (id == scopeId || (parentOf.TryGetValue(id, out var parent) && parent == scopeId));
+
     /// <summary>Danh mục nhận số của <paramref name="id"/> khi gom theo cha.</summary>
     public static Guid Root(Guid id, IReadOnlyDictionary<Guid, Guid> parentOf)
         => parentOf.TryGetValue(id, out var parent) ? parent : id;

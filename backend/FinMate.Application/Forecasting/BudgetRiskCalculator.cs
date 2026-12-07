@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Domain.Enums;
 
 namespace FinMate.Application.Forecasting;
@@ -58,12 +59,14 @@ public static class BudgetRiskCalculator
         IReadOnlyDictionary<Guid, Guid?> itemCategories,
         DateOnly today,
         ForecastRules rules,
-        int minElapsedDays)
+        int minElapsedDays,
+        IReadOnlyDictionary<Guid, Guid>? parentOf = null)
     {
+        parentOf ??= EmptyTree;
         var flexible = history
             .Where(t => t.Type == TransactionType.Debit
                         && !t.ExcludedFromForecast
-                        && InScope(budget, t.CategoryId)
+                        && InScope(budget, t.CategoryId, parentOf)
                         && !RecurringMatcher.MatchesAny(t, activeItems, rules))
             .ToList();
 
@@ -73,7 +76,7 @@ public static class BudgetRiskCalculator
 
         var recurringAhead = -upcomingRecurring
             .Where(e => e.AmountCents < 0 && e.Date > today && e.Date <= budget.PeriodEnd
-                        && e.RecurringItemId is { } id && InScope(budget, itemCategories.GetValueOrDefault(id)))
+                        && e.RecurringItemId is { } id && InScope(budget, itemCategories.GetValueOrDefault(id), parentOf))
             .Sum(e => e.AmountCents);
 
         var projected = budget.SpentCents + (long)Math.Round(dailyRate * futureDays) + recurringAhead;
@@ -96,7 +99,11 @@ public static class BudgetRiskCalculator
     public static bool ShouldWarn(BudgetForecastDto forecast, int minDaysRemaining)
         => forecast.Status == BudgetRiskStatus.AtRisk && forecast.DaysRemaining >= minDaysRemaining;
 
-    private static bool InScope(BudgetRiskInput budget, Guid? categoryId) => budget.CategoryId is null || budget.CategoryId == categoryId;
+    private static readonly IReadOnlyDictionary<Guid, Guid> EmptyTree = new Dictionary<Guid, Guid>();
+
+    /// <summary>Phase 109 (R8): ngân sách theo danh mục cha gồm cả chi ở con. Cây rỗng (cờ tắt) = khớp đúng danh mục như cũ.</summary>
+    private static bool InScope(BudgetRiskInput budget, Guid? categoryId, IReadOnlyDictionary<Guid, Guid> parentOf)
+        => budget.CategoryId is not { } scope || scope == categoryId || CategoryScope.Covers(scope, categoryId, parentOf);
 
     private static (double Rate, string Basis) DailyRate(
         IReadOnlyList<ForecastTransaction> flexible, DateOnly periodStart, DateOnly today, int elapsed, int minElapsedDays, int historyDays)
