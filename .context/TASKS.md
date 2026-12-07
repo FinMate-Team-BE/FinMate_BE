@@ -15,6 +15,44 @@
 [-] Skipped    — bỏ qua có lý do (ghi rõ lý do)
 ```
 
+## Unit Test Report — Function101–167 (2026-12-07)
+
+- [x] Đã đọc checklist, rà code và hoàn thiện 67 function còn lại trên branch `unittestfunction`; checklist đạt 167/167. Giữ hướng dẫn tiếng Anh đúng bốn mục Condition, Confirm, Result, Test code location; người dùng tự điền Excel.
+- [x] Đợt mới: 360 ca, 360 Passed (231 C#, 121 Python, 8 Dart). Tổng 167 function: 1.257 ca report, 1.256 Passed và 1 Failed; thêm một test BCrypt hỗ trợ (1.258 native results). Lệnh `./runtest` đối chiếu toàn catalog; `-Scope last-sixty-seven` chọn riêng đợt này. Không đổi production logic.
+- [x] Bổ sung test trong Unit/Application theo nghiệp vụ nhóm, dự báo, QR, subscription, support và data requests; bổ sung Python deadline/OCR/STT trong thư mục test dịch vụ tương ứng. Function146 chạy harness ở backend/FinMate.Tests/Unit/MobileContracts và gọi parser Dart gốc bên mobile, không sửa code mobile. Sửa tên lớp Function128 thành PatternMatcher cho khớp khai báo.
+- [x] Tách Net và MinimalTransfers thành các test độc lập; gộp dữ liệu parse số tiền 75.000 trùng, tái dùng kết quả parse lời chào, chuyển ca decode âm thanh hỏng về unit suite STT. Xác nhận không dùng chung native selector giữa hai UTCID; giữ cả case bắt exception và case trả về kết quả bất thường theo dữ liệu đã chạy.
+- [x] `runtest` giữ TRX gốc C#, JUnit và phase events pytest, JSONL gốc Dart; kiểm tra thiếu/trùng/skipped/unmapped, vị trí test, SHA nguồn/fixture và defect ID. Đã kiểm tra đủ 167 Markdown với 5,456 dấu O Condition và đối chiếu Confirm của 67 function mới; 16 kiểm tra bằng chứng đạt. Bằng chứng: artifacts/unit-test-report/20261207T041014826Z-276e57/
+- [x] Giữ UT-LOAN-001 ở Function100.UTCID05 là F; full run FAILED/exit 1 phản ánh lỗi thực tế. Quy tắc lãi chưa được sửa. Kiểm chứng API STT sau khi gộp test: 5 Passed; có một DeprecationWarning từ Starlette/AnyIO hiện có, không thay dependency để che warning.
+
+## Unit Test Report — Function51–100 (2026-12-07)
+
+- [x] Đọc checklist trước, hoàn thiện Function51–100 trên branch `unittestfunction`; checklist đạt 100/167 function. Mỗi mục đã rà vị trí unit test, ca trùng, dữ liệu/assertion và kết quả. Hướng dẫn giữ đúng bốn mục Condition, Confirm, Result, Test code location; người dùng tự điền Excel.
+- [x] Bổ sung test trực tiếp cho cancel saving goal, feasibility, survey signals, net flow, daily cash-flow boundaries, recurring matcher/transitions/settlement và loan interest; bổ sung milestone/zero contribution, zero score, unknown method, draft loan eligibility và giới hạn lịch. Tách các ca khác kết quả; gộp các setup trùng và giữ assertion. Di chuyển test tính lãi thuần từ LoanServiceTests sang LoanInterestTests trong Unit/Application/Loans.
+- [x] Đợt mới có 354 ca: 353 Passed, 1 Failed. Tổng Function1–100: 897 ca report, 896 Passed và 1 Failed; thêm 1 test hỗ trợ BCrypt (898 native results). `./runtest -Scope first-hundred` chạy đủ 10 batch, giữ FAILED/exit 1 và đủ bằng chứng; `next-fifty` chọn Function51–100. Không đổi production logic.
+- [x] Ghi nhận UT-LOAN-001 tại Function100.UTCID05: gốc 100 VND, lãi 1%/năm, 365 ngày, kỳ vọng 1 nhưng thực tế 0. Giữ assertion và F/Defect ID trong guide; lỗi mở tại docs/unit-test-report/defects.md và defects.json. Chưa sửa hành vi tiền tệ theo AGENTS.md mục 5; hoàn thiện report không đồng nghĩa mọi test Passed.
+- [x] Đã đối chiếu 100 Markdown, 897 UTCID và 4.200 dấu O Condition với catalog/kết quả; 15 kiểm tra chứng cứ đạt, gồm defect ID không đăng ký, nguồn/fixture stale, thiếu/trùng/skipped/unmapped và giữ nguyên Failed. Đã xác nhận dữ liệu 50 function trước được giữ nguyên, không có test method dùng chung giữa hai function. Bằng chứng: artifacts/unit-test-report/20261207T004359851Z-e53818/.
+- [x] Regression các suite liên quan Function1–100: 1.904 Passed, 1 Failed, 0 Skipped (1.905 tests), đúng UT-LOAN-001. TRX gốc: D:/Capstone/outputs/unittest_function_support/validation/first100-regression.trx; bản sao regression.trx nằm trong artifact.
+- [x] Đã hoàn thiện Function101–167 ở đợt phía trên. Giữ UT-LOAN-001 mở cho đến khi có quyết định sửa và kiểm chứng lại.
+
+## Unit Test Report — Function21–50 (2026-12-07)
+
+- [x] Tạo `D:/Capstone/outputs/unittest_function_guide/checklist.md` đủ 167 function. Đã đánh dấu Function1–50; lần làm tiếp bắt đầu từ Function51. Quy trình đọc checklist trước và chỉ đánh dấu sau review/chạy/đối chiếu/kiểm tra Markdown đã ghi trong AGENTS.md của thư mục hướng dẫn.
+- [x] Bổ sung unit test trực tiếp trong các thư mục `Unit/Application/Transactions`, `Budgets`, `SavingGoals` cho create refund, link/unlink, merge, not-duplicate, convert-to-transfer, threshold validation, create/update/activate goal; bổ sung giới hạn tiền, ownership, trạng thái và biên tháng Việt Nam. Chỉ thay đổi test và công cụ report, không sửa production logic.
+- [x] Gộp các ca/assertion trùng phát hiện: transfer deletion và budget zero effect, transfer creation và persisted shape, transfer pair và survivor selection, confidence cap và score; bỏ ca khác ví đã được xác nhận trong ca manual/bank chính. Tách kiểm tra reversal hợp lệ/không hợp lệ và T1/T2 override thành từng tình huống có đối chiếu rõ ràng.
+- [x] Function21–50 có 285 ca report. Tổng Function1–50: 543 Passed, 0 Failed, 0 Skipped; thêm 1 test hỗ trợ BCrypt (544 native test results). `./runtest -Scope first-fifty` đã đạt; kết quả gốc chia 6 batch để tránh giới hạn độ dài lệnh Windows, giữ nguyên node/kết quả khi tổng hợp TRX và kiểm tra hash nguồn trước/sau chạy.
+- [x] Đã xuất đủ Function1.md–Function50.md theo đúng bốn mục Condition, Confirm, Result, Test code location. 50 file và 2.944 dấu O Condition khớp dữ liệu/UTCID/kết quả; 14 kiểm tra chứng cứ đạt. Bằng chứng: `artifacts/unit-test-report/20261206T235004856Z-f02155/`.
+- [x] Regression các suite Auth, FinancialAccounts, Categories, Notifications, Transactions, Budgets, SavingGoals và domain consent: 1.105 Passed, 0 Failed, 0 Skipped. TRX: `D:/Capstone/outputs/unittest_function_support/validation/first50-regression.trx`.
+- [x] Đã tiếp tục Function51–100 trong đợt phía trên; Function101–167 đã hoàn thiện ở đợt phía trên. Các mục chưa hoàn thiện giữ unchecked; không suy ra coverage toàn hệ thống từ số function đã lập report.
+
+## Unit Test Report — Function1–20 (2026-12-07)
+
+- [x] Trên branch `unittestfunction`, kiểm tra/bổ sung test trong `backend/FinMate.Tests` cho 20 function đầu tiên. Gộp các ca trùng phát hiện; hợp nhất register/login vào các suite chính, chuyển test thuần domain consent sang `Unit/Domain`. Bổ sung handler tests cho verify email, change/reset password, delete account, adjust balance và các biên số tiền. Không đổi production logic; người lập tự điền Excel.
+- [x] Đối chiếu 258 UTCID với input, assertion và kết quả chạy thật: Function1–20 lần lượt có 14, 10, 8, 8, 16, 9, 6, 13, 15, 8, 3, 17, 15, 8, 3, 3, 16, 41, 18, 27 ca; tất cả Passed. Một test hỗ trợ dummy BCrypt hash nằm ngoài tổng report (259 test được runner chạy). Phân loại N/A/B theo guideline: giới hạn hợp lệ là B, ngoài giới hạn là A.
+- [x] `./runtest -Scope first-twenty` chạy thành công; `./runtest -Function 1` chạy riêng đúng 14 ca. Mặc định `./runtest` giữ INCOMPLETE vì 147/167 function chưa đăng ký ca. Kiểm tra source/fixture SHA-256, mapping một ca → một kết quả TRX, trùng mục đích/dữ liệu, vị trí unit test và runtime fixture identity trước khi xuất report.
+- [x] Xuất 20 hướng dẫn tiếng Anh tại `D:/Capstone/outputs/unittest_function_guide/Function1.md` … `Function20.md`. Quy định trình bày tại `AGENTS.md` trong cùng thư mục và được trỏ từ AGENTS.md của repo: chỉ Condition, Confirm, Result và Test code location; mỗi field một hàng, các value chung một ô, nhãn ngắn có giải thích và ma trận O. Metadata, ngày chạy và mapping chi tiết giữ trong artifacts. Chạy lại 259 test đạt; kiểm tra cả 20 file về nhóm field, 1.575 dấu O Condition, số xác nhận, kết quả và đường dẫn code. Bằng chứng: `artifacts/unit-test-report/20261206T211846821Z-6d046e/`.
+- [x] Regression các unit suite Auth, FinancialAccounts, Categories, Notifications, Transactions và domain consent: 906 Passed, 0 Failed, 0 Skipped. TRX đã chuyển tới `D:/Capstone/outputs/unittest_function_support/validation/first20-regression.trx`. 13 kiểm tra chứng cứ đạt; dữ liệu, đường dẫn code và kết quả khớp TRX. Script phụ và kiểm tra trình bày đặt ngoài thư mục hướng dẫn tại `D:/Capstone/outputs/unittest_function_support/`.
+- [x] Đã tiếp tục Function21–50 theo đợt phía trên. Function51–167 tiếp tục theo checklist và PLAN; các function chưa kiểm chứng giữ PENDING.
+
 ---
 
 ## Phase 0 — Project Setup

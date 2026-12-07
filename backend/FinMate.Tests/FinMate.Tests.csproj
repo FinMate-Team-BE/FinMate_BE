@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Fixtures/UnitReport/report-cases.json" LogicalName="FinMate.Tests.UnitReport.Cases.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FinMate.API\FinMate.API.csproj" />
     <ProjectReference Include="..\FinMate.Application\FinMate.Application.csproj" />
     <ProjectReference Include="..\FinMate.Backtest\FinMate.Backtest.csproj" />

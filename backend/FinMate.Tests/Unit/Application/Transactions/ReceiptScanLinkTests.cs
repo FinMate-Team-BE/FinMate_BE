@@ -67,7 +67,6 @@ public class ReceiptScanLinkTests
     }
 
     [Theory]
-    [InlineData(TransactionSource.Manual)]
     [InlineData(TransactionSource.Voice)]
     public async Task OnlyReceiptTransactionsAreLinked(TransactionSource source)
     {
@@ -117,7 +116,6 @@ public class ReceiptScanLinkTests
 
     [Theory]
     [InlineData("household")]
-    [InlineData(null)]
     public async Task UnsplitScan_LinksUnderTheScansOwnSlugIgnoringGroupAndCategory(string? group)
     {
         _scans.Setup(r => r.IsSplitAsync(_scanId, _userId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
@@ -149,17 +147,9 @@ public class ReceiptScanLinkTests
         LinkWasCalledWith(created.Transaction.Id, "household", Times.Once());
     }
 
-    [Fact]
-    public async Task MissingReceiptGroup_FallsBackToTransactionCategory()
-    {
-        var created = await _handler.HandleAsync(Command(TransactionSource.Receipt, _scanId, group: null));
-
-        LinkWasCalledWith(created.Transaction.Id, "food", Times.Once());
-    }
 
     [Theory]
     [InlineData("   ")]
-    [InlineData("")]
     public async Task BlankReceiptGroup_FallsBack(string group)
     {
         var created = await _handler.HandleAsync(Command(TransactionSource.Receipt, _scanId, group: group));

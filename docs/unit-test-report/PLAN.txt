@@ -1,0 +1,70 @@
+KE HOACH HOAN THIEN UNIT TEST REPORT
+
+Nguoi dung tu cap nhat Excel. Moi noi dung de dien vao report phai truy vet duoc
+den test code, du lieu cua ca, assertion va ket qua thuc thi cua cung phien ban.
+
+Quy trinh moi dot:
+0. Doc checklist.md truoc. Yeu cau lam tiep thi bat dau tu function chua danh dau
+   dau tien, tru khi nguoi dung chi dinh pham vi khac.
+1. Chot ham, quy tac nghiep vu va cac chuyen trang thai/thuat toan can kiem tra.
+2. Kiem tra test hien co, gop ca trung muc dich va kiem tra vi tri thu muc;
+   viet bo sung trong backend/FinMate.Tests khi can. Khong tao repo test rieng.
+3. Doi chieu tung bo du lieu va assertion; gan ma FunctionN.UTCIDxx duy nhat.
+4. Phan loai N/A/B theo guideline. Khong phan loai tu dong theo ten test.
+5. Chay runtest, kiem tra TRX, SHA-256 va moi quan he ca -> test -> ket qua.
+6. Doc AGENTS.md trong D:/Capstone/outputs/unittest_function_guide truoc khi tao
+   FunctionN.md: moi field mot hang, values chung mot o, nhan ngan co giai thich;
+   chi Condition, Confirm, Result, Test code location va cac ma tran O can thiet.
+   Nguoi dung lay huong dan de tu dien sheet theo template.
+7. Kiem tra LOC, norm TC/KLOC, so TC con thieu va cong thuc tong hop trong Excel.
+8. Chi danh dau hoan thanh trong checklist.md sau khi code, ket qua chay, doi
+   chieu va Markdown da duoc kiem tra. Cap nhat tong so function hoan thanh.
+
+Da hoan thanh huong dan va doi chieu: Function1-167 (167/167)
+  Function1: dang ky, bao gom gioi han input va cac du lieu bat thuong.
+  Function2: dang nhap, bao gom dieu kien xac minh email va validation.
+  Function3: dang nhap/lien ket Google, bao gom thu hoi phien sau commit.
+  Function4: refresh token, rotation race va reuse revocation.
+  Function5: unit test truc tiep reset password, OTP outcomes, password rules,
+             verification timestamp, session revocation va cache failure.
+  Function6-12: change password, verify email, delete account, accept/withdraw
+               consent va issue/verify OTP.
+  Function13-20: create account, adjust balance, delete account/category,
+                analyze notification va create/confirm/update transaction.
+  Function21-50: delete/transfer/refund/link/merge/duplicate transactions,
+                receipt algorithms, budget handlers/alerts/recompute,
+                create/update/activate saving goals.
+  Moi ca duoc dang ky phai thuc thi va duoc doi chieu truoc khi dien P/F.
+  Lenh: .\runtest -Scope first-fifty; rieng dot 21-50: -Scope next-thirty;
+        tung ham: .\runtest -Function N.
+
+Dot cuoi da hoan thanh, theo catalog da thong nhat:
+  Function101: LoanReminderSchedule.For.
+  Function102-119: tai chinh nhom.
+  Function120-148: AI, OCR, STT va QR; can runner dung framework tuong ung.
+  Function149-167: cac luong van hanh, subscription va yeu cau du lieu.
+
+Phai ra soat lai ten ham/overload va pham vi khi bat dau tung dot. Catalog 167
+dong la pham vi da liet ke, khong tu dong chung minh da bao phu toan bo code.
+Ham chua duoc dang ky ca thuc thi giu PENDING. Khong dung test tich hop de
+gan ket qua unit test cua mot handler neu khong co doi chieu dung pham vi.
+
+Dieu kien dong mot dot:
+  - Khong co ca thieu, trung selector, skipped hay dung fixture khac phien ban.
+  - Assertion kiem tra dung moi Confirmation du kien ghi vao sheet.
+  - Loi test duoc giu F va theo doi, khong doi thanh P bang cach sua report.
+  - File Excel duoc nguoi dung dien va kiem tra rieng theo template.
+
+Dieu kien dong report:
+  - Toan bo ham thuoc pham vi duoc chot da co ca, code va bang chung.
+  - Chay mot lenh runtest tao lai duoc doi chieu cho toan bo pham vi.
+  - So lieu cac sheet va bang tong hop Excel khop voi bang chung duoc chon.
+
+Dot Function51-100: 354 ca report, 353 P va 1 F. UT-LOAN-001 o Function100
+la loi lam tron lai (1 VND ky vong, 0 VND thuc te). Giu assertion va F;
+khong tu sua hanh vi tien te khi chua co quyet dinh cua nguoi dung.
+Lenh doi chieu 100 function: .\runtest -Scope first-hundred.
+Chi dot moi: .\runtest -Scope next-fifty. Checklist da hoan thanh 167/167; xem khuyet diem mo UT-LOAN-001.
+
+Dot Function101-167: 360 ca Passed. Tong 167 function: 1257 ca, 1256 P va 1 F.
+Lenh doi chieu: .\runtest (C#, Python, Dart); dot cuoi: -Scope last-sixty-seven.

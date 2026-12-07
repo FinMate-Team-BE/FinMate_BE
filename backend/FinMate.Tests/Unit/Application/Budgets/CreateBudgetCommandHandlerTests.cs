@@ -6,6 +6,8 @@ using FinMate.Domain.Enums;
 using FluentAssertions;
 using Moq;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Budgets;
 
@@ -16,15 +18,39 @@ public class CreateBudgetCommandHandlerTests
     private readonly Mock<ITransactionRepository> _transactionRepository = new();
     private readonly Mock<ICacheService> _cache = new();
     private readonly CreateBudgetCommandHandler _handler;
+    private readonly ITestOutputHelper _output;
 
-    public CreateBudgetCommandHandlerTests()
+    public CreateBudgetCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _handler = new CreateBudgetCommandHandler(
             _budgetRepository.Object,
             _categoryRepository.Object,
             _transactionRepository.Object,
             _cache.Object,
             new CreateBudgetCommandValidator());
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function38", typeof(CreateBudgetCommandHandlerTests).FullName!);
+
+    [Theory, MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId); data.Record(_output);
+        long limit = data.Input.GetProperty("limitCents").GetInt64();
+        Guid user = Guid.NewGuid();
+        Func<Task> act = () => _handler.HandleAsync(new CreateBudgetCommand(user, null, limit));
+        if (data.ExpectedString("outcome") == "Success")
+        {
+            var result = await _handler.HandleAsync(new CreateBudgetCommand(user, null, limit));
+            result.LimitCents.Should().Be(limit);
+            _budgetRepository.Verify(r => r.AddAsync(It.Is<Budget>(b => b.LimitCents == limit), It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            await TransactionHandlerReportContext.AssertErrorAsync(act, data);
+            _budgetRepository.Verify(r => r.AddAsync(It.IsAny<Budget>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 
     [Fact]

@@ -1,0 +1,7 @@
+[
+  {
+    "functionId": "Function2",
+    "testName": "FinMate.Tests.Unit.Application.Auth.LoginCommandHandlerTests.TheDummyHashIsARealBcryptHashWithTheSameWorkFactor",
+    "reason": "Checks the dummy BCrypt hash constant; it does not call Login.HandleAsync and is excluded from report case totals."
+  }
+]

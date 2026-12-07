@@ -17,10 +17,6 @@ public class ReceiptConfidenceTests
     public void ScoreFollowsTheEvidence(bool amount, bool label, bool merchant, bool date, bool review, double expected)
         => ReceiptConfidence.Compute(amount, label, merchant, date, review).Should().Be(expected);
 
-    [Fact]
-    public void NothingIsEverConfidentEnoughForOneTapConfirmation()
-        => ReceiptConfidence.Compute(true, true, true, true, false).Should().BeLessThan(0.85);
-
     [Theory]
     [InlineData(true, true, true, true, 0.50)]
     [InlineData(true, false, false, false, 0.35)]   // thấp hơn trần xem-lại thì giữ nguyên

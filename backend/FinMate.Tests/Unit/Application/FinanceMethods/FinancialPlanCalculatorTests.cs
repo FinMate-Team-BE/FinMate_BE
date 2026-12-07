@@ -48,6 +48,7 @@ public class FinancialPlanCalculatorTests
         plan.SurplusVnd.Should().Be(4_000_000);
         plan.SaveTargetVnd.Should().Be(2_000_000);
         plan.Warnings.Should().BeEmpty();
+        AssertTotals(plan);
     }
 
     [Fact]
@@ -63,6 +64,7 @@ public class FinancialPlanCalculatorTests
         Line(plan, "shopping").LimitVnd.Should().Be(1_000_000);
         plan.SurplusVnd.Should().Be(4_001_000);
         plan.Warnings.Should().BeEmpty();
+        AssertTotals(plan);
     }
 
     [Fact]
@@ -150,13 +152,16 @@ public class FinancialPlanCalculatorTests
     }
 
     [Theory]
-    [InlineData(1_500_000)]
-    [InlineData(2_500_000)]
     [InlineData(9_999_999)]
     public void TotalsAlwaysAddUpToIncome(long food)
     {
         var plan = FinancialPlanCalculator.Calculate(UnderTheCapInput(food));
 
+        AssertTotals(plan);
+    }
+
+    private static void AssertTotals(FinancialPlan plan)
+    {
         (plan.PlannedSpendVnd + plan.SurplusVnd).Should().Be(plan.IncomeVnd);
         plan.Categories.Sum(c => c.LimitVnd).Should().Be(plan.PlannedSpendVnd);
         plan.Categories.Should().OnlyContain(c => c.LimitVnd % 1_000 == 0);

@@ -139,22 +139,7 @@ public class LoanServiceTests
         _loans.Verify(r => r.SaveAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public void Interest_SimpleDaily_OnOutstandingPrincipal_ReducedByRepayments()
-    {
-        var start = new DateOnly(2026, 1, 1);
-        var loan = new Loan { PrincipalCents = 36_500_000, InterestRatePercentYear = 10, StartDate = start };
 
-        // 100 ngày, chưa trả: 36.5tr × 10% / 365 × 100 = 1.000.000
-        LoanInterest.Accrued(loan, start.AddDays(100)).Should().Be(1_000_000);
-
-        // Trả 18.25tr vào ngày 100: 100 ngày đầu 1.000.000, 100 ngày sau trên gốc còn một nửa = 500.000
-        loan.Repayments.Add(new LoanRepayment { AmountCents = 18_250_000, PaidAt = new DateTimeOffset(2026, 4, 11, 12, 0, 0, TimeSpan.Zero) });
-        LoanInterest.Accrued(loan, new DateOnly(2026, 4, 11).AddDays(100)).Should().Be(1_500_000);
-
-        loan.InterestRatePercentYear = 0;
-        LoanInterest.Accrued(loan, start.AddDays(100)).Should().Be(0);
-    }
 
     // ---- Phase 90, Task 3: dòng giải ngân, tổng lưu sẵn, trạng thái, S2 ----
 
@@ -242,15 +227,7 @@ public class LoanServiceTests
         loan.SettledAt.Should().NotBeNull();
     }
 
-    [Fact]
-    public void Interest_ASecondDisbursement_RaisesTheOutstandingFromItsDate()
-    {
-        var loan = WithEntries(36_500_000, secondPrincipal: 36_500_000);
-        loan.InterestRatePercentYear = 10;
 
-        // 30 ngày trên 36,5tr (10.000/ngày) rồi 30 ngày trên 73tr (20.000/ngày).
-        LoanInterest.Accrued(loan, new DateOnly(2026, 10, 31)).Should().Be(30 * 10_000 + 30 * 20_000);
-    }
 
     // ---- Phase 90, Task 5: S1, gắn giao dịch, xoá dòng, xoá mềm, xoá nợ, gửi lại ----
 

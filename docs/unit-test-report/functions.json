@@ -1,0 +1,2644 @@
+{
+  "schemaVersion": 1,
+  "locConvention": "Physical source lines from the method declaration through the closing brace, including comments and blank lines.",
+  "functions": [
+    {
+      "id": "Function1",
+      "number": 1,
+      "requirement": "User registration",
+      "className": "RegisterCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Register a user and enforce account creation rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/RegisterCommandHandler.cs",
+      "startLine": 34,
+      "endLine": 58,
+      "physicalLoc": 25,
+      "auditNotes": [
+        "Removed the redundant six-character password row; kept the seven-character row. Consolidated registration tests into RegisterCommandHandlerTests.cs. Both forbidden characters are retained as separately specified values."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function2",
+      "number": 2,
+      "requirement": "User login",
+      "className": "LoginCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Accept or reject login based on credentials and account status.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/LoginCommandHandler.cs",
+      "startLine": 44,
+      "endLine": 99,
+      "physicalLoc": 56,
+      "auditNotes": [
+        "Consolidated login tests into LoginCommandHandlerTests.cs. Credential failure, absent hash, absent user, email verification and locking are distinct guards."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function3",
+      "number": 3,
+      "requirement": "Google login",
+      "className": "GoogleLoginCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Authenticate a Google user and apply account linking rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/GoogleLoginCommandHandler.cs",
+      "startLine": 50,
+      "endLine": 82,
+      "physicalLoc": 33,
+      "auditNotes": [
+        "Reviewed the dedicated Google-login tests and the separate post-commit cancellation security invariant; they test different account states and effects."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function4",
+      "number": 4,
+      "requirement": "Token renewal",
+      "className": "RefreshTokenCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Validate and rotate a refresh token.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/RefreshTokenCommandHandler.cs",
+      "startLine": 33,
+      "endLine": 99,
+      "physicalLoc": 67,
+      "auditNotes": [
+        "Reviewed active, unknown, expired, revoked, reused, race-losing and locked-user token states; retained the post-commit cancellation invariant."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function5",
+      "number": 5,
+      "requirement": "Password reset",
+      "className": "ResetPasswordCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Reset a password after verifying the reset request.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ResetPasswordCommandHandler.cs",
+      "startLine": 44,
+      "endLine": 82,
+      "physicalLoc": 39,
+      "auditNotes": [
+        "Reviewed distinct OTP outcomes, individual password constraints, verification state and optional-service failures; no duplicate case was added."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function6",
+      "number": 6,
+      "requirement": "Password change",
+      "className": "ChangePasswordCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Change a password after validating the current credentials.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ChangePasswordCommandHandler.cs",
+      "startLine": 33,
+      "endLine": 64,
+      "physicalLoc": 32,
+      "auditNotes": [
+        "Replaced the single passwordless-account test with one fixture-driven suite covering independent guards, the minimum password length and session revocation."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function7",
+      "number": 7,
+      "requirement": "Email verification",
+      "className": "VerifyEmailCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Verify an email address using an OTP.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/VerifyEmailCommandHandler.cs",
+      "startLine": 22,
+      "endLine": 50,
+      "physicalLoc": 29,
+      "auditNotes": [
+        "Added direct handler unit tests for verification, idempotence, each mapped OTP failure and a user removed after OTP verification."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function8",
+      "number": 8,
+      "requirement": "Account deletion",
+      "className": "DeleteAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Request account deletion according to deletion rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/DeleteAccountCommandHandler.cs",
+      "startLine": 59,
+      "endLine": 120,
+      "physicalLoc": 62,
+      "auditNotes": [
+        "Replaced the mixed multi-act test with isolated fixture cases. Added deletion scheduling, identity alternatives, export/handover guards and post-commit effects."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function9",
+      "number": 9,
+      "requirement": "Consent acceptance",
+      "className": "ConsentCommandHandler",
+      "functionName": "AcceptAsync",
+      "description": "Record consent for the applicable document version.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ConsentCommandHandler.cs",
+      "startLine": 34,
+      "endLine": 93,
+      "physicalLoc": 60,
+      "auditNotes": [
+        "Moved pure User consent tests to Unit/Domain/UserConsentTests.cs. Separated accept and withdraw guards; removed the duplicate stale-Terms row in favor of the published-version case."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function10",
+      "number": 10,
+      "requirement": "Consent withdrawal",
+      "className": "ConsentCommandHandler",
+      "functionName": "WithdrawAsync",
+      "description": "Withdraw previously granted consent.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ConsentCommandHandler.cs",
+      "startLine": 95,
+      "endLine": 142,
+      "physicalLoc": 48,
+      "auditNotes": [
+        "Merged training erasure into the training-withdrawal case and no-erasure into AI withdrawal. Added independent optional consent-kind transitions."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function11",
+      "number": 11,
+      "requirement": "OTP issuance",
+      "className": "OtpService",
+      "functionName": "IssueAsync",
+      "description": "Issue an OTP while enforcing cooldown and request limits.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Otp/OtpService.cs",
+      "startLine": 74,
+      "endLine": 95,
+      "physicalLoc": 22,
+      "auditNotes": [
+        "Merged code-format and hashed-storage assertions for the same issuance. A generated code is never compared to a hardcoded supposedly wrong value."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function12",
+      "number": 12,
+      "requirement": "OTP verification",
+      "className": "OtpService",
+      "functionName": "VerifyAsync",
+      "description": "Validate an OTP and enforce expiry and attempt limits.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Auth/Otp/OtpService.cs",
+      "startLine": 100,
+      "endLine": 150,
+      "physicalLoc": 51,
+      "auditNotes": [
+        "Made wrong guesses deterministic, retained distinct failure scopes and races, and tested expiry immediately before and at its limit."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function13",
+      "number": 13,
+      "requirement": "Financial account creation",
+      "className": "CreateFinancialAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Create a financial account according to account rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/CreateFinancialAccountCommandHandler.cs",
+      "startLine": 26,
+      "endLine": 96,
+      "physicalLoc": 71,
+      "auditNotes": [
+        "Reviewed provider-state, provider-shape and validation cases; added focused name and money limits without repeating the same invalid partition."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function14",
+      "number": 14,
+      "requirement": "Balance adjustment",
+      "className": "AdjustBalanceCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Adjust an account balance and record the adjustment.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/AdjustBalanceCommandHandler.cs",
+      "startLine": 31,
+      "endLine": 65,
+      "physicalLoc": 35,
+      "auditNotes": [
+        "Added direct unit tests for signed balance bounds, omitted values, ownership, audit persistence and the optional forecast trigger."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function15",
+      "number": 15,
+      "requirement": "Financial account deletion",
+      "className": "DeleteFinancialAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Delete an account when deletion conditions are satisfied.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/DeleteFinancialAccountCommandHandler.cs",
+      "startLine": 19,
+      "endLine": 36,
+      "physicalLoc": 18,
+      "auditNotes": [
+        "Reviewed the three independent branches: account not found, existing transactions, and successful soft deletion."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function16",
+      "number": 16,
+      "requirement": "Category deletion",
+      "className": "DeleteCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Enforce category ownership and deletion restrictions.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Categories/Commands/DeleteCategoryCommandHandler.cs",
+      "startLine": 17,
+      "endLine": 34,
+      "physicalLoc": 18,
+      "auditNotes": [
+        "Reviewed the three independent branches: category not owned, existing transactions, and successful soft deletion."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function17",
+      "number": 17,
+      "requirement": "Bank notification processing",
+      "className": "AnalyzeNotificationCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Process a bank notification and determine its financial effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Notifications/Commands/AnalyzeNotificationCommandHandler.cs",
+      "startLine": 88,
+      "endLine": 206,
+      "physicalLoc": 119,
+      "auditNotes": [
+        "Merged ignored-package and replay consent checks into their corresponding cases. Merged AI duplicate-hint forwarding into the same draft case. Retained backend-duplicate and transfer outcomes."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function18",
+      "number": 18,
+      "requirement": "Manual transaction creation",
+      "className": "CreateManualTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Create a transaction and apply its financial effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateManualTransactionCommandHandler.cs",
+      "startLine": 85,
+      "endLine": 266,
+      "physicalLoc": 182,
+      "auditNotes": [
+        "Removed duplicate null receipt-group fallback and redundant empty-group sampling. Feature-specific files cover linking, merchant memory, item memory and training labels with different service configurations."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function19",
+      "number": 19,
+      "requirement": "Draft confirmation",
+      "className": "ConfirmTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Confirm a draft transaction and apply its financial effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ConfirmTransactionCommandHandler.cs",
+      "startLine": 73,
+      "endLine": 234,
+      "physicalLoc": 162,
+      "auditNotes": [
+        "Merged duplicate already-confirmed and credit-budget assertions; merged chosen-category budget and AI feedback. Retained categorized versus uncategorized debit cases."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function20",
+      "number": 20,
+      "requirement": "Transaction update",
+      "className": "UpdateTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Update a transaction and recalculate affected financial data.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/UpdateTransactionCommandHandler.cs",
+      "startLine": 86,
+      "endLine": 102,
+      "physicalLoc": 17,
+      "auditNotes": [
+        "Fixed the draft balance test to inspect the actual mocked account. Merged draft-budget and transfer-budget duplicates; removed duplicate merchant-learning setups and added guarded input limits."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/<feature>"
+    },
+    {
+      "id": "Function21",
+      "number": 21,
+      "requirement": "Transaction deletion",
+      "className": "DeleteTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Delete a transaction and reverse its financial effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/DeleteTransactionCommandHandler.cs",
+      "startLine": 52,
+      "endLine": 145,
+      "physicalLoc": 94,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function22",
+      "number": 22,
+      "requirement": "Internal transfer",
+      "className": "CreateTransferCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Transfer money between accounts owned by the same user.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateTransferCommandHandler.cs",
+      "startLine": 43,
+      "endLine": 119,
+      "physicalLoc": 77,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function23",
+      "number": 23,
+      "requirement": "Refund creation",
+      "className": "CreateRefundCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Create a refund while enforcing refundable amount limits.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateRefundCommandHandler.cs",
+      "startLine": 45,
+      "endLine": 59,
+      "physicalLoc": 15,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function24",
+      "number": 24,
+      "requirement": "Transaction relation linking",
+      "className": "RelatedTransactionCommandHandler",
+      "functionName": "HandleAsync(LinkRelatedTransactionCommand, …)",
+      "description": "Link a transaction to an original transaction as a refund or reversal.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/RelatedTransactionCommands.cs",
+      "startLine": 56,
+      "endLine": 88,
+      "physicalLoc": 33,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function25",
+      "number": 25,
+      "requirement": "Transaction relation removal",
+      "className": "RelatedTransactionCommandHandler",
+      "functionName": "HandleAsync(UnlinkRelatedTransactionCommand, …)",
+      "description": "Remove an existing transaction relation and update its effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/RelatedTransactionCommands.cs",
+      "startLine": 90,
+      "endLine": 118,
+      "physicalLoc": 29,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function26",
+      "number": 26,
+      "requirement": "Duplicate detection",
+      "className": "DuplicateMatcher",
+      "functionName": "Match",
+      "description": "Identify potential duplicate transactions.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/DuplicateMatcher.cs",
+      "startLine": 71,
+      "endLine": 129,
+      "physicalLoc": 59,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function27",
+      "number": 27,
+      "requirement": "Merge survivor selection",
+      "className": "MergePolicy",
+      "functionName": "ChooseSurvivor",
+      "description": "Select the transaction retained after a merge.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/MergePolicy.cs",
+      "startLine": 31,
+      "endLine": 57,
+      "physicalLoc": 27,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function28",
+      "number": 28,
+      "requirement": "Merge eligibility",
+      "className": "MergePolicy",
+      "functionName": "EnsureMergeable",
+      "description": "Validate whether two transactions can be merged.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/MergePolicy.cs",
+      "startLine": 60,
+      "endLine": 102,
+      "physicalLoc": 43,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function29",
+      "number": 29,
+      "requirement": "Transaction merge",
+      "className": "MergeTransactionsCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Merge duplicate transactions and recalculate financial effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/MergeTransactionsCommand.cs",
+      "startLine": 100,
+      "endLine": 121,
+      "physicalLoc": 22,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function30",
+      "number": 30,
+      "requirement": "Duplicate dismissal",
+      "className": "NotDuplicateCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Dismiss a suspected duplicate relationship.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/NotDuplicateCommand.cs",
+      "startLine": 33,
+      "endLine": 60,
+      "physicalLoc": 28,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function31",
+      "number": 31,
+      "requirement": "Transfer matching",
+      "className": "TransferMatcher",
+      "functionName": "Suggest",
+      "description": "Identify transactions that may represent an internal transfer.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/TransferMatcher.cs",
+      "startLine": 113,
+      "endLine": 147,
+      "physicalLoc": 35,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function32",
+      "number": 32,
+      "requirement": "Transfer pair conversion",
+      "className": "TransferConversion",
+      "functionName": "Pair",
+      "description": "Determine the conversion of debit and credit transactions into a transfer.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/TransferConversion.cs",
+      "startLine": 31,
+      "endLine": 53,
+      "physicalLoc": 23,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function33",
+      "number": 33,
+      "requirement": "Transfer conversion",
+      "className": "ConvertToTransferCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Convert eligible transactions into an internal transfer.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ConvertToTransferCommand.cs",
+      "startLine": 104,
+      "endLine": 119,
+      "physicalLoc": 16,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function34",
+      "number": 34,
+      "requirement": "Refund eligibility",
+      "className": "RefundPolicy",
+      "functionName": "EnsureLinkable",
+      "description": "Validate whether a transaction can receive a refund or reversal.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/Refunds/RefundPolicy.cs",
+      "startLine": 14,
+      "endLine": 41,
+      "physicalLoc": 28,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function35",
+      "number": 35,
+      "requirement": "Budget spending effect",
+      "className": "TransactionBudgetDelta",
+      "functionName": "Spend(type, amountCents, category, relation, isReversed)",
+      "description": "Calculate how a transaction changes budget spending.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionBudgetDelta.cs",
+      "startLine": 25,
+      "endLine": 43,
+      "physicalLoc": 19,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function36",
+      "number": 36,
+      "requirement": "Receipt splitting",
+      "className": "ReceiptSplitter",
+      "functionName": "Split",
+      "description": "Split receipt items into transaction groups.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/ReceiptSplitter.cs",
+      "startLine": 43,
+      "endLine": 58,
+      "physicalLoc": 16,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function37",
+      "number": 37,
+      "requirement": "Receipt confidence",
+      "className": "ReceiptConfidence",
+      "functionName": "Compute",
+      "description": "Calculate confidence from extracted receipt information.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Transactions/ReceiptConfidence.cs",
+      "startLine": 15,
+      "endLine": 29,
+      "physicalLoc": 15,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Transactions"
+    },
+    {
+      "id": "Function38",
+      "number": 38,
+      "requirement": "Budget creation",
+      "className": "CreateBudgetCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Create a budget while enforcing budget constraints.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/CreateBudgetCommandHandler.cs",
+      "startLine": 33,
+      "endLine": 93,
+      "physicalLoc": 61,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function39",
+      "number": 39,
+      "requirement": "Budget limit update",
+      "className": "UpdateBudgetLimitCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Change a budget limit and update alert eligibility.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/UpdateBudgetLimitCommandHandler.cs",
+      "startLine": 28,
+      "endLine": 61,
+      "physicalLoc": 34,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function40",
+      "number": 40,
+      "requirement": "Budget limit transfer",
+      "className": "TransferBudgetLimitCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Transfer available limits between budgets.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/TransferBudgetLimitCommandHandler.cs",
+      "startLine": 30,
+      "endLine": 62,
+      "physicalLoc": 33,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function41",
+      "number": 41,
+      "requirement": "Alert threshold validation",
+      "className": "AlertThresholds",
+      "functionName": "IsValid",
+      "description": "Validate the permitted range and ordering of T1 and T2.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/AlertThresholds.cs",
+      "startLine": 26,
+      "endLine": 27,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function42",
+      "number": 42,
+      "requirement": "Effective alert thresholds",
+      "className": "AlertThresholds",
+      "functionName": "FromMethod",
+      "description": "Resolve alert thresholds from method defaults and user overrides.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/AlertThresholds.cs",
+      "startLine": 36,
+      "endLine": 64,
+      "physicalLoc": 29,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function43",
+      "number": 43,
+      "requirement": "Budget alert evaluation",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "Evaluate",
+      "description": "Select the highest applicable unsent budget alert.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "startLine": 50,
+      "endLine": 70,
+      "physicalLoc": 21,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function44",
+      "number": 44,
+      "requirement": "Budget alert marking",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "MarkSent",
+      "description": "Mark the reported alert level and lower levels as sent.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "startLine": 79,
+      "endLine": 96,
+      "physicalLoc": 18,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function45",
+      "number": 45,
+      "requirement": "Budget alert reopening",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "ReopenBelow",
+      "description": "Reopen alert levels no longer reached by current spending.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "startLine": 102,
+      "endLine": 111,
+      "physicalLoc": 10,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function46",
+      "number": 46,
+      "requirement": "Budget spending update",
+      "className": "BudgetPeriodService",
+      "functionName": "ApplyDeltaAsync",
+      "description": "Apply a spending change to matching budget periods.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetPeriodService.cs",
+      "startLine": 26,
+      "endLine": 69,
+      "physicalLoc": 44,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function47",
+      "number": 47,
+      "requirement": "Budget spending recalculation",
+      "className": "BudgetPeriodService",
+      "functionName": "RecomputeAsync",
+      "description": "Recalculate budget spending from the applicable transactions.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetPeriodService.cs",
+      "startLine": 71,
+      "endLine": 112,
+      "physicalLoc": 42,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Budgets"
+    },
+    {
+      "id": "Function48",
+      "number": 48,
+      "requirement": "Saving goal creation",
+      "className": "CreateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Create a saving goal according to goal constraints.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/CreateSavingGoalCommandHandler.cs",
+      "startLine": 33,
+      "endLine": 78,
+      "physicalLoc": 46,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function49",
+      "number": 49,
+      "requirement": "Saving goal update",
+      "className": "UpdateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Update a goal while enforcing goal and deadline rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/UpdateSavingGoalCommandHandler.cs",
+      "startLine": 26,
+      "endLine": 69,
+      "physicalLoc": 44,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function50",
+      "number": 50,
+      "requirement": "Saving goal activation",
+      "className": "ActivateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Activate a saving goal from an allowed state.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/ActivateSavingGoalCommandHandler.cs",
+      "startLine": 20,
+      "endLine": 39,
+      "physicalLoc": 20,
+      "auditNotes": [
+        "Reviewed unit-test setup and assertions; each registered UTCID maps to one executed instance."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function51",
+      "number": 51,
+      "requirement": "Saving goal cancellation",
+      "className": "CancelSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Cancel a goal when its current state permits cancellation.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/CancelSavingGoalCommandHandler.cs",
+      "startLine": 17,
+      "endLine": 38,
+      "physicalLoc": 22,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function52",
+      "number": 52,
+      "requirement": "Goal contribution",
+      "className": "ContributeToGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "description": "Record a contribution and update goal progress.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/ContributeToGoalCommandHandler.cs",
+      "startLine": 33,
+      "endLine": 114,
+      "physicalLoc": 82,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function53",
+      "number": 53,
+      "requirement": "Goal feasibility",
+      "className": "GoalFeasibilityCalculator",
+      "functionName": "Compute",
+      "description": "Calculate required contributions and goal feasibility.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SavingGoals/GoalFeasibilityCalculator.cs",
+      "startLine": 33,
+      "endLine": 78,
+      "physicalLoc": 46,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SavingGoals"
+    },
+    {
+      "id": "Function54",
+      "number": 54,
+      "requirement": "Financial plan calculation",
+      "className": "FinancialPlanCalculator",
+      "functionName": "Calculate",
+      "description": "Calculate allocations for a financial plan.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/FinancialPlanCalculator.cs",
+      "startLine": 44,
+      "endLine": 124,
+      "physicalLoc": 81,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function55",
+      "number": 55,
+      "requirement": "Survey signal extraction",
+      "className": "SurveySignals",
+      "functionName": "FromAnswers",
+      "description": "Convert survey answers into recommendation signals.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/SurveyLogic.cs",
+      "startLine": 15,
+      "endLine": 29,
+      "physicalLoc": 15,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function56",
+      "number": 56,
+      "requirement": "Method eligibility filtering",
+      "className": "MethodSelector",
+      "functionName": "Shortlist",
+      "description": "Select methods that satisfy eligibility conditions.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "startLine": 143,
+      "endLine": 147,
+      "physicalLoc": 5,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function57",
+      "number": 57,
+      "requirement": "Method scoring",
+      "className": "MethodSelector",
+      "functionName": "Score",
+      "description": "Calculate a method score from user signals.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "startLine": 150,
+      "endLine": 154,
+      "physicalLoc": 5,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function58",
+      "number": 58,
+      "requirement": "Rule-based method selection",
+      "className": "MethodSelector",
+      "functionName": "SelectByRule",
+      "description": "Select primary and supporting methods using business rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "startLine": 157,
+      "endLine": 189,
+      "physicalLoc": 33,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function59",
+      "number": 59,
+      "requirement": "AI method selection validation",
+      "className": "MethodSelector",
+      "functionName": "FromAiPick",
+      "description": "Validate AI-selected methods against eligible methods.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "startLine": 195,
+      "endLine": 220,
+      "physicalLoc": 26,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function60",
+      "number": 60,
+      "requirement": "Financial method adoption",
+      "className": "UserMethodService",
+      "functionName": "ChooseAsync",
+      "description": "Apply a financial method for a user.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "startLine": 38,
+      "endLine": 107,
+      "physicalLoc": 70,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function61",
+      "number": 61,
+      "requirement": "Method parameter update",
+      "className": "UserMethodService",
+      "functionName": "UpdateParamsAsync",
+      "description": "Validate and update user-editable method parameters.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "startLine": 109,
+      "endLine": 161,
+      "physicalLoc": 53,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function62",
+      "number": 62,
+      "requirement": "Financial method termination",
+      "className": "UserMethodService",
+      "functionName": "EndAsync",
+      "description": "End an active financial method.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "startLine": 163,
+      "endLine": 176,
+      "physicalLoc": 14,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/FinanceMethods"
+    },
+    {
+      "id": "Function63",
+      "number": 63,
+      "requirement": "Net financial flow",
+      "className": "NetFlow",
+      "functionName": "Of",
+      "description": "Determine actual income and spending effects.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Reports/NetFlow.cs",
+      "startLine": 16,
+      "endLine": 25,
+      "physicalLoc": 10,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Reports"
+    },
+    {
+      "id": "Function64",
+      "number": 64,
+      "requirement": "Daily cash flow",
+      "className": "CashFlowCalculator",
+      "functionName": "ByDay",
+      "description": "Aggregate cash flow by day.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "startLine": 46,
+      "endLine": 52,
+      "physicalLoc": 7,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Reports"
+    },
+    {
+      "id": "Function65",
+      "number": 65,
+      "requirement": "Period cash flow",
+      "className": "CashFlowCalculator",
+      "functionName": "Period",
+      "description": "Aggregate cash flow for a reporting period.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "startLine": 57,
+      "endLine": 90,
+      "physicalLoc": 34,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Reports"
+    },
+    {
+      "id": "Function66",
+      "number": 66,
+      "requirement": "Saving rate",
+      "className": "CashFlowCalculator",
+      "functionName": "SavingRatePercent",
+      "description": "Calculate the saving rate from income and spending.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "startLine": 96,
+      "endLine": 97,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Reports"
+    },
+    {
+      "id": "Function67",
+      "number": 67,
+      "requirement": "Monthly spending forecast",
+      "className": "StatisticalSpendingForecaster",
+      "functionName": "ForecastCurrentMonthAsync",
+      "description": "Forecast spending for the current month.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Reports/StatisticalSpendingForecaster.cs",
+      "startLine": 33,
+      "endLine": 103,
+      "physicalLoc": 71,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Reports"
+    },
+    {
+      "id": "Function68",
+      "number": 68,
+      "requirement": "Cash flow projection",
+      "className": "CashflowEngine",
+      "functionName": "Project",
+      "description": "Project future cash flow and account balances.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/CashflowEngine.cs",
+      "startLine": 124,
+      "endLine": 170,
+      "physicalLoc": 47,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function69",
+      "number": 69,
+      "requirement": "Spending baseline",
+      "className": "SpendingBaselineCalculator",
+      "functionName": "Compute",
+      "description": "Estimate baseline spending from historical data.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/SpendingBaseline.cs",
+      "startLine": 51,
+      "endLine": 91,
+      "physicalLoc": 41,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function70",
+      "number": 70,
+      "requirement": "Irregular income baseline",
+      "className": "IrregularIncomeBaselineCalculator",
+      "functionName": "Compute",
+      "description": "Estimate baseline income for irregular earnings.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/IrregularIncomeBaseline.cs",
+      "startLine": 39,
+      "endLine": 71,
+      "physicalLoc": 33,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function71",
+      "number": 71,
+      "requirement": "Spendable amount",
+      "className": "SpendableCalculator",
+      "functionName": "Compute",
+      "description": "Calculate the amount available for spending.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/SpendableCalculator.cs",
+      "startLine": 83,
+      "endLine": 132,
+      "physicalLoc": 50,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function72",
+      "number": 72,
+      "requirement": "Safe spending amount",
+      "className": "SafeSpendCalculator",
+      "functionName": "Calculate",
+      "description": "Calculate spending capacity after essential financial commitments.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SafeSpend/SafeSpendCalculator.cs",
+      "startLine": 27,
+      "endLine": 51,
+      "physicalLoc": 25,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SafeSpend"
+    },
+    {
+      "id": "Function73",
+      "number": 73,
+      "requirement": "Repayment matching",
+      "className": "RepaymentMatcher",
+      "functionName": "Match",
+      "description": "Match installment obligations with recorded loans.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/SafeSpend/RepaymentMatcher.cs",
+      "startLine": 22,
+      "endLine": 43,
+      "physicalLoc": 22,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/SafeSpend"
+    },
+    {
+      "id": "Function74",
+      "number": 74,
+      "requirement": "Budget risk forecast",
+      "className": "BudgetRiskCalculator",
+      "functionName": "Compute",
+      "description": "Calculate the risk of exceeding a budget.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/BudgetRiskCalculator.cs",
+      "startLine": 53,
+      "endLine": 93,
+      "physicalLoc": 41,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function75",
+      "number": 75,
+      "requirement": "Category spending forecast",
+      "className": "CategoryForecastCalculator",
+      "functionName": "Compute",
+      "description": "Forecast spending for individual categories.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/CategoryForecastCalculator.cs",
+      "startLine": 38,
+      "endLine": 76,
+      "physicalLoc": 39,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function76",
+      "number": 76,
+      "requirement": "Goal completion forecast",
+      "className": "GoalForecastCalculator",
+      "functionName": "Compute",
+      "description": "Forecast goal completion based on contribution capacity.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/GoalForecastCalculator.cs",
+      "startLine": 54,
+      "endLine": 81,
+      "physicalLoc": 28,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function77",
+      "number": 77,
+      "requirement": "Forecast accuracy",
+      "className": "ForecastAccuracyCalculator",
+      "functionName": "Compute",
+      "description": "Calculate forecast errors against actual results.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastAccuracy.cs",
+      "startLine": 135,
+      "endLine": 157,
+      "physicalLoc": 23,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function78",
+      "number": 78,
+      "requirement": "Transaction anomaly detection",
+      "className": "AnomalyDetector",
+      "functionName": "Evaluate",
+      "description": "Identify unusual transactions using anomaly rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/AnomalyDetector.cs",
+      "startLine": 36,
+      "endLine": 54,
+      "physicalLoc": 19,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function79",
+      "number": 79,
+      "requirement": "Low balance alert",
+      "className": "LowBalanceRule",
+      "functionName": "Evaluate",
+      "description": "Determine whether a low balance alert is required.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/LowBalanceRule.cs",
+      "startLine": 17,
+      "endLine": 34,
+      "physicalLoc": 18,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function80",
+      "number": 80,
+      "requirement": "Bill reminder",
+      "className": "BillReminderRule",
+      "functionName": "Evaluate",
+      "description": "Identify unpaid bills that require reminders.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/BillReminderRule.cs",
+      "startLine": 25,
+      "endLine": 56,
+      "physicalLoc": 32,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function81",
+      "number": 81,
+      "requirement": "Purchase assessment",
+      "className": "PurchaseVerdict",
+      "functionName": "Evaluate",
+      "description": "Determine whether a proposed purchase is financially suitable.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/PurchaseVerdict.cs",
+      "startLine": 151,
+      "endLine": 189,
+      "physicalLoc": 39,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function82",
+      "number": 82,
+      "requirement": "Quiet hours detection",
+      "className": "QuietHours",
+      "functionName": "Contains",
+      "description": "Determine whether a time falls within quiet hours.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/QuietHours.cs",
+      "startLine": 11,
+      "endLine": 22,
+      "physicalLoc": 12,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function83",
+      "number": 83,
+      "requirement": "Quiet hours rescheduling",
+      "className": "QuietHours",
+      "functionName": "EndAfter",
+      "description": "Calculate when a delayed notification can be sent.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/QuietHours.cs",
+      "startLine": 25,
+      "endLine": 30,
+      "physicalLoc": 6,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function84",
+      "number": 84,
+      "requirement": "Recurring item detection",
+      "className": "RecurringDetector",
+      "functionName": "Detect",
+      "description": "Identify recurring income and expense patterns.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringDetector.cs",
+      "startLine": 31,
+      "endLine": 57,
+      "physicalLoc": 27,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function85",
+      "number": 85,
+      "requirement": "Recurring payment matching",
+      "className": "RecurringMatcher",
+      "functionName": "FindPayment",
+      "description": "Find a transaction matching an expected recurring payment.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringMatcher.cs",
+      "startLine": 19,
+      "endLine": 28,
+      "physicalLoc": 10,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function86",
+      "number": 86,
+      "requirement": "Next recurring date",
+      "className": "RecurringSchedule",
+      "functionName": "Next",
+      "description": "Calculate the next occurrence of a recurring item.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringSchedule.cs",
+      "startLine": 32,
+      "endLine": 38,
+      "physicalLoc": 7,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function87",
+      "number": 87,
+      "requirement": "Recurring occurrence generation",
+      "className": "RecurringSchedule",
+      "functionName": "Occurrences",
+      "description": "Generate recurring occurrences within a date range.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringSchedule.cs",
+      "startLine": 50,
+      "endLine": 51,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function88",
+      "number": 88,
+      "requirement": "Recurring suggestion rejection",
+      "className": "RecurringItemService",
+      "functionName": "RejectAsync",
+      "description": "Reject a suggested recurring item.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "startLine": 224,
+      "endLine": 225,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function89",
+      "number": 89,
+      "requirement": "Recurring item suspension",
+      "className": "RecurringItemService",
+      "functionName": "PauseAsync",
+      "description": "Pause a recurring item from an allowed state.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "startLine": 227,
+      "endLine": 228,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function90",
+      "number": 90,
+      "requirement": "Recurring item resumption",
+      "className": "RecurringItemService",
+      "functionName": "ResumeAsync",
+      "description": "Resume a paused recurring item.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "startLine": 230,
+      "endLine": 231,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function91",
+      "number": 91,
+      "requirement": "Recurring item cancellation",
+      "className": "RecurringItemService",
+      "functionName": "CancelAsync",
+      "description": "Cancel a recurring item according to state rules.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "startLine": 233,
+      "endLine": 250,
+      "physicalLoc": 18,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function92",
+      "number": 92,
+      "requirement": "Installment settlement",
+      "className": "RecurringInstallmentService",
+      "functionName": "SettleAsync",
+      "description": "Settle an installment arrangement.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringInstallmentService.cs",
+      "startLine": 94,
+      "endLine": 136,
+      "physicalLoc": 43,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Forecasting"
+    },
+    {
+      "id": "Function93",
+      "number": 93,
+      "requirement": "Loan transaction direction",
+      "className": "LoanPolicy",
+      "functionName": "TransactionTypeFor",
+      "description": "Determine the transaction direction for a loan entry.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 16,
+      "endLine": 17,
+      "physicalLoc": 2,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function94",
+      "number": 94,
+      "requirement": "Loan transaction eligibility",
+      "className": "LoanPolicy",
+      "functionName": "EnsureEligible",
+      "description": "Validate whether a transaction can be linked to a loan.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 32,
+      "endLine": 38,
+      "physicalLoc": 7,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function95",
+      "number": 95,
+      "requirement": "Repayment allocation",
+      "className": "LoanPolicy",
+      "functionName": "SplitRepayment",
+      "description": "Split a repayment into principal and interest.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 56,
+      "endLine": 86,
+      "physicalLoc": 31,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function96",
+      "number": 96,
+      "requirement": "Loan entry addition",
+      "className": "LoanPolicy",
+      "functionName": "Add",
+      "description": "Add a loan entry and update totals and status.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 89,
+      "endLine": 94,
+      "physicalLoc": 6,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function97",
+      "number": 97,
+      "requirement": "Loan entry removal",
+      "className": "LoanPolicy",
+      "functionName": "Remove",
+      "description": "Remove a loan entry while preserving valid totals.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 100,
+      "endLine": 106,
+      "physicalLoc": 7,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function98",
+      "number": 98,
+      "requirement": "Loan amount adjustment",
+      "className": "LoanPolicy",
+      "functionName": "ChangeAmount",
+      "description": "Change an entry amount and recalculate loan totals.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 109,
+      "endLine": 115,
+      "physicalLoc": 7,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function99",
+      "number": 99,
+      "requirement": "Loan write-off",
+      "className": "LoanPolicy",
+      "functionName": "WriteOff",
+      "description": "Write off a loan when its status permits the operation.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "startLine": 118,
+      "endLine": 132,
+      "physicalLoc": 15,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function100",
+      "number": 100,
+      "requirement": "Accrued loan interest",
+      "className": "LoanInterest",
+      "functionName": "Accrued",
+      "description": "Calculate interest accrued over the applicable period.",
+      "status": "registered",
+      "productionSource": "backend/FinMate.Application/Loans/LoanModels.cs",
+      "startLine": 124,
+      "endLine": 159,
+      "physicalLoc": 36,
+      "auditNotes": [
+        "Reviewed setup, assertions, distinct purposes and unit placement; selector maps to a native test result."
+      ],
+      "testPlacement": "backend/FinMate.Tests/Unit/Application/Loans"
+    },
+    {
+      "id": "Function101",
+      "number": 101,
+      "requirement": "Loan reminder schedule",
+      "className": "LoanReminderSchedule",
+      "functionName": "For",
+      "description": "Determine applicable reminders for a loan.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Loans/LoanReminders.cs",
+      "startLine": 27,
+      "endLine": 42,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function102",
+      "number": 102,
+      "requirement": "Effective group permissions",
+      "className": "GroupPermissions",
+      "functionName": "Effective",
+      "description": "Calculate permissions from role, visibility and overrides.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupPermissions.cs",
+      "startLine": 17,
+      "endLine": 22,
+      "physicalLoc": 6,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function103",
+      "number": 103,
+      "requirement": "Group invitation acceptance",
+      "className": "GroupInvitationService",
+      "functionName": "AcceptAsync",
+      "description": "Accept a group invitation according to invitation rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "startLine": 211,
+      "endLine": 242,
+      "physicalLoc": 32,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function104",
+      "number": 104,
+      "requirement": "Group invitation rejection",
+      "className": "GroupInvitationService",
+      "functionName": "DeclineAsync",
+      "description": "Decline a group invitation.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "startLine": 272,
+      "endLine": 292,
+      "physicalLoc": 21,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function105",
+      "number": 105,
+      "requirement": "Group member removal",
+      "className": "GroupMemberService",
+      "functionName": "RemoveAsync",
+      "description": "Remove a member while enforcing ownership and role restrictions.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "startLine": 100,
+      "endLine": 126,
+      "physicalLoc": 27,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function106",
+      "number": 106,
+      "requirement": "Group departure",
+      "className": "GroupMemberService",
+      "functionName": "LeaveAsync",
+      "description": "Allow a member to leave according to group rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "startLine": 128,
+      "endLine": 149,
+      "physicalLoc": 22,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function107",
+      "number": 107,
+      "requirement": "Group ownership transfer",
+      "className": "GroupMemberService",
+      "functionName": "TransferOwnershipAsync",
+      "description": "Transfer group ownership to an eligible member.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "startLine": 151,
+      "endLine": 168,
+      "physicalLoc": 18,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function108",
+      "number": 108,
+      "requirement": "Group transaction sharing",
+      "className": "GroupTransactionService",
+      "functionName": "ShareAsync",
+      "description": "Share an eligible personal transaction with a group.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupTransactionService.cs",
+      "startLine": 67,
+      "endLine": 91,
+      "physicalLoc": 25,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function109",
+      "number": 109,
+      "requirement": "Group transaction unsharing",
+      "className": "GroupTransactionService",
+      "functionName": "UnshareAsync",
+      "description": "Remove a transaction from group sharing.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupTransactionService.cs",
+      "startLine": 93,
+      "endLine": 107,
+      "physicalLoc": 15,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function110",
+      "number": 110,
+      "requirement": "Group operation approval",
+      "className": "GroupApprovalService",
+      "functionName": "ApproveAsync",
+      "description": "Approve a pending group operation.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "startLine": 165,
+      "endLine": 206,
+      "physicalLoc": 42,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function111",
+      "number": 111,
+      "requirement": "Group operation rejection",
+      "className": "GroupApprovalService",
+      "functionName": "RejectAsync",
+      "description": "Reject a pending group operation.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "startLine": 208,
+      "endLine": 227,
+      "physicalLoc": 20,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function112",
+      "number": 112,
+      "requirement": "Equal bill allocation",
+      "className": "GroupDebtMath",
+      "functionName": "EqualShares",
+      "description": "Split a bill equally and distribute the remainder.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "startLine": 17,
+      "endLine": 23,
+      "physicalLoc": 7,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function113",
+      "number": 113,
+      "requirement": "Net group debt",
+      "className": "GroupDebtMath",
+      "functionName": "Net",
+      "description": "Calculate each member’s net debt position.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "startLine": 29,
+      "endLine": 50,
+      "physicalLoc": 22,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function114",
+      "number": 114,
+      "requirement": "Debt settlement optimization",
+      "className": "GroupDebtMath",
+      "functionName": "MinimalTransfers",
+      "description": "Generate transfers to settle net group debts.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "startLine": 56,
+      "endLine": 80,
+      "physicalLoc": 25,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function115",
+      "number": 115,
+      "requirement": "Group debt settlement",
+      "className": "GroupDebtService",
+      "functionName": "SettleAsync",
+      "description": "Record a settlement according to group debt rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtService.cs",
+      "startLine": 113,
+      "endLine": 181,
+      "physicalLoc": 69,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function116",
+      "number": 116,
+      "requirement": "Group fund balance update",
+      "className": "GroupFundMath",
+      "functionName": "Apply",
+      "description": "Apply a signed amount to a group fund balance.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundMath.cs",
+      "startLine": 21,
+      "endLine": 33,
+      "physicalLoc": 13,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function117",
+      "number": 117,
+      "requirement": "Group fund source conversion",
+      "className": "GroupFundSourceConverter",
+      "functionName": "ConvertAsync",
+      "description": "Convert an eligible personal transaction into a group fund entry.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundSourceConverter.cs",
+      "startLine": 60,
+      "endLine": 88,
+      "physicalLoc": 29,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function118",
+      "number": 118,
+      "requirement": "Group fund source restoration",
+      "className": "GroupFundSourceConverter",
+      "functionName": "RestoreAsync",
+      "description": "Restore a transaction previously converted into a fund entry.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundSourceConverter.cs",
+      "startLine": 90,
+      "endLine": 99,
+      "physicalLoc": 10,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function119",
+      "number": 119,
+      "requirement": "Group goal contribution",
+      "className": "GroupGoalService",
+      "functionName": "ContributeAsync",
+      "description": "Record a contribution toward a group saving goal.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Groups/GroupGoalService.cs",
+      "startLine": 162,
+      "endLine": 172,
+      "physicalLoc": 11,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function120",
+      "number": 120,
+      "requirement": "Chat transaction parsing",
+      "className": "transaction_parser",
+      "functionName": "parse_chat",
+      "description": "Parse a chat message into financial operations.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/transaction_parser.py",
+      "startLine": 680,
+      "endLine": 684,
+      "physicalLoc": 5,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function121",
+      "number": 121,
+      "requirement": "Goal extraction",
+      "className": "goal_parser",
+      "functionName": "parse_goal",
+      "description": "Extract a saving goal from natural language.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/goal_parser.py",
+      "startLine": 210,
+      "endLine": 239,
+      "physicalLoc": 30,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function122",
+      "number": 122,
+      "requirement": "Goal deadline parsing",
+      "className": "goal_parser",
+      "functionName": "parse_deadline",
+      "description": "Interpret a deadline expressed in natural language.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/goal_parser.py",
+      "startLine": 132,
+      "endLine": 185,
+      "physicalLoc": 54,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function123",
+      "number": 123,
+      "requirement": "Purchase request parsing",
+      "className": "purchase_parser",
+      "functionName": "parse_purchase",
+      "description": "Extract purchase assessment inputs from a message.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/purchase_parser.py",
+      "startLine": 114,
+      "endLine": 150,
+      "physicalLoc": 37,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function124",
+      "number": 124,
+      "requirement": "Category resolution",
+      "className": "category_resolver",
+      "functionName": "resolve",
+      "description": "Resolve a category from transaction text.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/category_resolver.py",
+      "startLine": 172,
+      "endLine": 203,
+      "physicalLoc": 32,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function125",
+      "number": 125,
+      "requirement": "VND amount parsing",
+      "className": "text_utils",
+      "functionName": "parse_vnd_amount",
+      "description": "Convert a monetary expression into a VND amount.",
+      "status": "verified",
+      "productionSource": "ai-service/app/utils/text_utils.py",
+      "startLine": 82,
+      "endLine": 114,
+      "physicalLoc": 33,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function126",
+      "number": 126,
+      "requirement": "Transaction amount selection",
+      "className": "text_utils",
+      "functionName": "select_amounts",
+      "description": "Select transaction and balance amounts from candidates.",
+      "status": "verified",
+      "productionSource": "ai-service/app/utils/text_utils.py",
+      "startLine": 240,
+      "endLine": 275,
+      "physicalLoc": 36,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function127",
+      "number": 127,
+      "requirement": "Number-word parsing",
+      "className": "number_words",
+      "functionName": "parse_number_words",
+      "description": "Convert Vietnamese number words into a numeric value.",
+      "status": "verified",
+      "productionSource": "ai-service/app/utils/number_words.py",
+      "startLine": 291,
+      "endLine": 302,
+      "physicalLoc": 12,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function128",
+      "number": 128,
+      "requirement": "Bank notification matching",
+      "className": "PatternMatcher",
+      "functionName": "match",
+      "description": "Match notification text against provider patterns.",
+      "status": "verified",
+      "productionSource": "ai-service/app/utils/provider_patterns.py",
+      "startLine": 118,
+      "endLine": 134,
+      "physicalLoc": 17,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function129",
+      "number": 129,
+      "requirement": "Receipt item classification",
+      "className": "item_classifier",
+      "functionName": "classify_items",
+      "description": "Assign categories to receipt items.",
+      "status": "verified",
+      "productionSource": "ai-service/app/bill/item_classifier.py",
+      "startLine": 77,
+      "endLine": 168,
+      "physicalLoc": 92,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function130",
+      "number": 130,
+      "requirement": "AI method response validation",
+      "className": "method_picker",
+      "functionName": "parse_and_validate",
+      "description": "Parse and validate an AI financial-method selection.",
+      "status": "verified",
+      "productionSource": "ai-service/app/services/method_picker.py",
+      "startLine": 105,
+      "endLine": 126,
+      "physicalLoc": 22,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function131",
+      "number": 131,
+      "requirement": "Assistant request gating",
+      "className": "agent.gate",
+      "functionName": "evaluate",
+      "description": "Determine whether an assistant request is allowed.",
+      "status": "verified",
+      "productionSource": "ai-service/app/agent/gate.py",
+      "startLine": 98,
+      "endLine": 116,
+      "physicalLoc": 19,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function132",
+      "number": 132,
+      "requirement": "Assistant planning",
+      "className": "agent.planner",
+      "functionName": "make_plan",
+      "description": "Build a tool execution plan for an assistant request.",
+      "status": "verified",
+      "productionSource": "ai-service/app/agent/planner.py",
+      "startLine": 183,
+      "endLine": 231,
+      "physicalLoc": 49,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function133",
+      "number": 133,
+      "requirement": "Assistant response verification",
+      "className": "agent.verifier",
+      "functionName": "verify",
+      "description": "Check generated claims against available evidence.",
+      "status": "verified",
+      "productionSource": "ai-service/app/agent/verifier.py",
+      "startLine": 38,
+      "endLine": 53,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function134",
+      "number": 134,
+      "requirement": "Financial goal simulation",
+      "className": "GoalSimulator",
+      "functionName": "Simulate",
+      "description": "Simulate goal affordability under financial scenarios.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/GoalSimulator.cs",
+      "startLine": 25,
+      "endLine": 71,
+      "physicalLoc": 47,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function135",
+      "number": 135,
+      "requirement": "Financial runway",
+      "className": "Resilience",
+      "functionName": "RunwayMonths",
+      "description": "Calculate how long available funds can sustain expenses.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "startLine": 21,
+      "endLine": 29,
+      "physicalLoc": 9,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function136",
+      "number": 136,
+      "requirement": "Financial stress testing",
+      "className": "Resilience",
+      "functionName": "StressTest",
+      "description": "Evaluate financial capacity under adverse scenarios.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "startLine": 34,
+      "endLine": 47,
+      "physicalLoc": 14,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function137",
+      "number": 137,
+      "requirement": "Financial sensitivity analysis",
+      "className": "Resilience",
+      "functionName": "Sensitivity",
+      "description": "Measure how financial outcomes change with input variations.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "startLine": 53,
+      "endLine": 74,
+      "physicalLoc": 22,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function138",
+      "number": 138,
+      "requirement": "Receipt total selection",
+      "className": "parsing.totals",
+      "functionName": "choose_total",
+      "description": "Select the payable total from OCR candidates.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/totals.py",
+      "startLine": 66,
+      "endLine": 95,
+      "physicalLoc": 30,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function139",
+      "number": 139,
+      "requirement": "Receipt total resolution",
+      "className": "parsing.totals",
+      "functionName": "resolve_total",
+      "description": "Resolve the final receipt total using available evidence.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/totals.py",
+      "startLine": 106,
+      "endLine": 121,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function140",
+      "number": 140,
+      "requirement": "Receipt item extraction",
+      "className": "parsing.items",
+      "functionName": "extract_items",
+      "description": "Extract item names, quantities and amounts.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/items.py",
+      "startLine": 258,
+      "endLine": 380,
+      "physicalLoc": 123,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function141",
+      "number": 141,
+      "requirement": "Receipt amount cross-check",
+      "className": "parsing.extract",
+      "functionName": "items_cross_check",
+      "description": "Compare extracted item amounts with the receipt total.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/extract.py",
+      "startLine": 681,
+      "endLine": 704,
+      "physicalLoc": 24,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function142",
+      "number": 142,
+      "requirement": "Receipt date extraction",
+      "className": "parsing.dates",
+      "functionName": "find_date",
+      "description": "Identify the transaction date from receipt text.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/dates.py",
+      "startLine": 62,
+      "endLine": 78,
+      "physicalLoc": 17,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function143",
+      "number": 143,
+      "requirement": "Receipt privacy filtering",
+      "className": "parsing.privacy",
+      "functionName": "sanitize_lines",
+      "description": "Remove sensitive information from receipt text.",
+      "status": "verified",
+      "productionSource": "ocr-service/parsing/privacy.py",
+      "startLine": 113,
+      "endLine": 133,
+      "physicalLoc": 21,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function144",
+      "number": 144,
+      "requirement": "Audio decoding",
+      "className": "speech",
+      "functionName": "decode_audio",
+      "description": "Decode and normalize audio input.",
+      "status": "verified",
+      "productionSource": "stt-service/speech.py",
+      "startLine": 16,
+      "endLine": 40,
+      "physicalLoc": 25,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function145",
+      "number": 145,
+      "requirement": "Speech recognition",
+      "className": "GipformerEngine",
+      "functionName": "recognize",
+      "description": "Convert audio samples into recognized text.",
+      "status": "verified",
+      "productionSource": "stt-service/speech.py",
+      "startLine": 59,
+      "endLine": 72,
+      "physicalLoc": 14,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function146",
+      "number": 146,
+      "requirement": "VietQR parsing",
+      "className": "vietqr_payload.dart",
+      "functionName": "parseVietQrPayload",
+      "description": "Extract transfer information from a VietQR payload.",
+      "status": "verified",
+      "productionSource": "../FinMate_FE_Mobile/lib/features/qr_transfers/domain/vietqr_payload.dart",
+      "startLine": 80,
+      "endLine": 113,
+      "physicalLoc": 34,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function147",
+      "number": 147,
+      "requirement": "QR transaction matching",
+      "className": "QrTransferLinker",
+      "functionName": "FindMatchAsync",
+      "description": "Find a transaction matching a QR transfer request.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferLinker.cs",
+      "startLine": 52,
+      "endLine": 67,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function148",
+      "number": 148,
+      "requirement": "QR request cancellation",
+      "className": "QrTransferService",
+      "functionName": "CancelAsync",
+      "description": "Cancel a QR request when its status permits cancellation.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferService.cs",
+      "startLine": 162,
+      "endLine": 179,
+      "physicalLoc": 18,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function149",
+      "number": 149,
+      "requirement": "Configuration submission",
+      "className": "ForecastConfigDraftService",
+      "functionName": "SubmitAsync",
+      "description": "Submit a configuration draft for approval.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "startLine": 121,
+      "endLine": 148,
+      "physicalLoc": 28,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function150",
+      "number": 150,
+      "requirement": "Configuration approval",
+      "className": "ForecastConfigDraftService",
+      "functionName": "ApproveAsync",
+      "description": "Approve a submitted configuration draft.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Decisions.cs",
+      "startLine": 12,
+      "endLine": 48,
+      "physicalLoc": 37,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function151",
+      "number": 151,
+      "requirement": "Configuration rejection",
+      "className": "ForecastConfigDraftService",
+      "functionName": "RejectAsync",
+      "description": "Reject a submitted configuration draft.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Decisions.cs",
+      "startLine": 51,
+      "endLine": 63,
+      "physicalLoc": 13,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function152",
+      "number": 152,
+      "requirement": "Configuration withdrawal",
+      "className": "ForecastConfigDraftService",
+      "functionName": "WithdrawAsync",
+      "description": "Withdraw a submitted configuration draft.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "startLine": 159,
+      "endLine": 160,
+      "physicalLoc": 2,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function153",
+      "number": 153,
+      "requirement": "Configuration cancellation",
+      "className": "ForecastConfigDraftService",
+      "functionName": "CancelAsync",
+      "description": "Cancel a configuration draft from an allowed state.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "startLine": 162,
+      "endLine": 163,
+      "physicalLoc": 2,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function154",
+      "number": 154,
+      "requirement": "Feature usage reservation",
+      "className": "SubscriptionEntitlementService",
+      "functionName": "ReserveAsync",
+      "description": "Reserve feature usage according to subscription limits.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionEntitlementService.cs",
+      "startLine": 54,
+      "endLine": 79,
+      "physicalLoc": 26,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function155",
+      "number": 155,
+      "requirement": "Feature usage release",
+      "className": "SubscriptionEntitlementService",
+      "functionName": "ReleaseAsync",
+      "description": "Release a previously reserved feature usage.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionEntitlementService.cs",
+      "startLine": 81,
+      "endLine": 82,
+      "physicalLoc": 2,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function156",
+      "number": 156,
+      "requirement": "Subscription payment settlement",
+      "className": "SubscriptionSettlementService",
+      "functionName": "SettleOrderAsync",
+      "description": "Settle an order and apply subscription benefits.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "startLine": 105,
+      "endLine": 137,
+      "physicalLoc": 33,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function157",
+      "number": 157,
+      "requirement": "Subscription order cancellation",
+      "className": "SubscriptionSettlementService",
+      "functionName": "VoidOrderAsync",
+      "description": "Void an order according to payment state rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "startLine": 139,
+      "endLine": 167,
+      "physicalLoc": 29,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function158",
+      "number": 158,
+      "requirement": "Subscription end date",
+      "className": "SubscriptionPeriods",
+      "functionName": "EndOf",
+      "description": "Calculate the end of a subscription cycle.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionPeriods.cs",
+      "startLine": 12,
+      "endLine": 16,
+      "physicalLoc": 5,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function159",
+      "number": 159,
+      "requirement": "Unused subscription period",
+      "className": "SubscriptionPeriods",
+      "functionName": "UnusedOf",
+      "description": "Calculate the unused portion of a subscription period.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionPeriods.cs",
+      "startLine": 34,
+      "endLine": 38,
+      "physicalLoc": 5,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function160",
+      "number": 160,
+      "requirement": "Support ticket closure",
+      "className": "SupportTicketClosing",
+      "functionName": "CloseAsync",
+      "description": "Close a ticket according to ticket state rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "startLine": 335,
+      "endLine": 344,
+      "physicalLoc": 10,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function161",
+      "number": 161,
+      "requirement": "Support ticket escalation",
+      "className": "OpsTicketService",
+      "functionName": "EscalateAsync",
+      "description": "Escalate a support ticket to an appropriate handling level.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "startLine": 262,
+      "endLine": 299,
+      "physicalLoc": 38,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function162",
+      "number": 162,
+      "requirement": "Support data access approval",
+      "className": "SupportAccessService",
+      "functionName": "ApproveAsync",
+      "description": "Approve a support data access request.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "startLine": 138,
+      "endLine": 172,
+      "physicalLoc": 35,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function163",
+      "number": 163,
+      "requirement": "Support data access denial",
+      "className": "SupportAccessService",
+      "functionName": "DenyAsync",
+      "description": "Deny a pending support data access request.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "startLine": 174,
+      "endLine": 188,
+      "physicalLoc": 15,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function164",
+      "number": 164,
+      "requirement": "Support data access revocation",
+      "className": "SupportAccessService",
+      "functionName": "RevokeAsync",
+      "description": "Revoke previously granted support data access.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "startLine": 190,
+      "endLine": 205,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function165",
+      "number": 165,
+      "requirement": "Data request deadline",
+      "className": "LegalDeadlineCalculator",
+      "functionName": "Due(receivedAt, rule, holidays, extraWorkingDays)",
+      "description": "Calculate a deadline using calendar or working-day rules.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/DataRequests/LegalDeadlineCalculator.cs",
+      "startLine": 20,
+      "endLine": 21,
+      "physicalLoc": 2,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function166",
+      "number": 166,
+      "requirement": "Data request completion",
+      "className": "OpsDataRequestService",
+      "functionName": "CompleteAsync",
+      "description": "Complete a personal data request from an allowed state.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "startLine": 222,
+      "endLine": 239,
+      "physicalLoc": 18,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    },
+    {
+      "id": "Function167",
+      "number": 167,
+      "requirement": "Data request rejection",
+      "className": "OpsDataRequestService",
+      "functionName": "RejectAsync",
+      "description": "Reject a personal data request with the required outcome.",
+      "status": "verified",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "startLine": 241,
+      "endLine": 256,
+      "physicalLoc": 16,
+      "testPlacement": "Unit tests; actual native results mapped to report cases."
+    }
+  ]
+}
