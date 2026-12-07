@@ -223,7 +223,9 @@ def is_generic_note(candidate: str | None) -> bool:
     if any(marker is not None and marker.match(text) for marker in (_vocab.debit_start, _vocab.transfer_note)):
         return True
     if text == text.lower():
-        from app.services import category_resolver  # nhập muộn: category_resolver nhập lại module này qua categorizer
+        from app.services import (
+            category_resolver,  # nhập muộn: category_resolver nhập lại module này qua categorizer
+        )
 
         return category_resolver.resolve(text, fuzzy=False).slug is not None
     return False

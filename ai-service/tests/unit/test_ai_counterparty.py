@@ -153,3 +153,21 @@ async def test_ai_timeout_keeps_the_rule_result():
     got = await run("NGUYEN VAN A tra no", FakeLlm(raw=json.dumps({"name": "NGUYEN VAN A"}), delay=0.5), timeout=0.05)
 
     assert got.merchant_name is None
+
+
+async def test_a_health_phrase_is_never_sent():
+    """Review PR #62 P2-3: cùng bộ lọc với bộ phân loại AI (``ai_categorizer.shareable_phrase``): đồ sức khỏe không bao giờ ra ngoài."""
+    llm = answering("NGUYEN VAN A")
+
+    got = await run("Mua thuoc dieu tri HIV cho NGUYEN VAN A", llm)
+
+    assert got.merchant_name is None and llm.prompts == []
+
+
+async def test_money_in_the_note_is_not_sent():
+    llm = answering("NGUYEN VAN A")
+
+    got = await run("NGUYEN VAN A gui 500k tien an", llm)
+
+    assert got.merchant_name == "NGUYEN VAN A"
+    assert len(llm.prompts) == 1 and "500" not in llm.prompts[0].split("CỤM:")[-1]

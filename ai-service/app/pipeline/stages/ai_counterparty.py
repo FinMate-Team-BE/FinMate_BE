@@ -14,9 +14,9 @@ from dataclasses import replace
 
 import structlog
 
-from app.core.anonymizer import anonymize_body
+from app.bill.item_classifier import _strip_money
 from app.core.config import settings
-from app.pipeline.stages.ai_categorizer import _MAX_PHRASE_CHARS, AiDeps, _scrub
+from app.pipeline.stages.ai_categorizer import AiDeps, shareable_phrase
 from app.pipeline.stages.extractor import ExtractionOutcome
 from app.services import notification_vocab
 from app.services.vi_text import fold
@@ -45,9 +45,13 @@ def _name_shaped_run(phrase: str, minimum: int) -> bool:
 
 
 def _phrase(extraction: ExtractionOutcome) -> str | None:
-    if not extraction.description or not extraction.description_is_narrative:
+    """Cùng bộ lọc với bộ phân loại AI (``shareable_phrase``: che, chặn đồ sức khỏe), rồi bỏ mọi từ có chữ số (số tiền "500k", "2tr", mã): tên người không có số."""
+    if not extraction.description_is_narrative:
         return None
-    phrase = _scrub(anonymize_body(extraction.description[:_MAX_PHRASE_CHARS]))
+    phrase = shareable_phrase(extraction.description)
+    if phrase is None:
+        return None
+    phrase = " ".join(token for token in _strip_money(phrase).split() if not any(char.isdigit() for char in token))
     return phrase if any(char.isalpha() for char in phrase) else None
 
 

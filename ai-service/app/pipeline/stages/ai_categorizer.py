@@ -19,7 +19,12 @@ from app.bill.knowledge import BillKnowledge
 from app.core import confidence as table
 from app.core.anonymizer import anonymize_body
 from app.core.category_map import INCOME_SLUG
-from app.core.enums import CATEGORY_SLUGS, FALLBACK_CATEGORY_SLUG, ExtractionMethod, TransactionType
+from app.core.enums import (
+    CATEGORY_SLUGS,
+    FALLBACK_CATEGORY_SLUG,
+    ExtractionMethod,
+    TransactionType,
+)
 from app.pipeline.stages.categorizer import CategorizationOutcome
 from app.pipeline.stages.extractor import ExtractionOutcome
 from app.schemas.bill import ClassifyItemIn
@@ -56,13 +61,21 @@ def _is_unmatched_rule_result(outcome: CategorizationOutcome) -> bool:
     return outcome.category_slug == FALLBACK_CATEGORY_SLUG and outcome.method == ExtractionMethod.RULE
 
 
-def _phrase_to_send(extraction: ExtractionOutcome) -> str | None:
-    if extraction.transaction_type != TransactionType.DEBIT or not extraction.description_is_narrative or not extraction.description:
+def shareable_phrase(description: str | None) -> str | None:
+    """Cụm ghi chú được phép gửi cho AI bên ngoài: đã che (``anonymize_body``, số dài), không rỗng sau khi bỏ số tiền, không phải đồ sức khỏe.
+    MỘT bộ lọc cho mọi lớp AI của thông báo (phân loại và tên đối tác, review PR #62 P2-3); None = không gửi gì."""
+    if not description:
         return None
-    phrase = _scrub(anonymize_body(extraction.description[:_MAX_PHRASE_CHARS]))  # cắt trước khi che: _MONEY_UNIT_RE bậc hai trên dãy số/dấu cách rất dài
+    phrase = _scrub(anonymize_body(description[:_MAX_PHRASE_CHARS]))  # cắt trước khi che: _MONEY_UNIT_RE bậc hai trên dãy số/dấu cách rất dài
     if not any(c.isalpha() for c in _strip_money(phrase)) or resolve(phrase).slug == "health":
         return None  # rỗng sau khi bỏ số tiền, hoặc đồ sức khỏe: không bao giờ gửi ra ngoài
     return phrase
+
+
+def _phrase_to_send(extraction: ExtractionOutcome) -> str | None:
+    if extraction.transaction_type != TransactionType.DEBIT or not extraction.description_is_narrative:
+        return None
+    return shareable_phrase(extraction.description)
 
 
 async def categorize_with_ai(
