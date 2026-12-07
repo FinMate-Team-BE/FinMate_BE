@@ -2157,8 +2157,8 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
 
 | Mục | Mức | Kết quả | Commit |
 |---|---|---|---|
-| P1-1 tên đối tác ngân hàng chỉ có ND | P1 | Sửa | `70f86c2f` |
-| P2-2 QR: thông báo đồng bộ muộn mất lần quét tự huỷ | P2 | Sửa | `c6e45837` |
+| P1-1 tên đối tác ngân hàng chỉ có ND | P1 | Sửa (lượt 2: chỉ danh sách ghi chú chung, bỏ luật đoán) | `70f86c2f`, `d1c98776` |
+| P2-2 QR: thông báo đồng bộ muộn mất lần quét tự huỷ | P2 | Sửa; P2-2b test lượt 2; P2-2a, P2-2c ghi nhận | `c6e45837`, `fb5f0f03` |
 | P2-3 lớp Gemini tìm tên đối tác không lọc như bộ phân loại | P2 | Sửa | `9daaefd5` |
 | P2-4 ops/admin đổi được `Kind` danh mục hệ thống | P2 | Sửa | `165c9ac1` |
 | P2-5 cờ `categoryHierarchy` không áp cho danh mục người dùng | P2 (có từ trước) | Ghi nhận | — |
@@ -2167,9 +2167,14 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
 | P2-8 ghép chuyển ví hai ngân hàng chặt hơn | P2 | Ghi nhận (giữ quyết định của Tuấn) | — |
 | P2-9 thiếu test | P2 | Test đỏ trước cho từng mục trên | — |
 
-- [x] **P1-1 tên đối tác (`70f86c2f`).** Lớp có bằng chứng của Tuấn (`counterparty_from_note`) chạy trước; không ra tên thì lùi về `_merchant_from_description` như `main`, **trừ khi** ND là ghi chú chung (`notification_vocab.is_generic_note`). ND là ghi chú chung khi: rỗng; có chữ số; quá 6 từ; chứa cụm trả nợ (`debt_repayment_markers`: "tra no", "trả nợ", "tra tien muon", "hoan tien muon"…) hay cụm trả nợ yếu (`debt_repayment_weak_markers`: "tra lai tien", "gui tra"…); bắt đầu bằng động từ chi (`debit_verbs`: "chi", "tra", "mua", "an", "gui", "dong", "nap", "rut", "di"…); cả cụm là câu chuyển tiền (`merchant_prefixes`, `counterparty_suffixes`, thêm "ck", "ck tien", "chuyen", "gui tien", "nhan tien"); hoặc viết thường toàn bộ và từ vựng chung đọc ra là một khoản chi ("tien com", "an trua"). Nguồn ghi `counterparty_source = description`. Hồi quy corpus `ai-service/data/corpus` (`test_corpus_counterparty.py`, sàn đo trên `main` @ `37831583`), số thông báo có tên / số tên đúng nhãn:
+- [x] **P1-1 tên đối tác (`70f86c2f`, đơn giản hoá ở lượt 2 `d1c98776`).** Lớp có bằng chứng của Tuấn (`counterparty_from_note`) chạy trước; không ra tên thì lùi về `_merchant_from_description` y như `main`, **trừ khi toàn bộ ND** (bỏ dấu, chữ thường, gộp khoảng trắng, bỏ dấu câu hai đầu) nằm trọn trong `notification_vocab.GENERIC_NOTES`:
+  - trả nợ, mượn: `tra no`, `tra tien no`, `tra tien muon`, `tra lai tien`, `gui tra`, `gui tra tien`, `hoan tien muon`, `muon tien`, `cho muon`;
+  - ăn uống: `tien com`, `an com`, `an trua`, `an sang`, `an toi`, `tien an`, `tien an trua`, `an uong`, `cafe`, `ca phe`;
+  - chuyển tiền chung: `chuyen tien`, `chuyen khoan`, `ck`, `ck tien`, `chuyen`, `gui tien`, `nhan tien`, `chuyen tien nhanh`, `chuyen khoan nhanh`, `thanh toan`.
 
-  | Ngân hàng | main | PR #62 trước sửa | sau sửa | có nhãn |
+  Lượt 1 đoán thêm (có chữ số, quá 6 từ, bắt đầu bằng động từ chi, chứa cụm trả nợ) nên vẫn làm mất tên `main` đọc được ("AN KHANG", "DONG A BANK", "NAP TIEN VIETTEL", "TRA LUONG CONG TY ABC", "CONG TY ABC TRA LUONG THANG 11"…); lượt 2 bỏ hết các luật đó. Test `test_corpus_counterparty.py`: bảng của reviewer ra **đúng chuỗi như `main`** ở VCB, VNPay, MB (đỏ trước: 54 ca), `tra no` / `tien com` / `TIEN COM` / `chuyen tien` ra None. Hồi quy corpus `ai-service/data/corpus` (sàn đo trên `main` @ `37831583`), số thông báo có tên / số tên đúng nhãn:
+
+  | Ngân hàng | main | PR #62 trước sửa | sau lượt 2 | có nhãn |
   |---|---|---|---|---|
   | manual_entry | 8/8 | 8/8 | 8/8 | 15 |
   | mb_bank | 32/31 | 25/24 | 32/31 | 34 |
@@ -2178,12 +2183,16 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
   | vnpay | 26/22 | 0/0 | 26/22 | 26 |
   | zalopay | 34/33 | 34/33 | 34/33 | 34 |
 
-  VCB, VNPay và MB hồi phục 67 thông báo có tên, khác `main` 0 thông báo. Các ca Tuấn sửa ("tra no", "0982815244_Mua com", "tien com"…) vẫn ra None. Backend `NotificationRecurringCounterpartyTests`: thông báo VCB `ND CONG TY ABC TRA LUONG THANG` và hoá đơn nước khớp khoản định kỳ cũ theo `CounterpartyKey`, không vào chi sinh hoạt, spendable không đổi; test đặc tả kèm theo cho thấy không có tên thì hoá đơn bị trừ hai lần. **Giới hạn:** ghi chú gõ chữ in ("TIEN COM") vẫn thành tên, như `main`.
-- [x] **P2-2 QR (`c6e45837`).** Tự huỷ vì quá cửa sổ ghi `qr_transfer_intents.expired_at` (migration `AddQrTransferIntentExpiredAt`, một cột null). Khớp nhận `Pending` hoặc `Cancelled` có `expired_at`, vẫn theo cửa sổ quanh lúc quét, và xoá `expired_at` khi khớp. Người dùng huỷ thì xoá `expired_at`, nên lần quét nhầm không bao giờ khớp. Test: quét 10:00, thông báo 10:05 đồng bộ 10:50 sau khi GET đã huỷ lúc 10:40 → khớp (đỏ trước); lần người dùng huỷ → không khớp. Vẫn không có concurrency token: GET huỷ và thông báo khớp cùng lúc thì dòng thắng sau cùng quyết định, nhưng cả hai trạng thái giờ đều khớp được.
+  Trùng `main` ở từng thông báo (0 khác). Backend `NotificationRecurringCounterpartyTests`: thông báo VCB `ND CONG TY ABC TRA LUONG THANG` và hoá đơn nước khớp khoản định kỳ cũ theo `CounterpartyKey`, không vào chi sinh hoạt, spendable không đổi; test đặc tả kèm theo cho thấy không có tên thì hoá đơn bị trừ hai lần.
+- [x] **P2-2 QR (`c6e45837`).** Tự huỷ vì quá cửa sổ ghi `qr_transfer_intents.expired_at` (migration `AddQrTransferIntentExpiredAt`, một cột null). Khớp nhận `Pending` hoặc `Cancelled` có `expired_at`, vẫn theo cửa sổ quanh lúc quét, và xoá `expired_at` khi khớp. Người dùng huỷ thì xoá `expired_at`, nên lần quét nhầm không bao giờ khớp. Test: quét 10:00, thông báo 10:05 đồng bộ 10:50 sau khi GET đã huỷ lúc 10:40 → khớp (đỏ trước); lần người dùng huỷ → không khớp. Vẫn không có concurrency token: GET huỷ và thông báo khớp cùng lúc thì dòng thắng sau cùng quyết định, nhưng cả hai trạng thái giờ đều khớp được. Lượt 2 (`P2-2b`): người dùng huỷ một lần quét đã tự huỷ thì xoá `expired_at`, thông báo đồng bộ muộn không khớp nữa (test đỏ khi bỏ nhánh này).
 - [x] **P2-3 (`9daaefd5`).** `ai_categorizer.shareable_phrase` là bộ lọc chung của mọi lớp AI thông báo (che dữ liệu, chặn cụm sức khỏe, phải còn chữ sau khi bỏ số tiền). Lớp tìm tên đối tác dùng nó rồi bỏ mọi từ có chữ số ("500k", "2tr"). Test: cụm sức khỏe → không gửi; số tiền không có trong cụm gửi.
 - [x] **P2-4 (`165c9ac1`).** Loại (`Kind`) của danh mục hệ thống đã có không đổi được ở admin lẫn ops (422 `ADMIN_IMMUTABLE_FIELD`), như trước PR; gửi lại đúng loại hiện tại vẫn 200, loại chỉ chọn lúc tạo. Test: Staff `PATCH /ops/catalog/categories/{food}` `{kind:"income"}` → 422 (đỏ trước), Admin cũng vậy.
 - [x] **P2-6 (`65bc4902`).** `upgrade_for_seed` chỉ điền kỳ vọng theo pattern mới cho mẫu đi kèm dòng seed (cùng câu) và mẫu chưa có kỳ vọng; mẫu khác giữ nguyên, nên v4 đọc sai mẫu người vận hành đã khẳng định thì cổng chặn, bản draft ở lại, bản cũ vẫn chạy. Lần khởi động sau không tự thử lại; cách xử lý trong `docs/ops-runbook.md`. Test trên Postgres: chặn và ở lại nháp (đỏ trước), mẫu `{}` được điền.
 - [x] **P2-7 (`adb737bf`).** `/me/spendable` thêm `payablesCents` (B+C+D, bằng `deductionsCents`), `savingsCents` (E), `budgetLimitCents` (F − pool khi ngân sách tổng nhỏ hơn F); `livingSpentCents` đã là chi sinh hoạt tháng gồm hôm nay. Bất biến `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents = spendableCents`. `budgetLimitCents` là thêm so với yêu cầu: không có nó thì trần ngân sách tổng làm tổng lệch. Bàn giao mobile có bảng B5 theo các trường này.
 - [ ] **Giới hạn đã biết từ review, chưa sửa:**
   - **P2-5 (có từ trước PR):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
+  - **Ghi chú chung có thêm chữ vẫn ra tên, như `main`:** "TRA NO THANG 11", "0982815244_Mua com" (VietinBank, ca Tuấn từng sửa; test đổi thành ra tên như `main`), "mua com". Muốn chặn thì thêm cụm nguyên văn vào `GENERIC_NOTES`, không thêm luật đoán.
+  - **P2-6 (nit):** mẫu kiểm tra có **cùng câu** với `sample_text` của dòng seed luôn nhận kỳ vọng của pattern mới khi nâng cấp, kể cả khi người vận hành đã sửa tay kỳ vọng của câu đó. Muốn giữ kỳ vọng sửa tay thì thêm mẫu đó dưới một câu khác.
+  - **P2-2a:** lần quét bị tự huỷ **trước** migration `AddQrTransferIntentExpiredAt` có `expired_at` null, nên như lần người dùng huỷ: thông báo đồng bộ muộn không khớp lại. Không backfill vì không phân biệt được hai loại huỷ cũ; chỉ ảnh hưởng các lần quét trong cửa sổ khớp quanh lúc deploy.
+  - **P2-2c (có từ trước PR):** cửa sổ khớp so `ScannedAt` (giờ server) với thời điểm thông báo do điện thoại gửi; đồng hồ điện thoại lệch quá `ClockSkewMinutes` thì không khớp hoặc khớp nhầm lần quét khác cùng số tiền.
   - **P2-8:** `TransferMatcher.cs:187`. Nạp ví (hai bên "nạp tiền") và rút ví (bên kia nhắc MoMo qua `providerAliases`) vẫn ghép. Chuyển chính chủ giữa hai ngân hàng mà chỉ bên trừ ghi "CK chinh chu", bên cộng ghi "TEN chuyen tien" không còn ghép thành cặp, chỉ còn gợi ý một chiều. Giữ theo quyết định đã chốt ở trên.
