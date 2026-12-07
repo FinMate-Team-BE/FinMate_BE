@@ -169,9 +169,11 @@ public class QrTransferService : IQrTransferService
             throw new ConflictException(QrErrorCodes.AlreadyMatched, "Lần quét này đã khớp với một giao dịch thật nên không hủy được.");
         }
 
-        if (intent.Status == QrTransferStatus.Pending)
+        // Người dùng huỷ (kể cả lần đã tự huỷ vì quá giờ): bỏ ExpiredAt để thông báo đồng bộ muộn không bao giờ khớp lần quét nhầm.
+        if (intent.Status == QrTransferStatus.Pending || intent.ExpiredAt is not null)
         {
             intent.Status = QrTransferStatus.Cancelled;
+            intent.ExpiredAt = null;
             await _repository.UpdateIntentAsync(intent, ct);
         }
 
