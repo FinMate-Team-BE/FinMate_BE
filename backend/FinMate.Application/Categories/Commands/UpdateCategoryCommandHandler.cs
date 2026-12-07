@@ -1,3 +1,4 @@
+using FinMate.Domain.Entities;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
@@ -10,8 +11,11 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
     private readonly ICategoryRepository _categoryRepository;
     private readonly IValidator<UpdateCategoryCommand> _validator;
 
-    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IValidator<UpdateCategoryCommand> validator)
+    private readonly ISystemConfigProvider? _config;
+
+    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IValidator<UpdateCategoryCommand> validator, ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _validator = validator;
     }
@@ -40,9 +44,17 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
             category.Kind = command.Kind;
         }
 
+        var hierarchy = await CategoryRules.HierarchyEnabledAsync(_config, ct);
         if (command.ParentCategoryId is { } parentId)
         {
-            category.ParentCategoryId = parentId == Guid.Empty ? null : await CategoryRules.ResolveParentAsync(_categoryRepository, parentId, ct);
+            category.ParentCategoryId = parentId == Guid.Empty ? null : (await CategoryRules.ResolveParentAsync(_categoryRepository, parentId, hierarchy, ct))!.Id;
+        }
+
+        // R2: loại mới hoặc cha mới vẫn phải khớp loại của cha. Cờ tắt thì như trước (không đặt được cha mới; dữ liệu cũ không bị chặn).
+        if (hierarchy && category.ParentCategoryId is { } currentParent && (command.Kind is not null || command.ParentCategoryId is not null)
+            && await _categoryRepository.GetByIdAsync(currentParent, ct) is { } parent)
+        {
+            CategoryRules.EnsureSameKind(parent, category.Kind);
         }
 
         if (command.SuggestedBudgetCents is { } budget)

@@ -12,8 +12,11 @@ public class CreateCategoryCommandHandler : ICreateCategoryCommandHandler
     private readonly ICategoryRepository _categoryRepository;
     private readonly IValidator<CreateCategoryCommand> _validator;
 
-    public CreateCategoryCommandHandler(ICategoryRepository categoryRepository, IValidator<CreateCategoryCommand> validator)
+    private readonly ISystemConfigProvider? _config;
+
+    public CreateCategoryCommandHandler(ICategoryRepository categoryRepository, IValidator<CreateCategoryCommand> validator, ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _validator = validator;
     }
@@ -30,7 +33,13 @@ public class CreateCategoryCommandHandler : ICreateCategoryCommandHandler
                 "Bạn đã có danh mục khác trùng tên.");
         }
 
-        var parentId = await CategoryRules.ResolveParentAsync(_categoryRepository, command.ParentCategoryId, ct);
+        var parent = await CategoryRules.ResolveParentAsync(
+            _categoryRepository, command.ParentCategoryId, await CategoryRules.HierarchyEnabledAsync(_config, ct), ct);
+        var kind = command.Kind ?? parent?.Kind ?? Category.KindExpense;   // con không nói loại thì theo cha
+        if (parent is not null)
+        {
+            CategoryRules.EnsureSameKind(parent, kind);
+        }
 
         var now = DateTimeOffset.UtcNow;
         var category = new Category
@@ -40,8 +49,8 @@ public class CreateCategoryCommandHandler : ICreateCategoryCommandHandler
             Slug = slug,
             IconName = command.IconName,
             Color = CategoryRules.NormalizeColor(command.Color),
-            Kind = command.Kind ?? Category.KindExpense,
-            ParentCategoryId = parentId,
+            Kind = kind,
+            ParentCategoryId = parent?.Id,
             SuggestedBudgetCents = command.SuggestedBudgetCents is > 0 ? command.SuggestedBudgetCents : null,
             IsFavorite = command.IsFavorite,
             IsSystem = false,
