@@ -175,8 +175,10 @@ async def test_allow_ai_names_the_counterparty_before_categorizing(pipe, monkeyp
     assert len(gemini.prompts) == 1 and "1,000,000" not in gemini.prompts[0] and "4,915,000" not in gemini.prompts[0]
 
 
-async def test_by_default_the_counterparty_is_not_asked_of_gemini_even_with_ai_consent(pipe):
-    """Phase 108: mặc định tắt, nên chỉ có cách trích có bằng chứng; ghi chú không có bằng chứng thì không có tên."""
+async def test_with_the_switch_off_the_counterparty_is_not_asked_of_gemini_even_with_ai_consent(pipe, monkeypatch):
+    """Phase 108: cờ tắt (mặc định trong code) thì chỉ có cách trích có bằng chứng; ghi chú không có bằng chứng thì không có tên.
+    Đặt cờ trong test: compose bật nó từ 2026-12-07, test không được phụ thuộc biến môi trường. Mặc định của code: ``test_it_is_off_by_default``."""
+    monkeypatch.setattr(settings, "notification_ai_counterparty_enabled", False)
     gemini = FakeGeminiWithName(lambda n: "shopping", "NGUYEN VAN A")
 
     got = await pipe.analyze(None, make_request(NAMED_CREDIT, allow_ai=True), deps(gemini))

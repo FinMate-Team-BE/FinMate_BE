@@ -124,6 +124,10 @@ services:
       # Có URL (và OCR_SERVICE_API_KEY trong ai-service/.env) thì /api/v1/ocr đọc hóa đơn qua ocr-service;
       # bỏ dòng này thì quay về Tesseract trong tiến trình ai-service.
       OCR_SERVICE_URL: "http://ocr-service:8000"
+      # Gemini tìm tên đối tác trong nội dung chuyển khoản khi luật không ra tên (Phase 108). Code mặc định tắt; bật ở mọi môi trường chạy bằng compose
+      # (dev và production, vì docker-compose.prod.yml chồng lên file này) theo quyết định của chủ dự án ngày 2026-12-07. Chỉ chạy khi người dùng đồng ý AI.
+      # Điều khoản v5 (docs/legal/legal-draft-v5.md, mục 4(a)) mô tả việc này nhưng CHƯA phát hành và còn chờ pháp lý. Tắt: đổi thành "false" rồi khởi động lại ai-service.
+      NOTIFICATION_AI_COUNTERPARTY_ENABLED: "true"
     volumes:
       # Artifact model do scripts/train.py sinh ra. Mount thay vì COPY vào image: model
       # được promote mà không phải build lại, và model đã train không mất khi rebuild.
