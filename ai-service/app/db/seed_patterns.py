@@ -6,6 +6,10 @@ Idempotent theo ``(package_name, pattern_name)`` và chỉ THÊM, không bao gi�
 đã nằm trong DB có thể đã được người vận hành sửa để khớp template thật của ngân hàng, và
 một lần restart container không được phép cuốn trôi bản sửa đó.
 
+Ngoại lệ có kiểm soát: một dòng mang ``supersedes`` (tên pattern cũ) mà bản active của package còn pattern cũ thì được nâng cấp qua
+``provider_formats.upgrade_for_seed``: bản mới (clone + pattern mới) phải qua cổng kích hoạt, bản cũ được lưu trữ chứ không bị sửa. Đây là cách
+một pattern sửa trong file seed tới được DB production (đọc từ ``kb_provider_formats``), không cần migration dữ liệu.
+
 Cùng vai trò với ``ProviderConfigSeeder`` bên backend, chạy sau khi migration xong.
 """
 
@@ -40,6 +44,9 @@ async def seed(session: AsyncSession) -> int:
     for row in rows:
         key = (row["package_name"], row["pattern_name"])
         if key in existing:
+            continue
+        if await provider_formats.upgrade_for_seed(session, row) is not None:
+            added += 1
             continue
         fmt = await provider_formats.format_for_seed(session, row)
         pattern = await pattern_repo.add(

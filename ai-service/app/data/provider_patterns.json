@@ -155,6 +155,7 @@
     "pattern_name": "vietinbank_v4",
     "transaction_type": null,
     "priority": 4,
+    "supersedes": "vietinbank_v3",
     "regex": "VietinBank:\\s*(?P<occurred_at>\\d{1,2}/\\d{1,2}/\\d{2,4}\\s+\\d{1,2}:\\d{2})\\s*TK:\\s*(?P<account>[\\dx*]+)\\s*GD:\\s*(?P<sign>[-+])(?P<amount>[\\d.,]+)\\s*VND\\s*SDC:\\s*(?P<balance>[\\d.,]+)\\s*VND\\s*ND:\\s*(?:(?:CT\\s+(?:DI|DEN):\\s*(?P<provider_reference>[0-9A-Za-z]+)|(?-i:(?P<provider_reference>(?=[0-9A-Z]*\\d)(?=[0-9A-Z]*[A-Z])[0-9A-Z]{14,24})))\\s+)?(?P<description>.+?)\\s*$",
     "sample_text": "VietinBank:08/10/2026 11:08 TK:107876452515 GD:-5,000 VND SDC:2,860,075 VND ND:CT DI:628111031960 LE XUAN THO Chuyen tien; tai iPay",
     "notes": "v4 (05/12/2026): ND (nội dung) là GHI CHÚ do người chuyển gõ, không phải tên đối tác; v3 bắt cả ND vào group merchant nên ghi chú 'tra no' thành đối tác 'tra no'. v4 đưa ND vào group description (sau mã tham chiếu 'CT DI/DEN:<mã>' hoặc mã dài chữ+số viết hoa); tên đối tác chỉ lấy khi Extractor tìm được bằng chứng (notification_vocab.counterparty_from_note). seed_patterns.py chỉ THÊM theo khoá (package_name, pattern_name), không ghi đè: v3 đã seed vẫn nằm trong DB đang chạy, nên v4 mang priority 4 (< 5 của v3) để được thử trước. v3 không còn trong file seed."
