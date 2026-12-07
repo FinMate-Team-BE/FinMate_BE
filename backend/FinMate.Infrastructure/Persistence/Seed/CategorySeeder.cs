@@ -53,7 +53,11 @@ public static class CategorySeeder
         ("income", "income_temporary", "Thu nhập tạm thời", "volunteer_activism"),
     };
 
-    public static async Task SeedAsync(FinMateDbContext context, CancellationToken ct = default)
+    /// <param name="includeChildren">
+    /// Phase 108: gieo 25 danh mục con mặc định chỉ khi <c>features.categoryHierarchy</c> bật. Đang tắt vì con chưa được cộng vào cha ở ngân sách,
+    /// cảnh báo, kế hoạch, dự báo, bất thường và báo cáo (điều kiện bật lại ở <c>.context/TASKS.md</c> Phase 108). Code giữ nguyên để bật lại không phải viết lại.
+    /// </param>
+    public static async Task SeedAsync(FinMateDbContext context, CancellationToken ct = default, bool includeChildren = false)
     {
         var existingSlugs = await context.Categories
             .Where(c => c.UserId == null)
@@ -83,6 +87,11 @@ public static class CategorySeeder
         }
 
         await context.SaveChangesAsync(ct);
+
+        if (!includeChildren)
+        {
+            return;
+        }
 
         var all = await context.Categories.Where(c => c.UserId == null).ToListAsync(ct);
         foreach (var (parentSlug, slug, name, icon) in Children)

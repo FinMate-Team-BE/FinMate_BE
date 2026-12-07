@@ -1,3 +1,4 @@
+using FinMate.Application.Catalog;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
@@ -11,8 +12,24 @@ namespace FinMate.Application.Admin.Commands;
 internal static class CategoryHierarchy
 {
     /// <summary>"Cho vay / Mượn" có luật riêng (tự quản lý bởi sổ vay và bị loại khỏi chi/thu theo slug), chưa cho gắn con vào.</summary>
-    public static async Task ApplyAsync(ICategoryRepository repository, Category category, Guid? parentId, bool clearParent, string? kind, CancellationToken ct)
+    /// <param name="hierarchyEnabled"><c>features.categoryHierarchy</c> (Phase 108): tắt thì không đặt được danh mục cha; gỡ cha và đổi loại vẫn được.</param>
+    public static async Task ApplyAsync(
+        ICategoryRepository repository, Category category, Guid? parentId, bool clearParent, string? kind, bool hierarchyEnabled, CancellationToken ct)
     {
+        // Danh mục code gọi theo slug (income, loan, other) không đổi loại hay nhóm cha ở BẤT KỲ kênh nào (admin lẫn ops), vì luồng tiền phụ thuộc vào chúng.
+        if (category.Id != Guid.Empty && category.UserId is null && ProtectedCategories.IsProtected(category.Slug)
+            && ((kind is not null && kind != category.Kind) || parentId is not null || clearParent))
+        {
+            throw new BusinessRuleException(ProtectedCategories.ErrorCode, $"Danh mục '{category.Slug}' được hệ thống dùng trực tiếp nên không đổi loại hay nhóm cha.");
+        }
+
+        if (parentId is not null && !hierarchyEnabled)
+        {
+            throw new BusinessRuleException(
+                AdminErrorCodes.CategoryHierarchyDisabled,
+                "Danh mục cha–con đang tắt (features.categoryHierarchy): danh mục con chưa được cộng vào nhóm cha ở ngân sách, kế hoạch, dự báo và báo cáo.");
+        }
+
         if (kind is not null)
         {
             if (kind is not (Category.KindExpense or Category.KindIncome))

@@ -154,8 +154,24 @@ public class OpsCatalogControllerTests : IClassFixture<AuthApiFactory>
         var staff = await AccountAsync(UserRole.Staff);
         var foodId = await SystemCategoryIdAsync("food");
 
-        var child = await DataAsync(await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
-            new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId }));
+        // Phase 108: cờ tắt (mặc định) thì không đặt được danh mục cha.
+        var refused = await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
+            new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId });
+        refused.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await ErrorCodeAsync(refused)).Should().Be("ADMIN_CATEGORY_HIERARCHY_DISABLED");
+
+        await AuthApiFactory.SetFeaturesAsync(_factory, categoryHierarchy: true);
+        JsonElement child;
+        try
+        {
+            child = await DataAsync(await SendAsync(HttpMethod.Post, $"{Root}/categories", staff.Token,
+                new { name = "Trà đá", slug = $"tra_{Guid.NewGuid():N}"[..18], parentCategoryId = foodId }));
+        }
+        finally
+        {
+            await AuthApiFactory.SetFeaturesAsync(_factory, categoryHierarchy: false);
+        }
+
         child.GetProperty("parentCategoryId").GetGuid().Should().Be(foodId);
 
         var moveProtected = await SendAsync(HttpMethod.Patch, $"{Root}/categories/{await SystemCategoryIdAsync("income")}", staff.Token, new { parentCategoryId = foodId });

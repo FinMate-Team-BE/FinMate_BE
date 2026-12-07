@@ -25,6 +25,9 @@ public static class AdminErrorCodes
     /// Chúng là thứ hệ thống khác join vào, đổi là làm hỏng liên kết một cách im lặng.
     /// </summary>
     public const string SystemCategoryHierarchyInvalid = "ADMIN_SYSTEM_CATEGORY_HIERARCHY_INVALID";
+
+    /// <summary>Phase 108: đặt danh mục cha khi <c>features.categoryHierarchy</c> đang tắt.</summary>
+    public const string CategoryHierarchyDisabled = "ADMIN_CATEGORY_HIERARCHY_DISABLED";
     public const string ImmutableField = "ADMIN_IMMUTABLE_FIELD";
 
     public const string ProviderKeyDuplicate = "ADMIN_PROVIDER_KEY_DUPLICATE";

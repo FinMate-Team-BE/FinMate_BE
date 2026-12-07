@@ -969,7 +969,9 @@ public class Program
             {
                 app.Logger.LogWarning("vietqr_banks points at provider_key values that do not exist in provider_configs ({Keys}); those banks will never auto-match notifications.", string.Join(", ", danglingProviderKeys));
             }
-            FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db).GetAwaiter().GetResult();
+            // Phase 108: danh mục con chỉ được gieo khi features.categoryHierarchy bật (mặc định tắt); bật cờ rồi khởi động lại.
+            var categoryHierarchy = scope.ServiceProvider.GetRequiredService<ISystemConfigProvider>().GetAsync().GetAwaiter().GetResult().Document.Features.CategoryHierarchy;
+            FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db, includeChildren: categoryHierarchy).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.SurveySeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.FinanceMethodSeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.GoalTemplateSeeder.SeedAsync(db).GetAwaiter().GetResult();   // SAU FinanceMethodSeeder: bảng nối tham chiếu phương pháp

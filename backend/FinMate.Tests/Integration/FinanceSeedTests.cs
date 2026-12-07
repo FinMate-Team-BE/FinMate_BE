@@ -328,6 +328,27 @@ public class FinanceSeedTests : IClassFixture<ReceiptScanDbFixture>
         links.Select(l => l.MethodId).Should().NotIntersectWith(noGoals);
     }
 
+    // Phase 108: danh mục con nằm sau features.categoryHierarchy (mặc định tắt); code gieo vẫn giữ để bật lại không phải viết lại.
+    [Fact]
+    public async Task CategorySeeder_AddsNoChildrenByDefault_AndTheTwentyFiveChildrenOnlyWhenAskedTo()
+    {
+        await using var db = _fixture.NewContext(_fixture.ConnectionStringFor($"seed_{Guid.NewGuid():N}"));
+        await db.Database.MigrateAsync();
+
+        await CategorySeeder.SeedAsync(db);
+        var system = await db.Categories.AsNoTracking().Where(c => c.UserId == null).ToListAsync();
+        system.Should().HaveCount(12).And.OnlyContain(c => c.ParentCategoryId == null);
+
+        await CategorySeeder.SeedAsync(db, includeChildren: true);
+        await CategorySeeder.SeedAsync(db, includeChildren: true);   // chạy lại không gieo trùng
+        system = await db.Categories.AsNoTracking().Where(c => c.UserId == null).ToListAsync();
+        var byId = system.ToDictionary(c => c.Id);
+        var children = system.Where(c => c.ParentCategoryId != null).ToList();
+        children.Should().HaveCount(25);
+        children.Should().OnlyContain(c => byId[c.ParentCategoryId!.Value].Kind == c.Kind, "con cùng loại với cha");
+        children.Where(c => c.Kind == Category.KindIncome).Should().OnlyContain(c => byId[c.ParentCategoryId!.Value].Slug == "income");
+    }
+
     /// <summary>Khảo sát rút gọn 04/12/2026: DB mới chỉ bật 10 câu; các câu còn lại vẫn có trong DB nhưng tắt (admin bật lại được).</summary>
     [Fact]
     public async Task ANewDatabaseStartsWithTheShortSurvey_AndKeepsTheOtherQuestionsSwitchedOff()

@@ -61,6 +61,12 @@ public sealed record FeatureSettings
     /// <summary>Tự xác nhận nháp từ thông báo ngân hàng khi đủ điều kiện (độ tin cậy trích xuất ≥ 85%, không nghi trùng, không gợi ý hoàn tiền / chuyển ví /
     /// khoản vay). Mặc định TẮT: còn chờ quyết định sản phẩm (spec nói auto-commit, Phase 15 chọn chạm một lần). Tắt thì nháp chờ chạm một lần như trước.</summary>
     public bool NotificationAutoCommit { get; init; }
+
+    /// <summary>Danh mục cha–con của hệ thống (Phase 108). Mặc định TẮT: con chưa được cộng vào cha ở ngân sách, cảnh báo, kế hoạch, dự báo theo danh mục,
+    /// bất thường và báo cáo, và app chưa hiện dạng cây. Tắt thì không gieo 25 danh mục con, API admin/ops từ chối đặt danh mục cha
+    /// (<c>ADMIN_CATEGORY_HIERARCHY_DISABLED</c>) và <c>?groupByParent=</c> bị bỏ qua. Điều kiện bật lại: <c>.context/TASKS.md</c> Phase 108.
+    /// Bật rồi phải khởi động lại backend để seeder gieo danh mục con.</summary>
+    public bool CategoryHierarchy { get; init; }
 }
 
 public sealed record GroupSettings

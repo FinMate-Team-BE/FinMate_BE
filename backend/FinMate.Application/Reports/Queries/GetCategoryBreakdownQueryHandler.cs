@@ -11,12 +11,15 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
     private readonly IReportRepository _reportRepository;
     private readonly IBudgetRepository? _budgets;   // null (test cũ): không có thông tin ngân sách
     private readonly ICategoryRepository? _categories;   // null (test cũ): không gộp được theo nhóm cha
+    private readonly ISystemConfigProvider? _config;      // null (test cũ): danh mục cha–con coi như tắt
 
-    public GetCategoryBreakdownQueryHandler(IReportRepository reportRepository, IBudgetRepository? budgets = null, ICategoryRepository? categories = null)
+    public GetCategoryBreakdownQueryHandler(
+        IReportRepository reportRepository, IBudgetRepository? budgets = null, ICategoryRepository? categories = null, ISystemConfigProvider? config = null)
     {
         _reportRepository = reportRepository;
         _budgets = budgets;
         _categories = categories;
+        _config = config;
     }
 
     public async Task<CategoryBreakdownDto> HandleAsync(GetCategoryBreakdownQuery query, CancellationToken ct = default)
@@ -35,7 +38,9 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         var spend = query.Type == "income"
             ? await _reportRepository.GetCategoryIncomeAsync(query.UserId, monthFirst, monthLast, ct)
             : await _reportRepository.GetCategorySpendAsync(query.UserId, monthFirst, monthLast, ct);
-        var parentOf = query.GroupByParent && _categories is not null
+        // Phase 108: ?groupByParent= vẫn nhận nhưng chỉ có tác dụng khi features.categoryHierarchy bật; tắt thì kết quả như không gửi.
+        var grouping = query.GroupByParent && _config is not null && (await _config.GetAsync(ct)).Document.Features.CategoryHierarchy;
+        var parentOf = grouping && _categories is not null
             ? (await _categories.GetListForUserAsync(query.UserId, true, ct)).ToDictionary(c => c.Id)
             : new Dictionary<Guid, Domain.Entities.Category>();
         spend = RollUp(spend, parentOf);

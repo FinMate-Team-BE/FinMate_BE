@@ -47,7 +47,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
-    public async Task GetList_IncludesTheTwelveSystemParentCategories_AndTheirChildren()
+    public async Task GetList_IncludesTheTwelveSystemCategories_AndNoChildWhileTheHierarchyFlagIsOff()
     {
         var accessToken = await RegisterAndLoginAsync();
 
@@ -55,7 +55,8 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<CategoryListBody>(JsonOptions);
 
-        body!.Data.Count(c => c.IsSystem && c.ParentCategoryId is null).Should().Be(12);  // 11 danh mục chi/thu + "loan" (Cho vay / Mượn); danh mục con có thêm
+        body!.Data.Count(c => c.IsSystem).Should().Be(12);  // 11 danh mục chi/thu + "loan" (Cho vay / Mượn)
+        body.Data.Should().NotContain(c => c.IsSystem && c.ParentCategoryId != null, "Phase 108: danh mục con chỉ được gieo khi features.categoryHierarchy bật");
         body.Data.Select(c => c.Slug).Should().Contain(new[] { "food", "income", "loan", "other" });
     }
 
@@ -104,11 +105,8 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
         var list = await _client.SendAsync(AuthedRequest(HttpMethod.Get, "/api/v1/categories", accessToken));
         var body = await list.Content.ReadFromJsonAsync<FullCategoryListBody>(JsonOptions);
 
-        var income = body!.Data.Single(c => c.IsSystem && c.Slug == "income");
-        income.Kind.Should().Be("income");
-        // Con cùng loại với cha: dưới "income" là thu nhập, còn lại là chi tiêu.
-        body.Data.Where(c => c.IsSystem && c.Slug != "income" && c.ParentCategoryId != income.Id).Should().OnlyContain(c => c.Kind == "expense");
-        body.Data.Where(c => c.IsSystem && c.ParentCategoryId == income.Id).Should().NotBeEmpty().And.OnlyContain(c => c.Kind == "income");
+        body!.Data.Single(c => c.IsSystem && c.Slug == "income").Kind.Should().Be("income");
+        body.Data.Where(c => c.IsSystem && c.Slug != "income").Should().OnlyContain(c => c.Kind == "expense");
     }
 
     [Fact]

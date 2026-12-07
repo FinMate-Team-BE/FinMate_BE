@@ -13,18 +13,24 @@ public class CreateSystemCategoryCommandHandler : ICreateSystemCategoryCommandHa
     private readonly IAuditLogService _auditLogService;
     private readonly IValidator<CreateSystemCategoryCommand> _validator;
     private readonly IAiCategorySyncService _aiCategorySync;
+    private readonly ISystemConfigProvider? _config;   // null (test cũ): danh mục cha–con coi như tắt
 
     public CreateSystemCategoryCommandHandler(
         ICategoryRepository categoryRepository,
         IAuditLogService auditLogService,
         IValidator<CreateSystemCategoryCommand> validator,
-        IAiCategorySyncService aiCategorySync)
+        IAiCategorySyncService aiCategorySync,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _auditLogService = auditLogService;
         _validator = validator;
         _aiCategorySync = aiCategorySync;
     }
+
+    private async Task<bool> HierarchyEnabledAsync(Guid? parentId, CancellationToken ct)
+        => parentId is not null && _config is not null && (await _config.GetAsync(ct)).Document.Features.CategoryHierarchy;
 
     public async Task<AdminCategoryDto> HandleAsync(
         CreateSystemCategoryCommand command, CancellationToken ct = default)
@@ -55,7 +61,8 @@ public class CreateSystemCategoryCommandHandler : ICreateSystemCategoryCommandHa
             UpdatedAt = now,
         };
 
-        await CategoryHierarchy.ApplyAsync(_categoryRepository, category, command.ParentCategoryId, false, command.Kind, ct);
+        await CategoryHierarchy.ApplyAsync(
+            _categoryRepository, category, command.ParentCategoryId, false, command.Kind, await HierarchyEnabledAsync(command.ParentCategoryId, ct), ct);
         await _categoryRepository.AddAsync(category, ct);
 
         await _auditLogService.LogAsync(

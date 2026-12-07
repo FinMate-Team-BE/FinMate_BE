@@ -69,25 +69,34 @@ public class AuthApiFactory : WebApplicationFactory<FinMate.API.Program>, IAsync
     }
 
     /// <summary>Đổi cờ qua API admin, như cách vận hành thật. Cờ không truyền thì giữ nguyên.</summary>
-    public async Task SetFeaturesAsync(bool? groups = null, bool? support = null, bool? subscriptions = null, bool? groupFunds = null)
+    public Task SetFeaturesAsync(bool? groups = null, bool? support = null, bool? subscriptions = null, bool? groupFunds = null, bool? categoryHierarchy = null)
+        => SetFeaturesAsync(this, groups, support, subscriptions, groupFunds, categoryHierarchy);
+
+    /// <summary>
+    /// Như trên nhưng trên một host bất kỳ (kể cả host dựng bằng <c>WithWebHostBuilder</c>): cấu hình hệ thống được nhớ trong bộ nhớ của TỪNG host,
+    /// nên phải lưu qua chính host đang được kiểm thì host đó mới thấy ngay.
+    /// </summary>
+    public static async Task SetFeaturesAsync(
+        WebApplicationFactory<FinMate.API.Program> host, bool? groups = null, bool? support = null, bool? subscriptions = null, bool? groupFunds = null,
+        bool? categoryHierarchy = null)
     {
-        using var scope = Services.CreateScope();
+        using var scope = host.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FinMate.Infrastructure.Persistence.FinMateDbContext>();
         var admin = await db.Users.AsNoTracking().SingleAsync(u => u.Email == AdminEmail);
         var token = scope.ServiceProvider.GetRequiredService<ITokenService>().GenerateAccessToken(admin);
 
-        using var client = CreateClient();
+        using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         const string url = "/api/v1/admin/system-config";
 
         var current = JsonDocument.Parse(await client.GetStringAsync(url)).RootElement.GetProperty("data");
         var features = current.GetProperty("content").GetProperty("features");
-        var (oldGroups, oldSupport) = (features.GetProperty("groups").GetBoolean(), features.GetProperty("support").GetBoolean());
-        var oldSubscriptions = features.GetProperty("subscriptions").GetBoolean();
-        var oldGroupFunds = features.GetProperty("groupFunds").GetBoolean();
+        bool Old(string name) => features.GetProperty(name).GetBoolean();
+        var (oldGroups, oldSupport, oldSubscriptions, oldGroupFunds, oldHierarchy) =
+            (Old("groups"), Old("support"), Old("subscriptions"), Old("groupFunds"), Old("categoryHierarchy"));
         var (newGroups, newSupport, newSubscriptions) = (groups ?? oldGroups, support ?? oldSupport, subscriptions ?? oldSubscriptions);
-        var newGroupFunds = groupFunds ?? oldGroupFunds;
-        if (newGroups == oldGroups && newSupport == oldSupport && newSubscriptions == oldSubscriptions && newGroupFunds == oldGroupFunds)
+        var (newGroupFunds, newHierarchy) = (groupFunds ?? oldGroupFunds, categoryHierarchy ?? oldHierarchy);
+        if (newGroups == oldGroups && newSupport == oldSupport && newSubscriptions == oldSubscriptions && newGroupFunds == oldGroupFunds && newHierarchy == oldHierarchy)
         {
             return;
         }
@@ -95,7 +104,13 @@ public class AuthApiFactory : WebApplicationFactory<FinMate.API.Program>, IAsync
         var saved = await client.PutAsJsonAsync(url, new
         {
             expectedVersion = current.GetProperty("version").GetInt32(),
-            content = new { features = new { groups = newGroups, support = newSupport, subscriptions = newSubscriptions, groupFunds = newGroupFunds } },
+            content = new
+            {
+                features = new
+                {
+                    groups = newGroups, support = newSupport, subscriptions = newSubscriptions, groupFunds = newGroupFunds, categoryHierarchy = newHierarchy,
+                },
+            },
             note = "kiem thu",
         });
         saved.EnsureSuccessStatusCode();

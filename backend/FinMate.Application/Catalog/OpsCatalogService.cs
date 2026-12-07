@@ -67,12 +67,7 @@ public sealed class OpsCatalogService : IOpsCatalogService
     public async Task<AdminCategoryDto> UpdateCategoryAsync(Guid actorId, Guid categoryId, string? name, string? slug, string? iconName, string? ip, CancellationToken ct = default, string? kind = null, Guid? parentCategoryId = null, bool clearParent = false)
     {
         await RequireAsync(actorId, ct);
-        if ((kind is not null || parentCategoryId is not null || clearParent)
-            && await _categories.GetByIdAsync(categoryId, ct) is { UserId: null } target && ProtectedCategories.IsProtected(target.Slug))
-        {
-            throw new BusinessRuleException(ProtectedCategories.ErrorCode, $"Danh mục '{target.Slug}' được hệ thống dùng trực tiếp nên không đổi loại hay nhóm cha ở đây.");
-        }
-
+        // Danh mục được bảo vệ không đổi loại / nhóm cha: luật nằm ở CategoryHierarchy, chung cho admin và ops.
         return await _update.HandleAsync(new UpdateSystemCategoryCommand(actorId, categoryId, name, slug, iconName, ip, AuditChannel.Ops, kind, parentCategoryId, clearParent), ct);
     }
 
