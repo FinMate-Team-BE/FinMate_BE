@@ -331,6 +331,29 @@ public class QrTransfersControllerTests : IClassFixture<AuthApiFactory>
         matched.MatchedTransactionId.Should().Be(analysis.DraftTransactionId);
     }
 
+    // Review lượt 2 PR #62 P2-2b: lần quét đã tự huỷ vì quá giờ, sau đó người dùng bấm huỷ (quét nhầm): thông báo đồng bộ muộn không được khớp nữa.
+    [Fact]
+    public async Task AScanTheUserCancelsAfterItExpiredByItself_NeverMatches()
+    {
+        var token = await NewUserTokenAsync();
+        await CreateBankAccountAsync(token, "mb_bank");
+        var intent = await SendAsync<TransferData>(HttpMethod.Post, "/api/v1/qr/transfers", token, Intent(888_003), HttpStatusCode.Created);
+        var scannedAt = DateTimeOffset.UtcNow.AddMinutes(-50);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.QrTransferIntents.Where(i => i.Id == intent.Id).ExecuteUpdateAsync(u => u.SetProperty(i => i.ScannedAt, scannedAt));
+        }
+
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers", token)).Single(t => t.Id == intent.Id).Status.Should().Be("Cancelled");
+        await SendAsync<TransferData>(HttpMethod.Post, $"/api/v1/qr/transfers/{intent.Id}/cancel", token);
+        var analysis = await AnalyzeMbDebitAsync(token, 888_003, scannedAt.AddMinutes(5));
+
+        var draft = await SendAsync<TransactionData>(HttpMethod.Get, $"/api/v1/transactions/{analysis.DraftTransactionId}", token);
+        draft.MerchantName.Should().NotBe("NGUYEN VAN A", "người dùng đã huỷ lần quét này");
+        (await SendAsync<List<TransferData>>(HttpMethod.Get, "/api/v1/qr/transfers?status=Cancelled", token)).Should().Contain(t => t.Id == intent.Id);
+    }
+
     [Fact]
     public async Task AScanTheUserCancelled_NeverMatches()
     {
