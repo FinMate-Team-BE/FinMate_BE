@@ -47,7 +47,7 @@ public partial class GroupFundEntryService
         if (categoryId is { } id)
         {
             var category = await _categories.GetByIdAsync(id, ct);
-            if (category is null || !category.IsSystem || LoanExclusion.IsLoan(category) || category.Slug == IncomeSlug)
+            if (category is null || !category.IsSystem || LoanExclusion.IsLoan(category) || category.IsIncome)
             {
                 throw Invalid("Danh mục của khoản chi từ quỹ phải là danh mục chi tiêu chung của hệ thống.");
             }
@@ -71,5 +71,4 @@ public partial class GroupFundEntryService
 
     private static BusinessRuleException Invalid(string message) => new(GroupErrorCodes.FundEntryInvalid, message);
 
-    private const string IncomeSlug = "income";
 }

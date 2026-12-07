@@ -72,8 +72,8 @@ public static class UserCategoryChoices
             : null;
     }
 
-    // Còn dùng được, có tên, là chi tiêu (thu nhập nhận ra cả bằng slug "income" vì danh mục hệ thống cũ chưa chắc có Kind đúng) và không phải cho vay.
+    // Còn dùng được, có tên, là chi tiêu (Category.IsIncome: theo Kind, kể cả danh mục con dưới "Thu nhập") và không phải cho vay.
     private static bool IsChoice(Category c)
         => c.IsActive && c.DeletedAt is null && !string.IsNullOrWhiteSpace(c.Name)
-           && c.Kind == Category.KindExpense && c.Slug != Category.LoanSlug && c.Slug != TrainingSampleService.IncomeSlug;
+           && c.Kind == Category.KindExpense && !c.IsIncome && c.Slug != Category.LoanSlug;
 }

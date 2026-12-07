@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FinMate.API.Controllers;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Infrastructure.Persistence;
+using FinMate.Tests.Integration;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -151,6 +153,21 @@ public class GroupBillsControllerTests : IClassFixture<AuthApiFactory>, IAsyncLi
             splitMode = "Equal",
             splits = new[] { new { userId = owner.Id, shareCents = 0L } },
         }, "GROUP_BILL_INVALID");
+
+        // Phase 108: danh mục con dưới "Thu nhập" là thu nhập (theo Kind), không làm danh mục của hóa đơn nhóm được.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var salary = await IncomeChildCategory.InsertAsync(scope.ServiceProvider.GetRequiredService<FinMateDbContext>());
+            await ExpectAsync(HttpMethod.Post, $"/api/v1/groups/{groupId}/bills", owner.Token, (HttpStatusCode)422, new
+            {
+                title = "Lương",
+                amountCents = 100L,
+                paidByUserId = owner.Id,
+                categoryId = salary,
+                splitMode = "Equal",
+                splits = new[] { new { userId = owner.Id, shareCents = 0L } },
+            }, "GROUP_BILL_INVALID");
+        }
 
         // Hóa đơn tính cả vào ngân sách nhóm và báo cáo tháng, đứng tên người trả.
         (await ReadAsync<List<BudgetData>>(HttpMethod.Get, $"/api/v1/groups/{groupId}/budgets", owner.Token)).Single(x => x.Id == budget.Id).SpentCents.Should().Be(100_000);

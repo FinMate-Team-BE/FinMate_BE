@@ -62,5 +62,5 @@ public partial class GroupFundEntryService
     }
 
     private static bool IsSharedSpendingCategory(Category? category)
-        => category is { IsSystem: true } && !LoanExclusion.IsLoan(category) && category.Slug != IncomeSlug;
+        => category is { IsSystem: true } && !LoanExclusion.IsLoan(category) && !category.IsIncome;
 }

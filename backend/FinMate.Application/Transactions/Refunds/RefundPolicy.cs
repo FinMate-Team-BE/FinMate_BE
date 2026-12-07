@@ -57,7 +57,7 @@ public static class RefundPolicy
     /// </summary>
     public static void EnsureOrphanCategory(Category? category)
     {
-        if (category is null || category.Slug == IncomeSlug || LoanExclusion.IsLoan(category))
+        if (category is null || category.IsIncome || LoanExclusion.IsLoan(category))
         {
             throw new BusinessRuleException(
                 TransactionErrorCodes.RefundNotLinkable,
@@ -65,7 +65,7 @@ public static class RefundPolicy
         }
     }
 
-    public const string IncomeSlug = "income";
+    public const string IncomeSlug = Category.IncomeSlug;
 
     public static bool IsEligibleOriginal(Transaction original)
         => original.TransactionType == TransactionType.Debit

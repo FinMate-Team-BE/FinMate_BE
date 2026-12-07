@@ -25,8 +25,6 @@ public interface ITrainingSampleService
 
 public class TrainingSampleService : ITrainingSampleService
 {
-    // internal: ItemMemoryService dùng chung để nhận diện danh mục thu nhập theo slug.
-    internal const string IncomeSlug = "income";
     private const int MaxMerchantChars = 200;
     private const int MaxLines = 200;
 
@@ -71,7 +69,7 @@ public class TrainingSampleService : ITrainingSampleService
             return;
         }
 
-        if (category is not { UserId: null } system || system.Slug == IncomeSlug)
+        if (category is not { UserId: null } system || system.IsIncome)
         {
             // Danh mục tự tạo hoặc thu nhập: nhãn hệ thống đã gắn trước đó là nhãn người dùng vừa bác bỏ, không được giữ lại làm dữ liệu học.
             await RunAsync(userId, () => _aiServiceClient.DiscardTrainingSampleAsync(scanId, userId, ct), ct);

@@ -33,7 +33,6 @@ public class AiCategorySyncService : IAiCategorySyncService
     /// <summary>Người thực hiện khi không có admin nào (job, khởi động): client băm nó như mọi id khác, AI Service chỉ cần một mã băm cố định để ghi nhật ký.</summary>
     public static readonly Guid SystemActorId = new("00000000-0000-0000-0000-00000000a1c5");
 
-    private const string IncomeSlug = "income";
     private const int MaxItemsPerRequest = 200; // giới hạn của AI Service
     private const int MaxLabelChars = 100;
     private const int MaxReasonChars = 500;
@@ -84,7 +83,7 @@ public class AiCategorySyncService : IAiCategorySyncService
             {
                 ["slug"] = category.Slug,
                 ["label"] = Truncate(category.Name.Trim(), MaxLabelChars),
-                ["kind"] = category.Slug == IncomeSlug ? "income" : "expense",
+                ["kind"] = category.IsIncome ? Category.KindIncome : Category.KindExpense,   // Phase 108: theo Kind, nên danh mục con dưới "Thu nhập" cũng là thu nhập
                 ["is_active"] = category.IsActive,
             });
         }

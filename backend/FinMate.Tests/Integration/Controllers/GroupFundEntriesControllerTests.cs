@@ -1,5 +1,6 @@
 using System.Net;
 using FinMate.Domain.Enums;
+using FinMate.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -172,6 +173,9 @@ public class GroupFundEntriesControllerTests : IClassFixture<AuthApiFactory>, IA
 
         await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, new { kind = "Expense", amountCents = 1L }, "GROUP_FUND_ENTRY_INVALID");
         await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, new { kind = "Expense", amountCents = 1L, categoryId = loan }, "GROUP_FUND_ENTRY_INVALID");
+        // Phase 108: danh mục con dưới "Thu nhập" là thu nhập (theo Kind), không phải danh mục chi chung.
+        var salary = await _api.WithDbAsync(IncomeChildCategory.InsertAsync);
+        await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, new { kind = "Expense", amountCents = 1L, categoryId = salary }, "GROUP_FUND_ENTRY_INVALID");
         await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, new { kind = "Expense", amountCents = 1L, categoryId = mine.Id }, "GROUP_FUND_ENTRY_INVALID");
         await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, new { kind = "Contribution", amountCents = 1L, categoryId = bills }, "GROUP_FUND_ENTRY_INVALID");
         await _api.ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.NotFound, new { kind = "Expense", amountCents = 1L, groupCategoryId = Guid.NewGuid() });

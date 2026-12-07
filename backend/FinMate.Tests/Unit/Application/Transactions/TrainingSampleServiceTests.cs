@@ -151,6 +151,20 @@ public class TrainingSampleServiceTests
         _ai.Verify(a => a.DiscardTrainingSampleAsync(_scanId, _userId, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
+    // Phase 108: danh mục con dưới "Thu nhập" là thu nhập (theo Kind): không thành nhãn hóa đơn, nhãn cũ bị bỏ.
+    [Fact]
+    public async Task Label_AnIncomeChildCategoryDiscardsTheSample()
+    {
+        UserConsentedTo(ConsentVersions.Training);
+        var salary = System("income_salary");
+        salary.Kind = Category.KindIncome;
+
+        await Service().LabelAsync(_userId, _scanId, salary);
+
+        _ai.Verify(a => a.LabelTrainingSampleAsync(It.IsAny<TrainingLabelRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        _ai.Verify(a => a.DiscardTrainingSampleAsync(_scanId, _userId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Fact]
     public async Task Label_DoesNothingForAMissingCategory()
     {

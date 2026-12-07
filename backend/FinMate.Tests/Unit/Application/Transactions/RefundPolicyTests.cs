@@ -62,6 +62,23 @@ public class RefundPolicyTests
             .Should().Be(TransactionErrorCodes.RefundOriginalNotEligible);
     }
 
+    // Phase 108: hoàn "mồ côi" phải mang danh mục CHI; danh mục con dưới "Thu nhập" (hay danh mục thu nhập tự tạo) là thu nhập, nhận theo Kind.
+    [Theory]
+    [InlineData("income", null)]
+    [InlineData("income_salary", Category.KindIncome)]
+    [InlineData("thuong-tet", Category.KindIncome)]
+    public void OrphanRefund_RejectsEveryIncomeCategory_ReadFromItsKind(string slug, string? kind)
+    {
+        var category = new Category { Id = Guid.NewGuid(), Slug = slug, Name = slug, Kind = kind ?? Category.KindExpense };
+
+        FluentActions.Invoking(() => RefundPolicy.EnsureOrphanCategory(category)).Should().Throw<BusinessRuleException>();
+    }
+
+    [Fact]
+    public void OrphanRefund_AcceptsASpendingCategory()
+        => FluentActions.Invoking(() => RefundPolicy.EnsureOrphanCategory(new Category { Id = Guid.NewGuid(), Slug = "food", Name = "Ăn uống" }))
+            .Should().NotThrow();
+
     [Fact]
     public void LoanOriginal_IsRejected()
     {
