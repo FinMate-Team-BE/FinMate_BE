@@ -87,6 +87,12 @@ class _Vocab:
     debt_strong: re.Pattern[str] | None
     debt_weak: re.Pattern[str] | None
     debt_exclusion: re.Pattern[str] | None
+    debit_start: re.Pattern[str] | None  # ghi chú chung: bắt đầu bằng động từ chi ("mua com", "tra tien")
+    transfer_note: re.Pattern[str] | None  # ghi chú chung: TOÀN BỘ là cụm chuyển tiền ("chuyen tien", "ck")
+
+
+# Cụm chuyển tiền chung không có trong nhóm tiền tố/hậu tố nào (người chuyển hay gõ tắt).
+_TRANSFER_NOTE_EXTRA = ("ck", "ck tien", "chuyen", "gui tien", "nhan tien")
 
 
 def build(content: dict) -> _Vocab:
@@ -114,7 +120,15 @@ def build(content: dict) -> _Vocab:
         debt_strong=_any_word(content["debt_repayment_markers"]),
         debt_weak=_any_word(content["debt_repayment_weak_markers"]),
         debt_exclusion=_any_word(content["debt_repayment_exclusion_markers"]),
+        debit_start=_start_word(content["debit_verbs"]),
+        transfer_note=_full_phrase([*content["merchant_prefixes"], *content["counterparty_suffixes"], *_TRANSFER_NOTE_EXTRA]),
     )
+
+
+def _full_phrase(terms: list[str]) -> re.Pattern[str] | None:
+    """Như ``_any_word`` nhưng phải khớp CẢ chuỗi."""
+    pattern = _any_word(terms)
+    return re.compile(r"^" + pattern.pattern + r"$", re.IGNORECASE) if pattern else None
 
 
 _data = default_data()
@@ -190,6 +204,29 @@ def counterparty_from_note(note: str | None) -> str | None:
         return None
     name = text.strip(_STRIP_MERCHANT)
     return name[:MAX_MERCHANT_CHARS] if is_plausible_name(name) else None
+
+
+def is_generic_note(candidate: str | None) -> bool:
+    """Review PR #62 P1-1: tên lấy từ ND (ngân hàng chỉ có ND: VCB, VNPay, MB) là GHI CHÚ CHUNG thì không thành tên đối tác. Ghi chú chung khi:
+    có chữ số hoặc quá dài; chứa cụm trả nợ (``debt_repayment_markers``, ``debt_repayment_weak_markers``); bắt đầu bằng động từ chi (``debit_verbs``);
+    toàn bộ là cụm chuyển tiền (``merchant_prefixes``, ``counterparty_suffixes``, "ck", "gui tien", "nhan tien"…); hoặc viết thường hoàn toàn mà từ vựng chung
+    của chat và hóa đơn (bộ ``categorizer.note_hit``) đọc ra một danh mục ("tien com", "an trua"). Chữ in như ngân hàng ghi ("TIEN NHA THANG",
+    "PHARMACITY") vẫn là tên, như ``main``. Hoàn tiền KHÔNG làm thành ghi chú ở đây (khác ``is_plausible_name``) để giữ đúng hành vi của ``main``."""
+    if not candidate:
+        return True
+    text = " ".join(candidate.split()).strip(_STRIP_MERCHANT)
+    if not text or any(char.isdigit() for char in text) or len(text.split()) > _MAX_NAME_WORDS:
+        return True
+    lowered = f" {text.lower()} "
+    if any(marker is not None and marker.search(lowered) for marker in (_vocab.debt_strong, _vocab.debt_weak)):
+        return True
+    if any(marker is not None and marker.match(text) for marker in (_vocab.debit_start, _vocab.transfer_note)):
+        return True
+    if text == text.lower():
+        from app.services import category_resolver  # nhập muộn: category_resolver nhập lại module này qua categorizer
+
+        return category_resolver.resolve(text, fuzzy=False).slug is not None
+    return False
 
 
 def is_plausible_name(name: str | None) -> bool:

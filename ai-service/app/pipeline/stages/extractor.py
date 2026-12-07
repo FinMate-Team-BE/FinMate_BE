@@ -77,6 +77,12 @@ def _from_pattern(matched, body: str, received_at: datetime) -> ExtractionOutcom
     if merchant is None:
         merchant = _clean_merchant(notification_vocab.counterparty_from_note(matched.description))
         source = "rule" if merchant else None
+    if merchant is None:
+        # Review PR #62 P1-1: không có bằng chứng thì lùi về cách của main (ND bỏ tiền tố/hậu tố), trừ khi ND là ghi chú chung. Ngân hàng chỉ có ND
+        # (VCB, VNPay, MB) mất tên thì khoản định kỳ cũ (khóa theo tên) hết khớp và chi an toàn trừ hai lần.
+        fallback = _merchant_from_description(matched.description)
+        if fallback and not notification_vocab.is_generic_note(fallback):
+            merchant, source = fallback, "description"
 
     # Bóc được càng nhiều trường thì càng chắc là đúng template, không phải khớp may.
     filled = sum(
@@ -104,7 +110,7 @@ def _from_pattern(matched, body: str, received_at: datetime) -> ExtractionOutcom
         method=ExtractionMethod.RULE,
         matched_pattern_name=matched.pattern_name,
         pattern_id=matched.pattern_id,
-        extra_fields={**(matched.extra_fields or {}), **({"counterparty_source": source} if source == "rule" else {})} or None,
+        extra_fields={**(matched.extra_fields or {}), **({"counterparty_source": source} if source in ("rule", "description") else {})} or None,
         description_is_narrative=is_narrative,
     )
 
@@ -201,6 +207,14 @@ def _infer_type(text: str) -> TransactionType:
 
 def _merchant_after_preposition(text: str, from_index: int) -> str | None:
     return notification_vocab.merchant_after_preposition(text[from_index:])
+
+
+def _merchant_from_description(description: str | None) -> str | None:
+    """VNPay/VCB/MB chỉ có trường nội dung: gỡ tiền tố ("TT QR") và hậu tố ("chuyen tien" kèm mọi thứ sau nó: tên app, mã tham chiếu) để lộ tên
+    đơn vị/người chuyển (như main). Người gọi phải hỏi ``notification_vocab.is_generic_note`` trước khi dùng."""
+    if not description:
+        return None
+    return _clean_merchant(notification_vocab.strip_merchant_prefix(normalize_whitespace(description)))
 
 
 def _clean_merchant(merchant: str | None) -> str | None:
