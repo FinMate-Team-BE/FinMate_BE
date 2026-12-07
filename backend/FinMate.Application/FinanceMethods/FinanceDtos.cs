@@ -70,7 +70,9 @@ public record SpendableGoalDto(Guid GoalId, string Name, long RequiredPerMonthCe
 /// </summary>
 /// <param name="GoalMode">Cách phương pháp CHÍNH đang dùng đưa khoản để dành vào dòng tiền; null khi chưa dùng phương pháp nào.</param>
 /// <param name="IncomeCents">Thu nhập hằng tháng dùng chung với chi an toàn (người thu nhập thất thường: số thận trọng); null = chưa khai (khi đó <paramref name="SpendableCents"/> cũng null — "chưa biết" không phải "bằng 0").</param>
-/// <param name="GoalSetAsideCents">Tổng khoản đã/đang phải dành cho mục tiêu trong tháng theo <paramref name="GoalMode"/>.</param>
+/// <param name="GoalSetAsideCents">Tổng khoản đã/đang phải dành cho mục tiêu trong tháng theo <paramref name="GoalMode"/>. Chỉ để hiển thị: số để dành của chi an toàn đã gồm nó.</param>
+/// <param name="SpendableCents">Phase 108: <c>SafeSpend.MonthRemainingCents</c> (phần còn lại của tháng sau nợ, cố định, khoản năm, để dành và chi sinh hoạt tới hôm qua) trừ chi sinh hoạt hôm nay đã lọc khoản định kỳ.</param>
+/// <param name="IncomeSource">Nguồn của <paramref name="IncomeCents"/>: <c>declared</c> (người dùng khai), <c>recurring</c> (tổng khoản thu định kỳ) hoặc <c>estimated</c> (ước tính thận trọng từ lịch sử); null khi chưa có thu nhập.</param>
 public record SpendableDto(
     string? GoalMode,
     long? IncomeCents,
@@ -86,7 +88,8 @@ public record SpendableDto(
     SafeSpend.SafeSpendDto? SafeSpend = null,
     // Các khoản phải trừ hằng tháng (nợ + cố định + khoản năm) và chi sinh hoạt đã trừ khoản định kỳ: cùng số với chi an toàn để các màn khớp nhau.
     long DeductionsCents = 0,
-    long LivingSpentCents = 0);
+    long LivingSpentCents = 0,
+    string? IncomeSource = null);
 
 internal static class FinanceMapper
 {

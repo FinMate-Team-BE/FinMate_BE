@@ -40,8 +40,11 @@ public class GoalPlanningServiceTests
         _snapshots.Setup(s => s.GetGoalDepositsAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, long>());
 
-        // Thu nhập của chi an toàn theo thu nhập đã khai của người dùng thử (không có khoản phải trừ), để các test tiền khả dụng cũ giữ nguyên ý nghĩa.
-        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(() => SafeSpendOf("incomplete", null) with { IncomeCents = _user.MonthlyIncomeCents ?? 0 });
+        // Chi an toàn của người dùng thử: thu nhập đã khai, không có khoản phải trừ và không để dành (phần còn lại = thu nhập), chi sinh hoạt theo _living.
+        _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(() => SafeSpendOf("incomplete", null) with
+        {
+            IncomeCents = _user.MonthlyIncomeCents ?? 0, PoolCents = _user.MonthlyIncomeCents ?? 0, LivingSpentCents = _living,
+        });
 
         _goals.Setup(g => g.GetListForUserAsync(_userId, SavingGoalStatus.Active, It.IsAny<CancellationToken>())).ReturnsAsync([]);
         _service = new GoalPlanningService(
@@ -90,8 +93,12 @@ public class GoalPlanningServiceTests
         _methods.Setup(m => m.GetMethodByIdAsync(method.Id, It.IsAny<CancellationToken>())).ReturnsAsync(method);
     }
 
+    private long _living;
+
+    // Phase 108: tiền khả dụng lấy chi sinh hoạt từ chi an toàn (đã lọc khoản định kỳ); tổng chi thô chỉ còn ở SpentCents.
     private void Month(long spent, params (Guid Goal, long Amount)[] deposits)
     {
+        _living = spent;
         _snapshots.Setup(s => s.GetDebitTotalAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(spent);
         _snapshots.Setup(s => s.GetGoalDepositsAsync(_userId, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(deposits.ToDictionary(d => d.Goal, d => d.Amount));
@@ -136,7 +143,8 @@ public class GoalPlanningServiceTests
         spendable.GoalMode.Should().Be("reserve_first");
         spendable.Goals.Should().ContainSingle().Which.RequiredPerMonthCents.Should().Be(3_000_000);
         spendable.GoalSetAsideCents.Should().Be(3_000_000);
-        spendable.SpendableCents.Should().Be(20_000_000 - 5_000_000 - 3_000_000);
+        // Phase 108: khoản để dành nằm trong E của chi an toàn (đã trừ trong phần còn lại của tháng), không trừ lần nữa ở đây.
+        spendable.SpendableCents.Should().Be(20_000_000 - 5_000_000);
     }
 
     [Fact]
@@ -163,7 +171,7 @@ public class GoalPlanningServiceTests
         var spendable = await _service.GetSpendableAsync(_userId);
 
         spendable.GoalSetAsideCents.Should().Be(1_000_000);
-        spendable.SpendableCents.Should().Be(14_000_000);
+        spendable.SpendableCents.Should().Be(15_000_000, "số đã nạp nằm trong E của chi an toàn");
     }
 
     [Fact]
@@ -347,13 +355,18 @@ public class GoalPlanningServiceTests
     public async Task Spendable_SubtractsTheMonthlyDeductionsOfSafeSpend()
     {
         _safeSpend.Setup(s => s.GetAsync(_userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(SafeSpendOf("ok", 100_000) with { IncomeCents = 10_000_000, DebtCents = 500_000, FixedCents = 2_500_000, IrregularCents = 0, LivingSpentCents = 1_000_000 });
+            .ReturnsAsync(SafeSpendOf("ok", 100_000) with
+            {
+                IncomeCents = 10_000_000, DebtCents = 500_000, FixedCents = 2_500_000, IrregularCents = 0, PoolCents = 7_000_000,
+                LivingSpentCents = 1_000_000, LivingSpentTodayCents = 200_000,
+            });
         Month(spent: 0);
 
         var spendable = await _service.GetSpendableAsync(_userId);
 
         spendable.IncomeCents.Should().Be(10_000_000);
         spendable.DeductionsCents.Should().Be(3_000_000);
-        spendable.SpendableCents.Should().Be(10_000_000 - 3_000_000 - 1_000_000);
+        spendable.LivingSpentCents.Should().Be(1_200_000);
+        spendable.SpendableCents.Should().Be(7_000_000 - 1_000_000 - 200_000, "phần còn lại của tháng ở chi an toàn trừ chi sinh hoạt hôm nay");
     }
 }

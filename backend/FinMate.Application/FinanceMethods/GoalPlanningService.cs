@@ -115,19 +115,22 @@ public class GoalPlanningService : IGoalPlanningService
         }
 
         var setAside = goals.Sum(g => g.SetAsideCents);
+        // Phase 108: không tự tính lại A/B/C/D/E. Phần còn lại của tháng ở chi an toàn (F − S, đã trừ để dành E gồm cả mục tiêu và tỷ lệ của phương pháp)
+        // trừ chi sinh hoạt hôm nay đã lọc khoản định kỳ. setAside chỉ để hiển thị: E đã gồm nó. Null khi chưa có thu nhập: "chưa biết" không phải "bằng 0".
         return new SpendableDto(
             mode is null ? null : FinanceMapper.GoalModeText(mode.Value),
             income,
             spent,
             setAside,
-            income - deductions - (safe.LivingSpentCents + spentToday) - setAside,   // chi sinh hoạt tới hôm qua của chi an toàn + chi hôm nay   // null khi chưa có thu nhập: "chưa biết" không phải "bằng 0"
+            income is null ? null : safe.MonthRemainingCents - safe.LivingSpentTodayCents,
             goals,
             spentToday,
             safe.TodayCents,
             safe.Status,
             safe,
             deductions,
-            safe.LivingSpentCents + spentToday);
+            safe.LivingSpentCents + safe.LivingSpentTodayCents,
+            safe.IncomeSource);
     }
 
     public async Task<GoalFeasibilityDto?> PreviewFeasibilityAsync(

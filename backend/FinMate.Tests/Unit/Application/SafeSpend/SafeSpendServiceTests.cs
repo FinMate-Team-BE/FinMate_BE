@@ -14,7 +14,7 @@ using Xunit;
 
 namespace FinMate.Tests.Unit.Application.SafeSpend;
 
-public class SafeSpendServiceTests
+public partial class SafeSpendServiceTests
 {
     private static readonly DateOnly Today = new(2026, 11, 29);
 

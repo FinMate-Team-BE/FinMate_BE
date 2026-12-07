@@ -241,6 +241,17 @@ public class SafeSpendComponentsTests
     public void IncomeIsWhatTheUserReallyReceives(long? declared, long recurring, long? conservative, bool variable, long expected)
         => SafeSpendComponents.Income(declared, recurring, conservative, variable).Should().Be(expected);
 
+    // Phase 108: /me/spendable cho app biết số thu nhập lấy từ đâu, để hiện ghi chú "ước tính".
+    [Theory]
+    [InlineData(17_000_000L, 0, 12_000_000L, true, "estimated")]
+    [InlineData(17_000_000L, 0, 20_000_000L, true, "declared")]
+    [InlineData(17_000_000L, 0, 12_000_000L, false, "declared")]
+    [InlineData(null, 9_000_000, 12_000_000L, false, "recurring")]
+    [InlineData(null, 0, 12_000_000L, false, "estimated")]
+    [InlineData(null, 0, null, false, null)]
+    public void IncomeSaysWhereItCameFrom(long? declared, long recurring, long? conservative, bool variable, string? expected)
+        => SafeSpendComponents.IncomeWithSource(declared, recurring, conservative, variable).Source.Should().Be(expected);
+
     private static ForecastTransaction Tx(
         long amount, DateOnly date, string? counterparty = null, TransactionType type = TransactionType.Debit, bool excluded = false)
         => new(Guid.NewGuid(), Guid.NewGuid(), null, amount, type,

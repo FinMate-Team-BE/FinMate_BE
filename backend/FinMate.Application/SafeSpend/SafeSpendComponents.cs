@@ -5,6 +5,14 @@ using FinMate.Domain.Enums;
 
 namespace FinMate.Application.SafeSpend;
 
+/// <summary>Thu nhập A lấy từ đâu (BR-SAFE-03): số người dùng khai, tổng khoản thu định kỳ, hay ước tính thận trọng từ lịch sử.</summary>
+public static class IncomeSources
+{
+    public const string Declared = "declared";
+    public const string Recurring = "recurring";
+    public const string Estimated = "estimated";
+}
+
 public sealed record SafeSpendCosts(long Debt, long Fixed, long Irregular, bool PossibleDuplicateDebt);
 
 /// <summary>Các khoản phải trừ hằng tháng cho kế hoạch tháng: theo danh mục (khoản định kỳ có danh mục) và phần còn lại (trả nợ, khoản không có danh mục).</summary>
@@ -109,13 +117,24 @@ public static class SafeSpendComponents
 
     /// <summary>A — BR-SAFE-03. 0 nghĩa là không có nguồn thu nhập nào.</summary>
     public static long Income(long? declared, long recurringInflowMonthly, long? conservativeIrregular, bool variableIncome)
+        => IncomeWithSource(declared, recurringInflowMonthly, conservativeIrregular, variableIncome).Amount;
+
+    /// <summary>A kèm nguồn của nó (<see cref="IncomeSources"/>); nguồn null khi không có thu nhập nào.</summary>
+    public static (long Amount, string? Source) IncomeWithSource(long? declared, long recurringInflowMonthly, long? conservativeIrregular, bool variableIncome)
     {
         if (declared is > 0)
         {
-            return variableIncome && conservativeIrregular is > 0 ? Math.Min(declared.Value, conservativeIrregular.Value) : declared.Value;
+            return variableIncome && conservativeIrregular is > 0 && conservativeIrregular.Value < declared.Value
+                ? (conservativeIrregular.Value, IncomeSources.Estimated)
+                : (declared.Value, IncomeSources.Declared);
         }
 
-        return recurringInflowMonthly > 0 ? recurringInflowMonthly : conservativeIrregular ?? 0;
+        if (recurringInflowMonthly > 0)
+        {
+            return (recurringInflowMonthly, IncomeSources.Recurring);
+        }
+
+        return conservativeIrregular is > 0 ? (conservativeIrregular.Value, IncomeSources.Estimated) : (0, null);
     }
 
     /// <summary>Khoản thu/chi định kỳ quy về một tháng.</summary>
@@ -135,6 +154,18 @@ public static class SafeSpendComponents
     {
         var payments = RecurringPaymentFilter.For(monthToYesterday, exclusionItems, rules);
         return monthToYesterday.Where(t => t.Type == TransactionType.Debit && !payments.IsPayment(t)).Sum(t => t.AmountCents);
+    }
+
+    /// <summary>
+    /// Chi sinh hoạt của riêng ngày <paramref name="day"/> (Phase 108): cùng luật với <see cref="LivingSpent"/>, lọc khoản định kỳ trên cả
+    /// <paramref name="monthToDay"/> (để luật "một giao dịch mỗi kỳ" thấy đủ các kỳ), rồi chỉ cộng các khoản chi của ngày đó.
+    /// Lần trả khoản định kỳ trong ngày đã nằm trong B/C/D nên không được trừ lần nữa.
+    /// </summary>
+    public static long LivingSpentOn(
+        IReadOnlyList<ForecastTransaction> monthToDay, DateOnly day, IReadOnlyList<RecurringItemView> exclusionItems, ForecastRules rules)
+    {
+        var payments = RecurringPaymentFilter.For(monthToDay, exclusionItems, rules);
+        return monthToDay.Where(t => t.Date == day && t.Type == TransactionType.Debit && !payments.IsPayment(t)).Sum(t => t.AmountCents);
     }
 
     // Khoản đã xong nhưng có trả trong tháng này vẫn tính cho tháng này (BR-SAFE-05).
