@@ -165,13 +165,24 @@ class FakeGeminiWithName(FakeGemini):
 NAMED_CREDIT = "TK 1234 GD: +1,000,000VND luc 29-10-2026 09:15. SD: 4,915,000VND. ND: NGUYEN VAN A tra no"
 
 
-async def test_allow_ai_names_the_counterparty_before_categorizing(pipe):
+async def test_allow_ai_names_the_counterparty_before_categorizing(pipe, monkeypatch):
+    monkeypatch.setattr(settings, "notification_ai_counterparty_enabled", True)
     gemini = FakeGeminiWithName(lambda n: "shopping", "NGUYEN VAN A")
 
     got = await pipe.analyze(None, make_request(NAMED_CREDIT, allow_ai=True), deps(gemini))
 
     assert got.extraction.merchant_name == "NGUYEN VAN A"
     assert len(gemini.prompts) == 1 and "1,000,000" not in gemini.prompts[0] and "4,915,000" not in gemini.prompts[0]
+
+
+async def test_by_default_the_counterparty_is_not_asked_of_gemini_even_with_ai_consent(pipe):
+    """Phase 108: mặc định tắt, nên chỉ có cách trích có bằng chứng; ghi chú không có bằng chứng thì không có tên."""
+    gemini = FakeGeminiWithName(lambda n: "shopping", "NGUYEN VAN A")
+
+    got = await pipe.analyze(None, make_request(NAMED_CREDIT, allow_ai=True), deps(gemini))
+
+    assert got.extraction.merchant_name is None
+    assert not any("CỤM:" in prompt for prompt in gemini.prompts)
 
 
 async def test_without_ai_consent_the_note_stays_unnamed(pipe):

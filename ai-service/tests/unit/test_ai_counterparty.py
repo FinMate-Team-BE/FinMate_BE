@@ -6,12 +6,24 @@ import asyncio
 import json
 
 import pytest
+from structlog.testing import capture_logs
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 from app.core.enums import ExtractionMethod, TransactionType
 from app.pipeline.stages.ai_categorizer import AiDeps
 from app.pipeline.stages.ai_counterparty import counterparty_with_ai
 from app.pipeline.stages.extractor import ExtractionOutcome
+
+
+@pytest.fixture(autouse=True)
+def _counterparty_on(monkeypatch):
+    """Các test dưới kiểm lớp phụ khi ĐÃ bật; mặc định tắt (Phase 108) được kiểm riêng."""
+    monkeypatch.setattr(settings, "notification_ai_counterparty_enabled", True)
+
+
+def test_it_is_off_by_default():
+    """Phase 108: gửi tên người cho Gemini chỉ được bật sau khi Điều khoản và màn đồng ý AI nói tới nó."""
+    assert Settings.model_fields["notification_ai_counterparty_enabled"].default is False
 
 
 class FakeLlm:
@@ -124,6 +136,17 @@ async def test_ai_failure_keeps_the_rule_result():
     got = await run("NGUYEN VAN A tra no", FakeLlm(error=RuntimeError("http_503")))
 
     assert got.merchant_name is None
+
+
+async def test_the_log_never_carries_the_name_or_the_note():
+    """Phase 108: lỗi chỉ ghi loại lỗi; tên người, ghi chú chuyển khoản và cả thông điệp lỗi (có thể chứa nội dung) không vào log."""
+    with capture_logs() as logs:
+        await run("NGUYEN VAN A tra no", FakeLlm(error=RuntimeError("NGUYEN VAN A tra no")))
+        await run("NGUYEN VAN A tra no", FakeLlm(raw="khong phai json NGUYEN VAN A"))
+
+    assert logs, "lỗi vẫn phải được ghi (chỉ loại lỗi)"
+    dumped = repr(logs)
+    assert "NGUYEN" not in dumped and "tra no" not in dumped
 
 
 async def test_ai_timeout_keeps_the_rule_result():
