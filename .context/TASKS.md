@@ -2199,9 +2199,30 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
 - [x] **P2-6 (`65bc4902`).** `upgrade_for_seed` chỉ điền kỳ vọng theo pattern mới cho mẫu đi kèm dòng seed (cùng câu) và mẫu chưa có kỳ vọng; mẫu khác giữ nguyên, nên v4 đọc sai mẫu người vận hành đã khẳng định thì cổng chặn, bản draft ở lại, bản cũ vẫn chạy. Lần khởi động sau không tự thử lại; cách xử lý trong `docs/ops-runbook.md`. Test trên Postgres: chặn và ở lại nháp (đỏ trước), mẫu `{}` được điền.
 - [x] **P2-7 (`adb737bf`).** `/me/spendable` thêm `payablesCents` (B+C+D, bằng `deductionsCents`), `savingsCents` (E), `budgetLimitCents` (F − pool khi ngân sách tổng nhỏ hơn F); `livingSpentCents` đã là chi sinh hoạt tháng gồm hôm nay. Bất biến `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents = spendableCents`. `budgetLimitCents` là thêm so với yêu cầu: không có nó thì trần ngân sách tổng làm tổng lệch. Bàn giao mobile có bảng B5 theo các trường này.
 - [ ] **Giới hạn đã biết từ review, chưa sửa:**
-  - **P2-5 (có từ trước PR):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
+  - **P2-5 (có từ trước PR, sửa ở Phase 109):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
   - **Ghi chú chung có thêm chữ vẫn ra tên, như `main`:** "TRA NO THANG 11", "0982815244_Mua com" (VietinBank, ca Tuấn từng sửa; test đổi thành ra tên như `main`), "mua com". Muốn chặn thì thêm cụm nguyên văn vào `GENERIC_NOTES`, không thêm luật đoán.
   - **P2-6 (nit):** mẫu kiểm tra có **cùng câu** với `sample_text` của dòng seed luôn nhận kỳ vọng của pattern mới khi nâng cấp, kể cả khi người vận hành đã sửa tay kỳ vọng của câu đó. Muốn giữ kỳ vọng sửa tay thì thêm mẫu đó dưới một câu khác.
   - **P2-2a:** lần quét bị tự huỷ **trước** migration `AddQrTransferIntentExpiredAt` có `expired_at` null, nên như lần người dùng huỷ: thông báo đồng bộ muộn không khớp lại. Không backfill vì không phân biệt được hai loại huỷ cũ; chỉ ảnh hưởng các lần quét trong cửa sổ khớp quanh lúc deploy.
   - **P2-2c (có từ trước PR):** cửa sổ khớp so `ScannedAt` (giờ server) với thời điểm thông báo do điện thoại gửi; đồng hồ điện thoại lệch quá `ClockSkewMinutes` thì không khớp hoặc khớp nhầm lần quét khác cùng số tiền.
   - **P2-8:** `TransferMatcher.cs:187`. Nạp ví (hai bên "nạp tiền") và rút ví (bên kia nhắc MoMo qua `providerAliases`) vẫn ghép. Chuyển chính chủ giữa hai ngân hàng mà chỉ bên trừ ghi "CK chinh chu", bên cộng ghi "TEN chuyen tien" không còn ghép thành cặp, chỉ còn gợi ý một chiều. Giữ theo quyết định đã chốt ở trên.
+
+## Phase 109 — Danh mục cha–con đầy đủ, vẫn sau cờ `features.categoryHierarchy` (2026-12-08, nhánh `feat/category-hierarchy`, chưa push)
+
+Mục tiêu: khi bật cờ, mọi số tính theo một danh mục gồm cả các con (số theo cha = phần của cha + mọi con; tổng chung không đếm hai lần). Khi cờ tắt, hành vi như trước; **cờ vẫn tắt trong PR này**. Quy tắc R1–R9 (chủ dự án duyệt 2026-12-07) và API: `docs/categories-hierarchy-api.md`. Bàn giao app: `docs/mobile-handoff/2026-12-08-category-hierarchy.md`.
+
+- [x] **Một chỗ mở rộng danh mục (`744bea15`).** `Application/Categories/CategoryScope.cs`: hàm thuần `Expand` (cha + con), `WithParent` (con + cha), `Root`, `Covers`, `RollUp`; `ICategoryScope` (scoped) là chỗ **duy nhất** đọc cờ cho số liệu, nạp bản đồ con → cha một lần mỗi request (theo user; `null` = mọi user, cho ngân sách nhóm) và `RollUpAsync` gom dòng con vào dòng cha. Không cache giữa các request (chủ dự án chọn).
+- [x] **Ngân sách cá nhân (`2933db7c`).** `BudgetPeriodService` tìm ngân sách theo `WithParent` (bỏ trùng theo id), tính lại theo `BudgetSpendScope.PersonalForBudgetAsync` (`category_id = ANY(@ids)`); T1/T2 xét cả ngân sách cha.
+- [x] **Ngân sách nhóm và mọi backfill (`80aa1d37`).** `GroupLedger` Apply/Recompute, `GroupBudgetService`, `CreateBudgetCommandHandler`, `CategoryForecastService` (`applyNow`), `UserHardDeleter` đi qua `PersonalForBudgetAsync` / `GroupForBudgetAsync`. `GroupScopeTouch.Of` giữ con riêng có cha để tìm được cha hệ thống.
+- [x] **Dự báo và kế hoạch (`60c0e080`).** `BudgetRiskCalculator`, `CategoryForecastCalculator` (dòng theo cha, con không có dòng riêng), `AnomalyDetector` (so mẫu theo cha), `PurchaseCheckService.MatchBudget` (con → cha → tổng), `JarService`, khoản cố định của `FinancialPlanService`.
+- [x] **Trợ lý, chat, lọc (`db45234d`).** `RepositoryFinancialDataSource` gom theo cha (PlanBudgetTool, GoalPlanTool, trọng số kế hoạch); thống kê chat; `TransactionRepository` lọc `?categoryId=`; CSV (`TransactionExportFilter.CategoryIds`).
+- [x] **P2-5 + R1/R2/R5/R7 cho danh mục riêng (`16ed1244`).** Cờ tắt thì đặt cha trả 422 `CATEGORY_HIERARCHY_DISABLED` (bỏ cha vẫn được); thêm `CATEGORY_PARENT_HAS_PARENT`, `CATEGORY_PARENT_PROTECTED`, `CATEGORY_PARENT_KIND_MISMATCH`.
+- [x] **R6 (`ee32d8c5`).** Tắt danh mục cha (admin/ops) hay ẩn (người dùng) thì các con theo; bật lại không tự bật con.
+- [x] **R4 + ràng buộc DB (`14b9b871`).** Đổi cha thì `CategoryBudgetRecomputeJob` (Hangfire) tính lại kỳ đang chạy của cha cũ và mới. Migration `20261208090000_CategoryHierarchyGuard`: trigger chặn R1/R2/R7 (23514), guard chỉ báo số dòng đang vi phạm.
+- [x] Tài liệu: `docs/categories-hierarchy-api.md`, bàn giao mobile, CLAUDE.md.
+- [ ] Full suite + pytest (Bước 6), PR, review queoisme.
+- [ ] **Giới hạn đã biết:**
+  - Lỗi 23514 của trigger chưa map sang 422 (ứng dụng luôn kiểm trước).
+  - `CategoryBudgetRecomputeJob` và phần nối gom theo cha vào chat / `RepositoryFinancialDataSource` chưa có test riêng (các hàm chúng gọi đã có test).
+  - Dự báo theo danh mục: con có ngân sách riêng không có dòng riêng khi bật cờ.
+  - Danh mục nhóm vẫn phẳng (R9), để phase sau.
+  - App phải ẩn ô chọn cha khi cờ tắt, nếu không người dùng gặp 422 (bàn giao mục 1).
