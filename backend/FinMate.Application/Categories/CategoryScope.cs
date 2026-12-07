@@ -104,3 +104,12 @@ public sealed class CategoryScopeProvider(ICategoryRepository categories, ISyste
         return result;
     }
 }
+
+/// <summary>
+/// Phase 109 (R4): đổi cha của một danh mục thì kỳ ngân sách ĐANG CHẠY của cha cũ và cha mới (mọi user, mọi nhóm) phải tính lại. Chỉ xếp hàng một
+/// job (danh mục hệ thống chạm nhiều người); không bao giờ ném lỗi vào thao tác đã lưu. Kỳ đã đóng giữ nguyên.
+/// </summary>
+public interface ICategoryBudgetRecomputeTrigger
+{
+    void Enqueue(IReadOnlyCollection<Guid> categoryIds);
+}

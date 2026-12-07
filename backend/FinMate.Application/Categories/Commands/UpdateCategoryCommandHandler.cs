@@ -13,8 +13,12 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
 
     private readonly ISystemConfigProvider? _config;
 
-    public UpdateCategoryCommandHandler(ICategoryRepository categoryRepository, IValidator<UpdateCategoryCommand> validator, ISystemConfigProvider? config = null)
+    private readonly ICategoryBudgetRecomputeTrigger? _recompute;
+
+    public UpdateCategoryCommandHandler(
+        ICategoryRepository categoryRepository, IValidator<UpdateCategoryCommand> validator, ISystemConfigProvider? config = null, ICategoryBudgetRecomputeTrigger? recompute = null)
     {
+        _recompute = recompute;
         _config = config;
         _categoryRepository = categoryRepository;
         _validator = validator;
@@ -45,6 +49,7 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
         }
 
         var hierarchy = await CategoryRules.HierarchyEnabledAsync(_config, ct);
+        var oldParent = category.ParentCategoryId;
         if (command.ParentCategoryId is { } parentId)
         {
             category.ParentCategoryId = parentId == Guid.Empty ? null : (await CategoryRules.ResolveParentAsync(_categoryRepository, parentId, hierarchy, ct))!.Id;
@@ -70,6 +75,10 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
         category.UpdatedAt = DateTimeOffset.UtcNow;
 
         await _categoryRepository.UpdateAsync(category, ct);
+        if (hierarchy)
+        {
+            CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId);
+        }
 
         return CategoryDto.From(category);
     }

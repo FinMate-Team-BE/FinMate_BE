@@ -70,6 +70,15 @@ public static class CategoryRules
         }
     }
 
+    /// <summary>R4: cha đổi thì xếp hàng tính lại kỳ ngân sách đang chạy của cha cũ và cha mới.</summary>
+    public static void EnqueueParentChange(ICategoryBudgetRecomputeTrigger? trigger, Guid? oldParent, Guid? newParent)
+    {
+        if (trigger is not null && oldParent != newParent)
+        {
+            trigger.Enqueue(new[] { oldParent, newParent }.OfType<Guid>().ToList());
+        }
+    }
+
     public static async Task<bool> HierarchyEnabledAsync(ISystemConfigProvider? config, CancellationToken ct)
         => config is not null && (await config.GetAsync(ct)).Document.Features.CategoryHierarchy;
 }

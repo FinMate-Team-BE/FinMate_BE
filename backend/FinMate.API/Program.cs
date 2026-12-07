@@ -930,6 +930,8 @@ public class Program
         builder.Services.AddScoped<FinMate.Application.Forecasting.IForecastAlertGate, FinMate.Application.Loans.LoanReminderGate>();
         builder.Services.AddScoped<RecurringDetectionJob>();
         builder.Services.AddScoped<RecurringTrackingJob>();
+        builder.Services.AddScoped<CategoryBudgetRecomputeJob>();   // Phase 109 (R4)
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryBudgetRecomputeTrigger, HangfireCategoryBudgetRecomputeTrigger>();
         builder.Services.AddScoped<ForecastDailyAlertJob>();
         builder.Services.AddScoped<ListenerHealthDailyJob>();
         builder.Services.AddScoped<ProviderFormatMonitorJob>();

@@ -1,5 +1,6 @@
 using FinMate.Application.Admin.Commands;
 using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Categories;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
@@ -77,5 +78,59 @@ public class CategoryHierarchyCascadeTests
         await new SetCategoryHiddenCommandHandler(_repository.Object, Config(true)).HandleAsync(new SetCategoryHiddenCommand(user, _food.Id, false));
 
         _repository.Verify(r => r.SetHiddenAsync(user, _coffee.Id, It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    // ---- R4: đổi cha thì tính lại kỳ đang chạy của cha cũ và cha mới ----
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task User_category_moving_parent_recomputes_old_and_new_parent_budgets(bool hierarchy)
+    {
+        var user = Guid.NewGuid();
+        var mine = new Category { Id = Guid.NewGuid(), UserId = user, Name = "Cà phê riêng", Slug = "ca_phe_rieng", Kind = Category.KindExpense, ParentCategoryId = _food.Id };
+        _repository.Setup(r => r.GetOwnedByUserAsync(mine.Id, user, It.IsAny<CancellationToken>())).ReturnsAsync(mine);
+        _repository.Setup(r => r.GetByIdAsync(_other.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_other);
+        var trigger = new Mock<ICategoryBudgetRecomputeTrigger>();
+        var handler = new UpdateCategoryCommandHandler(_repository.Object, new UpdateCategoryCommandValidator(), Config(hierarchy), trigger.Object);
+
+        if (hierarchy)
+        {
+            await handler.HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Cà phê riêng", null, ParentCategoryId: _other.Id));
+            trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(_food.Id) && ids.Contains(_other.Id))), Times.Once);
+        }
+        else
+        {
+            await handler.HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Cà phê riêng", null, ParentCategoryId: Guid.Empty));
+            trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never, "cờ tắt: không có gì cộng con vào cha");
+        }
+    }
+
+    [Fact]
+    public async Task User_category_rename_without_parent_change_recomputes_nothing()
+    {
+        var user = Guid.NewGuid();
+        var mine = new Category { Id = Guid.NewGuid(), UserId = user, Name = "Cà phê riêng", Slug = "ca_phe_rieng", Kind = Category.KindExpense, ParentCategoryId = _food.Id };
+        _repository.Setup(r => r.GetOwnedByUserAsync(mine.Id, user, It.IsAny<CancellationToken>())).ReturnsAsync(mine);
+        var trigger = new Mock<ICategoryBudgetRecomputeTrigger>();
+
+        await new UpdateCategoryCommandHandler(_repository.Object, new UpdateCategoryCommandValidator(), Config(true), trigger.Object)
+            .HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Tên mới", null, ParentCategoryId: _food.Id));
+
+        trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task System_category_clearing_parent_recomputes_old_parent_budgets()
+    {
+        _repository.Setup(r => r.GetByIdAsync(_coffee.Id, It.IsAny<CancellationToken>())).ReturnsAsync(_coffee);
+        var trigger = new Mock<ICategoryBudgetRecomputeTrigger>();
+        var handler = new UpdateSystemCategoryCommandHandler(
+            _repository.Object, Mock.Of<IAuditLogService>(), new UpdateSystemCategoryCommandValidator(), Mock.Of<IAiCategorySyncService>(), Config(true), trigger.Object);
+
+        await handler.HandleAsync(new UpdateSystemCategoryCommand(Guid.NewGuid(), _coffee.Id, null, null, null, null, ClearParent: true));
+
+        _coffee.ParentCategoryId.Should().BeNull();
+        trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_food.Id))), Times.Once);
     }
 }
