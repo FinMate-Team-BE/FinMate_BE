@@ -168,6 +168,19 @@ ORDER BY created_at;
 - **Điền dữ liệu.** `AddGoldPriceConfirmedAt` gán `confirmed_at = first_seen_at` cho giá cũ, nên giá cũ hơn `marketData.gold.maxQuoteAgeHours` (36 giờ) không được trợ lý dùng cho tới lần đọc giá kế tiếp (3 giờ một lần). `AddOpsNotificationMarks` lấy dấu "đã báo" từ chuông `ticket_overdue` / `approval_problem` đã gửi, để môi trường đã chạy `dev/tuan` không báo lại.
 - **Rollback.** `Down` của ba migration loại chuông **xoá** các dòng `ops_notifications` mang loại của đợt đó trước khi thu hẹp CHECK (chỉ là chuông nội bộ, không phải dữ liệu khách). `Down` của `AddOpsNotificationMarks` xoá bảng dấu: lên lại bản mới thì hai job sẽ báo lại một lần các ca/đề xuất đang quá hạn. Lùi về trước `GroupB2ReviewFixes` sẽ rollback cả `AddGoldPriceConfirmedAt` (đứng trước theo timestamp); muốn giữ Phase 105 thì lùi tới `20261203163516_GroupB2ReviewFixes`.
 
+### Triển khai đợt dev/tuan 06–07/12 (Phase 108, một lần): VietinBank v4 tự kích hoạt
+
+Không có migration backend hay alembic mới. Khi ai-service khởi động (`SEED_PROVIDER_PATTERNS` bật, mặc định), seeder **tự nâng cấp** định dạng VietinBank (`com.vietinbank.ipay`) trên DB đã có v3: tạo phiên bản mới (v3 + v4), cập nhật mẫu kiểm tra, kích hoạt qua cổng và **lưu trữ** bản cũ. Log: `provider_pattern_upgraded pattern=vietinbank_v4 version=<n>`. Nhiều instance khởi động cùng lúc thì seeder chạy nối tiếp (advisory lock), nên chỉ có một phiên bản mới.
+
+- **Kiểm sau deploy.** `python scripts/provider_format.py list | grep vietinbank` (trong container ai-service): bản cũ `archived`, bản mới `active` với 2 pattern. Thông báo VietinBank mới: nội dung (ND) nằm ở ghi chú, không còn thành tên đối tác.
+- **Log `provider_pattern_upgrade_blocked`.** Bản mới không qua cổng (thường vì bản đang chạy đã bị sửa tay): bản đang chạy giữ nguyên, bản draft ở lại. Xem lý do bằng `check <id draft>`, sửa rồi `activate`, hoặc `archive` draft.
+- **Quay lại nếu v4 đọc sai.** Dùng id lấy từ `list`:
+  1. `python scripts/provider_format.py clone com.vietinbank.ipay --from <id bản cũ archived> --reason "v4 đọc sai"`: tạo draft sao đúng bản v3 cũ.
+  2. `check <id draft>`, rồi `activate <id draft>`.
+  3. `archive <id bản v4>`.
+
+  AI Service nạp lại trong vòng 60 giây, không cần restart. Các lần khởi động sau **không** tự nâng cấp lại, vì tên `vietinbank_v4` đã có trong bản lưu trữ. Muốn thử v4 lần nữa thì `clone --from <id bản v4>` rồi kích hoạt. Kích hoạt trước rồi mới lưu trữ, để package không lúc nào thiếu bản active (thiếu thì rơi về nhánh đọc chung).
+
 ### `TRUSTED_PROXIES: "*"` trong `docker-compose.prod.yml` (đánh giá 2026-12-01, review Greptile PR #49)
 
 Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Với cách triển khai trong repo thì **không khai thác được**:

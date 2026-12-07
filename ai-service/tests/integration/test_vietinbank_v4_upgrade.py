@@ -88,3 +88,41 @@ async def test_a_new_database_gets_v4_in_a_single_first_version(session):
     assert (fmt.version, fmt.status) == (1, "active")
     assert PatternMatcher(await provider_formats.load_specs(session)).match(VIETINBANK, SAMPLE).pattern_name == "vietinbank_v4"
     assert await provider_formats.check_format(session, fmt.id) == []
+
+
+async def test_two_instances_starting_together_make_exactly_one_new_version(engine, session, tmp_path, monkeypatch):
+    """Hai instance khởi động cùng lúc: seeder giữ advisory lock theo transaction nên chạy nối tiếp; cả hai xong không lỗi, đúng một phiên bản mới."""
+    import asyncio
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    await _seed_running_database(session, tmp_path, monkeypatch)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def boot():
+        async with factory() as own:
+            return await seed_patterns.seed(own)
+
+    results = await asyncio.gather(boot(), boot(), return_exceptions=True)
+
+    assert not [r for r in results if isinstance(r, BaseException)], results
+    assert sorted(results) == [0, 1]  # một instance nâng cấp, instance kia thấy đã có v4
+    session.expire_all()
+    formats = await _formats(session)
+    assert [(f.version, f.status) for f in formats] == [(1, "archived"), (2, "active")]
+
+
+async def test_rolling_back_to_the_archived_version_survives_the_next_boot(session, tmp_path, monkeypatch):
+    """Runbook: v4 đọc sai -> clone bản đã lưu trữ (``--from``) -> kích hoạt -> lưu trữ v4. Lần khởi động sau seeder không tự nâng cấp lại."""
+    await _seed_running_database(session, tmp_path, monkeypatch)
+    await seed_patterns.seed(session)
+    old, broken = await _formats(session)
+
+    restored = await provider_formats.clone(session, VIETINBANK, actor_hash=SYSTEM_ACTOR, reason="v4 đọc sai", source=old)
+    await provider_formats.activate(session, restored.id, actor_hash=SYSTEM_ACTOR)
+    await provider_formats.archive(session, broken.id, actor_hash=SYSTEM_ACTOR)
+    await session.commit()
+
+    assert await seed_patterns.seed(session) == 0
+    assert [(f.version, f.status) for f in await _formats(session)] == [(1, "archived"), (2, "archived"), (3, "active")]
+    assert PatternMatcher(await provider_formats.load_specs(session)).match(VIETINBANK, SAMPLE).pattern_name == "vietinbank_v3"
