@@ -5,6 +5,7 @@ using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using FinMate.Infrastructure.Persistence.Repositories;
 using FinMate.Infrastructure.BackgroundJobs;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -67,15 +68,13 @@ public class TransferAggregatesTests : IClassFixture<AuthApiFactory>
         var now = DateTimeOffset.UtcNow;
         var (w, debit, credit, budget) = await ConfirmedBothSidesAsync(now.AddHours(-1));
         (await GetAsync<Monthly>(w.S, "/api/v1/reports/monthly-summary")).TotalSpentCents.Should().Be(500_000);
-        await _api.Base.WithDbAsync(async db =>
+        // Giao dịch tạo qua API xếp hàng lượt quét bất thường chạy nền, lượt đó có thể đánh dấu giao dịch này trước. Chèn thẳng thì vấp
+        // uq_transaction_anomalies_transaction (23505); thêm qua TryAddAsync như mã thật rồi đọc lại dòng đang có (Phase 110).
+        await _api.Base.WithDbAsync(db => new AnomalyRepository(db).TryAddAsync(new TransactionAnomaly
         {
-            db.TransactionAnomalies.Add(new TransactionAnomaly
-            {
-                Id = Guid.NewGuid(), UserId = w.UserId, TransactionId = debit, Kind = AnomalyKind.CategorySpike, Severity = AnomalySeverity.Normal,
-                AmountCents = 500_000, TypicalCents = 100_000, RatioPercent = 500, CreatedAt = DateTimeOffset.UtcNow,
-            });
-            return await db.SaveChangesAsync();
-        });
+            Id = Guid.NewGuid(), UserId = w.UserId, TransactionId = debit, Kind = AnomalyKind.CategorySpike, Severity = AnomalySeverity.Normal,
+            AmountCents = 500_000, TypicalCents = 100_000, RatioPercent = 500, CreatedAt = DateTimeOffset.UtcNow,
+        }));
 
         (await _api.ConvertAsync(w.S, debit, w.Momo, credit)).StatusCode.Should().Be(HttpStatusCode.OK);
 
