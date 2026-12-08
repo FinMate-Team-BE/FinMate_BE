@@ -2254,3 +2254,22 @@ Sửa theo TDD: mỗi lỗi có test đỏ trước; đỏ đã thấy cho từn
 - Trợ lý (chat) gom theo cha đã đúng nhưng chưa có test riêng cho đường chat.
 - **`MergeAggregatesTests.TheLosersAnomaly_IsRemoved` đỏ trên `origin/main` (a1ba9633)** — ưu tiên cao (luồng gộp giao dịch). Đỏ cả khi chạy một mình (6 test, 1 đỏ) trên main và trên nhánh này. Nguyên nhân gần nhất đã xác định (chưa sửa): test chèn `TransactionAnomaly` cho giao dịch `newer` bằng `db.TransactionAnomalies.Add` NGAY SAU `SpendAsync`, không qua `IAnomalyRepository.TryAddAsync`. `SpendAsync` xếp job quét vào Hangfire, và test host chạy Hangfire server thật (`AddHangfireServer`, `Program.cs:249`), nên job có thể đã ghi dòng `duplicate` cho `newer` trước khi test chèn; khoá `uq_transaction_anomalies_transaction` (23505) chặn lần chèn thứ hai. Code sản xuất đã chịu được việc này (comment trong `AnomalyService`: thua cuộc đua với lượt quét song song thì coi như đã có). Chưa xác định được vì sao test chuyển sang đỏ (không có bằng chứng về thời điểm; test thêm ở `9df8ef5f`/`4f465706`, Phase 103 ghi chạy full suite). Đề xuất sửa: test dùng `TryAddAsync` (hoặc chờ lượt quét rồi đọc dòng có sẵn) thay vì `Add`; cần chủ dự án duyệt trước khi đổi test trên main.
 
+### Lượt soát thứ hai PR #64 (2026-12-08, commit `dedc179d`, `c37406dd`): không lỗi chặn merge, sửa thêm
+
+TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có hành vi) và thấy đỏ đúng lý do, rồi mới cài đặt.
+
+- [x] **F1 khoá cây có điều kiện.** Migration MỚI `20261210000000_CategoryTreeLockWhenChecking` (không sửa `CategoryTreeLock`): trigger chỉ lấy `pg_advisory_xact_lock` khi INSERT có cha, hoặc UPDATE đổi `parent_category_id` hay `kind`. Lý do: `CategoryRepository.UpdateAsync` dùng `Categories.Update()`, nên đổi tên hay bật/tắt cũng đưa hai cột này vào SET và trước đây phải chờ khoá. Test (đỏ trước: lần đổi tên chờ khoá, hết 3 giây): một giao dịch khác giữ khoá cây; đổi tên + bật/tắt qua repository và thêm danh mục không cha đều xong ngay; đổi cha thật sự vẫn phải chờ (đối chứng). Test đua P2-8 vẫn xanh.
+- [x] **F2 job rebuild kiểm cờ mong đợi.** `ICategoryHierarchyRebuildTrigger.Enqueue(bool expectedEnabled)`, `CategoryHierarchyRebuildJob.RunAsync(expectedEnabled)`: đọc cờ lệch → `ISystemConfigProvider.Invalidate()` rồi đọc lại; vẫn lệch → `InvalidOperationException` (Hangfire thử lại). Test (đỏ trước: không ném lỗi, không gọi `Invalidate`): cấu hình còn cũ → ném lỗi và kỳ ngân sách giữ nguyên; cũ rồi mới sau `Invalidate` → tính lại.
+- [x] **F3 job tính lại theo từng người.** `CategoryBudgetRecomputeJob`: `ChangeTracker.Clear()` sau mỗi người/nhóm; `DbUpdateConcurrencyException` chỉ thử lại người đó (tối đa `MaxAttemptsPerOwner` = 3); còn người chưa xong thì ném lỗi ở CUỐI, sau khi đã làm hết người khác. Test (đỏ trước: `DbUpdateConcurrencyException` lan ra cả job): xung đột một lần → thử lại, cả hai người đúng; xung đột mãi → người kia vẫn được tính lại và lưu, job ném `InvalidOperationException` sau 3 lần thử.
+- [x] **F4 cảnh báo P1-1 đúng một lần.** Test: chạy job hai lần rồi `BudgetAlertJob` → đúng 1 push. Xanh ngay từ đầu (không có lỗi); kiểm đảo ngược: bỏ bước lưu trước khi báo → 2 push (đỏ), đã khôi phục.
+- [x] **F5 xoá con chỉ xếp hàng khi cờ bật.** `DeleteCategoryCommandHandler` đọc cờ qua `CategoryRules.HierarchyEnabledAsync`; xoá mềm vẫn gỡ cha dù cờ tắt. Test (đỏ trước: cờ tắt vẫn xếp hàng).
+- [x] **F6 runbook và dọn dữ liệu.** Runbook "Bật/tắt categoryHierarchy": bật cờ có thể đẩy cảnh báo T1/T2 hàng loạt (cha vượt mốc khi cộng con), nên bật vào giờ ít người dùng; thêm cách job kiểm cờ và thử lại. Câu SQL dọn danh mục đã xoá mềm còn giữ cha, **chỉ cần nếu môi trường từng bật cờ** trước bản sửa P1-2 (các dòng này chặn admin đổi cha vì kiểm "có con" và trigger đều đếm cả dòng đã xoá; bản đồ cha–con dùng cho số liệu thì đã bỏ qua chúng):
+
+  ```sql
+  UPDATE categories
+  SET parent_category_id = NULL, updated_at = now()
+  WHERE deleted_at IS NOT NULL AND parent_category_id IS NOT NULL;
+  ```
+- [x] Full suite theo shard (có migration mới; podman `--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 563/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5822 qua, 5 skip, 2 đỏ, đều là lỗi có sẵn trên main: `MergeAggregatesTests.TheLosersAnomaly_IsRemoved` và `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`.
+
+
