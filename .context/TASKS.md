@@ -1236,7 +1236,7 @@ trong REQUIREMENTS được kiểm lại trên code tại commit `b2e97b4` (khô
 - [x] Cập nhật `CLAUDE.md` (Current state, repo layout) và bảng Progress Summary (đếm lại: 390 / 410).
 - [x] **[Sai lệch] Xóa `notification_logs.notification_body` sau 90 ngày** (NFR-SEC-23). `DataCleanupJob` chưa từng tồn tại (chỉ có trong skeleton `1e42940`); REQUIREMENTS và ARCHITECTURE §5 ghi như đã có. *2026-11-12: `NotificationBodyPurgeJob` 03:15 giờ VN, đặt `notification_body = NULL` cho log có `created_at` quá 90 ngày; tiêu đề, `content_hash`, trạng thái, kết quả AI và giao dịch giữ nguyên. Không thêm index (một câu UPDATE mỗi đêm).*
 - [ ] **Google Vision và đồng ý** (FR-CONS-05): ảnh gốc chưa che gửi Google khi có key, Điều khoản bản 3 không nhắc. Chờ chủ sản phẩm: sửa câu chữ + tăng `ConsentVersions.Terms`, hay tắt Vision.
-- [ ] **Test đỏ `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`** (FR-FIN-07): từ `b6f1c42`, luật gợi ý `rule_80_20` thay `cash_flow_budget`. Chờ chốt: chỉnh trọng số hay đổi kỳ vọng.
+- [x] **Test đỏ `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`** (FR-FIN-07): từ `b6f1c42`, luật gợi ý `rule_80_20` thay `cash_flow_budget`. ~~Chờ chốt: chỉnh trọng số hay đổi kỳ vọng.~~ Đã chốt 2026-12-09: không chỉnh trọng số, không đổi kỳ vọng; năm cách tỷ lệ cứng bị loại khi có `occasional_shortfall`. Xem Phase 111.
 - [x] Timeout tường minh cho client Refit `IAIServiceApi` (NFR-PERF-07; hiện mặc định 100 giây ở `Program.cs`). *2026-11-12: 35 giây = trần chuyển tiếp OCR của ai-service (30 giây) + dư.*
 - [x] Thêm `STT_SERVICE_API_KEY`, `SECRETS_MASTER_KEY` vào `StartupSecretGuard` (NFR-SEC-27). *2026-11-12: cả hai vào `GuardedKeys`; thêm `ThrowIfMasterKeyInvalid` — khóa chủ trống vẫn được (kho key tùy chọn), có giá trị mà không phải 32 byte base64 thì từ chối khởi động.*
 - [x] Quyết định Mascot items (FR-GAME-06) — *2026-11-02: bỏ TOÀN BỘ gamification, giữ trạng thái cảnh báo ngân sách. Gỡ code ở Phase 53.*
@@ -2303,3 +2303,27 @@ TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có
 - **Không chạy toàn bộ Controllers trong một container 6 GB.** Tiến trình test bị kernel giết vì hết bộ nhớ khi đã chạy khoảng 1650 test (`Memory cgroup out of memory: Killed process … (dotnet)`; `dotnet test` chỉ in "Test host process crashed").
 - **Chia Controllers làm 4 phần:** A–D, F–M, N–S, T–W, mỗi phần một container (`--memory=6g`, `--pids-limit=-1`, `MaxParallelThreads=2`). Lọc theo tiền tố tên lớp, ví dụ `FullyQualifiedName~FinMate.Tests.Integration.Controllers.T|…Controllers.U|…Controllers.W`. Unit và Integration ngoài Controllers chạy riêng như trước.
 - **Không chạy hai phiên test cùng lúc trên cùng một podman.** Các factory tranh nhau Postgres: lỗi `53300: sorry, too many clients already` hoặc `57P01: terminating connection due to administrator command`.
+
+## Phase 111 — Cách tỷ lệ cứng bị loại khi thỉnh thoảng thiếu tiền (2026-12-09, nhánh `fix/method-fixed-ratio-shortfall`, chưa push)
+
+**Quyết định sản phẩm (chốt 2026-12-09):** các cách tỷ lệ cứng bị loại khỏi shortlist khi có `occasional_shortfall`, như đã loại khi có `cash_shortfall`. File .md đặt nguyên tắc người thiếu hụt dòng tiền không bị gợi ý tỷ lệ cứng hay tiết kiệm trước. Loại ở shortlist thì cả đường AI (`FromAiPick` chỉ nhận mã trong shortlist) lẫn đường rule đều không chọn được. Không chỉnh trọng số, không đổi kỳ vọng của test.
+
+- [x] **Năm cách tỷ lệ cứng** (chia thu nhập theo % cố định, hoặc trích % ngay khi nhận): `category_budget` (50/30/20), `rule_70_20_10`, `rule_80_20`, `six_jars`, `goal_fund` (Trả cho mình trước). Cả năm đã loại `cash_shortfall` từ trước. Chủ sản phẩm xác nhận ba cách sau đứng ngoài danh sách: `emergency_buffer` (tiết kiệm nhỏ, và chính file .md chọn nó làm cách hỗ trợ cho hồ sơ mẫu), `zero_based_budget` (không chia theo %), `cash_flow_budget` (`conservative_income_pct` không phải tỷ lệ chia).
+- [x] **Đưa vào DB đang chạy bằng migration** `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall`, vì `FinanceMethodSeeder` chỉ thêm cách chưa có, không ghi đè dòng đã có. Seeder cũng được sửa để DB mới có sẵn quy tắc.
+  - Up thêm `occasional_shortfall` vào cuối `eligibility.excludes` của đúng năm `code`, chỉ khi chưa có; thiếu khoá `excludes` thì tạo mảng. Chỉ chạm khoá `excludes`: trọng số, các excludes khác và mọi phần admin đã sửa giữ nguyên.
+  - Không tăng `version`, không đổi `updated_at`. Bảng không có `xmin` hay token đồng thời.
+  - Down gỡ `occasional_shortfall` khỏi năm cách đó, kể cả khi nó có từ trước Up (không phân biệt được).
+  - `has-pending-model-changes`: sạch.
+- [x] **TDD.** Đỏ trước:
+  - `MethodSelectionOnSeedDataTests.OccasionalShortfall_KeepsEveryFixedRatioMethodOutOfTheShortlist` (năm cách còn trong shortlist).
+  - `ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests`: `Up_AppendsTheSignalToTheFiveFixedRatioMethodsOnly_KeepingAdminEdits_AndDownRemovesOnlyIt` (a, b, d) và `Up_DoesNotDuplicateTheSignal_AndCreatesExcludesWhenMissing` (c). Cả hai đỏ vì chưa có migration.
+  - Test mẫu đỏ vì `rule_80_20` thắng.
+  - Kiểm đảo ngược: bỏ điều kiện chống thêm trùng trong Up thì test (c) đỏ.
+- [x] **Bảng điểm hồ sơ mẫu** (file .md mục 4). Signals: `abandons_tracking`, `dislikes_limits`, `goal_emergency_fund`, `income_variable`, `irregular_expenses`, `occasional_shortfall`, `saves_percent_of_income`, `thin_buffer`, `tight_cash_flow`, `time_monthly`, `wants_single_number`.
+  - Trước: shortlist 10 cách; `rule_80_20` 21, `cash_flow_budget` 20, `available_to_spend` 18, `low_effort_automation` 18; hỗ trợ `emergency_buffer` 24. Chọn `rule_80_20` + `emergency_buffer`.
+  - Sau: shortlist 7 cách (bỏ `rule_80_20`, `rule_70_20_10`, `goal_fund`; `category_budget`, `six_jars` vốn đã bị loại do `abandons_tracking`). Chọn `cash_flow_budget` (20) + `emergency_buffer` (24).
+  - `cash_flow_budget` chỉ hơn `available_to_spend` và `low_effort_automation` 2 điểm trên hồ sơ mẫu. Chấp nhận, không chỉnh trọng số.
+- [x] **Hồi quy.** Chỉ câu `month_end_balance/D` sinh `occasional_shortfall`. Shortlist chỉ khác khi signal này có mặt, nên hồ sơ không có nó không đổi kết quả. Trên dữ liệu seed: hồ sơ mẫu đổi (như trên); `AStableSaverWhoLikesLimits`, `SomeoneDrownedInDebtAndShortOfCash`, `SomeoneWithNoStructureAtAll`, `NoSignalsAtAll` không có signal này và giữ nguyên. Test bộ chọn ở mức unit dùng danh sách cách tự dựng, không đọc seed, nên không bị ảnh hưởng.
+- [x] **Người dùng đã nhận gợi ý 80/20 trước đây giữ nguyên cách đã chọn.** Migration chỉ đổi điều kiện chọn, nên chỉ ảnh hưởng các lần gợi ý mới; `user_methods` và `method_recommendations` đã lưu không đổi.
+- [x] **Test.** Lớp liên quan 282/282; cùng toàn bộ unit 3917/3917. Full suite theo shard, tuần tự, không có phiên test nào khác trên podman (`--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 344/344. Tổng 5827 qua, 5 skip, **0 đỏ**.
+
