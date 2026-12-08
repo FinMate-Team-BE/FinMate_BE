@@ -39,7 +39,8 @@ public class CategoryHierarchyFlagRebuildTests
 
         await service.SaveAsync(Guid.NewGuid(), null, 1, Doc(hierarchy: true), "bật cây danh mục");
 
-        _rebuild.Verify(r => r.Enqueue(), Times.Once);
+        _rebuild.Verify(r => r.Enqueue(true), Times.Once);
+        _rebuild.Verify(r => r.Enqueue(false), Times.Never);
     }
 
     [Fact]
@@ -49,7 +50,8 @@ public class CategoryHierarchyFlagRebuildTests
 
         await service.SaveAsync(Guid.NewGuid(), null, 1, Doc(hierarchy: false), "tắt cây danh mục");
 
-        _rebuild.Verify(r => r.Enqueue(), Times.Once);
+        _rebuild.Verify(r => r.Enqueue(false), Times.Once);
+        _rebuild.Verify(r => r.Enqueue(true), Times.Never);
     }
 
     [Fact]
@@ -59,7 +61,7 @@ public class CategoryHierarchyFlagRebuildTests
 
         await service.SaveAsync(Guid.NewGuid(), null, 1, Doc(hierarchy: true, maintenance: true), "bảo trì");
 
-        _rebuild.Verify(r => r.Enqueue(), Times.Never);
+        _rebuild.Verify(r => r.Enqueue(It.IsAny<bool>()), Times.Never);
     }
 
     private static SystemConfigDocument Doc(bool hierarchy, bool maintenance = false)

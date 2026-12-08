@@ -136,7 +136,7 @@ public class SystemConfigService : ISystemConfigService
         // Bật hoặc tắt cây danh mục: mọi kỳ ngân sách của cha có con phải tính lại theo cờ mới (P2-4). Chỉ xếp hàng, sau khi phiên bản đã active.
         if (before.Features.CategoryHierarchy != content.Features.CategoryHierarchy)
         {
-            _categoryRebuild?.Enqueue();
+            _categoryRebuild?.Enqueue(content.Features.CategoryHierarchy);
         }
 
         // Chỉ ghi tên các phần đã đổi, không ghi nội dung: giá trị đã nằm trong chính phiên bản vừa lưu.

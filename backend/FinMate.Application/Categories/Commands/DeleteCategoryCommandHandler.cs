@@ -9,10 +9,13 @@ public class DeleteCategoryCommandHandler : IDeleteCategoryCommandHandler
     private readonly ICategoryRepository _categoryRepository;
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICategoryBudgetRecomputeTrigger? _recompute;
+    private readonly ISystemConfigProvider? _config;
 
     public DeleteCategoryCommandHandler(
-        ICategoryRepository categoryRepository, ITransactionRepository transactionRepository, ICategoryBudgetRecomputeTrigger? recompute = null)
+        ICategoryRepository categoryRepository, ITransactionRepository transactionRepository, ICategoryBudgetRecomputeTrigger? recompute = null,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _transactionRepository = transactionRepository;
         _recompute = recompute;
@@ -38,7 +41,11 @@ public class DeleteCategoryCommandHandler : IDeleteCategoryCommandHandler
 
         await _categoryRepository.UpdateAsync(category, ct);
 
-        // Gỡ cha là đổi cây: kỳ ngân sách đang chạy của cha cũ (của chính người này) phải tính lại (R4, P2-7).
-        Categories.CategoryRules.EnqueueParentChange(_recompute, oldParent, null, command.UserId);
+        // Gỡ cha là đổi cây: kỳ ngân sách đang chạy của cha cũ (của chính người này) phải tính lại (R4, P2-7). Cờ tắt thì con không cộng vào cha,
+        // nên không có gì để tính (lượt soát thứ hai PR #64, F5); lúc bật cờ, job rebuild tính lại hết.
+        if (await CategoryRules.HierarchyEnabledAsync(_config, ct))
+        {
+            CategoryRules.EnqueueParentChange(_recompute, oldParent, null, command.UserId);
+        }
     }
 }

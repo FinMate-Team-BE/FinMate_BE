@@ -81,4 +81,32 @@ public class CategoryTreeReviewTests
                 AuditEvents.AdminCategoryActivationChanged, It.IsAny<Guid?>(), It.IsAny<string?>(), It.IsAny<object?>(), It.IsAny<CancellationToken>()),
             Times.Exactly(2), "một lần cho cha và một lần cho mỗi con bị tắt theo");
     }
+
+    // Lượt soát thứ hai PR #64 (F5): xoá một con chỉ xếp hàng tính lại cha khi cờ bật; cờ tắt thì con không cộng vào cha nên không có gì để tính.
+    private DeleteCategoryCommandHandler Delete(bool hierarchy, Mock<ICategoryBudgetRecomputeTrigger> trigger)
+        => new(_repository.Object, Mock.Of<ITransactionRepository>(), trigger.Object, Config(hierarchy));
+
+    [Fact]
+    public async Task Flag_off_deleting_a_child_enqueues_no_recompute_F5()
+    {
+        var mine = MyChild();
+        var trigger = new Mock<ICategoryBudgetRecomputeTrigger>();
+
+        await Delete(hierarchy: false, trigger).HandleAsync(new DeleteCategoryCommand(_user, mine.Id));
+
+        trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>()), Times.Never);
+        mine.ParentCategoryId.Should().BeNull("xoá mềm vẫn gỡ cha dù cờ tắt (P1-2)");
+    }
+
+    [Fact]
+    public async Task Flag_on_deleting_a_child_enqueues_its_old_parent_for_that_user_F5()
+    {
+        var mine = MyChild();
+        var trigger = new Mock<ICategoryBudgetRecomputeTrigger>();
+
+        await Delete(hierarchy: true, trigger).HandleAsync(new DeleteCategoryCommand(_user, mine.Id));
+
+        trigger.Verify(t => t.Enqueue(
+            It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_food.Id)), _user, It.IsAny<DateTimeOffset>()), Times.Once);
+    }
 }

@@ -140,7 +140,8 @@ public sealed class CategoryScopeProvider(ICategoryRepository categories, ISyste
 /// </summary>
 public interface ICategoryHierarchyRebuildTrigger
 {
-    void Enqueue();
+    /// <param name="expectedEnabled">Giá trị cờ vừa lưu. Job chỉ chạy khi đọc được đúng giá trị này (lượt soát thứ hai PR #64, F2).</param>
+    void Enqueue(bool expectedEnabled);
 }
 
 /// <summary>
