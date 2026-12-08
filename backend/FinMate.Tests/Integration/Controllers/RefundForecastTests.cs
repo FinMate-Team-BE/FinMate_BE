@@ -3,6 +3,7 @@ using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using FinMate.Infrastructure.Persistence.Repositories;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,14 +51,14 @@ public class RefundForecastTests : IClassFixture<AuthApiFactory>
     private async Task<Guid> SeedAnomalyAsync(Guid userId, Guid transactionId)
         => await _api.WithDbAsync(async db =>
         {
-            var anomaly = new TransactionAnomaly
+        // Giao dịch tạo qua API xếp hàng lượt quét bất thường chạy nền, lượt đó có thể đánh dấu giao dịch này trước. Chèn thẳng thì vấp
+        // uq_transaction_anomalies_transaction (23505); thêm qua TryAddAsync như mã thật rồi đọc lại dòng đang có (Phase 110).
+            await new AnomalyRepository(db).TryAddAsync(new TransactionAnomaly
             {
                 Id = Guid.NewGuid(), UserId = userId, TransactionId = transactionId, Kind = AnomalyKind.CategorySpike, Severity = AnomalySeverity.High,
                 AmountCents = 900_000, TypicalCents = 100_000, RatioPercent = 900, CreatedAt = DateTimeOffset.UtcNow,
-            };
-            db.TransactionAnomalies.Add(anomaly);
-            await db.SaveChangesAsync();
-            return anomaly.Id;
+            });
+            return await db.TransactionAnomalies.IgnoreQueryFilters().AsNoTracking().Where(a => a.TransactionId == transactionId).Select(a => a.Id).SingleAsync();
         });
 
     private Task<TransactionAnomaly> AnomalyAsync(Guid id)
