@@ -18,10 +18,15 @@ public class CategoryHierarchyRebuildJob(
 {
     /// <param name="expectedEnabled">Giá trị cờ vừa lưu (lúc xếp hàng). Lượt soát thứ hai PR #64 (F2): bộ nhớ đệm cấu hình của máy chạy job có thể
     /// còn bản cũ, và tính lại theo cờ cũ là ghi đè số đúng bằng số sai. Đọc lệch thì <see cref="ISystemConfigProvider.Invalidate"/> rồi đọc lại;
-    /// vẫn lệch thì ném lỗi để Hangfire thử lại. Nếu cờ đã bị đổi thêm lần nữa, job này hết lượt thử và thất bại; job của lần đổi sau làm việc đó.</param>
+    /// vẫn lệch thì BỎ QUA (log mức information, không ném lỗi; chủ dự án chốt 2026-12-08): cờ đã bị đổi thêm lần nữa, và job của lần đổi sau mang
+    /// đúng giá trị sẽ làm việc này. Ném lỗi chỉ làm Hangfire thử lại vô ích rồi đánh dấu thất bại.</param>
     public async Task RunAsync(bool expectedEnabled, CancellationToken ct = default)
     {
-        await EnsureFlagAsync(expectedEnabled, ct);
+        if (!await FlagMatchesAsync(expectedEnabled, ct))
+        {
+            return;
+        }
+
         var parents = await db.Categories
             .Where(c => c.ParentCategoryId != null)
             .Select(c => c.ParentCategoryId!.Value)
@@ -38,21 +43,24 @@ public class CategoryHierarchyRebuildJob(
         logger.LogInformation("Category hierarchy rebuild finished for {ParentCount} parent categories", parents.Length);
     }
 
-    private async Task EnsureFlagAsync(bool expected, CancellationToken ct)
+    private async Task<bool> FlagMatchesAsync(bool expected, CancellationToken ct)
     {
         if ((await config.GetAsync(ct)).Document.Features.CategoryHierarchy == expected)
         {
-            return;
+            return true;
         }
 
         config.Invalidate();
-        if ((await config.GetAsync(ct)).Document.Features.CategoryHierarchy == expected)
+        var current = (await config.GetAsync(ct)).Document.Features.CategoryHierarchy;
+        if (current == expected)
         {
-            return;
+            return true;
         }
 
-        throw new InvalidOperationException(
-            "Category hierarchy rebuild: the active config does not hold the expected categoryHierarchy value yet; Hangfire will retry");
+        logger.LogInformation(
+            "Category hierarchy rebuild skipped: expected categoryHierarchy={Expected}, current={Current}; a later switch enqueues its own rebuild",
+            expected, current);
+        return false;
     }
 }
 

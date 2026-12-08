@@ -8,6 +8,7 @@ using FinMate.Infrastructure.Persistence.Repositories;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Npgsql;
@@ -145,24 +146,42 @@ public class CategoryTreeFollowUpTests : IClassFixture<RefundApiFactory>
         return (budget, 1_500_000);
     }
 
-    private CategoryHierarchyRebuildJob RebuildJob(IServiceScope scope, ISystemConfigProvider config)
+    private CategoryHierarchyRebuildJob RebuildJob(IServiceScope scope, ISystemConfigProvider config, ILogger<CategoryHierarchyRebuildJob>? logger = null)
         => new(scope.ServiceProvider.GetRequiredService<FinMateDbContext>(), scope.ServiceProvider.GetRequiredService<CategoryBudgetRecomputeJob>(),
-            config, NullLogger<CategoryHierarchyRebuildJob>.Instance);
+            config, logger ?? NullLogger<CategoryHierarchyRebuildJob>.Instance);
+
+    /// <summary>Ghi lại mức và câu log đã định dạng, để kiểm job nói gì khi bỏ qua.</summary>
+    private sealed class RecordingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
+    }
 
     [Fact]
-    public async Task A_rebuild_that_still_reads_the_old_flag_after_invalidating_refuses_to_run_F2()
+    public async Task A_rebuild_that_still_reads_another_flag_after_invalidating_is_skipped_F2()
     {
+        // Chủ dự án chốt (2026-12-08): cờ đã bị đổi thêm lần nữa (hoặc máy chạy job còn bản cũ) thì job này BỎ QUA, không ném lỗi.
+        // Job của lần đổi sau mang đúng giá trị và làm việc đó; ném lỗi chỉ làm Hangfire thử lại vô ích rồi đánh dấu thất bại.
         var (budget, _) = await ParentWithChildAndStalePeriodAsync();
         var stale = ConfigSaying(false, false, false);   // bộ nhớ đệm (hoặc máy khác) vẫn nói cờ tắt
+        var logger = new RecordingLogger<CategoryHierarchyRebuildJob>();
 
         using (var scope = _factory.Services.CreateScope())
         {
-            var act = () => RebuildJob(scope, stale.Object).RunAsync(expectedEnabled: true);
-            await act.Should().ThrowAsync<InvalidOperationException>("Hangfire sẽ thử lại khi cấu hình đã đồng bộ");
+            var act = () => RebuildJob(scope, stale.Object, logger).RunAsync(expectedEnabled: true);
+            await act.Should().NotThrowAsync("bỏ qua là kết thúc bình thường, Hangfire không thử lại");
         }
 
         stale.Verify(c => c.Invalidate(), Times.Once);
         (await _api.PeriodAsync(budget)).SpentCents.Should().Be(999, "không được tính lại theo cờ cũ");
+        logger.Entries.Should().ContainSingle(e => e.Level == LogLevel.Information && e.Message.Contains("skipped"))
+            .Which.Message.Should().Contain("expected categoryHierarchy=True").And.Contain("current=False");
     }
 
     [Fact]
