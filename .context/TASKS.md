@@ -2219,7 +2219,8 @@ Mục tiêu: khi bật cờ, mọi số tính theo một danh mục gồm cả c
 - [x] **R6 (`ee32d8c5`).** Tắt danh mục cha (admin/ops) hay ẩn (người dùng) thì các con theo; bật lại không tự bật con.
 - [x] **R4 + ràng buộc DB (`14b9b871`).** Đổi cha thì `CategoryBudgetRecomputeJob` (Hangfire) tính lại kỳ đang chạy của cha cũ và mới. Migration `20261208090000_CategoryHierarchyGuard`: trigger chặn R1/R2/R7 (23514), guard chỉ báo số dòng đang vi phạm.
 - [x] Tài liệu: `docs/categories-hierarchy-api.md`, bàn giao mobile, CLAUDE.md.
-- [ ] Full suite + pytest (Bước 6), PR, review queoisme.
+- [x] Full suite một lần (có migration; chạy dotnet tại máy, không podman nên không có `--memory=6g`): 5789/5795 qua, 5 skipped, 1 đỏ là lỗi đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` (cũng đỏ trên origin/main). Unit 3777/3777 (`MaxParallelThreads=2`); tích hợp chạy 1 luồng vì 2 luồng làm Postgres hết kết nối (53300). ai-service pytest: 3215 passed, 1 skipped.
+- [ ] PR, review queoisme.
 - [ ] **Giới hạn đã biết:**
   - Lỗi 23514 của trigger chưa map sang 422 (ứng dụng luôn kiểm trước).
   - `CategoryBudgetRecomputeJob` và phần nối gom theo cha vào chat / `RepositoryFinancialDataSource` chưa có test riêng (các hàm chúng gọi đã có test).
