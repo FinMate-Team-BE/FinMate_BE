@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function343",
+      "caseIds": [
+        "Function343.UTCID01",
+        "Function343.UTCID02",
+        "Function343.UTCID03",
+        "Function343.UTCID04",
+        "Function343.UTCID05",
+        "Function343.UTCID06",
+        "Function343.UTCID07",
+        "Function343.UTCID08",
+        "Function343.UTCID09",
+        "Function343.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed for AddPrincipalAsync. Add fixture rows for book-only and wallet entries in both directions, interest refusal, amount and date limits and idempotency.",
+      "classification": "Adding principal is N; zero amounts, zero interest and date edges are B; interest, repeats and missing wallet or loan are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function343\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).AddPrincipalAsync(UserId, LoanId, EntryInput(d));"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function458",
+      "caseIds": [
+        "Function458.UTCID01",
+        "Function458.UTCID02",
+        "Function458.UTCID03",
+        "Function458.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for default and configured TTL, zero TTL and a cache failure.",
+      "classification": "Normal TTLs are N; zero TTL is B; cache failure is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/Caching/AccessTokenRevocationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function458\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/Caching/AccessTokenRevocationReportTests.cs",
+          "text": "c.Create<AccessTokenRevocationStore>().RevokeAllAsync(UserId)"
+        }
+      ]
+    }
+  ]
+}

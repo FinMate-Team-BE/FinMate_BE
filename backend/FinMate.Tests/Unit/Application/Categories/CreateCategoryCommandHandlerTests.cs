@@ -107,25 +107,21 @@ public class CreateCategoryCommandHandlerTests
         saved.IsFavorite.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task HandleAsync_ParentThatIsNotASystemCategory_IsRejected()
+    [Theory]
+    [InlineData("custom")]
+    [InlineData("inactive")]
+    [InlineData("missing")]
+    public async Task HandleAsync_ParentThatIsNotASystemCategory_IsRejected(string state)
     {
-        var notAllowed = new[]
+        Guid parentId = Guid.NewGuid();
+        Category? parent = state == "missing" ? null : new Category
         {
-            new Category { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), IsSystem = false, IsActive = true, Name = "Riêng", Slug = "rieng" },
-            SystemCategory(active: false),
+            Id = parentId, IsSystem = state != "custom", IsActive = state != "inactive",
+            UserId = state == "custom" ? Guid.NewGuid() : null,
         };
-        foreach (var parent in notAllowed)
-        {
-            _categoryRepository.Setup(r => r.GetByIdAsync(parent.Id, It.IsAny<CancellationToken>())).ReturnsAsync(parent);
-
-            var act = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Con", null, ParentCategoryId: parent.Id));
-
-            await act.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == CategoryErrorCodes.ParentInvalid);
-        }
-
-        var missing = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Con", null, ParentCategoryId: Guid.NewGuid()));
-        await missing.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == CategoryErrorCodes.ParentInvalid);
+        _categoryRepository.Setup(r => r.GetByIdAsync(parentId, It.IsAny<CancellationToken>())).ReturnsAsync(parent);
+        var act = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Child", null, ParentCategoryId: parentId));
+        await act.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == CategoryErrorCodes.ParentInvalid);
         _categoryRepository.Verify(r => r.AddAsync(It.IsAny<Category>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -142,16 +138,18 @@ public class CreateCategoryCommandHandlerTests
         _categoryRepository.Verify(r => r.AddAsync(It.IsAny<Category>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task HandleAsync_InvalidKindOrBudget_ThrowsValidationException()
+    [Theory]
+    [InlineData("kind")]
+    [InlineData("negative")]
+    [InlineData("above")]
+    public async Task HandleAsync_InvalidKindOrBudget_ThrowsValidationException(string variant)
     {
-        var badKind = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Loại sai", null, Kind: "transfer"));
-        var negative = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Âm", null, SuggestedBudgetCents: -1));
-        var tooBig = () => _handler.HandleAsync(new CreateCategoryCommand(Guid.NewGuid(), "Quá lớn", null, SuggestedBudgetCents: 100_000_000_001));
-
-        await badKind.Should().ThrowAsync<ValidationException>();
-        await negative.Should().ThrowAsync<ValidationException>();
-        await tooBig.Should().ThrowAsync<ValidationException>();
+        long? budget = variant == "negative" ? -1 : variant == "above" ? 100_000_000_001 : null;
+        var command = new CreateCategoryCommand(Guid.NewGuid(), "Invalid category", null,
+            Kind: variant == "kind" ? "transfer" : null, SuggestedBudgetCents: budget);
+        var act = () => _handler.HandleAsync(command);
+        await act.Should().ThrowAsync<ValidationException>();
+        _categoryRepository.Verify(r => r.AddAsync(It.IsAny<Category>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

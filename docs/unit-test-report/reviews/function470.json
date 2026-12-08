@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function470",
+      "caseIds": [
+        "Function470.UTCID01",
+        "Function470.UTCID02",
+        "Function470.UTCID03",
+        "Function470.UTCID04",
+        "Function470.UTCID05",
+        "Function470.UTCID06",
+        "Function470.UTCID07",
+        "Function470.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for accepted answers, history amounts, retry after invented amounts or blank text, size limits and final rejection.",
+      "classification": "Accepted answers are N; size limits and blank retry are B; final rejections are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_agent_ticket_assist.py",
+          "text": "def test_assist_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_agent_ticket_assist.py",
+          "text": "result = await assist(provider, request, max_output_tokens=400)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function487",
+      "caseIds": [
+        "Function487.UTCID01",
+        "Function487.UTCID02",
+        "Function487.UTCID03",
+        "Function487.UTCID04",
+        "Function487.UTCID05",
+        "Function487.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for hit, miss, smallest and zero amount, and missing amount or time.",
+      "classification": "Hit and miss are N; 1 VND and 0 VND are B; missing amount or time is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_duplicate_detect.py",
+          "text": "def test_detect_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_duplicate_detect.py",
+          "text": "result = await duplicate_detector.detect(object(), \"user-hash\", amount, when, CURRENT_REQUEST)"
+        }
+      ]
+    }
+  ]
+}

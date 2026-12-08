@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function455",
+      "caseIds": [
+        "Function455.UTCID01",
+        "Function455.UTCID02",
+        "Function455.UTCID03",
+        "Function455.UTCID04",
+        "Function455.UTCID05",
+        "Function455.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for publishing, first version, unchanged draft, no draft and non-admin caller.",
+      "classification": "Publishing is N; first version and unchanged draft are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Legal/LegalPublishReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function455\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Legal/LegalPublishReportTests.cs",
+          "text": "c.Create<LegalAdminService>().PublishAsync(UserId, \"127.0.0.1\")"
+        }
+      ]
+    }
+  ]
+}

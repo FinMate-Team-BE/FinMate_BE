@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function198",
+      "caseIds": [
+        "Function198.UTCID01",
+        "Function198.UTCID02",
+        "Function198.UTCID03",
+        "Function198.UTCID04",
+        "Function198.UTCID05",
+        "Function198.UTCID06",
+        "Function198.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Wiring tests mock the suggestion service, so SuggestAsync had no direct test. Add a fixture for the credit guard, both hint windows, unsaved id exclusion, missing merchant, empty candidates and exact DTO mapping. The default configuration values are read from SystemConfigDocument.",
+      "classification": "Credit inputs are N; debit and transfer inputs are A. Window and limit values come from configuration and are not test inputs.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundSuggestionsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function198\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundSuggestionsReportTests.cs",
+          "text": "query.Should().Be(new RefundCandidateQuery("
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundSuggestionsReportTests.cs",
+          "text": "result.Should().Equal(candidates.Select("
+        }
+      ]
+    }
+  ]
+}

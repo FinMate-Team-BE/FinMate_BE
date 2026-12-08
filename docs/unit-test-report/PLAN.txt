@@ -1,3 +1,37 @@
+CURRENT REPORT: USER-FILTERED 541 FUNCTIONS
+
+Use C:/Users/tsdz2/Downloads/11 - Da loc (1).xls as the active workbook.
+Its 541 Functions entries and order are authoritative. Function1-172 were
+compared with the completed report and retained intact. The former 1429-item
+and provisional Word-only selections are superseded. Function541 is explicitly
+deferred by the user until its real source is available.
+
+PHASE ORDER UPDATED BY USER: finish reviewed tests, native execution and exact
+Markdown verification for all remaining functions before adding checklist
+checkmarks or filling more Excel sheets. Function1-177 were already completed
+before this instruction. Keep their results; record intermediate Markdown
+progress in outputs/unit_report_541/progress.json. Resume from the first entry
+without verified Markdown. Function541 remains deferred by the user.
+
+1. Read the 541-item checklist; resume at the first unchecked, non-deferred item.
+   Match each retained entry to its exact declaration, source and original tests.
+2. Preserve the existing list, IDs, sheets, navigation links and dimensions.
+   Store source mappings and per-function progress outside the Markdown guides.
+3. Review existing tests and folder placement; reuse valid tests and add missing
+   distinct cases. Keep production monetary/security behavior unchanged.
+4. Extend runtest to the expanded catalog. Run native tests and require unique
+   case-to-test mappings, correct fixtures/source hashes and actual P/F.
+5. Generate FunctionN.md and verify every input, precondition, assertion, UTCID,
+   N/A/B classification and result against the test code AND execution evidence.
+6. Only after step 5 passes, create/complete the matching sheet using Function1
+   as the style reference, then compare the transfer with the verified Markdown.
+7. Update Statistics, links and checklist from the verified expanded catalog.
+
+Completion: all selected methods have reviewed tests, executed evidence, a
+verified Markdown guide and a verified Excel sheet. A list entry or blank sheet
+alone remains pending. Keep UT-LOAN-001 and any genuine new failures visible.
+
+Historical plan and completed baseline:
 KE HOACH HOAN THIEN UNIT TEST REPORT
 
 Nguoi dung tu cap nhat Excel. Moi noi dung de dien vao report phai truy vet duoc

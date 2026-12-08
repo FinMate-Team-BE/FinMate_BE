@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function301",
+      "caseIds": [
+        "Function301.UTCID01",
+        "Function301.UTCID02",
+        "Function301.UTCID03",
+        "Function301.UTCID04",
+        "Function301.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct GetBalancesAsync test existed. Add fixture rows for manual and AI-optimised methods, no bills, a departed debtor and netting.",
+      "classification": "Ordinary balances are N; netting to zero is B; no bills and departed members are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupDebtQueryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function301\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupDebtQueryReportTests.cs",
+          "text": "c.Create<GroupDebtService>().GetBalancesAsync(EntityId, UserId)"
+        }
+      ]
+    }
+  ]
+}

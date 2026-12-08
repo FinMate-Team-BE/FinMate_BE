@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function255",
+      "caseIds": [
+        "Function255.UTCID01",
+        "Function255.UTCID02",
+        "Function255.UTCID03",
+        "Function255.UTCID04",
+        "Function255.UTCID05",
+        "Function255.UTCID06",
+        "Function255.UTCID07",
+        "Function255.UTCID08",
+        "Function255.UTCID09",
+        "Function255.UTCID10",
+        "Function255.UTCID11",
+        "Function255.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse existing CreateDraftAsync tests: per-key versioning, hidden drafts, source validation, key format and rate range limits.",
+      "classification": "Valid drafts are N; rate limits and the short key are B; missing sources and bad keys are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AssumptionTests.cs",
+          "text": "public async Task cannot_create_draft_without_a_real_source(string name, string url)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AssumptionTests.cs",
+          "text": "public async Task out_of_range_rate_is_rejected(int bps)"
+        }
+      ]
+    }
+  ]
+}

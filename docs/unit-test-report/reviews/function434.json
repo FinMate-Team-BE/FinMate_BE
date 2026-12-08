@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function434",
+      "caseIds": [
+        "Function434.UTCID01",
+        "Function434.UTCID02",
+        "Function434.UTCID03",
+        "Function434.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered RuleFor. Add one row per type and one undefined value.",
+      "classification": "Defined types are N; an undefined type is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function434\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "DataRequestSchedule.RuleFor("
+        }
+      ]
+    }
+  ]
+}

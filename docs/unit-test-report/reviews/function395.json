@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function395",
+      "caseIds": [
+        "Function395.UTCID01",
+        "Function395.UTCID02",
+        "Function395.UTCID03",
+        "Function395.UTCID04",
+        "Function395.UTCID05",
+        "Function395.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "AiCategorySyncServiceTests checks only whether sync runs. Add fixture rows for both directions, channels, no-op calls, personal and missing categories.",
+      "classification": "Turning on or off is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/SystemCategoryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function395\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/SystemCategoryReportTests.cs",
+          "text": "c.Create<SetSystemCategoryActivationCommandHandler>().HandleAsync("
+        }
+      ]
+    }
+  ]
+}

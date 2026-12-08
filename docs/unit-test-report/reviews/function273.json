@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function273",
+      "caseIds": [
+        "Function273.UTCID01",
+        "Function273.UTCID02",
+        "Function273.UTCID03",
+        "Function273.UTCID04",
+        "Function273.UTCID05",
+        "Function273.UTCID06",
+        "Function273.UTCID07",
+        "Function273.UTCID08",
+        "Function273.UTCID09",
+        "Function273.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct ApplyAsync test existed. Add fixture rows for linking, clearing, rebasing, keeping the baseline, missing prices, unknown topics and group goals.",
+      "classification": "Link, clear, rebase and keep are N; missing prices, unknown topics, unlinked goals and group goals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoalMarketApplyReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function273\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoalMarketApplyReportTests.cs",
+          "text": "new GoalMarketService(config.Object, market.Object).ApplyAsync("
+        }
+      ]
+    }
+  ]
+}

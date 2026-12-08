@@ -3,6 +3,7 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Groups;
 using FinMate.Application.Groups.Approvals;
 using FinMate.Application.Groups.Bills;
+using FinMate.Application.Groups.Funds;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FinMate.Tests.Fixtures.UnitReport;
@@ -18,10 +19,93 @@ public class GroupApprovalServiceReportTests(ITestOutputHelper output)
 {
     public static IEnumerable<object[]> ApproveCases => UnitReportCaseData.Ids("Function110", typeof(GroupApprovalServiceReportTests).FullName!);
     public static IEnumerable<object[]> RejectCases => UnitReportCaseData.Ids("Function111", typeof(GroupApprovalServiceReportTests).FullName!);
+    public static IEnumerable<object[]> SubmitBillCases => UnitReportCaseData.Ids("Function298", typeof(GroupApprovalServiceReportTests).FullName!);
+    public static IEnumerable<object[]> SubmitFundCases => UnitReportCaseData.Ids("Function299", typeof(GroupApprovalServiceReportTests).FullName!);
+
+    private static ReportServiceMocks ArrangeSubmit(UnitReportCaseData d, GroupPermission permission)
+    {
+        var c = new ReportServiceMocks();
+        var threshold = d.Input.GetProperty("thresholdCents").GetInt64();
+        var group = new Group { Id = EntityId, RequireApprovalAboveCents = threshold == 0 ? null : threshold };
+        var member = new GroupMember { GroupId = EntityId, UserId = OtherId, Role = Enum.Parse<GroupRole>(d.InputString("role")) };
+        c.M<IGroupAccessService>().Setup(r => r.RequireAsync(EntityId, OtherId, permission, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GroupAccess(group, member, GroupPermissions.All));
+        c.M<IGroupApprovalRepository>().Setup(r => r.GetDisplayNameAsync(OtherId, It.IsAny<CancellationToken>())).ReturnsAsync("Member");
+        return c;
+    }
+
+    private static void AssertSubmitted(ReportServiceMocks c, UnitReportCaseData d, GroupApprovalDto? result)
+    {
+        if (!d.Expected.GetProperty("submitted").GetBoolean())
+        {
+            result.Should().BeNull();
+            c.M<IGroupApprovalRepository>().Verify(r => r.Add(It.IsAny<GroupApproval>()), Times.Never);
+            return;
+        }
+
+        result!.Status.Should().Be(GroupApprovalStatus.Pending);
+        result.AmountCents.Should().Be(d.Expected.GetProperty("amountCents").GetInt64());
+        result.Title.Should().Be(d.ExpectedString("title"));
+    }
+
+    [Theory, MemberData(nameof(SubmitBillCases))]
+    public async Task TrySubmitBill_ReportCase(string caseId)
+    {
+        var d = UnitReportCaseData.Load(caseId); d.Record(output);
+        var c = ArrangeSubmit(d, GroupPermission.ShareTransactions);
+        var command = new CreateGroupBillCommand(OtherId, EntityId, d.InputString("title"), d.Input.GetProperty("amountCents").GetInt64(), OtherId, Now,
+            GroupBillSplitMode.Equal, [new(OtherId, 0)], null, null, null);
+
+        var result = await c.Create<GroupApprovalService>().TrySubmitBillAsync(command);
+
+        AssertSubmitted(c, d, result);
+        if (result is not null)
+        {
+            c.M<IGroupApprovalRepository>().Verify(r => r.Add(It.Is<GroupApproval>(a => a.Kind == GroupApprovalKind.Bill)), Times.Once);
+        }
+    }
+
+    [Theory, MemberData(nameof(SubmitFundCases))]
+    public async Task TrySubmitFundEntry_ReportCase(string caseId)
+    {
+        var d = UnitReportCaseData.Load(caseId); d.Record(output);
+        var c = ArrangeSubmit(d, GroupPermission.RecordFundEntries);
+        var sourceAmount = d.Input.GetProperty("sourceTransactionCents").GetInt64();
+        Guid? sourceId = sourceAmount < 0 ? null : Guid.NewGuid();
+        if (sourceId is { } id)
+        {
+            c.M<ITransactionRepository>().Setup(r => r.GetByIdAsync(id, OtherId, It.IsAny<CancellationToken>())).ReturnsAsync(new Transaction { Id = id, AmountCents = sourceAmount });
+        }
+
+        Guid? requestId = d.InputBool("repeatRequest") ? Guid.NewGuid() : null;
+        if (requestId is { } rid)
+        {
+            c.M<IGroupApprovalRepository>().Setup(r => r.GetByClientRequestAsync(EntityId, OtherId, rid, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new GroupApproval { Id = EntityId, GroupId = EntityId, RequestedByUserId = OtherId, Kind = GroupApprovalKind.FundEntry, AmountCents = d.Input.GetProperty("amountCents").GetInt64(), Title = "Đã gửi" });
+        }
+
+        var merchant = d.InputString("merchantName").Trim();
+        var command = new CreateGroupFundEntryCommand(OtherId, EntityId, EntityId, Enum.Parse<GroupFundEntryKind>(d.InputString("kind")), d.Input.GetProperty("amountCents").GetInt64(), Now,
+            MerchantName: merchant.Length == 0 ? null : merchant, FromTransactionId: sourceId, ClientRequestId: requestId);
+
+        var result = await c.Create<GroupApprovalService>().TrySubmitFundEntryAsync(command);
+
+        if (requestId is not null)
+        {
+            result!.Title.Should().Be("Đã gửi");
+            c.M<IGroupApprovalRepository>().Verify(r => r.Add(It.IsAny<GroupApproval>()), Times.Never);
+            return;
+        }
+
+        AssertSubmitted(c, d, result);
+    }
 
     private static (ReportServiceMocks C, GroupApproval Approval) Arrange(UnitReportCaseData d)
     {
         var c = new ReportServiceMocks();
+        var owner = new GroupMember { GroupId = EntityId, UserId = UserId, Role = GroupRole.Owner };
+        c.M<IGroupAccessService>().Setup(r => r.RequireOwnerAsync(EntityId, UserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GroupAccess(new Group { Id = EntityId }, owner, GroupPermissions.All));
         var command = new CreateGroupBillCommand(OtherId, EntityId, "Lunch", 100_000, OtherId, Now,
             GroupBillSplitMode.Equal, [new(OtherId, 0)], null, null, null);
         var approval = new GroupApproval { Id = EntityId, GroupId = EntityId, RequestedByUserId = OtherId, Kind = GroupApprovalKind.Bill,

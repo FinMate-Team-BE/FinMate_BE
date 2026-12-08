@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function497",
+      "caseIds": [
+        "Function497.UTCID01",
+        "Function497.UTCID02",
+        "Function497.UTCID03",
+        "Function497.UTCID04",
+        "Function497.UTCID05",
+        "Function497.UTCID06",
+        "Function497.UTCID07",
+        "Function497.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing test only checks one diff; add a table for change, add/remove, same, empty, nested, cap and non-dict inputs.",
+      "classification": "Change, add/remove and same are N; empty, nested and the 50-key cap are B; list and None are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_config_diff.py",
+          "text": "def test_diff_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_config_diff.py",
+          "text": "result = diff(doc(i[\"old\"]), doc(i[\"new\"]))"
+        }
+      ]
+    }
+  ]
+}

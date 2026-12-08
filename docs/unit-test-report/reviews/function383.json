@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "functionId": "Function383",
+      "caseIds": [
+        "Function383.UTCID01",
+        "Function383.UTCID02",
+        "Function383.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct unit test existed. Add fixture rows for unread, already read and missing notifications.",
+      "classification": "Marking unread is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function383\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "MarkReadAsync(UserId, EntityId)"
+        }
+      ]
+    }
+  ]
+}

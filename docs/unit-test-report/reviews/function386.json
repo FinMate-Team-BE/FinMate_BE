@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function386",
+      "caseIds": [
+        "Function386.UTCID01",
+        "Function386.UTCID02",
+        "Function386.UTCID03",
+        "Function386.UTCID04",
+        "Function386.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for activated and inactive versions, a missing version and AI failures.",
+      "classification": "Creating a version is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function386\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "svc.CreateAsync(new AdminMethodPromptCreate(UserId,"
+        }
+      ]
+    }
+  ]
+}

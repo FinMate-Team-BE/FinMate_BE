@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function495",
+      "caseIds": [
+        "Function495.UTCID01",
+        "Function495.UTCID02",
+        "Function495.UTCID03",
+        "Function495.UTCID04",
+        "Function495.UTCID05",
+        "Function495.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for multi-item, single, side note, decimal comma, addition and empty text.",
+      "classification": "Multi and single are N; side note, decimal and addition are B; empty is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_clauses_split.py",
+          "text": "def test_split_clauses_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_clauses_split.py",
+          "text": "result = split_clauses(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

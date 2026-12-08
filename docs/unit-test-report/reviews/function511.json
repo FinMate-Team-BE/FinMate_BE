@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function511",
+      "caseIds": [
+        "Function511.UTCID01",
+        "Function511.UTCID02",
+        "Function511.UTCID03",
+        "Function511.UTCID04",
+        "Function511.UTCID05",
+        "Function511.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Bank templates are N; overlaps and repeats are B; OTP and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_financial_signals.py",
+          "text": "def test_financial_signals_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_financial_signals.py",
+          "text": "assert financial_signals(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

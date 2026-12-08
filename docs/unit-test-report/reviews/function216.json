@@ -1,0 +1,44 @@
+{
+  "functions": [
+    {
+      "functionId": "Function216",
+      "caseIds": [
+        "Function216.UTCID01",
+        "Function216.UTCID02",
+        "Function216.UTCID03",
+        "Function216.UTCID04",
+        "Function216.UTCID05",
+        "Function216.UTCID06",
+        "Function216.UTCID07",
+        "Function216.UTCID08",
+        "Function216.UTCID09",
+        "Function216.UTCID10",
+        "Function216.UTCID11",
+        "Function216.UTCID12",
+        "Function216.UTCID13",
+        "Function216.UTCID14",
+        "Function216.UTCID15",
+        "Function216.UTCID16",
+        "Function216.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the existing GenerateAsync tests: no answers, rule fallback, valid AI pick, shortlist sent to the AI, invalid AI picks, null AI answer, text truncation, reuse window, support share, empty shortlist and saved snapshot. The two AnOldOrDifferentRecommendation rows overlap the reuse-window rows and are left out.",
+      "classification": "Ordinary AI and rule paths and reuse are N; truncation limits, a 0-minute window and the 50% support share are B; missing answers, invalid AI picks, an expired window and no primary method are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/MethodRecommendationServiceTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.SurveyNotAnswered)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/MethodRecommendationServiceTests.cs",
+          "text": "candidate.Name.Length.Should().Be(100);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/MethodRecommendationServiceTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.NoMethodAvailable)"
+        }
+      ]
+    }
+  ]
+}

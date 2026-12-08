@@ -15,6 +15,18 @@
 [-] Skipped    — bỏ qua có lý do (ghi rõ lý do)
 ```
 
+## Unit Test Report — User-filtered 541 functions (2026-12-08)
+
+- [x] Function173–177: code/test được rà tránh trùng, chạy native và đối chiếu từng input/assertion/O/type/PF/path trước khi fill Excel. Đã preview và kiểm tra file lưu lại. Checklist 177/541; tổng 1311 ca (1310 P, 1 F), giữ UT-LOAN-001. Evidence: D:\Capstone\FinMate_BE\artifacts\unit-test-report\20261208T075056391Z-d3c80e.
+
+- [~] Dùng file 11 - Da loc (1).xls gồm đúng 541 chức năng do người dùng lọc. Đã đối chiếu giữ đủ 172 function ban đầu và 1.278 ca; danh mục 1.429 và bản Word-only dự kiến đã được thay thế. Function541 để sau theo chỉ đạo người dùng.
+
+## Unit Test Report — Precondition review (2026-12-07)
+
+- [x] Rà 167 function; chuẩn hóa/bổ sung Precondition cho 114 function, 806 UTCID. 53 function không cần điều kiện riêng. Trạng thái bản ghi trước thao tác và vai trò người gọi nằm trong Precondition; input gửi vào hàm ở các field Condition còn lại. Ca âm ghi trạng thái thực tế; không gán Pending cho mọi ca hoặc cho bản ghi không tồn tại.
+- [x] Dùng đúng OpsManager/Staff/requester theo setup test; không thêm “Logged in as Admin” cho service/handler không tạo phiên đăng nhập. Bổ sung setup Owner và ContributeGoals rõ ràng trong hai suite nhóm. Giữ nguyên 1.257 UTCID, input thực thi, assertion, N/A/B và selector; thêm metadata preconditionFields để tránh lặp trạng thái trong các bảng.
+- [x] Chạy lại `./runtest`: 1.256 P, 1 F đúng UT-LOAN-001; 167 Markdown và 6945 dấu O Condition khớp catalog; 17 kiểm tra bằng chứng đạt. Bằng chứng: artifacts/unit-test-report/20261207T123440120Z-e2441c/. Chi tiết: docs/unit-test-report/precondition-audit.md. Excel do người dùng tự điền.
+
 ## Unit Test Report — Function101–167 (2026-12-07)
 
 - [x] Đã đọc checklist, rà code và hoàn thiện 67 function còn lại trên branch `unittestfunction`; checklist đạt 167/167. Giữ hướng dẫn tiếng Anh đúng bốn mục Condition, Confirm, Result, Test code location; người dùng tự điền Excel.
@@ -2173,3 +2185,8 @@ Review-only PR #59 (Greptile + đối chiếu tay). Test chính `GroupAReviewTes
   - `GroupGoalService` (mục tiêu nhóm, tạo và sửa) chưa áp `SavingGoalDeadlineRule`: hạn nhóm vẫn đặt được trong quá khứ hay xa hơn `savingGoals.maxDeadlineYears`.
   - Nguồn và thời điểm giá vàng chỉ chắc chắn có ở `evidence[]` (màn "Vì sao?"), không bắt buộc trong câu trả lời chính.
   - `ops_notification_marks` không bị dọn khi ca / đề xuất bị xoá (không chứa dữ liệu người dùng, mỗi mục một dòng).
+
+
+## Unit test report — 2026-12-09
+
+- [x] Completed the approved Function1–540 report. Function501–540: 351 executed cases reconciled with Markdown and Excel. Removed the excluded final candidate from the active catalog, workbook sheets, list/statistics rows, links and guide index. Saved workbook totals: 4,653 cases, 4,652 P and 1 F; registered defect UT-LOAN-001 remains open. Native Excel verification and final catalog runner check passed. Evidence: `D:/Capstone/outputs/unit_report_541/fill-through-540/`.

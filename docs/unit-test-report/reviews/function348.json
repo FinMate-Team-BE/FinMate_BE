@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function348",
+      "caseIds": [
+        "Function348.UTCID01",
+        "Function348.UTCID02",
+        "Function348.UTCID03",
+        "Function348.UTCID04",
+        "Function348.UTCID05",
+        "Function348.UTCID06",
+        "Function348.UTCID07",
+        "Function348.UTCID08",
+        "Function348.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for recent and draft transactions, the 72-hour window, hints, no open loan and ineligible transactions.",
+      "classification": "Suggestions for named, draft and hinted transactions are N; the window edge is B; no match, no loan and ineligible transactions are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTransactionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function348\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTransactionReportTests.cs",
+          "text": "await service.SuggestForAsync(UserId, t,"
+        }
+      ]
+    }
+  ]
+}

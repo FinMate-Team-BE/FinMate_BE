@@ -1,0 +1,55 @@
+{
+  "functions": [
+    {
+      "functionId": "Function192",
+      "caseIds": [
+        "Function192.UTCID01",
+        "Function192.UTCID02",
+        "Function192.UTCID03",
+        "Function192.UTCID04",
+        "Function192.UTCID05",
+        "Function192.UTCID06",
+        "Function192.UTCID07",
+        "Function192.UTCID08",
+        "Function192.UTCID09",
+        "Function192.UTCID10",
+        "Function192.UTCID11",
+        "Function192.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the six original VoiceChat tests (chat flow, m4a normalization, silence, non-audio types, empty/oversized audio, missing STT). Add fixture rows for the untested replay branch: saved transaction with description, merchant fallback, empty fallback, new id with a released lease, and a held lease (409).",
+      "classification": "Transcribed and replayed requests are N; invalid audio, silence, missing STT and a request already in progress are A. Size limits are exercised as rejected values only, so they are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatCommandHandlerTests.cs",
+          "text": "result.Chat.Should().BeSameAs(_chatResult);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatCommandHandlerTests.cs",
+          "text": "TransactionErrorCodes.VoiceNoSpeech"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<AIServiceUnavailableException>();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatReplayReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function192\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatReplayReportTests.cs",
+          "text": "result.Chat.Intent.Should().Be(ClientRequestReplay.ReplayIntent)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatReplayReportTests.cs",
+          "text": "await act.Should().ThrowAsync<ConflictException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/VoiceChatReplayReportTests.cs",
+          "text": "k.StartsWith(LeasePrefix)"
+        }
+      ]
+    }
+  ]
+}

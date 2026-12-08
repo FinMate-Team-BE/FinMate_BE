@@ -1,0 +1,13 @@
+// Unit report: add the backend's Kotlin report harness folder to the mobile app's unit-test sources for this run only,
+// pass the fixture paths to the test JVM, and never reuse a cached test result. The app's own build files are not edited.
+def harnessDir = System.getenv('REPORT_KOTLIN_DIR')
+gradle.beforeProject { project ->
+    if (project.path != ':app' || !harnessDir) return
+    project.pluginManager.withPlugin('com.android.application') {
+        project.android.sourceSets.test.java.srcDir(harnessDir)
+    }
+    project.tasks.withType(Test).configureEach { task ->
+        ['REPORT_CATALOG', 'REPORT_SELECTED', 'REPORT_OUTPUT'].each { name -> task.environment(name, System.getenv(name)) }
+        task.outputs.upToDateWhen { false }
+    }
+}

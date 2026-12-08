@@ -15,7 +15,14 @@ foreach($area in @('FinMate.Application','FinMate.Domain')){
         ForEach-Object {$_.FullName.Substring($repoRoot.Length+1).Replace([char]92,[char]47)})
 }
 $paths+=@('backend/FinMate.Infrastructure/Caching/InMemoryCacheService.cs','backend/FinMate.Infrastructure/Caching/AccessTokenRevocationStore.cs','backend/FinMate.Infrastructure/ExternalServices/BCryptPasswordHasher.cs')
-$paths+=@('scripts/unit-report/native_tests.py','../FinMate_FE_Mobile/lib/features/qr_transfers/domain/vietqr_payload.dart')
+$paths+=@('scripts/unit-report/native_tests.py','scripts/unit-report/kotlin-report.init.gradle','../FinMate_FE_Mobile/lib/features/qr_transfers/domain/vietqr_payload.dart')
+$paths+=@('scripts/unit-report/verify_guides.py')
+$functionCatalog=Read-ReportJson (Join-Path $repoRoot 'docs/unit-test-report/functions.json')
+$paths+=@($functionCatalog.functions | Where-Object {$_.productionSource} | ForEach-Object {$_.productionSource})
+if(Test-Path -LiteralPath (Join-Path $repoRoot 'docs/unit-test-report/active-report.json')){$paths+=@('docs/unit-test-report/active-report.json')}
+if(Test-Path -LiteralPath (Join-Path $repoRoot 'docs/unit-test-report/reviews')){
+    $paths+=@(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs/unit-test-report/reviews') -Filter '*.json' -File | ForEach-Object {$_.FullName.Substring($repoRoot.Length+1).Replace([char]92,[char]47)})
+}
 foreach($service in @('ai-service','ocr-service','stt-service')){
     $paths+=@(Get-ChildItem -LiteralPath (Join-Path $repoRoot $service) -Recurse -File |
         Where-Object {$_.FullName -notmatch '[/\\](__pycache__|.venv[^/\\]*|artifacts|storage|.pytest_cache)[/\\]' -and ($_.Extension -eq '.py' -or $_.Name -in @('requirements.txt','pyproject.toml','pytest.ini','conftest.py'))} |

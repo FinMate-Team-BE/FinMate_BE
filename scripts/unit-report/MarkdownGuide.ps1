@@ -37,7 +37,7 @@ function Get-GuideColumns([object[]]$Cases,[string]$Section) {
         $items=@()
         if($Section -eq 'Condition'){
             $items+=@($case.preconditions | ForEach-Object {[PSCustomObject]@{field='Precondition';value=[string]$_}})
-            $items+=@($case.input.PSObject.Properties | Where-Object {-not ($case.functionId -eq 'Function1' -and $_.Name -eq 'termsVersion')} | ForEach-Object {[PSCustomObject]@{field=$_.Name;value=$(if(($case.PSObject.Properties.Name -contains 'valueLabels') -and (@($case.valueLabels.PSObject.Properties | ForEach-Object {$_.Name}) -contains $_.Name)){[string]$case.valueLabels.($_.Name)+': '+(Format-ReportValue $_.Value)}else{Format-ReportValue $_.Value})}})
+            $items+=@(Get-ReportConditionInputProperties $case | Where-Object {-not ($case.functionId -eq 'Function1' -and $_.Name -eq 'termsVersion')} | ForEach-Object {[PSCustomObject]@{field=$_.Name;value=$(if(($case.PSObject.Properties.Name -contains 'valueLabels') -and (@($case.valueLabels.PSObject.Properties | ForEach-Object {$_.Name}) -contains $_.Name)){[string]$case.valueLabels.($_.Name)+': '+(Format-ReportValue $_.Value)}else{Format-ReportValue $_.Value})}})
         }else{
             $items+=@($case.expected.confirmations | ForEach-Object {[PSCustomObject]@{field=$_.field;value=Resolve-GuideCheck $_.value $case}})
         }
@@ -55,7 +55,7 @@ function Get-GuideColumns([object[]]$Cases,[string]$Section) {
 
 function Get-GuideValueLabel([string]$Value) {
     if($Value -eq '[empty string]'){return '""'}
-    if($Value -match '^(Email\d+|Name\d+|Text\d+|QR[A-Za-z0-9]+): (.+)$'){return $Matches[1]}
+    if($Value -match '^(Email\d+|Name\d+|Text\d+|QR[A-Za-z0-9]+|StateIssued|HandoffIssued|NamePadded|ColorPadded): (.+)$'){return $Matches[1]}
     if($Value -match '^\[(\d+) spaces\]$'){return 'Spaces'+$Matches[1]}
     return $Value
 }
@@ -76,7 +76,7 @@ function Add-GuideValueLabels($Lines,[object[]]$Columns) {
         $meaning=if($value -eq '[empty string]'){'Empty string.'}
             elseif($value -match '^\[(\d+) spaces\]$'){$Matches[1]+' space characters.'}
             else{$value.Substring($value.IndexOf(': ')+2)}
-        $rows.Add(@((Format-GuideInlineValue $label),$meaning))
+        $rows.Add(@((Format-GuideInlineValue $label),(Format-GuideInlineValue $meaning)))
     }
     if($rows.Count){Add-GuideTable $Lines @('Value label','Meaning') $rows.ToArray()}
 }
@@ -136,7 +136,7 @@ function Write-GuideIndex([string]$Folder,[object[]]$Functions,[object[]]$Result
     $rows=New-Object System.Collections.Generic.List[object]
     foreach($function in $Functions){
         $result=@($Results | Where-Object {$_.Function -eq $function.id})[0]
-        $label=if($result.Cases){'['+$function.id+']('+$function.id+'.md)'}else{$function.id}
+        $label=if($result.Cases -or (Test-Path -LiteralPath (Join-Path $Folder ($function.id+'.md')))){'['+$function.id+']('+$function.id+'.md)'}else{$function.id}
         $rows.Add(@($label,($function.className+'.'+$function.functionName)))
     }
     Add-GuideTable $lines @('Guide','Function') $rows.ToArray()

@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function291",
+      "caseIds": [
+        "Function291.UTCID01",
+        "Function291.UTCID02",
+        "Function291.UTCID03",
+        "Function291.UTCID04",
+        "Function291.UTCID05",
+        "Function291.UTCID06",
+        "Function291.UTCID07",
+        "Function291.UTCID08",
+        "Function291.UTCID09",
+        "Function291.UTCID10",
+        "Function291.UTCID11",
+        "Function291.UTCID12",
+        "Function291.UTCID13",
+        "Function291.UTCID14",
+        "Function291.UTCID15",
+        "Function291.UTCID16",
+        "Function291.UTCID17",
+        "Function291.UTCID18"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the CoverageCalculator tests: day rules, multiple devices, inherited days, window start, unknown cases, rounding and level thresholds.",
+      "classification": "Ordinary coverage is N; inheritance, window start, rounding and thresholds are B; denials, disconnects and unknown cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/CoverageCalculatorTests.cs",
+          "text": "public void Levels_FollowTheThresholds(int okDays, int window, CoverageLevel expected)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function464",
+      "caseIds": [
+        "Function464.UTCID01",
+        "Function464.UTCID02",
+        "Function464.UTCID03",
+        "Function464.UTCID04",
+        "Function464.UTCID05",
+        "Function464.UTCID06",
+        "Function464.UTCID07",
+        "Function464.UTCID08",
+        "Function464.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for paid and void notifications, ignored types, blank invoice, empty body and the secret key check.",
+      "classification": "Settle and void are N; acknowledged-only requests are B; bad keys are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Api/SePayWebhookReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function464\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Api/SePayWebhookReportTests.cs",
+          "text": "controller.Ipn(body, CancellationToken.None)"
+        }
+      ]
+    }
+  ]
+}

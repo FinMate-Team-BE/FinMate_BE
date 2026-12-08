@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function391",
+      "caseIds": [
+        "Function391.UTCID01",
+        "Function391.UTCID02",
+        "Function391.UTCID03",
+        "Function391.UTCID04",
+        "Function391.UTCID05",
+        "Function391.UTCID06",
+        "Function391.UTCID07",
+        "Function391.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "CancelDataDeletionRequestCommandHandlerTests covers restore, single save, ledger and audit as Facts. Add fixture rows for the reason limit, repeat cancels, processed requests and missing rows.",
+      "classification": "Cancelling a pending request is N; the reason limit is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/CancelDataDeletionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function391\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/CancelDataDeletionReportTests.cs",
+          "text": "c.Create<CancelDataDeletionRequestCommandHandler>().HandleAsync("
+        }
+      ]
+    }
+  ]
+}

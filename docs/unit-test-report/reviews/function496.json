@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function496",
+      "caseIds": [
+        "Function496.UTCID01",
+        "Function496.UTCID02",
+        "Function496.UTCID03",
+        "Function496.UTCID04",
+        "Function496.UTCID05",
+        "Function496.UTCID06",
+        "Function496.UTCID07",
+        "Function496.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for cancel, correction, nothing, two-item correction, full stop, side note, lone cancel and empty.",
+      "classification": "Cancel, correction and nothing are N; two-item correction, full stop and side note are B; lone cancel and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_clauses_cancel.py",
+          "text": "def test_apply_cancellations_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_clauses_cancel.py",
+          "text": "text, changed = apply_cancellations(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

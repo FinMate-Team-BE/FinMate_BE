@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function471",
+      "caseIds": [
+        "Function471.UTCID01",
+        "Function471.UTCID02",
+        "Function471.UTCID03",
+        "Function471.UTCID04",
+        "Function471.UTCID05",
+        "Function471.UTCID06",
+        "Function471.UTCID07",
+        "Function471.UTCID08",
+        "Function471.UTCID09",
+        "Function471.UTCID10",
+        "Function471.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing verifier tests cover some phrases. Add one table for units, words, plain numbers, the 1,000 VND limit, years, dates, legal numbers, months and percentages.",
+      "classification": "Recognized amounts are N; limits and non-money numbers next to money are B; text without money is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_agent_claim_amounts.py",
+          "text": "def test_claim_amounts_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_agent_claim_amounts.py",
+          "text": "amounts = claim_amounts(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

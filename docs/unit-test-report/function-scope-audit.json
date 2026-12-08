@@ -1,0 +1,4326 @@
+{
+  "basis": "User-filtered workbook is authoritative. Whole-code and Word-only provisional catalogs are superseded.",
+  "workbook": "C:/Users/tsdz2/Downloads/11 - Da loc (1).xls",
+  "functions": [
+    {
+      "functionId": "Function1",
+      "className": "RegisterCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/RegisterCommandHandler.cs",
+      "previousNumber": 1,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function2",
+      "className": "LoginCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/LoginCommandHandler.cs",
+      "previousNumber": 2,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function3",
+      "className": "GoogleLoginCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/GoogleLoginCommandHandler.cs",
+      "previousNumber": 3,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function4",
+      "className": "RefreshTokenCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/RefreshTokenCommandHandler.cs",
+      "previousNumber": 4,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function5",
+      "className": "ResetPasswordCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ResetPasswordCommandHandler.cs",
+      "previousNumber": 5,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function6",
+      "className": "ChangePasswordCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ChangePasswordCommandHandler.cs",
+      "previousNumber": 6,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function7",
+      "className": "VerifyEmailCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/VerifyEmailCommandHandler.cs",
+      "previousNumber": 7,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function8",
+      "className": "DeleteAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/DeleteAccountCommandHandler.cs",
+      "previousNumber": 8,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function9",
+      "className": "ConsentCommandHandler",
+      "functionName": "AcceptAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ConsentCommandHandler.cs",
+      "previousNumber": 9,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function10",
+      "className": "ConsentCommandHandler",
+      "functionName": "WithdrawAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ConsentCommandHandler.cs",
+      "previousNumber": 10,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function11",
+      "className": "OtpService",
+      "functionName": "IssueAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Otp/OtpService.cs",
+      "previousNumber": 11,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function12",
+      "className": "OtpService",
+      "functionName": "VerifyAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Otp/OtpService.cs",
+      "previousNumber": 12,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function13",
+      "className": "CreateFinancialAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/CreateFinancialAccountCommandHandler.cs",
+      "previousNumber": 13,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function14",
+      "className": "AdjustBalanceCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/AdjustBalanceCommandHandler.cs",
+      "previousNumber": 14,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function15",
+      "className": "DeleteFinancialAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/DeleteFinancialAccountCommandHandler.cs",
+      "previousNumber": 15,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function16",
+      "className": "DeleteCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Categories/Commands/DeleteCategoryCommandHandler.cs",
+      "previousNumber": 16,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function17",
+      "className": "AnalyzeNotificationCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Notifications/Commands/AnalyzeNotificationCommandHandler.cs",
+      "previousNumber": 17,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function18",
+      "className": "CreateManualTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateManualTransactionCommandHandler.cs",
+      "previousNumber": 18,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function19",
+      "className": "ConfirmTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ConfirmTransactionCommandHandler.cs",
+      "previousNumber": 19,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function20",
+      "className": "UpdateTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/UpdateTransactionCommandHandler.cs",
+      "previousNumber": 20,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function21",
+      "className": "DeleteTransactionCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/DeleteTransactionCommandHandler.cs",
+      "previousNumber": 21,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function22",
+      "className": "CreateTransferCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateTransferCommandHandler.cs",
+      "previousNumber": 22,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function23",
+      "className": "CreateRefundCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/CreateRefundCommandHandler.cs",
+      "previousNumber": 23,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function24",
+      "className": "RelatedTransactionCommandHandler",
+      "functionName": "HandleAsync(LinkRelatedTransactionCommand)",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/RelatedTransactionCommands.cs",
+      "previousNumber": 24,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function25",
+      "className": "RelatedTransactionCommandHandler",
+      "functionName": "HandleAsync(UnlinkRelatedTransactionCommand)",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/RelatedTransactionCommands.cs",
+      "previousNumber": 25,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function26",
+      "className": "DuplicateMatcher",
+      "functionName": "Match",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/DuplicateMatcher.cs",
+      "previousNumber": 26,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function27",
+      "className": "MergePolicy",
+      "functionName": "ChooseSurvivor",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/MergePolicy.cs",
+      "previousNumber": 27,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function28",
+      "className": "MergePolicy",
+      "functionName": "EnsureMergeable",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/MergePolicy.cs",
+      "previousNumber": 28,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function29",
+      "className": "MergeTransactionsCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/MergeTransactionsCommand.cs",
+      "previousNumber": 29,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function30",
+      "className": "NotDuplicateCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/NotDuplicateCommand.cs",
+      "previousNumber": 30,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function31",
+      "className": "TransferMatcher",
+      "functionName": "Suggest",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/TransferMatcher.cs",
+      "previousNumber": 31,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function32",
+      "className": "TransferConversion",
+      "functionName": "Pair",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/TransferConversion.cs",
+      "previousNumber": 32,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function33",
+      "className": "ConvertToTransferCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ConvertToTransferCommand.cs",
+      "previousNumber": 33,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function34",
+      "className": "RefundPolicy",
+      "functionName": "EnsureLinkable",
+      "productionSource": "backend/FinMate.Application/Transactions/Refunds/RefundPolicy.cs",
+      "previousNumber": 34,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function35",
+      "className": "TransactionBudgetDelta",
+      "functionName": "Spend(type, amountCents, category, relation, isReversed)",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionBudgetDelta.cs",
+      "previousNumber": 35,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function36",
+      "className": "ReceiptSplitter",
+      "functionName": "Split",
+      "productionSource": "backend/FinMate.Application/Transactions/ReceiptSplitter.cs",
+      "previousNumber": 36,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function37",
+      "className": "ReceiptConfidence",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Transactions/ReceiptConfidence.cs",
+      "previousNumber": 37,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function38",
+      "className": "CreateBudgetCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/CreateBudgetCommandHandler.cs",
+      "previousNumber": 38,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function39",
+      "className": "UpdateBudgetLimitCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/UpdateBudgetLimitCommandHandler.cs",
+      "previousNumber": 39,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function40",
+      "className": "TransferBudgetLimitCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/TransferBudgetLimitCommandHandler.cs",
+      "previousNumber": 40,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function41",
+      "className": "AlertThresholds",
+      "functionName": "IsValid",
+      "productionSource": "backend/FinMate.Application/Budgets/AlertThresholds.cs",
+      "previousNumber": 41,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function42",
+      "className": "AlertThresholds",
+      "functionName": "FromMethod",
+      "productionSource": "backend/FinMate.Application/Budgets/AlertThresholds.cs",
+      "previousNumber": 42,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function43",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "previousNumber": 43,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function44",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "MarkSent",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "previousNumber": 44,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function45",
+      "className": "BudgetAlertEvaluator",
+      "functionName": "ReopenBelow",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetAlertEvaluator.cs",
+      "previousNumber": 45,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function46",
+      "className": "BudgetPeriodService",
+      "functionName": "ApplyDeltaAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetPeriodService.cs",
+      "previousNumber": 46,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function47",
+      "className": "BudgetPeriodService",
+      "functionName": "RecomputeAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetPeriodService.cs",
+      "previousNumber": 47,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function48",
+      "className": "CreateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/CreateSavingGoalCommandHandler.cs",
+      "previousNumber": 48,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function49",
+      "className": "UpdateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/UpdateSavingGoalCommandHandler.cs",
+      "previousNumber": 49,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function50",
+      "className": "ActivateSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/ActivateSavingGoalCommandHandler.cs",
+      "previousNumber": 50,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function51",
+      "className": "CancelSavingGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/CancelSavingGoalCommandHandler.cs",
+      "previousNumber": 51,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function52",
+      "className": "ContributeToGoalCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/ContributeToGoalCommandHandler.cs",
+      "previousNumber": 52,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function53",
+      "className": "GoalFeasibilityCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/SavingGoals/GoalFeasibilityCalculator.cs",
+      "previousNumber": 53,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function54",
+      "className": "FinancialPlanCalculator",
+      "functionName": "Calculate",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/FinancialPlanCalculator.cs",
+      "previousNumber": 54,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function55",
+      "className": "SurveySignals",
+      "functionName": "FromAnswers",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/SurveyLogic.cs",
+      "previousNumber": 55,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function56",
+      "className": "MethodSelector",
+      "functionName": "Shortlist",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "previousNumber": 56,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function57",
+      "className": "MethodSelector",
+      "functionName": "Score",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "previousNumber": 57,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function58",
+      "className": "MethodSelector",
+      "functionName": "SelectByRule",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "previousNumber": 58,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function59",
+      "className": "MethodSelector",
+      "functionName": "FromAiPick",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "previousNumber": 59,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function60",
+      "className": "UserMethodService",
+      "functionName": "ChooseAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "previousNumber": 60,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function61",
+      "className": "UserMethodService",
+      "functionName": "UpdateParamsAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "previousNumber": 61,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function62",
+      "className": "UserMethodService",
+      "functionName": "EndAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/UserMethodService.cs",
+      "previousNumber": 62,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function63",
+      "className": "NetFlow",
+      "functionName": "Of",
+      "productionSource": "backend/FinMate.Application/Reports/NetFlow.cs",
+      "previousNumber": 63,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function64",
+      "className": "CashFlowCalculator",
+      "functionName": "ByDay",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "previousNumber": 64,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function65",
+      "className": "CashFlowCalculator",
+      "functionName": "Period",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "previousNumber": 65,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function66",
+      "className": "CashFlowCalculator",
+      "functionName": "SavingRatePercent",
+      "productionSource": "backend/FinMate.Application/Reports/CashFlow.cs",
+      "previousNumber": 66,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function67",
+      "className": "StatisticalSpendingForecaster",
+      "functionName": "ForecastCurrentMonthAsync",
+      "productionSource": "backend/FinMate.Application/Reports/StatisticalSpendingForecaster.cs",
+      "previousNumber": 67,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function68",
+      "className": "CashflowEngine",
+      "functionName": "Project",
+      "productionSource": "backend/FinMate.Application/Forecasting/CashflowEngine.cs",
+      "previousNumber": 68,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function69",
+      "className": "SpendingBaselineCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/SpendingBaseline.cs",
+      "previousNumber": 69,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function70",
+      "className": "IrregularIncomeBaselineCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/IrregularIncomeBaseline.cs",
+      "previousNumber": 70,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function71",
+      "className": "SpendableCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/SpendableCalculator.cs",
+      "previousNumber": 71,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function72",
+      "className": "SafeSpendCalculator",
+      "functionName": "Calculate",
+      "productionSource": "backend/FinMate.Application/SafeSpend/SafeSpendCalculator.cs",
+      "previousNumber": 72,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function73",
+      "className": "RepaymentMatcher",
+      "functionName": "Match",
+      "productionSource": "backend/FinMate.Application/SafeSpend/RepaymentMatcher.cs",
+      "previousNumber": 73,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function74",
+      "className": "BudgetRiskCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/BudgetRiskCalculator.cs",
+      "previousNumber": 74,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function75",
+      "className": "CategoryForecastCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/CategoryForecastCalculator.cs",
+      "previousNumber": 75,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function76",
+      "className": "GoalForecastCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/GoalForecastCalculator.cs",
+      "previousNumber": 76,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function77",
+      "className": "ForecastAccuracyCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastAccuracy.cs",
+      "previousNumber": 77,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function78",
+      "className": "AnomalyDetector",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/Forecasting/AnomalyDetector.cs",
+      "previousNumber": 78,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function79",
+      "className": "LowBalanceRule",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/Forecasting/LowBalanceRule.cs",
+      "previousNumber": 79,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function80",
+      "className": "BillReminderRule",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/Forecasting/BillReminderRule.cs",
+      "previousNumber": 80,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function81",
+      "className": "PurchaseVerdict",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/Forecasting/PurchaseVerdict.cs",
+      "previousNumber": 81,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function82",
+      "className": "QuietHours",
+      "functionName": "Contains",
+      "productionSource": "backend/FinMate.Application/Forecasting/QuietHours.cs",
+      "previousNumber": 82,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function83",
+      "className": "QuietHours",
+      "functionName": "EndAfter",
+      "productionSource": "backend/FinMate.Application/Forecasting/QuietHours.cs",
+      "previousNumber": 83,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function84",
+      "className": "RecurringDetector",
+      "functionName": "Detect",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringDetector.cs",
+      "previousNumber": 84,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function85",
+      "className": "RecurringMatcher",
+      "functionName": "FindPayment",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringMatcher.cs",
+      "previousNumber": 85,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function86",
+      "className": "RecurringSchedule",
+      "functionName": "Next",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringSchedule.cs",
+      "previousNumber": 86,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function87",
+      "className": "RecurringSchedule",
+      "functionName": "Occurrences",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringSchedule.cs",
+      "previousNumber": 87,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function88",
+      "className": "RecurringItemService",
+      "functionName": "RejectAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 88,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function89",
+      "className": "RecurringItemService",
+      "functionName": "PauseAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 89,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function90",
+      "className": "RecurringItemService",
+      "functionName": "ResumeAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 90,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function91",
+      "className": "RecurringItemService",
+      "functionName": "CancelAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 91,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function92",
+      "className": "RecurringInstallmentService",
+      "functionName": "SettleAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringInstallmentService.cs",
+      "previousNumber": 92,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function93",
+      "className": "LoanPolicy",
+      "functionName": "TransactionTypeFor",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 93,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function94",
+      "className": "LoanPolicy",
+      "functionName": "EnsureEligible",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 94,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function95",
+      "className": "LoanPolicy",
+      "functionName": "SplitRepayment",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 95,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function96",
+      "className": "LoanPolicy",
+      "functionName": "Add",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 96,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function97",
+      "className": "LoanPolicy",
+      "functionName": "Remove",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 97,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function98",
+      "className": "LoanPolicy",
+      "functionName": "ChangeAmount",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 98,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function99",
+      "className": "LoanPolicy",
+      "functionName": "WriteOff",
+      "productionSource": "backend/FinMate.Application/Loans/LoanPolicy.cs",
+      "previousNumber": 99,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function100",
+      "className": "LoanInterest",
+      "functionName": "Accrued",
+      "productionSource": "backend/FinMate.Application/Loans/LoanModels.cs",
+      "previousNumber": 100,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function101",
+      "className": "LoanReminderSchedule",
+      "functionName": "For",
+      "productionSource": "backend/FinMate.Application/Loans/LoanReminders.cs",
+      "previousNumber": 101,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function102",
+      "className": "GroupPermissions",
+      "functionName": "Effective",
+      "productionSource": "backend/FinMate.Application/Groups/GroupPermissions.cs",
+      "previousNumber": 102,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function103",
+      "className": "GroupInvitationService",
+      "functionName": "AcceptAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "previousNumber": 103,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function104",
+      "className": "GroupInvitationService",
+      "functionName": "DeclineAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "previousNumber": 104,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function105",
+      "className": "GroupMemberService",
+      "functionName": "RemoveAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "previousNumber": 105,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function106",
+      "className": "GroupMemberService",
+      "functionName": "LeaveAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "previousNumber": 106,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function107",
+      "className": "GroupMemberService",
+      "functionName": "TransferOwnershipAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "previousNumber": 107,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function108",
+      "className": "GroupTransactionService",
+      "functionName": "ShareAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupTransactionService.cs",
+      "previousNumber": 108,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function109",
+      "className": "GroupTransactionService",
+      "functionName": "UnshareAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupTransactionService.cs",
+      "previousNumber": 109,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function110",
+      "className": "GroupApprovalService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "previousNumber": 110,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function111",
+      "className": "GroupApprovalService",
+      "functionName": "RejectAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "previousNumber": 111,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function112",
+      "className": "GroupDebtMath",
+      "functionName": "EqualShares",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "previousNumber": 112,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function113",
+      "className": "GroupDebtMath",
+      "functionName": "Net",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "previousNumber": 113,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function114",
+      "className": "GroupDebtMath",
+      "functionName": "MinimalTransfers",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtMath.cs",
+      "previousNumber": 114,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function115",
+      "className": "GroupDebtService",
+      "functionName": "SettleAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtService.cs",
+      "previousNumber": 115,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function116",
+      "className": "GroupFundMath",
+      "functionName": "Apply",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundMath.cs",
+      "previousNumber": 116,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function117",
+      "className": "GroupFundSourceConverter",
+      "functionName": "ConvertAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundSourceConverter.cs",
+      "previousNumber": 117,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function118",
+      "className": "GroupFundSourceConverter",
+      "functionName": "RestoreAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundSourceConverter.cs",
+      "previousNumber": 118,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function119",
+      "className": "GroupGoalService",
+      "functionName": "ContributeAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupGoalService.cs",
+      "previousNumber": 119,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function120",
+      "className": "transaction_parser",
+      "functionName": "parse_chat",
+      "productionSource": "ai-service/app/services/transaction_parser.py",
+      "previousNumber": 120,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function121",
+      "className": "goal_parser",
+      "functionName": "parse_goal",
+      "productionSource": "ai-service/app/services/goal_parser.py",
+      "previousNumber": 121,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function122",
+      "className": "goal_parser",
+      "functionName": "parse_deadline",
+      "productionSource": "ai-service/app/services/goal_parser.py",
+      "previousNumber": 122,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function123",
+      "className": "purchase_parser",
+      "functionName": "parse_purchase",
+      "productionSource": "ai-service/app/services/purchase_parser.py",
+      "previousNumber": 123,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function124",
+      "className": "category_resolver",
+      "functionName": "resolve",
+      "productionSource": "ai-service/app/services/category_resolver.py",
+      "previousNumber": 124,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function125",
+      "className": "text_utils",
+      "functionName": "parse_vnd_amount",
+      "productionSource": "ai-service/app/utils/text_utils.py",
+      "previousNumber": 125,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function126",
+      "className": "text_utils",
+      "functionName": "select_amounts",
+      "productionSource": "ai-service/app/utils/text_utils.py",
+      "previousNumber": 126,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function127",
+      "className": "number_words",
+      "functionName": "parse_number_words",
+      "productionSource": "ai-service/app/utils/number_words.py",
+      "previousNumber": 127,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function128",
+      "className": "PatternMatcher",
+      "functionName": "match",
+      "productionSource": "ai-service/app/utils/provider_patterns.py",
+      "previousNumber": 128,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function129",
+      "className": "item_classifier",
+      "functionName": "classify_items",
+      "productionSource": "ai-service/app/bill/item_classifier.py",
+      "previousNumber": 129,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function130",
+      "className": "method_picker",
+      "functionName": "parse_and_validate",
+      "productionSource": "ai-service/app/services/method_picker.py",
+      "previousNumber": 130,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function131",
+      "className": "agent.gate",
+      "functionName": "evaluate",
+      "productionSource": "ai-service/app/agent/gate.py",
+      "previousNumber": 131,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function132",
+      "className": "agent.planner",
+      "functionName": "make_plan",
+      "productionSource": "ai-service/app/agent/planner.py",
+      "previousNumber": 132,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function133",
+      "className": "agent.verifier",
+      "functionName": "verify",
+      "productionSource": "ai-service/app/agent/verifier.py",
+      "previousNumber": 133,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function134",
+      "className": "GoalSimulator",
+      "functionName": "Simulate",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/GoalSimulator.cs",
+      "previousNumber": 134,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function135",
+      "className": "Resilience",
+      "functionName": "RunwayMonths",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "previousNumber": 135,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function136",
+      "className": "Resilience",
+      "functionName": "StressTest",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "previousNumber": 136,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function137",
+      "className": "Resilience",
+      "functionName": "Sensitivity",
+      "productionSource": "backend/FinMate.Application/Agent/Forecasting/Resilience.cs",
+      "previousNumber": 137,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function138",
+      "className": "parsing.totals",
+      "functionName": "choose_total",
+      "productionSource": "ocr-service/parsing/totals.py",
+      "previousNumber": 138,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function139",
+      "className": "parsing.totals",
+      "functionName": "resolve_total",
+      "productionSource": "ocr-service/parsing/totals.py",
+      "previousNumber": 139,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function140",
+      "className": "parsing.items",
+      "functionName": "extract_items",
+      "productionSource": "ocr-service/parsing/items.py",
+      "previousNumber": 140,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function141",
+      "className": "parsing.extract",
+      "functionName": "items_cross_check",
+      "productionSource": "ocr-service/parsing/extract.py",
+      "previousNumber": 141,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function142",
+      "className": "parsing.dates",
+      "functionName": "find_date",
+      "productionSource": "ocr-service/parsing/dates.py",
+      "previousNumber": 142,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function143",
+      "className": "parsing.privacy",
+      "functionName": "sanitize_lines",
+      "productionSource": "ocr-service/parsing/privacy.py",
+      "previousNumber": 143,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function144",
+      "className": "speech",
+      "functionName": "decode_audio",
+      "productionSource": "stt-service/speech.py",
+      "previousNumber": 144,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function145",
+      "className": "GipformerEngine",
+      "functionName": "recognize",
+      "productionSource": "stt-service/speech.py",
+      "previousNumber": 145,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function146",
+      "className": "vietqr_payload.dart",
+      "functionName": "parseVietQrPayload",
+      "productionSource": "../FinMate_FE_Mobile/lib/features/qr_transfers/domain/vietqr_payload.dart",
+      "previousNumber": 146,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function147",
+      "className": "QrTransferLinker",
+      "functionName": "FindMatchAsync",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferLinker.cs",
+      "previousNumber": 147,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function148",
+      "className": "QrTransferService",
+      "functionName": "CancelAsync",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferService.cs",
+      "previousNumber": 148,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function149",
+      "className": "ForecastConfigDraftService",
+      "functionName": "SubmitAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "previousNumber": 149,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function150",
+      "className": "ForecastConfigDraftService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Decisions.cs",
+      "previousNumber": 150,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function151",
+      "className": "ForecastConfigDraftService",
+      "functionName": "RejectAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Decisions.cs",
+      "previousNumber": 151,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function152",
+      "className": "ForecastConfigDraftService",
+      "functionName": "WithdrawAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "previousNumber": 152,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function153",
+      "className": "ForecastConfigDraftService",
+      "functionName": "CancelAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "previousNumber": 153,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function154",
+      "className": "SubscriptionEntitlementService",
+      "functionName": "ReserveAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionEntitlementService.cs",
+      "previousNumber": 154,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function155",
+      "className": "SubscriptionEntitlementService",
+      "functionName": "ReleaseAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionEntitlementService.cs",
+      "previousNumber": 155,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function156",
+      "className": "SubscriptionSettlementService",
+      "functionName": "SettleOrderAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "previousNumber": 156,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function157",
+      "className": "SubscriptionSettlementService",
+      "functionName": "VoidOrderAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "previousNumber": 157,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function158",
+      "className": "SubscriptionPeriods",
+      "functionName": "EndOf",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionPeriods.cs",
+      "previousNumber": 158,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function159",
+      "className": "SubscriptionPeriods",
+      "functionName": "UnusedOf",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionPeriods.cs",
+      "previousNumber": 159,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function160",
+      "className": "SupportTicketClosing",
+      "functionName": "CloseAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "previousNumber": 160,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function161",
+      "className": "OpsTicketService",
+      "functionName": "EscalateAsync",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "previousNumber": 161,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function162",
+      "className": "SupportAccessService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "previousNumber": 162,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function163",
+      "className": "SupportAccessService",
+      "functionName": "DenyAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "previousNumber": 163,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function164",
+      "className": "SupportAccessService",
+      "functionName": "RevokeAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "previousNumber": 164,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function165",
+      "className": "LegalDeadlineCalculator",
+      "functionName": "Due(receivedAt, rule, holidays, extraWorkingDays)",
+      "productionSource": "backend/FinMate.Application/DataRequests/LegalDeadlineCalculator.cs",
+      "previousNumber": 165,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function166",
+      "className": "OpsDataRequestService",
+      "functionName": "CompleteAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "previousNumber": 166,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function167",
+      "className": "OpsDataRequestService",
+      "functionName": "RejectAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "previousNumber": 167,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function168",
+      "className": "AccountDeletionOtpService",
+      "functionName": "SendAsync",
+      "productionSource": "backend/FinMate.Application/Auth/AccountDeletionOtpService.cs",
+      "previousNumber": 168,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function169",
+      "className": "ForgotPasswordCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/ForgotPasswordCommandHandler.cs",
+      "previousNumber": 169,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function170",
+      "className": "LogoutAllDevicesCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/LogoutAllDevicesCommandHandler.cs",
+      "previousNumber": 170,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function171",
+      "className": "LogoutCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/LogoutCommandHandler.cs",
+      "previousNumber": 171,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function172",
+      "className": "SendEmailVerificationCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/SendEmailVerificationCommandHandler.cs",
+      "previousNumber": 172,
+      "state": "registered"
+    },
+    {
+      "functionId": "Function173",
+      "className": "UpdateNotificationPrefsCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/UpdateNotificationPrefsCommandHandler.cs",
+      "previousNumber": 173,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function174",
+      "className": "UpdateUserProfileCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/UpdateUserProfileCommandHandler.cs",
+      "previousNumber": 174,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function175",
+      "className": "VerifyEmailCommandHandler",
+      "functionName": "Failure",
+      "productionSource": "backend/FinMate.Application/Auth/Commands/VerifyEmailCommandHandler.cs",
+      "previousNumber": 175,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function176",
+      "className": "GoogleOAuthStore",
+      "functionName": "ConsumeStateAsync",
+      "productionSource": "backend/FinMate.Application/Auth/GoogleOAuth/GoogleOAuthStore.cs",
+      "previousNumber": 176,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function177",
+      "className": "GoogleOAuthStore",
+      "functionName": "ConsumeHandoffAsync",
+      "productionSource": "backend/FinMate.Application/Auth/GoogleOAuth/GoogleOAuthStore.cs",
+      "previousNumber": 177,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function178",
+      "className": "SecretCipher",
+      "functionName": "EncryptBytes",
+      "productionSource": "backend/FinMate.Infrastructure/Security/SecretCipher.cs",
+      "previousNumber": 179,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function179",
+      "className": "SecretCipher",
+      "functionName": "Decrypt",
+      "productionSource": "backend/FinMate.Infrastructure/Security/SecretCipher.cs",
+      "previousNumber": 180,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function180",
+      "className": "ToggleAccountMonitoringCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/ToggleAccountMonitoringCommandHandler.cs",
+      "previousNumber": 186,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function181",
+      "className": "UpdateFinancialAccountCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Commands/UpdateFinancialAccountCommandHandler.cs",
+      "previousNumber": 187,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function182",
+      "className": "GetAccountBalanceQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/FinancialAccounts/Queries/GetAccountBalanceQueryHandler.cs",
+      "previousNumber": 188,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function183",
+      "className": "CategoryRules",
+      "functionName": "ResolveParentAsync",
+      "productionSource": "backend/FinMate.Application/Categories/CategoryRules.cs",
+      "previousNumber": 190,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function184",
+      "className": "CreateCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Categories/Commands/CreateCategoryCommandHandler.cs",
+      "previousNumber": 191,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function185",
+      "className": "SetCategoryHiddenCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Categories/Commands/SetCategoryHiddenCommandHandler.cs",
+      "previousNumber": 192,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function186",
+      "className": "UpdateCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Categories/Commands/UpdateCategoryCommandHandler.cs",
+      "previousNumber": 194,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function187",
+      "className": "ChatItemOperations",
+      "functionName": "IsAllowed",
+      "productionSource": "backend/FinMate.Application/Transactions/ChatItemOperations.cs",
+      "previousNumber": 203,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function188",
+      "className": "ChatAnalyzeCommandHandler",
+      "functionName": "AnalyzeVoiceAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ChatAnalyzeCommandHandler.cs",
+      "previousNumber": 205,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function189",
+      "className": "ChatCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ChatCommandHandler.cs",
+      "previousNumber": 206,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function190",
+      "className": "NotTransferCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/NotTransferCommand.cs",
+      "previousNumber": 211,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function191",
+      "className": "ScanReceiptCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/ScanReceiptCommandHandler.cs",
+      "previousNumber": 213,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function192",
+      "className": "VoiceChatCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Commands/VoiceChatCommandHandler.cs",
+      "previousNumber": 214,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function193",
+      "className": "DuplicateDetector",
+      "functionName": "MarkSuspectedAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/DuplicateDetector.cs",
+      "previousNumber": 223,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function194",
+      "className": "DuplicateDetector",
+      "functionName": "SuggestForInputAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Duplicates/DuplicateDetector.cs",
+      "previousNumber": 224,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function195",
+      "className": "GroupFundGuard",
+      "functionName": "EnsureNotLinked",
+      "productionSource": "backend/FinMate.Application/Transactions/GroupFundGuard.cs",
+      "previousNumber": 232,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function196",
+      "className": "ItemMemoryService",
+      "functionName": "LearnFromCorrectionAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/ItemMemoryService.cs",
+      "previousNumber": 234,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function197",
+      "className": "RefundLedger",
+      "functionName": "AttachAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Refunds/RefundLedger.cs",
+      "previousNumber": 242,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function198",
+      "className": "RefundSuggestions",
+      "functionName": "SuggestAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Refunds/RefundSuggestions.cs",
+      "previousNumber": 250,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function199",
+      "className": "TransactionDateRule",
+      "functionName": "Ensure",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionDateRule.cs",
+      "previousNumber": 257,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function200",
+      "className": "TransactionExtrasService",
+      "functionName": "AttachGoalAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionExtrasService.cs",
+      "previousNumber": 258,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function201",
+      "className": "TransactionExtrasService",
+      "functionName": "ShareReceiptAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionExtrasService.cs",
+      "previousNumber": 260,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function202",
+      "className": "TransactionExtrasService",
+      "functionName": "CreateRecurringAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/TransactionExtrasService.cs",
+      "previousNumber": 261,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function203",
+      "className": "BalancePreview",
+      "functionName": "ChangesAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/BalancePreview.cs",
+      "previousNumber": 264,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function204",
+      "className": "TransferSuggestions",
+      "functionName": "ForAsync",
+      "productionSource": "backend/FinMate.Application/Transactions/Transfers/TransferSuggestions.cs",
+      "previousNumber": 271,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function205",
+      "className": "AlertThresholdSettingsService",
+      "functionName": "SetPersonalAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/AlertThresholdSettingsService.cs",
+      "previousNumber": 275,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function206",
+      "className": "BudgetSpendScope",
+      "functionName": "Personal",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetSpendScope.cs",
+      "previousNumber": 278,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function207",
+      "className": "BudgetSpendScope",
+      "functionName": "Group",
+      "productionSource": "backend/FinMate.Application/Budgets/BudgetSpendScope.cs",
+      "previousNumber": 279,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function208",
+      "className": "DeleteBudgetCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/Commands/DeleteBudgetCommandHandler.cs",
+      "previousNumber": 285,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function209",
+      "className": "GetBudgetSummaryQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Budgets/Queries/GetBudgetSummaryQueryHandler.cs",
+      "previousNumber": 286,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function210",
+      "className": "SavingGoalDeadlineRule",
+      "functionName": "ErrorAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Commands/SavingGoalDeadlineRule.cs",
+      "previousNumber": 287,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function211",
+      "className": "GetGoalProgressQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/SavingGoals/Queries/GetGoalProgressQueryHandler.cs",
+      "previousNumber": 294,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function212",
+      "className": "GoalPlanningService",
+      "functionName": "GetSuggestionsAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/GoalPlanningService.cs",
+      "previousNumber": 299,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function213",
+      "className": "GoalPlanningService",
+      "functionName": "PreviewFeasibilityAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/GoalPlanningService.cs",
+      "previousNumber": 301,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function214",
+      "className": "JarService",
+      "functionName": "GetMineAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/JarService.cs",
+      "previousNumber": 302,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function215",
+      "className": "MethodParams",
+      "functionName": "Effective",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodLogic.cs",
+      "previousNumber": 306,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function216",
+      "className": "MethodRecommendationService",
+      "functionName": "GenerateAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodRecommendationService.cs",
+      "previousNumber": 307,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function217",
+      "className": "MethodRecommendationService",
+      "functionName": "SkipAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/MethodRecommendationService.cs",
+      "previousNumber": 309,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function218",
+      "className": "ShowIfEvaluator",
+      "functionName": "IsVisible",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/SurveyLogic.cs",
+      "previousNumber": 311,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function219",
+      "className": "SurveyService",
+      "functionName": "SubmitAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/SurveyService.cs",
+      "previousNumber": 313,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function220",
+      "className": "SurveyService",
+      "functionName": "SkipAsync",
+      "productionSource": "backend/FinMate.Application/FinanceMethods/SurveyService.cs",
+      "previousNumber": 314,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function221",
+      "className": "AnomalyService",
+      "functionName": "ScanAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/AnomalyService.cs",
+      "previousNumber": 316,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function222",
+      "className": "BudgetForecastService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/BudgetForecastService.cs",
+      "previousNumber": 319,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function223",
+      "className": "CategoryForecastService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/CategoryForecastService.cs",
+      "previousNumber": 323,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function224",
+      "className": "CategoryForecastService",
+      "functionName": "ApplyAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/CategoryForecastService.cs",
+      "previousNumber": 324,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function225",
+      "className": "ForecastAccuracyService",
+      "functionName": "CaptureAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastAccuracyService.cs",
+      "previousNumber": 329,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function226",
+      "className": "ForecastAlertDispatcher",
+      "functionName": "RaiseAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastAlertDispatcher.cs",
+      "previousNumber": 333,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function227",
+      "className": "ForecastAlertService",
+      "functionName": "CheckUserAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastAlertService.cs",
+      "previousNumber": 338,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function228",
+      "className": "ForecastFeedbackService",
+      "functionName": "SubmitAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastFeedbackService.cs",
+      "previousNumber": 341,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function229",
+      "className": "ForecastService",
+      "functionName": "GetCashflowAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastService.cs",
+      "previousNumber": 345,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function230",
+      "className": "ForecastService",
+      "functionName": "RunScenarioAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastService.cs",
+      "previousNumber": 346,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function231",
+      "className": "ForecastService",
+      "functionName": "GetSpendableAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastService.cs",
+      "previousNumber": 348,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function232",
+      "className": "ForecastSettingsService",
+      "functionName": "SetAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/ForecastSettingsService.cs",
+      "previousNumber": 354,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function233",
+      "className": "GoalForecastService",
+      "functionName": "ForecastAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/GoalForecastService.cs",
+      "previousNumber": 358,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function234",
+      "className": "IncomeEstimator",
+      "functionName": "Irregular",
+      "productionSource": "backend/FinMate.Application/Forecasting/IncomeEstimator.cs",
+      "previousNumber": 361,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function235",
+      "className": "IncomeForecastService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/IncomeForecastService.cs",
+      "previousNumber": 362,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function236",
+      "className": "RecurringCompletion",
+      "functionName": "Apply",
+      "productionSource": "backend/FinMate.Application/Forecasting/InstallmentProgress.cs",
+      "previousNumber": 364,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function237",
+      "className": "NetFlowBand",
+      "functionName": "From",
+      "productionSource": "backend/FinMate.Application/Forecasting/NetFlowBand.cs",
+      "previousNumber": 369,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function238",
+      "className": "PurchaseCheckService",
+      "functionName": "CheckAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/PurchaseCheckService.cs",
+      "previousNumber": 372,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function239",
+      "className": "PurchaseReminderService",
+      "functionName": "ScheduleAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/PurchaseReminderService.cs",
+      "previousNumber": 373,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function240",
+      "className": "RecurringInstallmentService",
+      "functionName": "AddPaymentAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringInstallmentService.cs",
+      "previousNumber": 380,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function241",
+      "className": "RecurringItemService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 385,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function242",
+      "className": "RecurringItemService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 386,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function243",
+      "className": "RecurringItemService",
+      "functionName": "ConfirmAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemService.cs",
+      "previousNumber": 387,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function244",
+      "className": "RecurringItemRules",
+      "functionName": "DueDateInRange",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemValidators.cs",
+      "previousNumber": 388,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function245",
+      "className": "InstallmentRules",
+      "functionName": "Apply",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemValidators.cs",
+      "previousNumber": 389,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function246",
+      "className": "InstallmentRules",
+      "functionName": "EnsureCreatable",
+      "productionSource": "backend/FinMate.Application/Forecasting/RecurringItemValidators.cs",
+      "previousNumber": 390,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function247",
+      "className": "WeeklyDigestService",
+      "functionName": "SendAsync",
+      "productionSource": "backend/FinMate.Application/Forecasting/WeeklyDigestService.cs",
+      "previousNumber": 405,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function248",
+      "className": "CostDeclarationService",
+      "functionName": "SetAsync",
+      "productionSource": "backend/FinMate.Application/SafeSpend/CostDeclarations.cs",
+      "previousNumber": 408,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function249",
+      "className": "SafeSpendComponents",
+      "functionName": "PayableBeforeIncome",
+      "productionSource": "backend/FinMate.Application/SafeSpend/SafeSpendComponents.cs",
+      "previousNumber": 412,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function250",
+      "className": "SafeSpendComponents",
+      "functionName": "Saving",
+      "productionSource": "backend/FinMate.Application/SafeSpend/SafeSpendComponents.cs",
+      "previousNumber": 413,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function251",
+      "className": "SafeSpendService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/SafeSpend/SafeSpendService.cs",
+      "previousNumber": 418,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function252",
+      "className": "AgentLimits",
+      "functionName": "ConfidenceCap",
+      "productionSource": "backend/FinMate.Application/Agent/AgentLimits.cs",
+      "previousNumber": 421,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function253",
+      "className": "AgentOrchestrator",
+      "functionName": "AskAsync",
+      "productionSource": "backend/FinMate.Application/Agent/AgentOrchestrator.cs",
+      "previousNumber": 422,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function254",
+      "className": "AgentOrchestrator",
+      "functionName": "AssessGoalAsync",
+      "productionSource": "backend/FinMate.Application/Agent/AgentOrchestrator.cs",
+      "previousNumber": 423,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function255",
+      "className": "AssumptionService",
+      "functionName": "CreateDraftAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Assumptions/AssumptionService.cs",
+      "previousNumber": 424,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function256",
+      "className": "AssumptionService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Assumptions/AssumptionService.cs",
+      "previousNumber": 425,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function257",
+      "className": "ConfidenceCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/Agent/Evidence/ConfidenceCalculator.cs",
+      "previousNumber": 431,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function258",
+      "className": "LocalTemplateComposer",
+      "functionName": "Compose",
+      "productionSource": "backend/FinMate.Application/Agent/LocalTemplateComposer.cs",
+      "previousNumber": 441,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function259",
+      "className": "AgentMemoryService",
+      "functionName": "PutAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Memory/AgentMemoryService.cs",
+      "previousNumber": 442,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function260",
+      "className": "PreliminaryCapacityService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Agent/PreliminaryCapacityService.cs",
+      "previousNumber": 444,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function261",
+      "className": "PreliminaryCapacityService",
+      "functionName": "SurveySpend",
+      "productionSource": "backend/FinMate.Application/Agent/PreliminaryCapacityService.cs",
+      "previousNumber": 445,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function262",
+      "className": "ProposeBudgetLimitTool",
+      "functionName": "RunAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Tools/ManagementTools.cs",
+      "previousNumber": 461,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function263",
+      "className": "PlanBudgetTool",
+      "functionName": "RunAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Tools/PlanBudgetTool.cs",
+      "previousNumber": 462,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function264",
+      "className": "SimulateGoldPurchaseTool",
+      "functionName": "RunAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Tools/SimulateGoldPurchaseTool.cs",
+      "previousNumber": 467,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function265",
+      "className": "ToolExecutor",
+      "functionName": "ExecuteAsync",
+      "productionSource": "backend/FinMate.Application/Agent/Tools/ToolExecutor.cs",
+      "previousNumber": 471,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function266",
+      "className": "FuelReadingValidator",
+      "functionName": "ValidateTable",
+      "productionSource": "backend/FinMate.Application/MarketData/FuelReadingValidator.cs",
+      "previousNumber": 474,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function267",
+      "className": "FuelReadingValidator",
+      "functionName": "ChangeIsPlausible",
+      "productionSource": "backend/FinMate.Application/MarketData/FuelReadingValidator.cs",
+      "previousNumber": 477,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function268",
+      "className": "FuelPriceConfirmer",
+      "functionName": "Confirm",
+      "productionSource": "backend/FinMate.Application/MarketData/FuelReadingValidator.cs",
+      "previousNumber": 478,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function269",
+      "className": "FuelReleaseParser",
+      "functionName": "Parse",
+      "productionSource": "backend/FinMate.Application/MarketData/FuelReleaseParser.cs",
+      "previousNumber": 480,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function270",
+      "className": "FuelTableParser",
+      "functionName": "Parse",
+      "productionSource": "backend/FinMate.Application/MarketData/FuelTableParser.cs",
+      "previousNumber": 481,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function271",
+      "className": "GoalMarketRules",
+      "functionName": "ChangeBps",
+      "productionSource": "backend/FinMate.Application/MarketData/GoalMarket.cs",
+      "previousNumber": 482,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function272",
+      "className": "GoalMarketRules",
+      "functionName": "AdjustedTarget",
+      "productionSource": "backend/FinMate.Application/MarketData/GoalMarket.cs",
+      "previousNumber": 483,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function273",
+      "className": "GoalMarketService",
+      "functionName": "ApplyAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/GoalMarket.cs",
+      "previousNumber": 487,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function274",
+      "className": "GoldQuoteMath",
+      "functionName": "Cost",
+      "productionSource": "backend/FinMate.Application/MarketData/GoldQuoteService.cs",
+      "previousNumber": 489,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function275",
+      "className": "GoldQuoteService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/GoldQuoteService.cs",
+      "previousNumber": 490,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function276",
+      "className": "GoldTableParser",
+      "functionName": "Parse",
+      "productionSource": "backend/FinMate.Application/MarketData/GoldTableParser.cs",
+      "previousNumber": 491,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function277",
+      "className": "GoldTableParser",
+      "functionName": "IsValid",
+      "productionSource": "backend/FinMate.Application/MarketData/GoldTableParser.cs",
+      "previousNumber": 492,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function278",
+      "className": "MarketAlertRules",
+      "functionName": "RoseEnough",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketAlertService.cs",
+      "previousNumber": 498,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function279",
+      "className": "MarketAlertRules",
+      "functionName": "BudgetIsTight",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketAlertService.cs",
+      "previousNumber": 500,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function280",
+      "className": "MarketDataService",
+      "functionName": "CreateSourceAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketDataService.cs",
+      "previousNumber": 511,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function281",
+      "className": "MarketDataService",
+      "functionName": "CorrectFuelPriceAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketDataService.cs",
+      "previousNumber": 515,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function282",
+      "className": "MarketDataService",
+      "functionName": "CorrectGoldPriceAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketDataService.cs",
+      "previousNumber": 516,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function283",
+      "className": "MarketSignalValidator",
+      "functionName": "Validate",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketSignalProcessor.cs",
+      "previousNumber": 521,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function284",
+      "className": "MarketSignalProcessor",
+      "functionName": "ProcessAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketSignalProcessor.cs",
+      "previousNumber": 522,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function285",
+      "className": "MarketEventService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketSignalProcessor.cs",
+      "previousNumber": 525,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function286",
+      "className": "MarketKeywords",
+      "functionName": "MatchesTransaction",
+      "productionSource": "backend/FinMate.Application/MarketData/MarketTopics.cs",
+      "previousNumber": 530,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function287",
+      "className": "RobotsRules",
+      "functionName": "IsAllowed",
+      "productionSource": "backend/FinMate.Application/MarketData/RobotsRules.cs",
+      "previousNumber": 534,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function288",
+      "className": "WebAddressGuard",
+      "functionName": "IsBlocked",
+      "productionSource": "backend/FinMate.Infrastructure/MarketData/SafeWebFetcher.cs",
+      "previousNumber": 535,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function289",
+      "className": "SafeWebFetcher",
+      "functionName": "IsAllowedUri",
+      "productionSource": "backend/FinMate.Infrastructure/MarketData/SafeWebFetcher.cs",
+      "previousNumber": 538,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function290",
+      "className": "CpiReleaseParser",
+      "functionName": "TryParse",
+      "productionSource": "backend/FinMate.Application/Economics/CpiReleaseParser.cs",
+      "previousNumber": 539,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function291",
+      "className": "CoverageCalculator",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/CoverageCalculator.cs",
+      "previousNumber": 544,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function292",
+      "className": "DataCoverageService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/DataCoverageService.cs",
+      "previousNumber": 548,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function293",
+      "className": "DeviceHealthEvaluator",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/DeviceHealthEvaluator.cs",
+      "previousNumber": 553,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function294",
+      "className": "ListenerHealthReminderService",
+      "functionName": "RunForUserAsync",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/ListenerHealthReminderService.cs",
+      "previousNumber": 558,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function295",
+      "className": "ProviderFormatEvaluator",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/ProviderFormatMonitor.cs",
+      "previousNumber": 559,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function296",
+      "className": "ReportListenerStatusCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/ReportListenerStatusCommand.cs",
+      "previousNumber": 564,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function297",
+      "className": "SilenceDetector",
+      "functionName": "Evaluate",
+      "productionSource": "backend/FinMate.Application/ListenerHealth/SilenceDetector.cs",
+      "previousNumber": 565,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function298",
+      "className": "GroupApprovalService",
+      "functionName": "TrySubmitBillAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "previousNumber": 566,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function299",
+      "className": "GroupApprovalService",
+      "functionName": "TrySubmitFundEntryAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Approvals/GroupApprovalService.cs",
+      "previousNumber": 567,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function300",
+      "className": "GroupBillService",
+      "functionName": "CreateWithIdAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupBillService.cs",
+      "previousNumber": 569,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function301",
+      "className": "GroupDebtService",
+      "functionName": "GetBalancesAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtService.cs",
+      "previousNumber": 572,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function302",
+      "className": "GroupDebtService",
+      "functionName": "RemindAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupDebtService.cs",
+      "previousNumber": 573,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function303",
+      "className": "GroupSummaryService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Bills/GroupSummaryService.cs",
+      "previousNumber": 575,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function304",
+      "className": "GroupFundEntryService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundEntryService.Change.cs",
+      "previousNumber": 577,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function305",
+      "className": "GroupFundEntryService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundEntryService.Change.cs",
+      "previousNumber": 578,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function306",
+      "className": "GroupFundEntryService",
+      "functionName": "CreateWithIdAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundEntryService.cs",
+      "previousNumber": 581,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function307",
+      "className": "GroupFundService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundService.cs",
+      "previousNumber": 592,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function308",
+      "className": "GroupFundService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundService.cs",
+      "previousNumber": 593,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function309",
+      "className": "GroupFundSummaryService",
+      "functionName": "GetAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Funds/GroupFundSummary.cs",
+      "previousNumber": 596,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function310",
+      "className": "GroupAccessService",
+      "functionName": "RequireMemberAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupAccessService.cs",
+      "previousNumber": 597,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function311",
+      "className": "GroupAccessService",
+      "functionName": "RequireOwnerAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupAccessService.cs",
+      "previousNumber": 599,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function312",
+      "className": "GroupAlertNotifier",
+      "functionName": "EvaluateAndMarkAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupAlertNotifier.cs",
+      "previousNumber": 600,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function313",
+      "className": "GroupBudgetService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupBudgetService.cs",
+      "previousNumber": 603,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function314",
+      "className": "GroupBudgetService",
+      "functionName": "UpdateLimitAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupBudgetService.cs",
+      "previousNumber": 604,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function315",
+      "className": "GroupCategoryService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupCategoryService.cs",
+      "previousNumber": 606,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function316",
+      "className": "GroupCategoryService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupCategoryService.cs",
+      "previousNumber": 607,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function317",
+      "className": "GroupCategoryService",
+      "functionName": "CreateRuleAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupCategoryService.cs",
+      "previousNumber": 608,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function318",
+      "className": "GroupGoalService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupGoalService.cs",
+      "previousNumber": 610,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function319",
+      "className": "GroupGoalService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupGoalService.cs",
+      "previousNumber": 611,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function320",
+      "className": "GroupInvitationService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "previousNumber": 614,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function321",
+      "className": "GroupInvitationService",
+      "functionName": "RevokeAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupInvitationService.cs",
+      "previousNumber": 616,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function322",
+      "className": "GroupJoinLinkService",
+      "functionName": "ResetAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupJoinLinkService.cs",
+      "previousNumber": 619,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function323",
+      "className": "GroupLedger",
+      "functionName": "ApplyAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupLedger.cs",
+      "previousNumber": 625,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function324",
+      "className": "GroupMemberService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupMemberService.cs",
+      "previousNumber": 631,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function325",
+      "className": "GroupOwnershipHandover",
+      "functionName": "HandOverAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupOwnershipHandover.cs",
+      "previousNumber": 633,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function326",
+      "className": "GroupReportService",
+      "functionName": "GetMonthlyAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupReportService.cs",
+      "previousNumber": 638,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function327",
+      "className": "GroupService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupService.cs",
+      "previousNumber": 639,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function328",
+      "className": "GroupService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupService.cs",
+      "previousNumber": 641,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function329",
+      "className": "GroupService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupService.cs",
+      "previousNumber": 642,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function330",
+      "className": "GroupSettingsService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupSettingsService.cs",
+      "previousNumber": 643,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function331",
+      "className": "GroupSupportTransfer",
+      "functionName": "TransferAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupSupportTransfer.cs",
+      "previousNumber": 644,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function332",
+      "className": "GroupTransactionService",
+      "functionName": "ReclassifyAsync",
+      "productionSource": "backend/FinMate.Application/Groups/GroupTransactionService.cs",
+      "previousNumber": 646,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function333",
+      "className": "UserSearchThrottle",
+      "functionName": "ConsumeAsync",
+      "productionSource": "backend/FinMate.Application/Groups/Invitations/UserSearchService.cs",
+      "previousNumber": 648,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function334",
+      "className": "UserSearchService",
+      "functionName": "MaskEmail",
+      "productionSource": "backend/FinMate.Application/Groups/Invitations/UserSearchService.cs",
+      "previousNumber": 650,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function335",
+      "className": "LoanLinkSync",
+      "functionName": "AttachOnConfirmAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanLinkSync.cs",
+      "previousNumber": 651,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function336",
+      "className": "LoanTotals",
+      "functionName": "Recompute",
+      "productionSource": "backend/FinMate.Application/Loans/LoanModels.cs",
+      "previousNumber": 663,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function337",
+      "className": "LoanReminderService",
+      "functionName": "RunForUserAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanReminders.cs",
+      "previousNumber": 667,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function338",
+      "className": "LoanReminderGate",
+      "functionName": "StillRelevantAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanReminders.cs",
+      "previousNumber": 668,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function339",
+      "className": "LoanService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 670,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function340",
+      "className": "LoanService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 671,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function341",
+      "className": "LoanService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 672,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function342",
+      "className": "LoanService",
+      "functionName": "RepayAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 673,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function343",
+      "className": "LoanService",
+      "functionName": "AddPrincipalAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 674,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function344",
+      "className": "LoanService",
+      "functionName": "LinkAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 675,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function345",
+      "className": "LoanService",
+      "functionName": "WriteOffAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanService.cs",
+      "previousNumber": 677,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function346",
+      "className": "LoanSuggestionRanker",
+      "functionName": "Rank",
+      "productionSource": "backend/FinMate.Application/Loans/LoanSuggestionRanker.cs",
+      "previousNumber": 678,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function347",
+      "className": "LoanTransactionLink",
+      "functionName": "NewAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanTransactionLink.cs",
+      "previousNumber": 681,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function348",
+      "className": "LoanTransactionViewService",
+      "functionName": "SuggestForAsync",
+      "productionSource": "backend/FinMate.Application/Loans/LoanTransactionView.cs",
+      "previousNumber": 685,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function349",
+      "className": "PersonNameMatch",
+      "functionName": "SameName",
+      "productionSource": "backend/FinMate.Application/Loans/PersonNameMatch.cs",
+      "previousNumber": 688,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function350",
+      "className": "CounterpartyMerchantSync",
+      "functionName": "UpsertAsync",
+      "productionSource": "backend/FinMate.Application/QrTransfers/CounterpartyMerchantSync.cs",
+      "previousNumber": 690,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function351",
+      "className": "QrTransferService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferService.cs",
+      "previousNumber": 694,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function352",
+      "className": "QrTransferService",
+      "functionName": "UpdateOverrideAsync",
+      "productionSource": "backend/FinMate.Application/QrTransfers/QrTransferService.cs",
+      "previousNumber": 697,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function353",
+      "className": "BillingWebSessionStore",
+      "functionName": "ConsumeHandoffAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/BillingWebSessionStore.cs",
+      "previousNumber": 699,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function354",
+      "className": "FeatureTurn",
+      "functionName": "Spend",
+      "productionSource": "backend/FinMate.Application/Subscriptions/FeatureTurn.cs",
+      "previousNumber": 701,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function355",
+      "className": "FeatureTurn",
+      "functionName": "ReleaseUnspentAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/FeatureTurn.cs",
+      "previousNumber": 702,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function356",
+      "className": "OpsSubscriptionService",
+      "functionName": "CreatePlanAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/OpsSubscriptionService.cs",
+      "previousNumber": 703,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function357",
+      "className": "OpsSubscriptionService",
+      "functionName": "UpdatePlanAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/OpsSubscriptionService.cs",
+      "previousNumber": 704,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function358",
+      "className": "SubscriptionCheckoutService",
+      "functionName": "ExchangeCodeAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionCheckoutService.cs",
+      "previousNumber": 709,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function359",
+      "className": "SubscriptionCheckoutService",
+      "functionName": "CheckoutAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionCheckoutService.cs",
+      "previousNumber": 710,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function360",
+      "className": "SubscriptionSettlementService",
+      "functionName": "IsValidIpnKeyAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "previousNumber": 716,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function361",
+      "className": "SubscriptionSettlementService",
+      "functionName": "ReconcileAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "previousNumber": 717,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function362",
+      "className": "SubscriptionSettlementService",
+      "functionName": "SendExpiryRemindersAsync",
+      "productionSource": "backend/FinMate.Application/Subscriptions/SubscriptionSettlementService.cs",
+      "previousNumber": 718,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function363",
+      "className": "CommunityCommentService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityCommentService.cs",
+      "previousNumber": 720,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function364",
+      "className": "CommunityCommentService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityCommentService.cs",
+      "previousNumber": 722,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function365",
+      "className": "CommunityContentPolicy",
+      "functionName": "IsAllowed",
+      "productionSource": "backend/FinMate.Application/Community/CommunityContentPolicy.cs",
+      "previousNumber": 723,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function366",
+      "className": "CommunityImageService",
+      "functionName": "UploadAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityImageService.cs",
+      "previousNumber": 727,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function367",
+      "className": "CommunityPlaceRanker",
+      "functionName": "Score",
+      "productionSource": "backend/FinMate.Application/Community/CommunityPlaceRanker.cs",
+      "previousNumber": 730,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function368",
+      "className": "CommunityReportService",
+      "functionName": "ReportPostAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityReportService.cs",
+      "previousNumber": 736,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function369",
+      "className": "CommunityRules",
+      "functionName": "EnsureCanPost",
+      "productionSource": "backend/FinMate.Application/Community/CommunityRules.cs",
+      "previousNumber": 738,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function370",
+      "className": "CommunityService",
+      "functionName": "CreatePostAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityService.cs",
+      "previousNumber": 742,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function371",
+      "className": "CommunityService",
+      "functionName": "UpdatePostAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityService.cs",
+      "previousNumber": 743,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function372",
+      "className": "CommunityService",
+      "functionName": "DeletePostAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityService.cs",
+      "previousNumber": 744,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function373",
+      "className": "CommunityService",
+      "functionName": "VoteAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityService.cs",
+      "previousNumber": 745,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function374",
+      "className": "CommunityService",
+      "functionName": "UpdateProfileAsync",
+      "productionSource": "backend/FinMate.Application/Community/CommunityService.cs",
+      "previousNumber": 747,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function375",
+      "className": "OpsCommunityService",
+      "functionName": "ResolveReportAsync",
+      "productionSource": "backend/FinMate.Application/Community/OpsCommunityService.cs",
+      "previousNumber": 750,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function376",
+      "className": "OpsCommunityService",
+      "functionName": "ApproveImageAsync",
+      "productionSource": "backend/FinMate.Application/Community/OpsCommunityService.cs",
+      "previousNumber": 753,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function377",
+      "className": "OpsCommunityService",
+      "functionName": "RejectImageAsync",
+      "productionSource": "backend/FinMate.Application/Community/OpsCommunityService.cs",
+      "previousNumber": 754,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function378",
+      "className": "OpsCommunityService",
+      "functionName": "MutePostAuthorAsync",
+      "productionSource": "backend/FinMate.Application/Community/OpsCommunityService.cs",
+      "previousNumber": 758,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function379",
+      "className": "SpentHereVerifier",
+      "functionName": "IsVerifiedAsync",
+      "productionSource": "backend/FinMate.Application/Community/SpentHereVerifier.cs",
+      "previousNumber": 760,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function380",
+      "className": "NotificationHints",
+      "functionName": "Parse",
+      "productionSource": "backend/FinMate.Application/Notifications/NotificationHints.cs",
+      "previousNumber": 762,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function381",
+      "className": "UserNotificationService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Notifications/UserNotificationService.cs",
+      "previousNumber": 766,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function382",
+      "className": "UserNotificationService",
+      "functionName": "Classify",
+      "productionSource": "backend/FinMate.Application/Notifications/UserNotificationService.cs",
+      "previousNumber": 768,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function383",
+      "className": "UserNotificationService",
+      "functionName": "MarkReadAsync",
+      "productionSource": "backend/FinMate.Application/Notifications/UserNotificationService.cs",
+      "previousNumber": 770,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function384",
+      "className": "AdminKnowledgeService",
+      "functionName": "SubmitAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminKnowledgeService.cs",
+      "previousNumber": 779,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function385",
+      "className": "AdminKnowledgeService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminKnowledgeService.cs",
+      "previousNumber": 780,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function386",
+      "className": "AdminMethodPromptService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminMethodPromptService.cs",
+      "previousNumber": 783,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function387",
+      "className": "AdminSecretsService",
+      "functionName": "TestAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminSecretsService.cs",
+      "previousNumber": 787,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function388",
+      "className": "AdminSecretsService",
+      "functionName": "SetAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminSecretsService.cs",
+      "previousNumber": 788,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function389",
+      "className": "AdminSecretsService",
+      "functionName": "DeleteAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AdminSecretsService.cs",
+      "previousNumber": 790,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function390",
+      "className": "AiCategorySyncService",
+      "functionName": "SyncAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/AiCategorySyncService.cs",
+      "previousNumber": 791,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function391",
+      "className": "CancelDataDeletionRequestCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/CancelDataDeletionRequestCommandHandler.cs",
+      "previousNumber": 793,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function392",
+      "className": "CreateProviderConfigCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/CreateProviderConfigCommandHandler.cs",
+      "previousNumber": 794,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function393",
+      "className": "CreateSystemCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/CreateSystemCategoryCommandHandler.cs",
+      "previousNumber": 795,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function394",
+      "className": "SetProviderConfigActivationCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/SetProviderConfigActivationCommandHandler.cs",
+      "previousNumber": 796,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function395",
+      "className": "SetSystemCategoryActivationCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/SetSystemCategoryActivationCommandHandler.cs",
+      "previousNumber": 797,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function396",
+      "className": "SetUserLockCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/SetUserLockCommandHandler.cs",
+      "previousNumber": 798,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function397",
+      "className": "SetUserRoleCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/SetUserRoleCommandHandler.cs",
+      "previousNumber": 799,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function398",
+      "className": "UpdateProviderConfigCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/UpdateProviderConfigCommandHandler.cs",
+      "previousNumber": 800,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function399",
+      "className": "UpdateSystemCategoryCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Admin/Commands/UpdateSystemCategoryCommandHandler.cs",
+      "previousNumber": 801,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function400",
+      "className": "AdminFinanceCatalogService",
+      "functionName": "CreateMethodAsync",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/AdminFinanceCatalogService.cs",
+      "previousNumber": 802,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function401",
+      "className": "AdminFinanceCatalogService",
+      "functionName": "UpdateMethodAsync",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/AdminFinanceCatalogService.cs",
+      "previousNumber": 803,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function402",
+      "className": "AdminFinanceCatalogService",
+      "functionName": "ReplaceMethodTemplatesAsync",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/AdminFinanceCatalogService.cs",
+      "previousNumber": 806,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function403",
+      "className": "AdminFinanceCatalogService",
+      "functionName": "CreateQuestionAsync",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/AdminFinanceCatalogService.cs",
+      "previousNumber": 807,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function404",
+      "className": "AdminFinanceCatalogService",
+      "functionName": "CreateTemplateAsync",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/AdminFinanceCatalogService.cs",
+      "previousNumber": 813,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function405",
+      "className": "FinanceCatalogValidation",
+      "functionName": "ThrowIfInvalid",
+      "productionSource": "backend/FinMate.Application/Admin/FinanceCatalog/FinanceCatalogValidation.cs",
+      "previousNumber": 818,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function406",
+      "className": "SystemConfigService",
+      "functionName": "SaveAsync",
+      "productionSource": "backend/FinMate.Application/Admin/SystemConfig/SystemConfigService.cs",
+      "previousNumber": 839,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function407",
+      "className": "OpsAccessService",
+      "functionName": "RequireInternalAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsAccessService.cs",
+      "previousNumber": 841,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function408",
+      "className": "OpsAccessService",
+      "functionName": "RequireAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsAccessService.cs",
+      "previousNumber": 842,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function409",
+      "className": "OpsApprovalService",
+      "functionName": "ProposeAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsApprovalService.cs",
+      "previousNumber": 844,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function410",
+      "className": "OpsApprovalService",
+      "functionName": "ApproveAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsApprovalService.cs",
+      "previousNumber": 846,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function411",
+      "className": "OpsApprovalService",
+      "functionName": "RejectAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsApprovalService.cs",
+      "previousNumber": 847,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function412",
+      "className": "OpsManagerService",
+      "functionName": "CreateCannedReplyAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsManagerService.cs",
+      "previousNumber": 849,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function413",
+      "className": "OpsNotificationService",
+      "functionName": "NotifyUserAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsNotificationService.cs",
+      "previousNumber": 855,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function414",
+      "className": "OpsTwoFactorRules",
+      "functionName": "IsStillVerified",
+      "productionSource": "backend/FinMate.Application/Ops/OpsTwoFactorService.cs",
+      "previousNumber": 859,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function415",
+      "className": "OpsTwoFactorService",
+      "functionName": "SendCodeAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsTwoFactorService.cs",
+      "previousNumber": 860,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function416",
+      "className": "OpsTwoFactorService",
+      "functionName": "VerifyAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsTwoFactorService.cs",
+      "previousNumber": 861,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function417",
+      "className": "OpsUserService",
+      "functionName": "EmergencyLockAsync",
+      "productionSource": "backend/FinMate.Application/Ops/OpsUserService.cs",
+      "previousNumber": 863,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function418",
+      "className": "RolePermissionService",
+      "functionName": "SaveAsync",
+      "productionSource": "backend/FinMate.Application/Ops/RolePermissionService.cs",
+      "previousNumber": 868,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function419",
+      "className": "OpsTicketService",
+      "functionName": "ClaimAsync",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "previousNumber": 871,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function420",
+      "className": "OpsTicketService",
+      "functionName": "ReplyAsync",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "previousNumber": 872,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function421",
+      "className": "OpsTicketService",
+      "functionName": "SetStatusAsync",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "previousNumber": 873,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function422",
+      "className": "OpsTicketService",
+      "functionName": "AssignAsync",
+      "productionSource": "backend/FinMate.Application/Support/OpsTicketService.cs",
+      "previousNumber": 875,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function423",
+      "className": "OpsCustomerDataService",
+      "functionName": "RequestAccessAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "previousNumber": 883,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function424",
+      "className": "OpsCustomerDataService",
+      "functionName": "CreateDraftAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportAccessService.cs",
+      "previousNumber": 888,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function425",
+      "className": "SupportRetentionService",
+      "functionName": "RunAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportRetentionService.cs",
+      "previousNumber": 890,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function426",
+      "className": "SupportTicketRules",
+      "functionName": "ApplyDueDates",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketRules.cs",
+      "previousNumber": 892,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function427",
+      "className": "SupportTicketRules",
+      "functionName": "DetectImageType",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketRules.cs",
+      "previousNumber": 895,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function428",
+      "className": "SupportTicketService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "previousNumber": 896,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function429",
+      "className": "SupportTicketService",
+      "functionName": "ReplyAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "previousNumber": 899,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function430",
+      "className": "SupportTicketService",
+      "functionName": "AddAttachmentAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "previousNumber": 900,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function431",
+      "className": "SupportTicketService",
+      "functionName": "CloseAsync",
+      "productionSource": "backend/FinMate.Application/Support/SupportTicketService.cs",
+      "previousNumber": 902,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function432",
+      "className": "DataSubjectRequestLedger",
+      "functionName": "RecordErasureAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/DataSubjectRequestLedger.cs",
+      "previousNumber": 913,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function433",
+      "className": "DataSubjectRequestLedger",
+      "functionName": "RecordExportAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/DataSubjectRequestLedger.cs",
+      "previousNumber": 915,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function434",
+      "className": "DataRequestSchedule",
+      "functionName": "RuleFor",
+      "productionSource": "backend/FinMate.Application/DataRequests/DataSubjectRequestLedger.cs",
+      "previousNumber": 921,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function435",
+      "className": "OpsDataRequestService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "previousNumber": 929,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function436",
+      "className": "OpsDataRequestService",
+      "functionName": "ClaimAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "previousNumber": 931,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function437",
+      "className": "OpsDataRequestService",
+      "functionName": "AcknowledgeAsync",
+      "productionSource": "backend/FinMate.Application/DataRequests/OpsDataRequestService.cs",
+      "previousNumber": 933,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function438",
+      "className": "CsvExportRateLimiter",
+      "functionName": "EnsureAllowedAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/CsvExportRateLimiter.cs",
+      "previousNumber": 936,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function439",
+      "className": "PersonalDataDownloadService",
+      "functionName": "IssueLinkAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/PersonalDataDownloadService.cs",
+      "previousNumber": 947,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function440",
+      "className": "PersonalDataDownloadService",
+      "functionName": "DownloadAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/PersonalDataDownloadService.cs",
+      "previousNumber": 948,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function441",
+      "className": "PersonalDataExportService",
+      "functionName": "SendOtpAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/PersonalDataExportService.cs",
+      "previousNumber": 954,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function442",
+      "className": "PersonalDataExportService",
+      "functionName": "RequestAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/PersonalDataExportService.cs",
+      "previousNumber": 955,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function443",
+      "className": "TransactionCsvExportService",
+      "functionName": "PrepareAsync",
+      "productionSource": "backend/FinMate.Application/DataExport/TransactionCsvExportService.cs",
+      "previousNumber": 956,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function444",
+      "className": "TransactionCsvBuilder",
+      "functionName": "Build",
+      "productionSource": "backend/FinMate.Application/Exports/TransactionCsvBuilder.cs",
+      "previousNumber": 963,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function445",
+      "className": "TransactionCsvBuilder",
+      "functionName": "NeutralizeFormula",
+      "productionSource": "backend/FinMate.Application/Exports/TransactionCsvBuilder.cs",
+      "previousNumber": 965,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function446",
+      "className": "IncidentService",
+      "functionName": "RaiseAsync",
+      "productionSource": "backend/FinMate.Application/Monitoring/IncidentService.cs",
+      "previousNumber": 975,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function447",
+      "className": "IncidentService",
+      "functionName": "ResolveAsync",
+      "productionSource": "backend/FinMate.Application/Monitoring/IncidentService.cs",
+      "previousNumber": 976,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function448",
+      "className": "KpiPeriods",
+      "functionName": "Validate",
+      "productionSource": "backend/FinMate.Application/Kpi/KpiPeriods.cs",
+      "previousNumber": 991,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function449",
+      "className": "KpiSummaryService",
+      "functionName": "GetSummaryAsync",
+      "productionSource": "backend/FinMate.Application/Kpi/KpiSummaryService.cs",
+      "previousNumber": 993,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function450",
+      "className": "MarkInsightReadCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Reports/Commands/MarkInsightReadCommandHandler.cs",
+      "previousNumber": 994,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function451",
+      "className": "GetCategoryBreakdownQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Reports/Queries/GetCategoryBreakdownQueryHandler.cs",
+      "previousNumber": 995,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function452",
+      "className": "GetMonthlySummaryQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Reports/Queries/GetMonthlySummaryQueryHandler.cs",
+      "previousNumber": 996,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function453",
+      "className": "GetPeriodSummaryQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Reports/Queries/GetPeriodSummaryQueryHandler.cs",
+      "previousNumber": 997,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function454",
+      "className": "GetSpendingForecastQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Reports/Queries/GetSpendingForecastQueryHandler.cs",
+      "previousNumber": 998,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function455",
+      "className": "LegalAdminService",
+      "functionName": "PublishAsync",
+      "productionSource": "backend/FinMate.Application/Legal/LegalService.cs",
+      "previousNumber": 1010,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function456",
+      "className": "GetNetWorthQueryHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/NetWorth/Queries/GetNetWorthQueryHandler.cs",
+      "previousNumber": 1011,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function457",
+      "className": "OpsCatalogService",
+      "functionName": "SetCategoryActivationAsync",
+      "productionSource": "backend/FinMate.Application/Catalog/OpsCatalogService.cs",
+      "previousNumber": 1018,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function458",
+      "className": "AccessTokenRevocationStore",
+      "functionName": "RevokeAllAsync",
+      "productionSource": "backend/FinMate.Infrastructure/Caching/AccessTokenRevocationStore.cs",
+      "previousNumber": 1019,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function459",
+      "className": "AccessTokenRevocationStore",
+      "functionName": "IsRevokedAsync",
+      "productionSource": "backend/FinMate.Infrastructure/Caching/AccessTokenRevocationStore.cs",
+      "previousNumber": 1020,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function460",
+      "className": "BudgetPeriod",
+      "functionName": "AddSpend",
+      "productionSource": "backend/FinMate.Domain/Entities/BudgetPeriod.cs",
+      "previousNumber": 1035,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function461",
+      "className": "User",
+      "functionName": "AssignRole",
+      "productionSource": "backend/FinMate.Domain/Entities/User.cs",
+      "previousNumber": 1044,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function462",
+      "className": "AuditLogService",
+      "functionName": "LogAsync",
+      "productionSource": "backend/FinMate.Infrastructure/ExternalServices/AuditLogService.cs",
+      "previousNumber": 1050,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function463",
+      "className": "TokenService",
+      "functionName": "GenerateAccessToken",
+      "productionSource": "backend/FinMate.Infrastructure/ExternalServices/TokenService.cs",
+      "previousNumber": 1051,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function464",
+      "className": "SePayWebhookController",
+      "functionName": "Ipn",
+      "productionSource": "backend/FinMate.API/Controllers/SePayWebhookController.cs",
+      "previousNumber": 1052,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function465",
+      "className": "composer",
+      "functionName": "compose",
+      "productionSource": "ai-service/app/agent/composer.py",
+      "previousNumber": 1053,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function466",
+      "className": "direct",
+      "functionName": "direct_route",
+      "productionSource": "ai-service/app/agent/direct.py",
+      "previousNumber": 1054,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function467",
+      "className": "candidates",
+      "functionName": "match_topic",
+      "productionSource": "ai-service/app/agent/rag/candidates.py",
+      "previousNumber": 1071,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function468",
+      "className": "retriever",
+      "functionName": "retrieve",
+      "productionSource": "ai-service/app/agent/rag/retriever.py",
+      "previousNumber": 1079,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function469",
+      "className": "store",
+      "functionName": "add_document",
+      "productionSource": "ai-service/app/agent/rag/store.py",
+      "previousNumber": 1080,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function470",
+      "className": "ticket_assist",
+      "functionName": "assist",
+      "productionSource": "ai-service/app/agent/ticket_assist.py",
+      "previousNumber": 1086,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function471",
+      "className": "verifier",
+      "functionName": "claim_amounts",
+      "productionSource": "ai-service/app/agent/verifier.py",
+      "previousNumber": 1090,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function472",
+      "className": "classifier",
+      "functionName": "best_brand",
+      "productionSource": "ai-service/app/bill/classifier.py",
+      "previousNumber": 1091,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function473",
+      "className": "classifier",
+      "functionName": "classify_category_detailed",
+      "productionSource": "ai-service/app/bill/classifier.py",
+      "previousNumber": 1093,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function474",
+      "className": "item_memory",
+      "functionName": "lookup",
+      "productionSource": "ai-service/app/bill/item_memory.py",
+      "previousNumber": 1102,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function475",
+      "className": "item_memory",
+      "functionName": "record",
+      "productionSource": "ai-service/app/bill/item_memory.py",
+      "previousNumber": 1103,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function476",
+      "className": "rules_admin",
+      "functionName": "upsert_brand",
+      "productionSource": "ai-service/app/bill/rules_admin.py",
+      "previousNumber": 1124,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function477",
+      "className": "rules_admin",
+      "functionName": "create_keyword",
+      "productionSource": "ai-service/app/bill/rules_admin.py",
+      "previousNumber": 1127,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function478",
+      "className": "rules_admin",
+      "functionName": "revert",
+      "productionSource": "ai-service/app/bill/rules_admin.py",
+      "previousNumber": 1138,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function479",
+      "className": "rules_classify",
+      "functionName": "classify_by_rules",
+      "productionSource": "ai-service/app/bill/rules_classify.py",
+      "previousNumber": 1140,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function480",
+      "className": "rules_preview",
+      "functionName": "preview",
+      "productionSource": "ai-service/app/bill/rules_preview.py",
+      "previousNumber": 1141,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function481",
+      "className": "anonymizer",
+      "functionName": "mask_digits",
+      "productionSource": "ai-service/app/core/anonymizer.py",
+      "previousNumber": 1162,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function482",
+      "className": "anonymizer",
+      "functionName": "anonymize_body",
+      "productionSource": "ai-service/app/core/anonymizer.py",
+      "previousNumber": 1163,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function483",
+      "className": "security",
+      "functionName": "verify_internal_api_key",
+      "productionSource": "ai-service/app/core/security.py",
+      "previousNumber": 1164,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function484",
+      "className": "Pipeline",
+      "functionName": "analyze",
+      "productionSource": "ai-service/app/pipeline/orchestrator.py",
+      "previousNumber": 1166,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function485",
+      "className": "ai_categorizer",
+      "functionName": "categorize_with_ai",
+      "productionSource": "ai-service/app/pipeline/stages/ai_categorizer.py",
+      "previousNumber": 1167,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function486",
+      "className": "Categorizer",
+      "functionName": "categorize",
+      "productionSource": "ai-service/app/pipeline/stages/categorizer.py",
+      "previousNumber": 1170,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function487",
+      "className": "duplicate_detector",
+      "functionName": "detect",
+      "productionSource": "ai-service/app/pipeline/stages/duplicate_detector.py",
+      "previousNumber": 1174,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function488",
+      "className": "Extractor",
+      "functionName": "extract",
+      "productionSource": "ai-service/app/pipeline/stages/extractor.py",
+      "previousNumber": 1175,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function489",
+      "className": "extractor",
+      "functionName": "extract_generic",
+      "productionSource": "ai-service/app/pipeline/stages/extractor.py",
+      "previousNumber": 1176,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function490",
+      "className": "extractor",
+      "functionName": "transfer_kind_for",
+      "productionSource": "ai-service/app/pipeline/stages/extractor.py",
+      "previousNumber": 1179,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function491",
+      "className": "amount_normalizer",
+      "functionName": "find_amounts",
+      "productionSource": "ai-service/app/services/amount_normalizer.py",
+      "previousNumber": 1183,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function492",
+      "className": "amount_normalizer",
+      "functionName": "parse_amount",
+      "productionSource": "ai-service/app/services/amount_normalizer.py",
+      "previousNumber": 1184,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function493",
+      "className": "chat_ai",
+      "functionName": "apply_ai_categories",
+      "productionSource": "ai-service/app/services/chat_ai.py",
+      "previousNumber": 1193,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function494",
+      "className": "chat_ai",
+      "functionName": "apply_ai_goal",
+      "productionSource": "ai-service/app/services/chat_ai.py",
+      "previousNumber": 1196,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function495",
+      "className": "clauses",
+      "functionName": "split_clauses",
+      "productionSource": "ai-service/app/services/clauses.py",
+      "previousNumber": 1199,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function496",
+      "className": "clauses",
+      "functionName": "apply_cancellations",
+      "productionSource": "ai-service/app/services/clauses.py",
+      "previousNumber": 1200,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function497",
+      "className": "config_documents",
+      "functionName": "diff",
+      "productionSource": "ai-service/app/services/config_documents.py",
+      "previousNumber": 1206,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function498",
+      "className": "config_documents",
+      "functionName": "create_draft",
+      "productionSource": "ai-service/app/services/config_documents.py",
+      "previousNumber": 1212,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function499",
+      "className": "config_documents",
+      "functionName": "activate",
+      "productionSource": "ai-service/app/services/config_documents.py",
+      "previousNumber": 1214,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function500",
+      "className": "dates",
+      "functionName": "parse_when",
+      "productionSource": "ai-service/app/services/dates.py",
+      "previousNumber": 1217,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function501",
+      "className": "gold_quantity",
+      "functionName": "mentions_gold",
+      "productionSource": "ai-service/app/services/gold_quantity.py",
+      "previousNumber": 1222,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function502",
+      "className": "gold_quantity",
+      "functionName": "find_gold_phan",
+      "productionSource": "ai-service/app/services/gold_quantity.py",
+      "previousNumber": 1223,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function503",
+      "className": "IntentClassifier",
+      "functionName": "predict",
+      "productionSource": "ai-service/app/services/intent_classifier.py",
+      "previousNumber": 1226,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function504",
+      "className": "intent_cues",
+      "functionName": "apply",
+      "productionSource": "ai-service/app/services/intent_cues.py",
+      "previousNumber": 1233,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function505",
+      "className": "item_parser",
+      "functionName": "parse_repay",
+      "productionSource": "ai-service/app/services/item_parser.py",
+      "previousNumber": 1234,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function506",
+      "className": "item_parser",
+      "functionName": "parse_item",
+      "productionSource": "ai-service/app/services/item_parser.py",
+      "previousNumber": 1235,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function507",
+      "className": "market_extractor",
+      "functionName": "parse_signals",
+      "productionSource": "ai-service/app/services/market_extractor.py",
+      "previousNumber": 1239,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function508",
+      "className": "market_extractor",
+      "functionName": "extract_signals",
+      "productionSource": "ai-service/app/services/market_extractor.py",
+      "previousNumber": 1240,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function509",
+      "className": "method_picker",
+      "functionName": "build_prompt",
+      "productionSource": "ai-service/app/services/method_picker.py",
+      "previousNumber": 1242,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function510",
+      "className": "notification_vocab",
+      "functionName": "has_non_financial_marker",
+      "productionSource": "ai-service/app/services/notification_vocab.py",
+      "previousNumber": 1259,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function511",
+      "className": "notification_vocab",
+      "functionName": "financial_signals",
+      "productionSource": "ai-service/app/services/notification_vocab.py",
+      "previousNumber": 1260,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function512",
+      "className": "notification_vocab",
+      "functionName": "relation_hint",
+      "productionSource": "ai-service/app/services/notification_vocab.py",
+      "previousNumber": 1262,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function513",
+      "className": "notification_vocab",
+      "functionName": "transfer_kind",
+      "productionSource": "ai-service/app/services/notification_vocab.py",
+      "previousNumber": 1265,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function514",
+      "className": "provider_format_admin",
+      "functionName": "create_blank",
+      "productionSource": "ai-service/app/services/provider_format_admin.py",
+      "previousNumber": 1280,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function515",
+      "className": "provider_format_admin",
+      "functionName": "update_format",
+      "productionSource": "ai-service/app/services/provider_format_admin.py",
+      "previousNumber": 1282,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function516",
+      "className": "provider_formats",
+      "functionName": "derive_fields",
+      "productionSource": "ai-service/app/services/provider_formats.py",
+      "previousNumber": 1293,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function517",
+      "className": "provider_formats",
+      "functionName": "check_format",
+      "productionSource": "ai-service/app/services/provider_formats.py",
+      "previousNumber": 1295,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function518",
+      "className": "vocab",
+      "functionName": "apply",
+      "productionSource": "ai-service/app/services/vocab.py",
+      "previousNumber": 1326,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function519",
+      "className": "amount_slang",
+      "functionName": "is_money",
+      "productionSource": "ai-service/app/utils/amount_slang.py",
+      "previousNumber": 1327,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function520",
+      "className": "text_utils",
+      "functionName": "parse_datetime",
+      "productionSource": "ai-service/app/utils/text_utils.py",
+      "previousNumber": 1332,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function521",
+      "className": "app_screens",
+      "functionName": "apply",
+      "productionSource": "ocr-service/parsing/app_screens.py",
+      "previousNumber": 1335,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function522",
+      "className": "app_screens",
+      "functionName": "parse",
+      "productionSource": "ocr-service/parsing/app_screens.py",
+      "previousNumber": 1336,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function523",
+      "className": "extract",
+      "functionName": "receipt_score",
+      "productionSource": "ocr-service/parsing/extract.py",
+      "previousNumber": 1339,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function524",
+      "className": "extract",
+      "functionName": "extract_merchant",
+      "productionSource": "ocr-service/parsing/extract.py",
+      "previousNumber": 1341,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function525",
+      "className": "extract",
+      "functionName": "analyze",
+      "productionSource": "ocr-service/parsing/extract.py",
+      "previousNumber": 1348,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function526",
+      "className": "items",
+      "functionName": "payable_total",
+      "productionSource": "ocr-service/parsing/items.py",
+      "previousNumber": 1349,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function527",
+      "className": "ListenerStatus.kt",
+      "functionName": "shouldReport",
+      "productionSource": "../FinMate_FE_Mobile/android/app/src/main/kotlin/com/finmate/app/notifications/ListenerStatus.kt",
+      "previousNumber": 1354,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function528",
+      "className": "NotificationQueue",
+      "functionName": "add",
+      "productionSource": "../FinMate_FE_Mobile/android/app/src/main/kotlin/com/finmate/app/notifications/NotificationQueue.kt",
+      "previousNumber": 1357,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function529",
+      "className": "NotificationSender",
+      "functionName": "drain",
+      "productionSource": "../FinMate_FE_Mobile/android/app/src/main/kotlin/com/finmate/app/notifications/NotificationSender.kt",
+      "previousNumber": 1362,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function530",
+      "className": "TokenRefresher",
+      "functionName": "refresh",
+      "productionSource": "../FinMate_FE_Mobile/android/app/src/main/kotlin/com/finmate/app/notifications/TokenRefresher.kt",
+      "previousNumber": 1363,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function531",
+      "className": "SyncService",
+      "functionName": "processQueue",
+      "productionSource": "../FinMate_FE_Mobile/lib/core/database/sync_service.dart",
+      "previousNumber": 1369,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function532",
+      "className": "money",
+      "functionName": "parseAmountInput",
+      "productionSource": "../FinMate_FE_Mobile/lib/core/format/money.dart",
+      "previousNumber": 1371,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function533",
+      "className": "AuthInterceptor",
+      "functionName": "onError",
+      "productionSource": "../FinMate_FE_Mobile/lib/core/network/auth_interceptor.dart",
+      "previousNumber": 1373,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function534",
+      "className": "join_link",
+      "functionName": "parseGroupJoinLink",
+      "productionSource": "../FinMate_FE_Mobile/lib/features/groups/domain/join_link.dart",
+      "previousNumber": 1388,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function535",
+      "className": "customerAccess",
+      "functionName": "customerReadDeadline",
+      "productionSource": "../FinMate_Dashboard/src/shared/customerAccess.ts",
+      "previousNumber": 1409,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function536",
+      "className": "RegisterDeviceTokenCommandHandler",
+      "functionName": "HandleAsync",
+      "productionSource": "backend/FinMate.Application/Devices/Commands/RegisterDeviceTokenCommandHandler.cs",
+      "previousNumber": 1417,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function537",
+      "className": "ForecastConfigDiff",
+      "functionName": "Compute",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDiff.cs",
+      "previousNumber": 1418,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function538",
+      "className": "ForecastConfigDraftService",
+      "functionName": "CreateAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "previousNumber": 1420,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function539",
+      "className": "ForecastConfigDraftService",
+      "functionName": "UpdateAsync",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigDraftService.Lifecycle.cs",
+      "previousNumber": 1421,
+      "state": "planned"
+    },
+    {
+      "functionId": "Function540",
+      "className": "ForecastConfigPatch",
+      "functionName": "Apply",
+      "productionSource": "backend/FinMate.Application/ForecastConfig/ForecastConfigPatch.cs",
+      "previousNumber": 1426,
+      "state": "planned"
+    }
+  ]
+}

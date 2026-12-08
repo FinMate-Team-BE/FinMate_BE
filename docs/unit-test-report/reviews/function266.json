@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function266",
+      "caseIds": [
+        "Function266.UTCID01",
+        "Function266.UTCID02",
+        "Function266.UTCID03",
+        "Function266.UTCID04",
+        "Function266.UTCID05",
+        "Function266.UTCID06",
+        "Function266.UTCID07",
+        "Function266.UTCID08",
+        "Function266.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the missing-fuel test. Add fixture rows for a valid table, missing fuel, region mismatch and the price range limits.",
+      "classification": "A valid table is N; range limits are B; missing fuels, mismatches and out-of-range prices are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelParsingTests.cs",
+          "text": "public void ATableMissingARequiredFuelFails()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelValidatorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function266\""
+        }
+      ]
+    }
+  ]
+}

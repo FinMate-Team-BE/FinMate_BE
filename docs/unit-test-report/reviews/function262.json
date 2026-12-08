@@ -1,0 +1,25 @@
+{
+  "functions": [
+    {
+      "functionId": "Function262",
+      "caseIds": [
+        "Function262.UTCID01",
+        "Function262.UTCID02",
+        "Function262.UTCID03",
+        "Function262.UTCID04",
+        "Function262.UTCID05",
+        "Function262.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the ProposeBudgetLimitTool tests: exact and accent-free matches, a unique partial match, not found, ambiguous and income categories.",
+      "classification": "Matches are N; not found, ambiguous and income categories are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/ManagementToolsTests.cs",
+          "text": "public async Task UnknownOrAmbiguousCategoryAsksInsteadOfGuessing(string said, string code)"
+        }
+      ]
+    }
+  ]
+}

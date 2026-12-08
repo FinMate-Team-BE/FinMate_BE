@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function433",
+      "caseIds": [
+        "Function433.UTCID01",
+        "Function433.UTCID02",
+        "Function433.UTCID03",
+        "Function433.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered recording exports. Add rows for new and linked access requests and deadline lengths.",
+      "classification": "New and linked exports are N; a one-day deadline is B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function433\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "ledger.RecordExportAsync(export)"
+        }
+      ]
+    }
+  ]
+}

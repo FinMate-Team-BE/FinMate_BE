@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function402",
+      "caseIds": [
+        "Function402.UTCID01",
+        "Function402.UTCID02",
+        "Function402.UTCID03",
+        "Function402.UTCID04",
+        "Function402.UTCID05",
+        "Function402.UTCID06",
+        "Function402.UTCID07",
+        "Function402.UTCID08",
+        "Function402.UTCID09",
+        "Function402.UTCID10",
+        "Function402.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test covered replacing method template links. Add fixture rows for empty and multiple links, sort limit, unknown or repeated templates and condition shapes.",
+      "classification": "Valid replacements are N; sort limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function402\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "c.Create<AdminFinanceCatalogService>().ReplaceMethodTemplatesAsync(UserId, null, EntityId, links)"
+        }
+      ]
+    }
+  ]
+}

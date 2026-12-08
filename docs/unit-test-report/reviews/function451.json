@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function451",
+      "caseIds": [
+        "Function451.UTCID01",
+        "Function451.UTCID02",
+        "Function451.UTCID03",
+        "Function451.UTCID04",
+        "Function451.UTCID05",
+        "Function451.UTCID06",
+        "Function451.UTCID07",
+        "Function451.UTCID08",
+        "Function451.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for expense and income tabs, savings against last month, budget sources, rounding remainder and an empty month.",
+      "classification": "Ordinary breakdowns are N; ignored budgets, rounding and empty months are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/CategoryBreakdownReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function451\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/CategoryBreakdownReportTests.cs",
+          "text": "handler.HandleAsync(new GetCategoryBreakdownQuery(UserId, 2026, 11, income ? \"income\" : \"expense\"))"
+        }
+      ]
+    }
+  ]
+}

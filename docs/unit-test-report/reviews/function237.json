@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function237",
+      "caseIds": [
+        "Function237.UTCID01",
+        "Function237.UTCID02",
+        "Function237.UTCID03",
+        "Function237.UTCID04",
+        "Function237.UTCID05",
+        "Function237.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two CashflowEngine band tests. Add fixture rows for no history, the 29/30-day minimum and uneven spending.",
+      "classification": "Steady and uneven series are N; 29 and 30 days are B; no history and the filtered rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/CashflowEngineTests.cs",
+          "text": "steady.HistoryDays.Should().Be(91);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/NetFlowBandReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function237\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/NetFlowBandReportTests.cs",
+          "text": "NetFlowBand.From(history, [], Today, Rules);"
+        }
+      ]
+    }
+  ]
+}

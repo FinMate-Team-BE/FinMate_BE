@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function247",
+      "caseIds": [
+        "Function247.UTCID01",
+        "Function247.UTCID02",
+        "Function247.UTCID03",
+        "Function247.UTCID04",
+        "Function247.UTCID05",
+        "Function247.UTCID06",
+        "Function247.UTCID07",
+        "Function247.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four SendAsync tests (risky names and goal, no risk, nothing to send, already sent). Add fixture rows for a goal-only digest, a zero target, the three-name cap and half-percent rounding.",
+      "classification": "Ordinary digests are N; zero target, the three-name cap and rounding are B; nothing to send and an already-sent week are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/WeeklyDigestServiceTests.cs",
+          "text": "(await service.SendAsync(UserId)).Should().BeFalse();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/WeeklyDigestReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function247\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/WeeklyDigestReportTests.cs",
+          "text": "sent!.Body.Should().Be(d.ExpectedString(\"body\"));"
+        }
+      ]
+    }
+  ]
+}

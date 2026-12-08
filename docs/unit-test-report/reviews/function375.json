@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function375",
+      "caseIds": [
+        "Function375.UTCID01",
+        "Function375.UTCID02",
+        "Function375.UTCID03",
+        "Function375.UTCID04",
+        "Function375.UTCID05",
+        "Function375.UTCID06",
+        "Function375.UTCID07",
+        "Function375.UTCID08",
+        "Function375.UTCID09",
+        "Function375.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for both decisions on posts and comments, bad decisions, resolved reports, missing reports and permission.",
+      "classification": "Upholding and dismissing are N except the comment dismissal; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityResolveReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function375\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityResolveReportTests.cs",
+          "text": "ResolveReportAsync(UserId, EntityId,"
+        }
+      ]
+    }
+  ]
+}

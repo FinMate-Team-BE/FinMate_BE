@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function338",
+      "caseIds": [
+        "Function338.UTCID01",
+        "Function338.UTCID02",
+        "Function338.UTCID03",
+        "Function338.UTCID04",
+        "Function338.UTCID05",
+        "Function338.UTCID06",
+        "Function338.UTCID07",
+        "Function338.UTCID08",
+        "Function338.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a still-valid reminder, other alert kinds and every reason to drop a held reminder.",
+      "classification": "Valid and other alerts are N; a changed due date is B; closed, deleted and bad data cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanRemindersReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function338\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanRemindersReportTests.cs",
+          "text": "c.Create<LoanReminderGate>().StillRelevantAsync("
+        }
+      ]
+    }
+  ]
+}

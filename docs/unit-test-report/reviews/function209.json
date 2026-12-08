@@ -1,0 +1,39 @@
+{
+  "functions": [
+    {
+      "functionId": "Function209",
+      "caseIds": [
+        "Function209.UTCID01",
+        "Function209.UTCID02",
+        "Function209.UTCID03",
+        "Function209.UTCID04",
+        "Function209.UTCID05",
+        "Function209.UTCID06",
+        "Function209.UTCID07",
+        "Function209.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test covered GetBudgetSummaryQueryHandler. Add a fixture for a cache hit, no budgets, a budget without a period, a period snapshot, exactly-at-limit, over-limit, a total budget and a zero limit. Each row asserts the item numbers, the total/category split and the cache write.",
+      "classification": "Cache hit, no-period, snapshot and total budget are N; empty list, spending equal to the limit and a zero limit are B; spending above the limit is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/GetBudgetSummaryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function209\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/GetBudgetSummaryReportTests.cs",
+          "text": "result.Should().BeSameAs(cachedDto)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/GetBudgetSummaryReportTests.cs",
+          "text": "cache.Verify(c => c.SetAsync(key, result, CacheKeys.BudgetSummaryTtl, It.IsAny<CancellationToken>()), Times.Once)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/GetBudgetSummaryReportTests.cs",
+          "text": "item.IsOverLimit.Should().Be(d.Expected.GetProperty(\"over\").GetBoolean())"
+        }
+      ]
+    }
+  ]
+}

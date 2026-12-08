@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function272",
+      "caseIds": [
+        "Function272.UTCID01",
+        "Function272.UTCID02",
+        "Function272.UTCID03",
+        "Function272.UTCID04",
+        "Function272.UTCID05",
+        "Function272.UTCID06",
+        "Function272.UTCID07",
+        "Function272.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the scaling test. Add fixture rows for rise, drop, no change, rounding steps, a zero target and a huge target.",
+      "classification": "Ordinary scaling is N; rounding steps, zero and huge targets are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoalMarketRulesTests.cs",
+          "text": "public void TheAdjustedTargetScalesWithThePriceAndRoundsUp()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function272\""
+        }
+      ]
+    }
+  ]
+}

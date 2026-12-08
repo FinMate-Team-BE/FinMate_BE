@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function298",
+      "caseIds": [
+        "Function298.UTCID01",
+        "Function298.UTCID02",
+        "Function298.UTCID03",
+        "Function298.UTCID04",
+        "Function298.UTCID05",
+        "Function298.UTCID06",
+        "Function298.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct TrySubmitBillAsync test existed. Add fixture rows for members and managers above, at and below the threshold, the owner and a group without a threshold.",
+      "classification": "Submitted and skipped bills are N; the threshold edge is B; owner and no threshold are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupApprovalServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function298\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupApprovalServiceReportTests.cs",
+          "text": "c.Create<GroupApprovalService>().TrySubmitBillAsync(command)"
+        }
+      ]
+    }
+  ]
+}

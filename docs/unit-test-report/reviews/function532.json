@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function532",
+      "caseIds": [
+        "Function532.UTCID01",
+        "Function532.UTCID02",
+        "Function532.UTCID03",
+        "Function532.UTCID04",
+        "Function532.UTCID05",
+        "Function532.UTCID06",
+        "Function532.UTCID07",
+        "Function532.UTCID08",
+        "Function532.UTCID09",
+        "Function532.UTCID10",
+        "Function532.UTCID11",
+        "Function532.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No mobile test covered parseAmountInput; add a flutter test fixture runner that calls the original function for separators, the zero switch, both limits and every refusal branch.",
+      "classification": "Plain and separated amounts are N; 1, the largest amount and an allowed zero are B; refused zero, over the limit, negative, letters, empty and separator-only text are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/money_input_report_test.dart",
+          "text": "void main()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/money_input_report_test.dart",
+          "text": "parseAmountInput(input['text'] as String, allowZero: input['allowZero'] as bool)"
+        }
+      ]
+    }
+  ]
+}

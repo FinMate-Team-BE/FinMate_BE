@@ -13,7 +13,7 @@ void main(List<String> args) {
   final selected = (jsonDecode(File(args[1]).readAsStringSync()) as List).cast<String>().toSet();
   var failures = 0;
   for (final data in (document['cases'] as List).cast<Map<String, dynamic>>()) {
-    if (!selected.contains(data['id'])) continue;
+    if (!selected.contains(data['id']) || data['functionId'] != 'Function146') continue;
     var outcome = 'Passed';
     var error = '';
     try {

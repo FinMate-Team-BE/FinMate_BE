@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function227",
+      "caseIds": [
+        "Function227.UTCID01",
+        "Function227.UTCID02",
+        "Function227.UTCID03",
+        "Function227.UTCID04",
+        "Function227.UTCID05",
+        "Function227.UTCID06",
+        "Function227.UTCID07",
+        "Function227.UTCID08",
+        "Function227.UTCID09",
+        "Function227.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called ForecastAlertService.CheckUserAsync. Add a fixture driving its three checks: low balance against the threshold, budget risk with the minimum days remaining and status, and high versus normal anomalies with the inbox entry.",
+      "classification": "Each alert raised on its own and all together, and no alert, are N; a balance equal to the threshold and exactly 3 days left are B; too few days, an over budget and a normal anomaly are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertCheckUserReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function227\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertCheckUserReportTests.cs",
+          "text": "await service.CheckUserAsync(UserId);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertCheckUserReportTests.cs",
+          "text": "Verify(dispatcher, ForecastAlertKind.BudgetRisk, d.Expected.GetProperty(\"budgetRiskRaised\").GetBoolean());"
+        }
+      ]
+    }
+  ]
+}

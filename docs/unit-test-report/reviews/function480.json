@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function480",
+      "caseIds": [
+        "Function480.UTCID01",
+        "Function480.UTCID02",
+        "Function480.UTCID03",
+        "Function480.UTCID04",
+        "Function480.UTCID05",
+        "Function480.UTCID06",
+        "Function480.UTCID07",
+        "Function480.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for no proposal, proposed brands and keywords, switching a brand off, unchanged results, item-only previews and refusals.",
+      "classification": "Proposals that classify are N; fallback, unchanged and item-only previews are B; refusals and empty input are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_preview.py",
+          "text": "def test_preview_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_preview.py",
+          "text": "return preview(merchant_name=None if i[\"merchant\"] == \"null\" else i[\"merchant\"], item_name=None if i[\"item\"] == \"null\" else i[\"item\"],"
+        }
+      ]
+    }
+  ]
+}

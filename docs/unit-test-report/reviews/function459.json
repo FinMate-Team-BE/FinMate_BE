@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function459",
+      "caseIds": [
+        "Function459.UTCID01",
+        "Function459.UTCID02",
+        "Function459.UTCID03",
+        "Function459.UTCID04",
+        "Function459.UTCID05",
+        "Function459.UTCID06",
+        "Function459.UTCID07",
+        "Function459.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for no mark, millisecond and second comparisons at the boundary, missing issue time and cache failure.",
+      "classification": "Plain checks are N; boundaries are B; missing time and failures are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/Caching/AccessTokenIsRevokedReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function459\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/Caching/AccessTokenIsRevokedReportTests.cs",
+          "text": "c.Create<AccessTokenRevocationStore>().IsRevokedAsync(UserId, new AccessTokenIssuedAt(N(d, \"issuedMs\"), N(d, \"issuedSeconds\")))"
+        }
+      ]
+    }
+  ]
+}

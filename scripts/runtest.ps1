@@ -1,6 +1,6 @@
 param(
-    [ValidateSet('all','first-five','first-twenty','first-fifty','next-thirty','first-hundred','next-fifty','last-sixty-seven')][string]$Scope='all',
-    [Alias('Function')][ValidateRange(0,167)][int]$FunctionNumber=0,
+    [ValidateSet('all','first-five','first-twenty','first-fifty','next-thirty','first-hundred','next-fifty','last-sixty-seven','expanded')][string]$Scope='all',
+    [Alias('Function')][ValidateRange(0,65525)][int]$FunctionNumber=0,
     [string]$GuideDirectory=''
 )
 $ErrorActionPreference='Stop'
@@ -23,8 +23,8 @@ try {
     $lock=Read-ReportJson (Join-Path $repoRoot 'docs/unit-test-report/traceability-lock.json')
     Assert-ReportLock $repoRoot $lock
     $allFunctions=@($functionCatalog.functions)
-    $limit=if($Scope -eq 'first-five'){5}elseif($Scope -eq 'first-twenty'){20}elseif($Scope -in @('first-fifty','next-thirty')){50}elseif($Scope -in @('first-hundred','next-fifty')){100}else{167}
-    $minimum=if($Scope -eq 'next-thirty'){21}elseif($Scope -eq 'next-fifty'){51}elseif($Scope -eq 'last-sixty-seven'){101}else{1}
+    $limit=if($Scope -eq 'first-five'){5}elseif($Scope -eq 'first-twenty'){20}elseif($Scope -in @('first-fifty','next-thirty')){50}elseif($Scope -in @('first-hundred','next-fifty')){100}elseif($Scope -eq 'last-sixty-seven'){167}else{($allFunctions | Measure-Object number -Maximum).Maximum}
+    $minimum=if($Scope -eq 'next-thirty'){21}elseif($Scope -eq 'next-fifty'){51}elseif($Scope -eq 'last-sixty-seven'){101}elseif($Scope -eq 'expanded'){168}else{1}
     $selected=@($allFunctions | Where-Object {if($FunctionNumber){$_.number -eq $FunctionNumber}else{$_.number -ge $minimum -and $_.number -le $limit}})
     $selectedIds=@($selected | ForEach-Object {$_.id})
     $support=@($allSupport | Where-Object {$_.functionId -in $selectedIds})
@@ -115,6 +115,10 @@ try {
             Write-FunctionMarkdown $repoRoot (Join-Path $runDir 'markdown') $function $functionCases $functionResults $runDir
         }
     }
+    # New report guides must reconcile independently with native evidence and
+    # the reviewed code anchors before any guide is published or sent to Excel.
+    & (Join-Path $repoRoot '.venv-unit-report/Scripts/python.exe') (Join-Path $PSScriptRoot 'unit-report/verify_guides.py') --repo $repoRoot --run $runDir
+    if($LASTEXITCODE -ne 0){throw 'Markdown verification failed; guides are not eligible for Excel transfer.'}
     $functionRows | Export-Csv -LiteralPath (Join-Path $runDir 'functions.csv') -NoTypeInformation -Encoding UTF8
     $pending=@($selected | Where-Object {$id=$_.id;@($cases|Where-Object {$_.functionId -eq $id}).Count -eq 0}).Count
     $failed=@($results | Where-Object {$_.Outcome -ne 'Passed'}).Count
@@ -124,7 +128,7 @@ try {
     foreach($guide in @(Get-ChildItem -LiteralPath (Join-Path $runDir 'markdown') -Filter 'Function*.md' -File)){
         Copy-Item -LiteralPath $guide.FullName -Destination (Join-Path $GuideDirectory $guide.Name)
     }
-    Write-GuideIndex $GuideDirectory $selected $functionRows $runDir
+    Write-GuideIndex $GuideDirectory $allFunctions $functionRows $runDir
     $functionRows | Where-Object {$_.Cases -gt 0} | Format-Table Function,Status,Passed,Failed,Cases,N,A,B -AutoSize
     Write-Output ("Scope: {0}; report functions: {1}/{2}; pending in full catalog: {3}" -f $scopeLabel,$summary.verifiedFunctions,$summary.selectedFunctions,$summary.pendingCatalogFunctions)
     $exitCode=if($state -eq 'FAILED'){1}elseif($state -eq 'INCOMPLETE'){2}else{0}

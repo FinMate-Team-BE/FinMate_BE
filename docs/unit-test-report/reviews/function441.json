@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function441",
+      "caseIds": [
+        "Function441.UTCID01",
+        "Function441.UTCID02",
+        "Function441.UTCID03",
+        "Function441.UTCID04",
+        "Function441.UTCID05",
+        "Function441.UTCID06",
+        "Function441.UTCID07",
+        "Function441.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered the export code email. Add rows for issue, cooldown, email failure, limits, key and flag.",
+      "classification": "Issue and cooldown are N; the daily limit is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/PersonalDataExportReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function441\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/PersonalDataExportReportTests.cs",
+          "text": "c.Create<PersonalDataExportService>().SendOtpAsync(UserId)"
+        }
+      ]
+    }
+  ]
+}

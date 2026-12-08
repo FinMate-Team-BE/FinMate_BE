@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function491",
+      "caseIds": [
+        "Function491.UTCID01",
+        "Function491.UTCID02",
+        "Function491.UTCID03",
+        "Function491.UTCID04",
+        "Function491.UTCID05",
+        "Function491.UTCID06",
+        "Function491.UTCID07",
+        "Function491.UTCID08",
+        "Function491.UTCID09",
+        "Function491.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for short forms, words, decimals, quantities, slang, percentages and empty text.",
+      "classification": "Plain amounts are N; decimals, quantities, assumed units and slang are B; percentage, no number and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_amount_find.py",
+          "text": "def test_find_amounts_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_amount_find.py",
+          "text": "result = find_amounts(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

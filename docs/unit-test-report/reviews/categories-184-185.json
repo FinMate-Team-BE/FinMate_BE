@@ -1,0 +1,329 @@
+{
+  "functions": [
+    {
+      "functionId": "Function184",
+      "caseIds": [
+        "Function184.UTCID01",
+        "Function184.UTCID02",
+        "Function184.UTCID03",
+        "Function184.UTCID04",
+        "Function184.UTCID05",
+        "Function184.UTCID06",
+        "Function184.UTCID07",
+        "Function184.UTCID08",
+        "Function184.UTCID09",
+        "Function184.UTCID10",
+        "Function184.UTCID11",
+        "Function184.UTCID12",
+        "Function184.UTCID13",
+        "Function184.UTCID14",
+        "Function184.UTCID15",
+        "Function184.UTCID16",
+        "Function184.UTCID17",
+        "Function184.UTCID18",
+        "Function184.UTCID19",
+        "Function184.UTCID20",
+        "Function184.UTCID21",
+        "Function184.UTCID22",
+        "Function184.UTCID23",
+        "Function184.UTCID24"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the original create-category tests. Split the former parent-loop and kind/budget compound facts into native theory variants so each UTCID has one input scenario and result. Preserve Vietnamese literals specifically used to test Vietnamese slugification; report field names and explanations are English. Add only missing accepted/rejected name/icon length, whitespace-name, suggested-budget boundary and padded-color normalization cases. Existing defaults with budget zero are B. The extra tests assert every editable stored/DTO field, caller ownership, non-system status, timestamps and exact add/slug calls; invalid cases assert the field and zero repository calls. Padded color is displayed through an exact quoted label definition.",
+      "classification": "Accepted name lengths 1/100, icon length 50 and suggested budgets 0/1/100,000,000,000 are B; invalid formats, limits, parents and duplicate slug are A; ordinary accepted cases are N.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "ExistsBySlugAsync(userId, \"an-uong\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "new CreateCategoryCommand(userId, \"Ăn uống\", null)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "e.ErrorCode == CategoryErrorCodes.SlugDuplicate"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved!.Slug.Should().Be(\"di-cho-sieu-thi\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved.UserId.Should().Be(userId)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved.IsSystem.Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "dto.Slug.Should().Be(\"di-cho-sieu-thi\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "Color: \"#f0c8a0\", Kind: \"income\", ParentCategoryId: parent.Id, SuggestedBudgetCents: 1_500_000, IsFavorite: true"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved!.Color.Should().Be(\"#F0C8A0\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "dto.IsFavorite.Should().BeTrue()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "new CreateCategoryCommand(Guid.NewGuid(), \"Mặc định\", null, SuggestedBudgetCents: 0)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved.Kind.Should().Be(\"expense\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "saved.SuggestedBudgetCents.Should().BeNull("
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"custom\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"inactive\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"missing\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "IsSystem = state != \"custom\", IsActive = state != \"inactive\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "UserId = state == \"custom\" ? Guid.NewGuid() : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "new CreateCategoryCommand(Guid.NewGuid(), \"Child\", null, ParentCategoryId: parentId)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "e.ErrorCode == CategoryErrorCodes.ParentInvalid"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"red\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"#12345\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"#GGGGGG\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"F0C8A0\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "new CreateCategoryCommand(Guid.NewGuid(), \"Màu sai\", null, Color: color)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"kind\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"negative\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "[InlineData(\"above\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "variant == \"negative\" ? -1 : variant == \"above\" ? 100_000_000_001 : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "Kind: variant == \"kind\" ? \"transfer\" : null, SuggestedBudgetCents: budget"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "new CreateCategoryCommand(Guid.NewGuid(), \"\", null)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryCommandHandlerTests.cs",
+          "text": "Times.Never"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "d.InputString(\"name\"), d.InputNullableString(\"iconName\"), d.InputNullableString(\"color\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "d.InputNullableString(\"kind\"), null, d.InputNullableLong(\"suggestedBudgetCents\"), d.InputBool(\"isFavorite\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "error.Which.Errors.Should().Contain(x => x.PropertyName == d.ExpectedString(\"validationField\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.UserId.Should().Be(userId); added.IsSystem.Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.Name.Should().Be(d.ExpectedString(\"name\")); dto.Name.Should().Be(added.Name)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.Slug.Should().Be(d.ExpectedString(\"slug\")); dto.Slug.Should().Be(added.Slug)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.IconName.Should().Be(d.InputNullableString(\"iconName\")); dto.IconName.Should().Be(added.IconName)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.Color.Should().Be(color); dto.Color.Should().Be(color)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.Kind.Should().Be(\"expense\"); dto.Kind.Should().Be(\"expense\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.ParentCategoryId.Should().BeNull(); dto.ParentCategoryId.Should().BeNull()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.SuggestedBudgetCents.Should().Be(budget); dto.SuggestedBudgetCents.Should().Be(budget)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.IsFavorite.Should().BeFalse(); dto.IsFavorite.Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.CreatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "added.UpdatedAt.Should().Be(added.CreatedAt)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CreateCategoryReportTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function185",
+      "caseIds": [
+        "Function185.UTCID01",
+        "Function185.UTCID02",
+        "Function185.UTCID03",
+        "Function185.UTCID04",
+        "Function185.UTCID05",
+        "Function185.UTCID06",
+        "Function185.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse normal hide and custom-category rejection tests. Split fallback-other hiding rejection and unhiding acceptance into independent boolean theory rows. The fallback rejection additionally asserts CATEGORY_CANNOT_HIDE and no persistence. Add only missing record, inactive system record and inconsistent system-with-owner guards; each directly checks NotFound and no SetHidden calls. Do not register the separate VisibleBySlug test as a test of HandleAsync.",
+      "classification": "Allowed hide/unhide operations are N. Fallback hide, missing/custom/inactive/owned-system records are A. No invented numeric boundaries.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "IsSystem = system, IsActive = active, UserId = system ? null : _userId"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "var c = Setup(\"food\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "new(_userId, c.Id, true)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "SetHiddenAsync(_userId, c.Id, true, It.IsAny<CancellationToken>()), Times.Once"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "[InlineData(true)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "[InlineData(false)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "var c = Setup(\"other\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "e.ErrorCode == CategoryErrorCodes.CannotHide"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "SetHiddenAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "SetHiddenAsync(_userId, c.Id, false, It.IsAny<CancellationToken>()), Times.Once"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "var c = Setup(\"ca-phe\", system: false)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenCommandHandlerTests.cs",
+          "text": "ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"categoryId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "d.InputBool(\"categoryExists\") ? new Category"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "IsSystem = true, IsActive = d.InputBool(\"isActive\"), Slug = \"food\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "UserId = d.InputBool(\"hasOwner\") ? userId : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "new(userId, categoryId, d.InputBool(\"hidden\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/SetCategoryHiddenReportTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    }
+  ]
+}

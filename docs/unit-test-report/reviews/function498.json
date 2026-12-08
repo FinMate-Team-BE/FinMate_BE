@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function498",
+      "caseIds": [
+        "Function498.UTCID01",
+        "Function498.UTCID02",
+        "Function498.UTCID03",
+        "Function498.UTCID04",
+        "Function498.UTCID05",
+        "Function498.UTCID06",
+        "Function498.UTCID07",
+        "Function498.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for first and next drafts, note length, empty and invalid documents, version race and unknown name.",
+      "classification": "First and next drafts are N; a 3-character note is B; short note, empty, invalid, race and unknown name are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_config_create_draft.py",
+          "text": "def test_create_draft_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_config_create_draft.py",
+          "text": "await docs.create_draft(session, \"demo\", CONTENTS[i[\"content\"]], note=i[\"note\"], actor=\"actor\")"
+        }
+      ]
+    }
+  ]
+}

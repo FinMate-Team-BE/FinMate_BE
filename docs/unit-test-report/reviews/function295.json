@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function295",
+      "caseIds": [
+        "Function295.UTCID01",
+        "Function295.UTCID02",
+        "Function295.UTCID03",
+        "Function295.UTCID04",
+        "Function295.UTCID05",
+        "Function295.UTCID06",
+        "Function295.UTCID07",
+        "Function295.UTCID08",
+        "Function295.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the ProviderFormatEvaluator tests: error jump, share collapse, both signals, too few samples, zero baseline floor, new provider, small rises and count-only detail.",
+      "classification": "Healthy results are N; sample and floor rules are B; error and share signals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/ProviderFormatMonitorTests.cs",
+          "text": "public void TooFewRecentSamples_IsUnknown()"
+        }
+      ]
+    }
+  ]
+}

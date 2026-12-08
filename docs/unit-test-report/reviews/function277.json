@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function277",
+      "caseIds": [
+        "Function277.UTCID01",
+        "Function277.UTCID02",
+        "Function277.UTCID03",
+        "Function277.UTCID04",
+        "Function277.UTCID05",
+        "Function277.UTCID06",
+        "Function277.UTCID07",
+        "Function277.UTCID08",
+        "Function277.UTCID09",
+        "Function277.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Call IsValid directly for a zero quote, a normal quote, equal prices, price limits and the 10% spread limit.",
+      "classification": "A normal quote is N; price and spread limits are B; a zero quote and buy above sell are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function277\""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function382",
+      "caseIds": [
+        "Function382.UTCID01",
+        "Function382.UTCID02",
+        "Function382.UTCID03",
+        "Function382.UTCID04",
+        "Function382.UTCID05",
+        "Function382.UTCID06",
+        "Function382.UTCID07",
+        "Function382.UTCID08",
+        "Function382.UTCID09",
+        "Function382.UTCID10",
+        "Function382.UTCID11",
+        "Function382.UTCID12",
+        "Function382.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "PushInboxTests covers merging only. Add fixture rows for each push type, forecast kinds, key priority, bad ids and missing data.",
+      "classification": "Known push types are N; fallbacks, priority and bad ids are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function382\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "UserNotificationService.Classify(data)"
+        }
+      ]
+    }
+  ]
+}

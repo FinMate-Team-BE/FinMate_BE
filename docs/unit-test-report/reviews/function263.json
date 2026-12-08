@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function263",
+      "caseIds": [
+        "Function263.UTCID01",
+        "Function263.UTCID02",
+        "Function263.UTCID03",
+        "Function263.UTCID04",
+        "Function263.UTCID05",
+        "Function263.UTCID06",
+        "Function263.UTCID07",
+        "Function263.UTCID08",
+        "Function263.UTCID09",
+        "Function263.UTCID10",
+        "Function263.UTCID11",
+        "Function263.UTCID12",
+        "Function263.UTCID13",
+        "Function263.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the PlanBudgetTool tests: totals, shares, template fallback, median income, folding, rounding, overflow, saving limits and missing bases.",
+      "classification": "Normal plans are N; folding, rounding, overflow and range limits are B; missing bases and saving above income are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/PlanBudgetToolTests.cs",
+          "text": "public async Task RejectsSaveOutsideRange(long save)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/PlanBudgetToolTests.cs",
+          "text": "public async Task SavingEqualOrAboveIncomeIsInsufficientGoalExceedsIncome(long income, long save)"
+        }
+      ]
+    }
+  ]
+}

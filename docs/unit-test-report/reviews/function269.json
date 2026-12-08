@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function269",
+      "caseIds": [
+        "Function269.UTCID01",
+        "Function269.UTCID02",
+        "Function269.UTCID03",
+        "Function269.UTCID04",
+        "Function269.UTCID05",
+        "Function269.UTCID06",
+        "Function269.UTCID07",
+        "Function269.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the real-release and decrease-amount tests. Add fixture rows for dot and comma formats, case and spacing, unknown names, missing separators and a one-thousand price.",
+      "classification": "Readable releases are N; the smallest price is B; unknown names, decreases and bad formats are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketTrustTests.cs",
+          "text": "public void TheDecreaseAmountIsNeverReadAsAPrice()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelParserReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function269\""
+        }
+      ]
+    }
+  ]
+}

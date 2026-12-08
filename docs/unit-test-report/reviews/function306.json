@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function306",
+      "caseIds": [
+        "Function306.UTCID01",
+        "Function306.UTCID02",
+        "Function306.UTCID03",
+        "Function306.UTCID04",
+        "Function306.UTCID05",
+        "Function306.UTCID06",
+        "Function306.UTCID07",
+        "Function306.UTCID08",
+        "Function306.UTCID09",
+        "Function306.UTCID10",
+        "Function306.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for contributions, withdrawals, adjustments, negative balances, repeated requests, shape and permission rules, validation and archived funds.",
+      "classification": "New entries are N; negative balance and zero amount are B; repeats, invalid shapes, forbidden kinds and archived funds are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function306\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "c.Create<GroupFundEntryService>().CreateWithIdAsync(command, entryId)"
+        }
+      ]
+    }
+  ]
+}

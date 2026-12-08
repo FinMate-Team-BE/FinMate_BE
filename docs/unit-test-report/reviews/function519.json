@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function519",
+      "caseIds": [
+        "Function519.UTCID01",
+        "Function519.UTCID02",
+        "Function519.UTCID03",
+        "Function519.UTCID04",
+        "Function519.UTCID05",
+        "Function519.UTCID06",
+        "Function519.UTCID07",
+        "Function519.UTCID08",
+        "Function519.UTCID09",
+        "Function519.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Common slang units are N; case, wallet phrase and repeated words are B; fuel, radish and yam are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_slang_is_money.py",
+          "text": "def test_is_money_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_slang_is_money.py",
+          "text": "assert is_money(word, text, start + len(word), number_start)"
+        }
+      ]
+    }
+  ]
+}

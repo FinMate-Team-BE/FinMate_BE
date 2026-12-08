@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function463",
+      "caseIds": [
+        "Function463.UTCID01",
+        "Function463.UTCID02",
+        "Function463.UTCID03",
+        "Function463.UTCID04",
+        "Function463.UTCID05",
+        "Function463.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for claims, ops verification, expiry, the shortest HS256 key and a missing secret.",
+      "classification": "Issued tokens are N; the 32-byte key is B; refused keys are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/ExternalServices/TokenServiceAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function463\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/ExternalServices/TokenServiceAccessReportTests.cs",
+          "text": "service.GenerateAccessToken(user, ops == \"true\")"
+        }
+      ]
+    }
+  ]
+}

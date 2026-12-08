@@ -1,0 +1,56 @@
+{
+  "functions": [
+    {
+      "functionId": "Function189",
+      "caseIds": [
+        "Function189.UTCID01",
+        "Function189.UTCID02",
+        "Function189.UTCID03",
+        "Function189.UTCID04",
+        "Function189.UTCID05",
+        "Function189.UTCID06",
+        "Function189.UTCID07",
+        "Function189.UTCID08",
+        "Function189.UTCID09",
+        "Function189.UTCID10",
+        "Function189.UTCID11",
+        "Function189.UTCID12",
+        "Function189.UTCID13",
+        "Function189.UTCID14",
+        "Function189.UTCID15",
+        "Function189.UTCID16",
+        "Function189.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "HandleAsync wraps HandleOnceAsync and stamps ReceivedAt/RespondedAt. Reuse one original test per distinct result path: auto-save, timestamps across result kinds, account selection and ownership, missing category in DB, unsure draft, missing category, income, transfer, summary, goal, purchase, reply, blank text, AI failure and multi-entry drafts. Narrower variants of the same path (loan matching, summary narrowing, duplicate warnings, reply notes) are covered by other functions or are duplicates and are not registered here.",
+      "classification": "Valid paths that produce saved, confirm, summary, goal, purchase or reply results are N. Not-owned account, unknown category, missing category, blank text and AI failure are A. No numeric limits are defined by this method.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "result.RespondedAt!.Value.Should().BeOnOrAfter(result.ReceivedAt.Value)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "result.Draft!.MissingFields.Should().Equal(ChatMissingFields.Account)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "result.Draft.MissingFields.Should().Equal(ChatMissingFields.Accounts)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<AIServiceUnavailableException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "result.Summary!.TotalCents.Should().Be(600_000)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatCommandHandlerTests.cs",
+          "text": "result.Drafts!.Select(d => d.AmountCents).Should().Equal(20_000, 10_000)"
+        }
+      ]
+    }
+  ]
+}

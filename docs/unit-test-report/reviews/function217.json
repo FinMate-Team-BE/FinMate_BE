@@ -1,0 +1,25 @@
+{
+  "functions": [
+    {
+      "functionId": "Function217",
+      "caseIds": [
+        "Function217.UTCID01",
+        "Function217.UTCID02"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two existing SkipAsync tests: the success path with the conflicting second skip, and the not-found guard.",
+      "classification": "Skipping an open recommendation is N; an unknown recommendation is A (the second-skip conflict is asserted in the same test).",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/MethodRecommendationServiceTests.cs",
+          "text": "result.Outcome.Should().Be(\"skipped\");"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/MethodRecommendationServiceTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.RecommendationAlreadyDecided)"
+        }
+      ]
+    }
+  ]
+}

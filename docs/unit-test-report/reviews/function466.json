@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function466",
+      "caseIds": [
+        "Function466.UTCID01",
+        "Function466.UTCID02",
+        "Function466.UTCID03",
+        "Function466.UTCID04",
+        "Function466.UTCID05",
+        "Function466.UTCID06",
+        "Function466.UTCID07",
+        "Function466.UTCID08",
+        "Function466.UTCID09",
+        "Function466.UTCID10",
+        "Function466.UTCID11",
+        "Function466.UTCID12",
+        "Function466.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing direct-route tests cover familiar and unclear questions. Add one table with the months range limits, accent-free text, amounts and multi-tool questions.",
+      "classification": "Familiar questions are N; month limits and amounts are B; unclear questions are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_agent_direct.py",
+          "text": "def test_direct_route_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_agent_direct.py",
+          "text": "route = direct_route(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

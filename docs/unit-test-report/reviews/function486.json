@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function486",
+      "caseIds": [
+        "Function486.UTCID01",
+        "Function486.UTCID02",
+        "Function486.UTCID03",
+        "Function486.UTCID04",
+        "Function486.UTCID05",
+        "Function486.UTCID06",
+        "Function486.UTCID07",
+        "Function486.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for credit income, dictionary hits, model prediction, out-of-taxonomy model slugs, no model and empty text.",
+      "classification": "Income, dictionary and model are N; accents, bad slugs and no model are B; empty text is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_categorizer.py",
+          "text": "def test_categorize_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_categorizer.py",
+          "text": "result = Categorizer(FakeRegistry(model)).categorize(text(\"merchant\"), text(\"description\"), TransactionType(i[\"tx\"]))"
+        }
+      ]
+    }
+  ]
+}

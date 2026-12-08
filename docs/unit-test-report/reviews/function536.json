@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function536",
+      "caseIds": [
+        "Function536.UTCID01",
+        "Function536.UTCID02",
+        "Function536.UTCID03",
+        "Function536.UTCID04",
+        "Function536.UTCID05",
+        "Function536.UTCID06",
+        "Function536.UTCID07",
+        "Function536.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover add and move separately; add one fixture table for add, same-user and other-user moves, token length limits, platform and validation.",
+      "classification": "Add and both moves are N; 1024 characters and platform change are B; empty, too long and unknown platform are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Devices/RegisterDeviceTokenReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function536\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Devices/RegisterDeviceTokenReportTests.cs",
+          "text": "c.Create<RegisterDeviceTokenCommandHandler>().HandleAsync(new RegisterDeviceTokenCommand(UserId, token, platform))"
+        }
+      ]
+    }
+  ]
+}

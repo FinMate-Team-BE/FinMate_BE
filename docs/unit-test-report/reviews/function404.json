@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function404",
+      "caseIds": [
+        "Function404.UTCID01",
+        "Function404.UTCID02",
+        "Function404.UTCID03",
+        "Function404.UTCID04",
+        "Function404.UTCID05",
+        "Function404.UTCID06",
+        "Function404.UTCID07",
+        "Function404.UTCID08",
+        "Function404.UTCID09",
+        "Function404.UTCID10",
+        "Function404.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test covered creating goal templates. Add fixture rows for defaults, name and description limits, code format and duplicates.",
+      "classification": "Valid templates are N; length limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function404\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "c.Create<AdminFinanceCatalogService>().CreateTemplateAsync(UserId, null, request)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "functionId": "Function341",
+      "caseIds": [
+        "Function341.UTCID01",
+        "Function341.UTCID02",
+        "Function341.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed for DeleteAsync. Add fixture rows for a loan with one or several entries and a missing loan.",
+      "classification": "Deleting is N; a missing loan is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function341\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).DeleteAsync(UserId, LoanId);"
+        }
+      ]
+    }
+  ]
+}

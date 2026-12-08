@@ -93,6 +93,12 @@ function Get-ReportFramework([object]$Case) {
     return 'dotnet'
 }
 
+function Get-ReportConditionInputProperties([object]$Case) {
+    $setupFields=@()
+    if($Case.PSObject.Properties.Name -contains 'preconditionFields'){$setupFields=@($Case.preconditionFields)}
+    $Case.input.PSObject.Properties | Where-Object {$_.Name -notin $setupFields}
+}
+
 function Read-AllReportResults([string]$Folder) {
     $trx=Join-Path $Folder 'results.trx'
     if(Test-Path -LiteralPath $trx){Read-ReportTrx $trx}
@@ -104,7 +110,12 @@ function Assert-ReportCaseCatalog([string]$Root,[object[]]$Cases) {
     foreach($case in $Cases){
         if($case.sourceMode -notin @('reviewed-linked-test','executable-fixture')){throw "Invalid source mode: $($case.id)"}
         if(-not $case.coverageKey){throw "Missing reviewed coverage purpose: $($case.id)"}
-        if((Get-ReportFramework $case) -notin @('dotnet','pytest','dart')){throw ('Invalid framework: '+$case.id)}
+        if($case.PSObject.Properties.Name -contains 'preconditionFields'){
+            foreach($field in $case.preconditionFields){
+                if($field -notin @($case.input.PSObject.Properties.Name)){throw "Missing precondition input field: $($case.id).$field"}
+            }
+        }
+        if((Get-ReportFramework $case) -notin @('dotnet','pytest','dart','flutter','typescript','kotlin')){throw ('Invalid framework: '+$case.id)}
         $validPlacement=if((Get-ReportFramework $case) -eq 'pytest'){$case.sourceFile -match '^(ai-service/tests/unit/|ocr-service/tests/|stt-service/tests/unit/)'}else{$case.sourceFile.StartsWith('backend/FinMate.Tests/Unit/')}
         if(-not $validPlacement){throw "Invalid unit-test placement: $($case.sourceFile)"}
         $source=Join-Path $Root $case.sourceFile
@@ -185,7 +196,7 @@ function New-ReportMatrix([object[]]$Cases) {
         $rows.Add(@('Condition','Precondition',$precondition)+@($Cases|ForEach-Object {if($precondition -cin $_.preconditions){'O'}else{''}}))
     }
     $keys=New-Object System.Collections.Generic.List[string]
-    foreach($case in $Cases){foreach($p in $case.input.PSObject.Properties){if(-not $keys.Contains($p.Name)){$keys.Add($p.Name)}}}
+    foreach($case in $Cases){foreach($p in @(Get-ReportConditionInputProperties $case)){if(-not $keys.Contains($p.Name)){$keys.Add($p.Name)}}}
     foreach($key in $keys) {
         $values=@($Cases | ForEach-Object {if($_.input.PSObject.Properties.Name -contains $key){Format-ReportValue $_.input.$key}else{'[not configured in this case]'}} | Select-Object -Unique)
         foreach($value in $values) {

@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function292",
+      "caseIds": [
+        "Function292.UTCID01",
+        "Function292.UTCID02",
+        "Function292.UTCID03",
+        "Function292.UTCID04",
+        "Function292.UTCID05",
+        "Function292.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover only the forecast summary. Add fixture rows for a normal window, both window limits, values just outside them and zero.",
+      "classification": "A normal window is N; window limits are B; zero is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/DataCoverageGetReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function292\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/DataCoverageGetReportTests.cs",
+          "text": "service.GetAsync(Guid.NewGuid(), days)"
+        }
+      ]
+    }
+  ]
+}

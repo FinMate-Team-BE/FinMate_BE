@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function303",
+      "caseIds": [
+        "Function303.UTCID01",
+        "Function303.UTCID02",
+        "Function303.UTCID03",
+        "Function303.UTCID04",
+        "Function303.UTCID05",
+        "Function303.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two failure-handling tests. Add fixture rows for one and two groups, settled debts and no groups.",
+      "classification": "Summaries are N; settled debt is B; no groups and failing groups are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupSummaryServiceTests.cs",
+          "text": "public async Task AnyOtherFailureStillSurfaces()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupDebtQueryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function303\""
+        }
+      ]
+    }
+  ]
+}

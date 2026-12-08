@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function256",
+      "caseIds": [
+        "Function256.UTCID01",
+        "Function256.UTCID02",
+        "Function256.UTCID03",
+        "Function256.UTCID04",
+        "Function256.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the ApproveAsync tests: audited approval, retiring the previous version, missing source, non-draft and unknown id.",
+      "classification": "Approvals are N; missing source, non-draft and unknown ids are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AssumptionTests.cs",
+          "text": "public async Task approval_is_audited()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AssumptionTests.cs",
+          "text": "public async Task only_a_draft_can_be_approved()"
+        }
+      ]
+    }
+  ]
+}

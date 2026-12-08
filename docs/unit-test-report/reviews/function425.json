@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function425",
+      "caseIds": [
+        "Function425.UTCID01",
+        "Function425.UTCID02",
+        "Function425.UTCID03",
+        "Function425.UTCID04",
+        "Function425.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered support retention. Add rows for closing stale tickets, the batch size and deleting expired attachments.",
+      "classification": "Normal runs are N; the full batch and a one-day window are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportRetentionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function425\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportRetentionReportTests.cs",
+          "text": "c.Create<SupportRetentionService>().RunAsync(Now)"
+        }
+      ]
+    }
+  ]
+}

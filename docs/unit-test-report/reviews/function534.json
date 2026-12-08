@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function534",
+      "caseIds": [
+        "Function534.UTCID01",
+        "Function534.UTCID02",
+        "Function534.UTCID03",
+        "Function534.UTCID04",
+        "Function534.UTCID05",
+        "Function534.UTCID06",
+        "Function534.UTCID07",
+        "Function534.UTCID08",
+        "Function534.UTCID09",
+        "Function534.UTCID10",
+        "Function534.UTCID11",
+        "Function534.UTCID12",
+        "Function534.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No mobile test covered the join link parser; add a Dart fixture runner that calls the original function for valid links, trimming, query strings and every refusal branch.",
+      "classification": "https, www and http links are N; whitespace and query strings are B; other hosts, paths, schemes and non-links are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/group_join_link_report_test.dart",
+          "text": "void main(List<String> args)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/group_join_link_report_test.dart",
+          "text": "parseGroupJoinLink(data['input']['raw'] as String)"
+        }
+      ]
+    }
+  ]
+}

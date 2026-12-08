@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function204",
+      "caseIds": [
+        "Function204.UTCID01",
+        "Function204.UTCID02",
+        "Function204.UTCID03",
+        "Function204.UTCID04",
+        "Function204.UTCID05",
+        "Function204.UTCID06",
+        "Function204.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "TransferMatcherTests cover the pure matcher; no test called TransferSuggestions.ForAsync. Add a fixture for subject selection (draft, confirmed inside/outside the 32-minute creation window, non debit/credit, empty input), the no-signal result and DTO mapping of a hinted pair.",
+      "classification": "Paired and unpaired normal inputs are N; the 31-minute confirmed row near the window and an empty list are B; rows outside the window or already Transfer are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransferSuggestionsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function204\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransferSuggestionsReportTests.cs",
+          "text": "service.ForAsync(userId, input)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransferSuggestionsReportTests.cs",
+          "text": "result[credit.Id].PairedTransaction!.Id.Should().Be(debit.Id)"
+        }
+      ]
+    }
+  ]
+}

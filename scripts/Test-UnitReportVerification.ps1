@@ -28,7 +28,7 @@ if($batches.Count){
 if(Test-Path -LiteralPath (Join-Path $latest.folder 'native-results.json')){
     & (Join-Path $repoRoot '.venv-unit-report/Scripts/python.exe') (Join-Path $PSScriptRoot 'unit-report/native_tests.py') --repo $repoRoot --run $latest.folder --verify
     if($LASTEXITCODE -ne 0){throw 'Native evidence reconciliation failed.'}
-    $checks.Add('Python phase events and JUnit, and original Dart events, match the combined native results')
+    $checks.Add('Python phase events and JUnit, and original Dart, Flutter, TypeScript and Kotlin events, match the combined native results')
 }
 function Assert-Rejected([string]$Name,[scriptblock]$Action,[string]$MessagePattern) {
     $rejected=$false
@@ -55,6 +55,9 @@ Assert-Rejected 'Unit case outside the unit directory' {Assert-ReportCaseCatalog
 $badMethod=$cases[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
 $badMethod.testMethod='NonexistentTestMethod'
 Assert-Rejected 'Missing referenced test method' {Assert-ReportCaseCatalog $repoRoot @($badMethod)} 'Missing test method'
+$badSetupField=$cases[0] | ConvertTo-Json -Depth 20 | ConvertFrom-Json
+$badSetupField | Add-Member -MemberType NoteProperty -Name preconditionFields -Value @('NonexistentSetupInput') -Force
+Assert-Rejected 'Precondition references a missing input field' {Assert-ReportCaseCatalog $repoRoot @($badSetupField)} 'Missing precondition input field'
 $multiline=$results | ConvertTo-Json -Depth 8 | ConvertFrom-Json
 foreach($result in $multiline){if($result.Output.StartsWith('REPORT_CASE ')){$result.Output="Additional diagnostic`n"+$result.Output+"`n"}}
 Assert-ReportEvidence $cases $multiline $summary.fixtureSha256 $names

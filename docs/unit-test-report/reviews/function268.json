@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "functionId": "Function268",
+      "caseIds": [
+        "Function268.UTCID01",
+        "Function268.UTCID02",
+        "Function268.UTCID03",
+        "Function268.UTCID04",
+        "Function268.UTCID05",
+        "Function268.UTCID06",
+        "Function268.UTCID07",
+        "Function268.UTCID08",
+        "Function268.UTCID09",
+        "Function268.UTCID10",
+        "Function268.UTCID11",
+        "Function268.UTCID12",
+        "Function268.UTCID13",
+        "Function268.UTCID14",
+        "Function268.UTCID15",
+        "Function268.UTCID16",
+        "Function268.UTCID17",
+        "Function268.UTCID18"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the Confirm tests across FuelParsingTests, MarketTrustTests and PriceReaffirmTests: agreement, official priority, region 2 handling, reaffirmation, source counting, disagreements, jumps and admin corrections.",
+      "classification": "Confirmations and reaffirmations are N; source-count limits are B; disagreements, jumps and admin-held prices are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelParsingTests.cs",
+          "text": "public void TwoSourcesAgreeing_IsConfirmed()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/PriceReaffirmTests.cs",
+          "text": "public void EnoughSourcesShowingTheStoredPriceReaffirmIt()"
+        }
+      ]
+    }
+  ]
+}

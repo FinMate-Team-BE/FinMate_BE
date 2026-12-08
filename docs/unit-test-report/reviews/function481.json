@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function481",
+      "caseIds": [
+        "Function481.UTCID01",
+        "Function481.UTCID02",
+        "Function481.UTCID03",
+        "Function481.UTCID04",
+        "Function481.UTCID05",
+        "Function481.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for account and card numbers and the 4-character limit.",
+      "classification": "Long numbers are N; lengths 5, 4 and 1 are B; empty is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_core_anonymizer.py",
+          "text": "def test_mask_digits_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_core_anonymizer.py",
+          "text": "assert mask_digits(case[\"input\"][\"value\"]) == case[\"expected\"][\"masked\"]"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function499",
+      "caseIds": [
+        "Function499.UTCID01",
+        "Function499.UTCID02",
+        "Function499.UTCID03",
+        "Function499.UTCID04",
+        "Function499.UTCID05",
+        "Function499.UTCID06",
+        "Function499.UTCID07",
+        "Function499.UTCID08",
+        "Function499.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for draft, rollback, first activation, preview gate, force, stale, already active and missing version.",
+      "classification": "Draft and rollback are N; first activation, neutral preview and force are B; regression, stale, already active and missing are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_config_activate.py",
+          "text": "def test_activate_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_config_activate.py",
+          "text": "result = await docs.activate(session, \"demo\", i[\"target\"], actor=\"actor\", expected_active=i[\"expected\"], force=i[\"force\"])"
+        }
+      ]
+    }
+  ]
+}

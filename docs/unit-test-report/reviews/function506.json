@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function506",
+      "caseIds": [
+        "Function506.UTCID01",
+        "Function506.UTCID02",
+        "Function506.UTCID03",
+        "Function506.UTCID04",
+        "Function506.UTCID05",
+        "Function506.UTCID06",
+        "Function506.UTCID07",
+        "Function506.UTCID08",
+        "Function506.UTCID09",
+        "Function506.UTCID10",
+        "Function506.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Recurring, budget and both loan directions are N; each follow-up question is B; no verb, spending and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_item_parse_item.py",
+          "text": "def test_parse_item_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_item_parse_item.py",
+          "text": "result = parse_item(case[\"input\"][\"text\"], NOW, tp.category_from_text)"
+        }
+      ]
+    }
+  ]
+}

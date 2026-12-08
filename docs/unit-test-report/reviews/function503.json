@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function503",
+      "caseIds": [
+        "Function503.UTCID01",
+        "Function503.UTCID02",
+        "Function503.UTCID03",
+        "Function503.UTCID04",
+        "Function503.UTCID05",
+        "Function503.UTCID06",
+        "Function503.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Spending, income and small talk are N; no accents and digits only are B; unknown word and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_intent_predict.py",
+          "text": "def test_predict_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_intent_predict.py",
+          "text": "intent, confidence = model.predict(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}
