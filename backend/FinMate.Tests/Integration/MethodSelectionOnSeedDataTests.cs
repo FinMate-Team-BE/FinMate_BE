@@ -56,6 +56,29 @@ public class MethodSelectionOnSeedDataTests : IClassFixture<ReceiptScanDbFixture
             "từng bỏ ghi chép giữa chừng nên không gợi ý cách quá chi tiết (file .md: 'không yêu cầu nhập từng giao dịch')");
     }
 
+    /// <summary>Năm cách tỷ lệ cứng (chia thu nhập theo % cố định, hoặc trích % ngay khi nhận). Phase 111.</summary>
+    private static readonly string[] FixedRatioMethods =
+    [
+        FinanceMethodCodes.CategoryBudget, FinanceMethodCodes.Rule702010, FinanceMethodCodes.Rule8020, FinanceMethodCodes.SixJars, FinanceMethodCodes.GoalFund,
+    ];
+
+    [Fact]
+    public async Task OccasionalShortfall_KeepsEveryFixedRatioMethodOutOfTheShortlist()
+    {
+        // Phase 111 (chủ sản phẩm chốt 2026-12-09): file .md đặt nguyên tắc người thiếu hụt dòng tiền không bị gợi ý tỷ lệ cứng hay tiết kiệm trước.
+        // Loại ở shortlist thì cả đường AI lẫn đường rule đều không chọn được; trước đây chỉ cash_shortfall loại, occasional_shortfall chỉ cộng điểm.
+        await using var db = _fixture.NewContext(_fixture.ConnectionStringFor($"sel_{Guid.NewGuid():N}"));
+        await db.Database.MigrateAsync();
+        await FinanceMethodSeeder.SeedAsync(db);
+        var methods = await db.FinanceMethods.AsNoTracking().ToListAsync();
+
+        var shortlist = MethodSelector.Shortlist(methods, new Dictionary<string, int> { [FinanceSignals.OccasionalShortfall] = 2 }).Select(m => m.Code).ToList();
+
+        shortlist.Should().NotContain(FixedRatioMethods);
+        shortlist.Should().BeEquivalentTo(methods.Select(m => m.Code).Except(FixedRatioMethods), "chỉ năm cách tỷ lệ cứng bị loại");
+        MethodSelector.Shortlist(methods, new Dictionary<string, int>()).Select(m => m.Code).Should().Contain(FixedRatioMethods, "không có tín hiệu nào thì không loại");
+    }
+
     [Fact]
     public async Task AStableSaverWhoLikesLimits_GetsCategoryBudget_WithAGoalFund()
     {

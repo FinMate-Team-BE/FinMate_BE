@@ -14,6 +14,9 @@ namespace FinMate.Infrastructure.Persistence.Seed;
 /// <c>eligibility</c> = <c>{"weights":{signal:trọng số},"excludes":[signal]}</c>. <c>weights</c> là dấu hiệu CỘNG ĐIỂM cho phương
 /// pháp (không phải điều kiện bắt buộc); <c>excludes</c> là dấu hiệu LOẠI HẲN phương pháp khỏi shortlist. Thứ tự ưu tiên của file .md
 /// được cài bằng <c>excludes</c>: người đang thiếu hụt dòng tiền hoặc trễ nghĩa vụ không bị gợi ý tỷ lệ cứng hay mục tiêu tiết kiệm.
+/// Năm cách tỷ lệ cứng (50/30/20, 70/20/10, 80/20, 6 hũ, Trả cho mình trước: chia thu nhập theo % cố định hoặc trích % ngay khi nhận) loại
+/// cả <c>cash_shortfall</c> lẫn <c>occasional_shortfall</c> (Phase 111, chủ sản phẩm chốt 2026-12-09). DB đã có các cách này nhận quy tắc qua
+/// migration <c>ExcludeFixedRatioMethodsOnOccasionalShortfall</c>, vì seeder không ghi đè dòng đã có.
 /// </summary>
 public static class FinanceMethodSeeder
 {
@@ -118,7 +121,7 @@ public static class FinanceMethodSeeder
                 (FinanceSignals.WantsCategoryLimits, 3), (FinanceSignals.TracksClosely, 2), (FinanceSignals.TimeDaily, 2),
                 (FinanceSignals.TimeWeekly, 1), (FinanceSignals.GoalSpecificTarget, 1),
             ],
-            [FinanceSignals.CashShortfall, FinanceSignals.OverdueObligations, FinanceSignals.AbandonsTracking, FinanceSignals.LowCommitment],
+            [FinanceSignals.CashShortfall, FinanceSignals.OccasionalShortfall, FinanceSignals.OverdueObligations, FinanceSignals.AbandonsTracking, FinanceSignals.LowCommitment],
             "Thu nhập của bạn khá ổn định, thường còn dư và bạn thích có hạn mức rõ ràng cho từng nhóm chi. "
             + "50/30/20 là điểm xuất phát dễ nhớ, bạn tự chỉnh tỷ lệ cho phù hợp với mình.",
             [
@@ -205,7 +208,7 @@ public static class FinanceMethodSeeder
                 (FinanceSignals.SavesPercentOfIncome, 2), (FinanceSignals.SurplusRegular, 2), (FinanceSignals.WantsGoalTracking, 3),
                 (FinanceSignals.IncomeStable, 1),
             ],
-            [FinanceSignals.CashShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
+            [FinanceSignals.CashShortfall, FinanceSignals.OccasionalShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
             "Bạn có mục tiêu cụ thể và muốn để dành đều đặn. Tách khoản để dành ngay khi nhận tiền giúp mục tiêu không bị chi tiêu hằng ngày lấn át. "
             + "Mức đóng góp chỉ nên đặt sau khi đã xét chi thiết yếu và nghĩa vụ.",
             [
@@ -296,7 +299,7 @@ public static class FinanceMethodSeeder
                 (FinanceSignals.SurplusRegular, 2), (FinanceSignals.IncomeStable, 2), (FinanceSignals.SavesPercentOfIncome, 2),
                 (FinanceSignals.GoalSpecificTarget, 1), (FinanceSignals.TimeWeekly, 1), (FinanceSignals.TimeDaily, 1),
             ],
-            [FinanceSignals.CashShortfall, FinanceSignals.OverdueObligations, FinanceSignals.AbandonsTracking, FinanceSignals.LowCommitment],
+            [FinanceSignals.CashShortfall, FinanceSignals.OccasionalShortfall, FinanceSignals.OverdueObligations, FinanceSignals.AbandonsTracking, FinanceSignals.LowCommitment],
             "Thu nhập của bạn khá ổn định và bạn muốn quản lý toàn diện: vừa chi tiêu, vừa học tập, vừa tích lũy và cho đi. "
             + "Mỗi hũ có phần trăm riêng nên bạn thấy ngay hũ nào sắp cạn.",
             [
@@ -321,7 +324,7 @@ public static class FinanceMethodSeeder
                 (FinanceSignals.DebtPressure, 2), (FinanceSignals.GoalDebtReduction, 1), (FinanceSignals.TimeWeekly, 1),
                 (FinanceSignals.LowVisibility, 1),
             ],
-            [FinanceSignals.CashShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
+            [FinanceSignals.CashShortfall, FinanceSignals.OccasionalShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
             "Bạn thích một công thức đơn giản chỉ có ba phần. Phần 10% giúp bạn vừa trả nợ vừa có mục tiêu khác mà không phải chia quá nhiều.",
             [
                 "Chọn tỷ lệ giữa sinh hoạt, tiết kiệm và trả nợ hoặc mục tiêu khác (mặc định 70/20/10).",
@@ -343,7 +346,7 @@ public static class FinanceMethodSeeder
                 (FinanceSignals.SavesPercentOfIncome, 2), (FinanceSignals.TimeMonthly, 2), (FinanceSignals.LowVisibility, 1),
                 (FinanceSignals.IncomeStable, 1),
             ],
-            [FinanceSignals.CashShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
+            [FinanceSignals.CashShortfall, FinanceSignals.OccasionalShortfall, FinanceSignals.OverdueObligations, FinanceSignals.CannotSaveNow],
             "Bạn không thích theo dõi chi tiết. Chỉ cần tiết kiệm phần của mình trước, phần còn lại bạn chi tự do.",
             [
                 "Chọn tỷ lệ tiết kiệm (mặc định 20%).",

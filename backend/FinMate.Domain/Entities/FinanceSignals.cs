@@ -17,7 +17,10 @@ public static class FinanceSignals
     public const string NoStableIncome = "no_stable_income";
     public const string SurplusRegular = "surplus_regular";
     public const string TightCashFlow = "tight_cash_flow";
-    /// <summary>Thỉnh thoảng thiếu (Q2D). KHÁC <see cref="CashShortfall"/>: không loại phương pháp nào, chỉ cộng điểm cho cách theo dòng tiền.</summary>
+    /// <summary>
+    /// Thỉnh thoảng thiếu (Q2D). Cộng điểm cho cách theo dòng tiền, và (Phase 111) loại năm cách tỷ lệ cứng khỏi shortlist như
+    /// <see cref="CashShortfall"/>. KHÁC <see cref="CashShortfall"/>: không loại quỹ khẩn cấp hay các cách tiết kiệm/trả nợ khác.
+    /// </summary>
     public const string OccasionalShortfall = "occasional_shortfall";
 
     /// <summary>Thường xuyên thiếu hoặc trễ khoản phải trả (Q2E). Là tín hiệu ưu tiên an toàn: loại các phương pháp tiết kiệm và tỷ lệ cứng khỏi shortlist.</summary>
