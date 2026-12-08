@@ -12,7 +12,8 @@ namespace FinMate.Tests.Integration.BusinessConfig;
 
 /// <summary>
 /// Phase 111: <c>FinanceMethodSeeder</c> chỉ thêm cách chưa có, nên DB đang chạy chỉ nhận <c>occasional_shortfall</c> trong <c>excludes</c> của năm
-/// cách tỷ lệ cứng qua migration. Migration chỉ chạm khoá <c>excludes</c> của đúng năm <c>code</c> đó.
+/// cách tỷ lệ cứng qua migration. Migration chỉ chạm khoá <c>excludes</c> của đúng năm <c>code</c> đó, và với dòng thật sự được thêm signal thì
+/// tăng <c>version</c> (gợi ý lưu version của từng cách để truy ngược) và đặt <c>updated_at</c>. Down giảm lại <c>version</c>, không khôi phục <c>updated_at</c>.
 /// </summary>
 public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClassFixture<ReceiptScanDbFixture>
 {
@@ -33,7 +34,9 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
     }
 
     /// <summary>DB ở mốc trước migration, đủ 13 cách; <c>eligibility</c> của từng cách đặt lại theo <paramref name="eligibility"/> (thiếu thì bỏ signal khỏi bản seed).</summary>
-    private async Task<(FinMate.Infrastructure.Persistence.FinMateDbContext Db, IMigrator Migrator, Dictionary<string, JsonNode> Before)> OldDatabaseAsync(
+    private sealed record Row(JsonNode Eligibility, int Version, DateTimeOffset UpdatedAt);
+
+    private async Task<(FinMate.Infrastructure.Persistence.FinMateDbContext Db, IMigrator Migrator, Dictionary<string, Row> Before)> OldDatabaseAsync(
         Dictionary<string, string> eligibility)
     {
         var db = _fixture.NewContext(_fixture.ConnectionStringFor($"fmshort_{Guid.NewGuid():N}"));
@@ -52,12 +55,12 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE finance_methods SET eligibility = {json}::jsonb WHERE code = {code}");
         }
 
-        return (db, migrator, await EligibilityAsync(db));
+        return (db, migrator, await RowsAsync(db));
     }
 
-    private static async Task<Dictionary<string, JsonNode>> EligibilityAsync(FinMate.Infrastructure.Persistence.FinMateDbContext db)
-        => (await db.FinanceMethods.AsNoTracking().Select(m => new { m.Code, m.Eligibility }).ToListAsync())
-            .ToDictionary(m => m.Code, m => JsonNode.Parse(m.Eligibility)!);
+    private static async Task<Dictionary<string, Row>> RowsAsync(FinMate.Infrastructure.Persistence.FinMateDbContext db)
+        => (await db.FinanceMethods.AsNoTracking().Select(m => new { m.Code, m.Eligibility, m.Version, m.UpdatedAt }).ToListAsync())
+            .ToDictionary(m => m.Code, m => new Row(JsonNode.Parse(m.Eligibility)!, m.Version, m.UpdatedAt));
 
     private static JsonNode WithSignalAppended(JsonNode before)
     {
@@ -81,23 +84,36 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
             [FinanceMethodCodes.Rule8020] = """{"weights":{"dislikes_limits":7,"time_monthly":1},"excludes":["overdue_obligations","custom_admin_signal"]}""",
         });
         await using var _ = db;
-        before.Values.Should().OnlyContain(e => e["excludes"] == null || !e["excludes"]!.AsArray().Any(x => x!.GetValue<string>() == Signal), "mốc cũ chưa có signal");
+        before.Values.Should().OnlyContain(r => r.Eligibility["excludes"] == null || !r.Eligibility["excludes"]!.AsArray().Any(x => x!.GetValue<string>() == Signal), "mốc cũ chưa có signal");
 
         await migrator.MigrateAsync(ThisMigration);
 
-        var afterUp = await EligibilityAsync(db);
-        foreach (var (code, eligibility) in before)
+        var afterUp = await RowsAsync(db);
+        foreach (var (code, row) in before)
         {
-            var expected = FixedRatio.Contains(code) ? WithSignalAppended(eligibility) : eligibility;
-            JsonNode.DeepEquals(afterUp[code], expected).Should().BeTrue($"{code}: Up chỉ thêm {Signal} vào excludes của năm cách tỷ lệ cứng; có {afterUp[code].ToJsonString()}");
+            var changed = FixedRatio.Contains(code);
+            var expected = changed ? WithSignalAppended(row.Eligibility) : row.Eligibility;
+            JsonNode.DeepEquals(afterUp[code].Eligibility, expected).Should().BeTrue($"{code}: Up chỉ thêm {Signal} vào excludes của năm cách tỷ lệ cứng; có {afterUp[code].Eligibility.ToJsonString()}");
+            afterUp[code].Version.Should().Be(row.Version + (changed ? 1 : 0), $"{code}: chỉ dòng được thêm signal mới tăng version");
+            if (changed)
+            {
+                afterUp[code].UpdatedAt.Should().BeAfter(row.UpdatedAt, $"{code}: dòng được thêm signal đặt updated_at");
+            }
+            else
+            {
+                afterUp[code].UpdatedAt.Should().Be(row.UpdatedAt, $"{code}: dòng không đổi giữ updated_at");
+            }
         }
 
         await migrator.MigrateAsync(MigrationBefore);
 
-        var afterDown = await EligibilityAsync(db);
-        foreach (var (code, eligibility) in before)
+        var afterDown = await RowsAsync(db);
+        foreach (var (code, row) in before)
         {
-            JsonNode.DeepEquals(afterDown[code], eligibility).Should().BeTrue($"{code}: Down chỉ gỡ {Signal}; có {afterDown[code].ToJsonString()}");
+            JsonNode.DeepEquals(afterDown[code].Eligibility, row.Eligibility).Should().BeTrue($"{code}: Down chỉ gỡ {Signal}; có {afterDown[code].Eligibility.ToJsonString()}");
+            afterDown[code].Version.Should().Be(row.Version, $"{code}: Down trả version về như cũ");
+            // Down không khôi phục updated_at: dòng đã đổi giữ thời điểm Up; dòng không đổi giữ nguyên.
+            afterDown[code].UpdatedAt.Should().Be(FixedRatio.Contains(code) ? afterUp[code].UpdatedAt : row.UpdatedAt);
         }
     }
 
@@ -114,10 +130,22 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
 
         await migrator.MigrateAsync(ThisMigration);
 
-        var after = await EligibilityAsync(db);
-        JsonNode.DeepEquals(after[FinanceMethodCodes.GoalFund], before[FinanceMethodCodes.GoalFund]).Should().BeTrue(
-            $"đã có thì không thêm trùng; có {after[FinanceMethodCodes.GoalFund].ToJsonString()}");
-        JsonNode.DeepEquals(after[FinanceMethodCodes.SixJars], JsonNode.Parse("""{"weights":{"saves_percent_of_income":2},"excludes":["occasional_shortfall"]}"""))
-            .Should().BeTrue($"thiếu khoá excludes thì tạo mảng; có {after[FinanceMethodCodes.SixJars].ToJsonString()}");
+        var after = await RowsAsync(db);
+        var goalFund = after[FinanceMethodCodes.GoalFund];
+        JsonNode.DeepEquals(goalFund.Eligibility, before[FinanceMethodCodes.GoalFund].Eligibility).Should().BeTrue(
+            $"đã có thì không thêm trùng; có {goalFund.Eligibility.ToJsonString()}");
+        goalFund.Version.Should().Be(before[FinanceMethodCodes.GoalFund].Version, "dòng đã có signal không đổi nên không tăng version");
+        goalFund.UpdatedAt.Should().Be(before[FinanceMethodCodes.GoalFund].UpdatedAt);
+        JsonNode.DeepEquals(after[FinanceMethodCodes.SixJars].Eligibility, JsonNode.Parse("""{"weights":{"saves_percent_of_income":2},"excludes":["occasional_shortfall"]}"""))
+            .Should().BeTrue($"thiếu khoá excludes thì tạo mảng; có {after[FinanceMethodCodes.SixJars].Eligibility.ToJsonString()}");
+        after[FinanceMethodCodes.SixJars].Version.Should().Be(before[FinanceMethodCodes.SixJars].Version + 1);
+
+        // Down gỡ cả signal có từ trước Up (không phân biệt được), nhưng không được đưa version dưới 1 (chk_finance_methods_version).
+        before[FinanceMethodCodes.GoalFund].Version.Should().Be(1);
+        await migrator.MigrateAsync(MigrationBefore);
+        var down = await RowsAsync(db);
+        down[FinanceMethodCodes.GoalFund].Version.Should().Be(1, "version không xuống dưới 1");
+        down[FinanceMethodCodes.GoalFund].Eligibility["excludes"]!.AsArray().Select(x => x!.GetValue<string>()).Should().Equal(FinanceSignals.CashShortfall);
+        down[FinanceMethodCodes.SixJars].Version.Should().Be(before[FinanceMethodCodes.SixJars].Version);
     }
 }

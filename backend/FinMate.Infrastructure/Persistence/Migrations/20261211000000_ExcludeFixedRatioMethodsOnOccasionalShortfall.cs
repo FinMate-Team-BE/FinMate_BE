@@ -10,8 +10,11 @@ namespace FinMate.Infrastructure.Persistence.Migrations
     /// Phase 111 (chủ sản phẩm chốt 2026-12-09): năm cách tỷ lệ cứng bị loại khỏi shortlist khi có <c>occasional_shortfall</c>, như đã loại khi có
     /// <c>cash_shortfall</c> (file .md: người thiếu hụt dòng tiền không bị gợi ý tỷ lệ cứng hay tiết kiệm trước). <c>FinanceMethodSeeder</c> chỉ thêm
     /// cách chưa có, nên DB đang chạy nhận quy tắc qua đây. Chỉ chạm khoá <c>excludes</c> của đúng năm <c>code</c>: trọng số và các phần admin đã sửa
-    /// giữ nguyên; đã có signal thì không thêm trùng. Không tăng <c>version</c>, không đổi <c>updated_at</c>. Down gỡ signal khỏi năm cách đó (kể cả
-    /// khi nó có từ trước Up, vì không phân biệt được). Không đổi model nên không có Designer/snapshot.
+    /// giữ nguyên; đã có signal thì không thêm trùng. Dòng thật sự được thêm signal thì tăng <c>version</c> (mỗi gợi ý lưu version của từng cách để
+    /// truy ngược điều kiện chọn) và đặt <c>updated_at = now()</c>; dòng không đổi giữ nguyên cả hai. Down gỡ signal khỏi năm cách đó (kể cả khi nó có
+    /// từ trước Up, vì không phân biệt được) và giảm <c>version</c> của đúng những dòng được gỡ; Down KHÔNG khôi phục <c>updated_at</c> (không còn biết
+    /// giá trị cũ), nên dòng đã đổi giữ thời điểm của Up. <c>version</c> không xuống dưới 1 (<c>chk_finance_methods_version</c>): dòng có sẵn signal
+    /// từ trước Up ở version 1 bị gỡ signal mà giữ version 1. Không đổi model nên không có Designer/snapshot.
     /// </summary>
     [DbContext(typeof(FinMateDbContext))]
     [Migration("20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall")]
@@ -28,7 +31,9 @@ namespace FinMate.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
             => migrationBuilder.Sql($"""
                 UPDATE finance_methods
-                SET eligibility = jsonb_set(eligibility, ARRAY['excludes'], COALESCE(eligibility->'excludes', '[]'::jsonb) || '["{Signal}"]'::jsonb, true)
+                SET eligibility = jsonb_set(eligibility, ARRAY['excludes'], COALESCE(eligibility->'excludes', '[]'::jsonb) || '["{Signal}"]'::jsonb, true),
+                    version = version + 1,
+                    updated_at = now()
                 WHERE code IN ({Codes})
                   AND NOT (COALESCE(eligibility->'excludes', '[]'::jsonb) ? '{Signal}');
                 """);
@@ -40,7 +45,8 @@ namespace FinMate.Infrastructure.Persistence.Migrations
                 SET eligibility = jsonb_set(eligibility, ARRAY['excludes'],
                     (SELECT COALESCE(jsonb_agg(e ORDER BY i), '[]'::jsonb)
                      FROM jsonb_array_elements(eligibility->'excludes') WITH ORDINALITY AS x(e, i)
-                     WHERE e <> '"{Signal}"'::jsonb))
+                     WHERE e <> '"{Signal}"'::jsonb)),
+                    version = GREATEST(version - 1, 1)
                 WHERE code IN ({Codes})
                   AND jsonb_typeof(eligibility->'excludes') = 'array'
                   AND eligibility->'excludes' ? '{Signal}';
