@@ -199,7 +199,8 @@ Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Vớ
 
 Cờ `features.categoryHierarchy` (cấu hình hệ thống, mục Features) quyết định số theo danh mục cha có cộng các con hay không. Phase 109, review PR #64 (P2-4).
 
-- **Cách đổi:** lưu cấu hình hệ thống với `features.categoryHierarchy` đổi giá trị. Phiên bản mới kích hoạt ngay; sau đó hệ thống **tự xếp hàng** `CategoryHierarchyRebuildJob`. Không cần làm gì thêm, không cần khởi động lại.
+- **Cách đổi:** lưu cấu hình hệ thống với `features.categoryHierarchy` đổi giá trị. Phiên bản mới kích hoạt ngay; sau đó hệ thống **tự xếp hàng** `CategoryHierarchyRebuildJob`. Phần *tính toán* theo cây (cộng con vào cha, tính lại kỳ ngân sách) không cần khởi động lại.
+- **25 danh mục con mặc định cần khởi động lại API:** chúng chỉ được gieo lúc API khởi động (`Program.cs` gọi `CategorySeeder.SeedAsync(..., includeChildren: <cờ lúc khởi động>)`). Bật cờ khi API đang chạy thì chưa có danh mục con mặc định nào; muốn có chúng thì **khởi động lại API sau khi bật cờ**. Lỗi gieo danh mục con chỉ ghi log, không làm hỏng khởi động (P2-2).
 - **Việc job làm:** tính lại mọi kỳ ngân sách đang chạy của các danh mục cha có con, cho cả ngân sách cá nhân và ngân sách nhóm, theo đúng cờ mới. Bật thì con cộng vào cha; tắt thì số trở về như trước khi bật.
 - **Kiểm tra sau khi đổi:** log có dòng `Category hierarchy rebuild finished for N parent categories`. Nếu không có cha nào có con, log ghi `no parent categories, nothing to recompute` và không có gì để tính lại.
 - **Trong lúc job chạy** (thường vài giây đến vài phút tuỳ số ngân sách) số theo cha có thể chưa khớp với cờ mới. Không có downtime.
