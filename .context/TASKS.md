@@ -2289,6 +2289,15 @@ TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có
   - s4 (ngoài Unit và Integration) không có test nào khớp bộ lọc.
   - `MarketDataTests` chạy riêng 74/74. Lượt s2 của phiên khác đỏ `53300 too many clients` vì hai phiên chạy cùng lúc.
 
+- [x] **Rà các test cùng kiểu** (tạo giao dịch qua API rồi chèn thẳng `transaction_anomalies`). Có 3 test cùng rủi ro, đã chuyển sang `TryAddAsync` (`cc7364d3`). Hai helper ở `RefundForecastTests` và `RefundScenarioTests` trả về id của dòng đang có, vì test theo dõi trạng thái đóng của dấu đó:
+  - `RefundForecastTests.R2_FullRefundClosesTheOpenAnomaly_PartialDoesNot`, `R2_ReversalClosesTheOpenAnomaly_AndClientsCannotSendTheSystemReasons`
+  - `RefundScenarioTests.FullRefundFromANotification`, `PartialRefundOf300k`, `ReversalFromANotification`
+  - `TransferAggregatesTests.EverythingThisMonth_SeesNoSpendingAndNoIncome`
+  - Kiểm: chạy riêng mỗi test 8 lần, xanh 8/8.
+  - Không cần sửa, vì tự chèn giao dịch thẳng vào DB nên không xếp hàng lượt quét: `CursorPagingRepositoryTests`, `TransactionRelationSchemaTests.AnomalyResolution_AcceptsRefundedAndReversed`, `TransferPairingSchemaTests.AnomalyClosedAsTransfer_IsAccepted`.
+- [x] **Runbook `categoryHierarchy`** (`7ba91891`): phần tính toán theo cây không cần khởi động lại, nhưng 25 danh mục con mặc định chỉ được gieo lúc API khởi động, nên phải khởi động lại API sau khi bật cờ.
+- [x] **Full suite một lần** trên nhánh này, tuần tự từng phần, không có phiên test nào khác trên podman (`--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5823 qua, 5 skip, 1 đỏ là lỗi đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`.
+
 ### Ghi chú vận hành test backend (podman)
 
 - **Không chạy toàn bộ Controllers trong một container 6 GB.** Tiến trình test bị kernel giết vì hết bộ nhớ khi đã chạy khoảng 1650 test (`Memory cgroup out of memory: Killed process … (dotnet)`; `dotnet test` chỉ in "Test host process crashed").
