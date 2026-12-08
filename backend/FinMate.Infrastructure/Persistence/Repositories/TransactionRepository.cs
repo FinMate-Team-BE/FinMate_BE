@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Linq.Expressions;
 using System.Text;
 using FinMate.Application.Budgets;
@@ -16,10 +17,12 @@ namespace FinMate.Infrastructure.Persistence.Repositories;
 public class TransactionRepository : ITransactionRepository
 {
     private readonly FinMateDbContext _context;
+    private readonly ICategoryScope? _categoryScope;
 
-    public TransactionRepository(FinMateDbContext context)
+    public TransactionRepository(FinMateDbContext context, ICategoryScope? categoryScope = null)
     {
         _context = context;
+        _categoryScope = categoryScope;
     }
 
     public Task<AiResult?> GetNotificationAiResultAsync(Guid userId, Guid notificationLogId, CancellationToken ct = default)
@@ -84,9 +87,13 @@ public class TransactionRepository : ITransactionRepository
             query = query.Where(t => t.FinancialAccountId == filter.FinancialAccountId);
         }
 
-        if (filter.CategoryId is not null)
+        if (filter.CategoryId is { } category)
         {
-            query = query.Where(t => t.CategoryId == filter.CategoryId);
+            // Phase 109 (R8): lọc theo danh mục cha thì có cả khoản ở con (app, chat "liệt kê khoản chi ăn uống"). Cờ tắt = một id như cũ.
+            var categories = _categoryScope is null ? [category] : await _categoryScope.ExpandAsync(filter.UserId, category, ct);
+            query = categories.Count == 1
+                ? query.Where(t => t.CategoryId == category)
+                : query.Where(t => t.CategoryId != null && categories.Contains(t.CategoryId.Value));
         }
 
         if (filter.TransactionType is not null)

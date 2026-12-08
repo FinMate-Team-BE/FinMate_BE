@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Globalization;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
@@ -30,7 +31,8 @@ public sealed class TransactionCsvExportService(
     ISystemConfigProvider config,
     CsvExportRateLimiter limiter,
     IAuditLogService audit,
-    TimeProvider clock)
+    TimeProvider clock,
+    ICategoryScope? categoryScope = null)
 {
     public async Task<TransactionCsvPlan> PrepareAsync(Guid userId, TransactionCsvRequest request, string? ip, CancellationToken ct = default)
     {
@@ -45,7 +47,8 @@ public sealed class TransactionCsvExportService(
         await EnsureOwnedAsync(userId, request.AccountId, request.CategoryId, ct);
 
         var (start, end) = VietnamTime.DayRange(from, to);
-        var filter = new TransactionExportFilter(start, end, request.AccountId, request.CategoryId, statuses, IncludeDeleted: request.IncludeDeleted);
+        var categoryIds = request.CategoryId is { } category && categoryScope is not null ? await categoryScope.ExpandAsync(userId, category, ct) : null;
+        var filter = new TransactionExportFilter(start, end, request.AccountId, request.CategoryId, statuses, IncludeDeleted: request.IncludeDeleted, CategoryIds: categoryIds);
         if (await repository.CountTransactionsAsync(userId, filter, ct) > settings.MaxRows)
         {
             throw new BusinessRuleException(DataExportErrorCodes.RangeTooLarge,

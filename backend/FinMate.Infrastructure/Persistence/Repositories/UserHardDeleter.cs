@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Budgets;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.DataRequests;
@@ -15,9 +16,12 @@ public class UserHardDeleter : IUserHardDeleter
 {
     private readonly FinMateDbContext _context;
 
-    public UserHardDeleter(FinMateDbContext context)
+    private readonly ICategoryScope? _categoryScope;
+
+    public UserHardDeleter(FinMateDbContext context, ICategoryScope? categoryScope = null)
     {
         _context = context;
+        _categoryScope = categoryScope;
     }
 
     public async Task HardDeleteAsync(Guid userId, CancellationToken ct = default)
@@ -145,7 +149,7 @@ public class UserHardDeleter : IUserHardDeleter
     {
         // Phase 85 (D13, kịch bản h): cộng cả khoản chi từ quỹ. Dòng quỹ của người bị xoá ở lại (chỉ mất tên), nên nếu chỉ cộng giao dịch thì kỳ này
         // mất luôn phần chi từ quỹ của cả nhóm.
-        var scope = BudgetSpendScope.GroupAll(period.GroupId, period.CategoryId, period.GroupCategoryId, period.Start, period.End);
+        var scope = await BudgetSpendScope.GroupForBudgetAsync(_categoryScope, period.GroupId, period.CategoryId, period.GroupCategoryId, period.Start, period.End, ct);
         // Greptile PR #55: lưu tổng THÔ vào net_spent_cents, chỉ chặn ở 0 cho spent_cents (cùng luật với BudgetPeriod.SetNetSpend), để một khoản hoàn
         // còn lại của người ở lại vẫn được nhớ cho các khoản chi sau.
         var net = await new GroupFinanceRepository(_context).SumGroupNetSpendAsync(scope, [], [], ct);

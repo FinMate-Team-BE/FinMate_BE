@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -43,6 +44,7 @@ public class ForecastService : IForecastService
     private readonly Func<DateTimeOffset> _now;
     private readonly ILoanRepository? _loans;   // null: không đưa sổ vay vào dự báo (test cũ)
     private readonly ISurveyRepository? _surveys;   // null: không ước tính chi từ khảo sát (test cũ, backtest)
+    private readonly ICategoryScope? _categoryScope;   // null: không có cây danh mục (test cũ). Phase 109 (P2-3)
 
     public ForecastService(
         IFinancialAccountRepository accounts,
@@ -54,8 +56,9 @@ public class ForecastService : IForecastService
         ISystemConfigProvider config,
         ICacheService cache,
         ILoanRepository? loans = null,
-        ISurveyRepository? surveys = null)
-        : this(accounts, items, data, budgets, users, goals, config, cache, () => DateTimeOffset.UtcNow, loans, surveys)
+        ISurveyRepository? surveys = null,
+        ICategoryScope? categoryScope = null)
+        : this(accounts, items, data, budgets, users, goals, config, cache, () => DateTimeOffset.UtcNow, loans, surveys, categoryScope)
     {
     }
 
@@ -70,8 +73,10 @@ public class ForecastService : IForecastService
         ICacheService cache,
         Func<DateTimeOffset> now,
         ILoanRepository? loans = null,
-        ISurveyRepository? surveys = null)
+        ISurveyRepository? surveys = null,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _surveys = surveys;
         _loans = loans;
         _accounts = accounts;
@@ -348,7 +353,7 @@ public class ForecastService : IForecastService
             return cached;
         }
 
-        var budgetTotal = MonthlyBudgetTotal(await _budgets.GetListForUserAsync(userId, ct));
+        var budgetTotal = MonthlyBudgetTotal(await _budgets.GetListForUserAsync(userId, ct), await CategoryScopeExtensions.ParentMapOrEmptyAsync(_categoryScope, userId, ct));
         var surveySpend = budgetTotal > 0 || !ForecastMethods.UsesSurveyAndPaymentLinks(method) ? 0 : await SurveyLivingSpendAsync(userId, today, rules, ct);
         var baseline = SpendingBaselineCalculator.Compute(transactions.Where(t => t.Date < today).ToList(), items, budgetTotal, today, rules, surveySpend);
         if (accountId is null && Cacheable(baseline))
@@ -388,10 +393,13 @@ public class ForecastService : IForecastService
     }
 
     /// <summary>
-    /// Hạn mức tổng nếu user có đặt (nó bao trùm mọi danh mục), không thì tổng hạn mức các danh mục. Cộng cả hai là tính trùng mọi khoản chi.
+    /// Hạn mức tổng nếu user có đặt (nó bao trùm mọi danh mục), không thì tổng hạn mức các danh mục, KHÔNG cộng con khi cha cũng có ngân sách
+    /// (<see cref="CategoryScope.LimitTotal"/>, Phase 109 P2-3). Cộng cả hai là tính trùng mọi khoản chi.
     /// </summary>
-    internal static long MonthlyBudgetTotal(IReadOnlyList<Budget> budgets)
-        => budgets.FirstOrDefault(b => b.CategoryId is null) is { } total ? total.LimitCents : budgets.Sum(b => b.LimitCents);
+    internal static long MonthlyBudgetTotal(IReadOnlyList<Budget> budgets, IReadOnlyDictionary<Guid, Guid>? parentOf = null)
+        => budgets.FirstOrDefault(b => b.CategoryId is null) is { } total
+            ? total.LimitCents
+            : CategoryScope.LimitTotal(budgets, parentOf ?? new Dictionary<Guid, Guid>());
 
     private async Task<ForecastSettings> SettingsAsync(CancellationToken ct) => (await _config.GetAsync(ct)).Document.Forecast;
 }

@@ -14,13 +14,17 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
     private readonly IAiCategorySyncService _aiCategorySync;
     private readonly ISystemConfigProvider? _config;   // null (test cũ): danh mục cha–con coi như tắt
 
+    private readonly Categories.ICategoryBudgetRecomputeTrigger? _recompute;
+
     public UpdateSystemCategoryCommandHandler(
         ICategoryRepository categoryRepository,
         IAuditLogService auditLogService,
         IValidator<UpdateSystemCategoryCommand> validator,
         IAiCategorySyncService aiCategorySync,
-        ISystemConfigProvider? config = null)
+        ISystemConfigProvider? config = null,
+        Categories.ICategoryBudgetRecomputeTrigger? recompute = null)
     {
+        _recompute = recompute;
         _config = config;
         _categoryRepository = categoryRepository;
         _auditLogService = auditLogService;
@@ -63,10 +67,15 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
             category.IconName = command.IconName.Trim();
         }
 
+        var oldParent = category.ParentCategoryId;
         await CategoryHierarchy.ApplyAsync(
             _categoryRepository, category, command.ParentCategoryId, command.ClearParent, command.Kind, await HierarchyEnabledAsync(command.ParentCategoryId, ct), ct);
         category.UpdatedAt = DateTimeOffset.UtcNow;
         await _categoryRepository.UpdateAsync(category, ct);
+        if (await Categories.CategoryRules.HierarchyEnabledAsync(_config, ct))
+        {
+            Categories.CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId, null);   // Phase 109 (R4): danh mục hệ thống, mọi người
+        }
 
         await _auditLogService.LogAsync(
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryUpdated : AuditEvents.AdminCategoryUpdated,

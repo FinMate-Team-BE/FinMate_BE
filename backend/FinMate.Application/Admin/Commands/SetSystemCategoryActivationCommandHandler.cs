@@ -10,12 +10,15 @@ public class SetSystemCategoryActivationCommandHandler : ISetSystemCategoryActiv
     private readonly ICategoryRepository _categoryRepository;
     private readonly IAuditLogService _auditLogService;
     private readonly IAiCategorySyncService _aiCategorySync;
+    private readonly ISystemConfigProvider? _config;
 
     public SetSystemCategoryActivationCommandHandler(
         ICategoryRepository categoryRepository,
         IAuditLogService auditLogService,
-        IAiCategorySyncService aiCategorySync)
+        IAiCategorySyncService aiCategorySync,
+        ISystemConfigProvider? config = null)
     {
+        _config = config;
         _categoryRepository = categoryRepository;
         _auditLogService = auditLogService;
         _aiCategorySync = aiCategorySync;
@@ -41,6 +44,26 @@ public class SetSystemCategoryActivationCommandHandler : ISetSystemCategoryActiv
         category.IsActive = command.IsActive;
         category.UpdatedAt = DateTimeOffset.UtcNow;
         await _categoryRepository.UpdateAsync(category, ct);
+
+        // Phase 109 (R6): tắt cha thì tắt luôn các con (con của một danh mục không còn cho chọn thì cũng không chọn được). Bật lại cha
+        // KHÔNG tự bật con: admin bật từng con. Cờ tắt = như cũ.
+        if (!command.IsActive && await Categories.CategoryRules.HierarchyEnabledAsync(_config, ct))
+        {
+            foreach (var child in (await _categoryRepository.GetSystemListAsync(true, ct)).Where(c => c.ParentCategoryId == category.Id && c.IsActive))
+            {
+                child.IsActive = false;
+                child.UpdatedAt = category.UpdatedAt;
+                await _categoryRepository.UpdateAsync(child, ct);
+
+                // Review PR #64 (R6): mỗi con bị tắt theo cha có một dòng audit riêng, cùng sự kiện với cha, để biết con nào đã ngừng và vì cha nào.
+                await _auditLogService.LogAsync(
+                    command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryActivationChanged : AuditEvents.AdminCategoryActivationChanged,
+                    command.AdminId,
+                    command.IpAddress,
+                    new { child.Id, child.Slug, child.IsActive, CascadeFromCategoryId = category.Id },
+                    ct);
+            }
+        }
 
         await _auditLogService.LogAsync(
             command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryActivationChanged : AuditEvents.AdminCategoryActivationChanged,

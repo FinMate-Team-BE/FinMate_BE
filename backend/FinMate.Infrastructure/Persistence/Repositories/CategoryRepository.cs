@@ -68,6 +68,14 @@ public class CategoryRepository : ICategoryRepository
             .OrderBy(c => c.Slug)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyDictionary<Guid, Guid>> GetParentMapAsync(Guid? userId, CancellationToken ct = default)
+        => await _context.Categories
+            .Where(c => c.ParentCategoryId != null && (userId == null || c.UserId == null || c.UserId == userId))
+            .ToDictionaryAsync(c => c.Id, c => c.ParentCategoryId!.Value, ct);
+
+    public Task<bool> HasAnyChildAsync(Guid categoryId, CancellationToken ct = default)
+        => _context.Categories.IgnoreQueryFilters().AnyAsync(c => c.ParentCategoryId == categoryId, ct);
+
     public Task<bool> ExistsBySlugAsync(Guid? userId, string slug, CancellationToken ct = default)
         => _context.Categories.AnyAsync(c => c.UserId == userId && c.Slug == slug, ct);
 

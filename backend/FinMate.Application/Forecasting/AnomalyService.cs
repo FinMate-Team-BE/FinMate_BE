@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
@@ -79,13 +80,17 @@ public class AnomalyService : IAnomalyService
     private readonly IForecastSettingsService _forecastSettings;
     private readonly ISystemConfigProvider _config;
 
+    private readonly ICategoryScope? _categoryScope;
+
     public AnomalyService(
         IAnomalyRepository anomalies,
         IForecastDataRepository data,
         IRecurringItemRepository items,
         IForecastSettingsService forecastSettings,
-        ISystemConfigProvider config)
+        ISystemConfigProvider config,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _anomalies = anomalies;
         _data = data;
         _items = items;
@@ -122,10 +127,11 @@ public class AnomalyService : IAnomalyService
             (await _items.ListAsync(userId, RecurringStatus.Active, ct)).Select(i => i.ToView()).ToList(),
             await _items.ListAsync(userId, RecurringStatus.Completed, ct), today, settings.AnomalyLookbackDays);   // D5
         var normals = await _anomalies.GetPriorNormalsAsync(userId, ct);
+        var parentOf = _categoryScope is null ? null : await _categoryScope.ParentMapAsync(userId, ct);
         var (forecastRules, rules) = (ForecastRules.From(settings), AnomalyRules.From(settings));
         foreach (var candidate in candidates)
         {
-            if (AnomalyDetector.Evaluate(candidate, history, active, normals, forecastRules, rules) is not { } finding)
+            if (AnomalyDetector.Evaluate(candidate, history, active, normals, forecastRules, rules, parentOf) is not { } finding)
             {
                 continue;
             }

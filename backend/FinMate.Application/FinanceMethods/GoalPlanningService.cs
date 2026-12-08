@@ -18,6 +18,7 @@ public class GoalPlanningService : IGoalPlanningService
     private readonly ISavingGoalRepository _goals;
     private readonly IFinanceSnapshotRepository _snapshots;
     private readonly ISafeSpendService _safeSpend;
+    private readonly Categories.ICategoryScope? _categoryScope;   // Phase 109 (P2-3): hạn mức không cộng con khi cha có ngân sách
 
     public GoalPlanningService(
         IFinanceMethodRepository methods,
@@ -27,8 +28,10 @@ public class GoalPlanningService : IGoalPlanningService
         IBudgetRepository budgets,
         ISavingGoalRepository goals,
         IFinanceSnapshotRepository snapshots,
-        ISafeSpendService safeSpend)
+        ISafeSpendService safeSpend,
+        Categories.ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _safeSpend = safeSpend;
         _methods = methods;
         _userMethods = userMethods;
@@ -162,7 +165,7 @@ public class GoalPlanningService : IGoalPlanningService
         var available = 0L;
         if (safe.IncomeCents > 0)
         {
-            var budgetLimits = (await _budgets.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents);
+            var budgetLimits = Categories.CategoryScope.LimitTotal(await _budgets.GetListForUserAsync(userId, ct), await Categories.CategoryScopeExtensions.ParentMapOrEmptyAsync(_categoryScope, userId, ct));
             var others = (await _goals.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
                 .Where(g => g.Deadline is not null && g.TargetCents > g.SavedCents)
                 .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, DateTimeOffset.UtcNow));

@@ -1,5 +1,6 @@
 using FinMate.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FinMate.Infrastructure.Persistence.Seed;
 
@@ -57,7 +58,7 @@ public static class CategorySeeder
     /// Phase 108: gieo 25 danh mục con mặc định chỉ khi <c>features.categoryHierarchy</c> bật. Đang tắt vì con chưa được cộng vào cha ở ngân sách,
     /// cảnh báo, kế hoạch, dự báo, bất thường và báo cáo (điều kiện bật lại ở <c>.context/TASKS.md</c> Phase 108). Code giữ nguyên để bật lại không phải viết lại.
     /// </param>
-    public static async Task SeedAsync(FinMateDbContext context, CancellationToken ct = default, bool includeChildren = false)
+    public static async Task SeedAsync(FinMateDbContext context, CancellationToken ct = default, bool includeChildren = false, ILogger? logger = null)
     {
         var existingSlugs = await context.Categories
             .Where(c => c.UserId == null)
@@ -99,6 +100,14 @@ public static class CategorySeeder
             var parent = all.FirstOrDefault(c => c.Slug == parentSlug);
             if (parent is null || all.Any(c => c.Slug == slug))
             {
+                continue;
+            }
+
+            // Review PR #64 (P2-2): cha đã là con của danh mục khác (admin đổi) hoặc đã tắt thì bỏ qua con này. Gieo dưới đó sẽ bị trigger chặn
+            // và làm hỏng cả lượt khởi động. Chỉ ghi slug, không ghi dữ liệu người dùng.
+            if (parent.ParentCategoryId is not null || !parent.IsActive)
+            {
+                logger?.LogWarning("Category seeder skipped default child {ChildSlug}: parent {ParentSlug} is a child or inactive", slug, parentSlug);
                 continue;
             }
 

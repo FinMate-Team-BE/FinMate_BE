@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Reports;
 using FinMate.Domain.Enums;
 
@@ -39,7 +40,8 @@ public static class AnomalyDetector
         IReadOnlyList<RecurringItemView> activeItems,
         IReadOnlyList<PriorNormal> priorNormals,
         ForecastRules forecastRules,
-        AnomalyRules rules)
+        AnomalyRules rules,
+        IReadOnlyDictionary<Guid, Guid>? parentOf = null)
     {
         if (candidate.Type != TransactionType.Debit
             || candidate.ExcludedFromForecast
@@ -49,7 +51,7 @@ public static class AnomalyDetector
             return null;
         }
 
-        var finding = FindDuplicate(candidate, history, rules) ?? FindSpike(candidate, history, activeItems, forecastRules, rules);
+        var finding = FindDuplicate(candidate, history, rules) ?? FindSpike(candidate, history, activeItems, forecastRules, rules, parentOf);
         return finding is null || ConfirmedNormalBefore(candidate, priorNormals, rules) ? null : finding;
     }
 
@@ -75,7 +77,8 @@ public static class AnomalyDetector
         IReadOnlyList<ForecastTransaction> history,
         IReadOnlyList<RecurringItemView> activeItems,
         ForecastRules forecastRules,
-        AnomalyRules rules)
+        AnomalyRules rules,
+        IReadOnlyDictionary<Guid, Guid>? parentOf)
     {
         var samples = history
             .Where(t => t.Id != candidate.Id
@@ -100,7 +103,9 @@ public static class AnomalyDetector
             return null;
         }
 
-        var category = Amounts(samples.Where(t => t.CategoryId == candidate.CategoryId));
+        // Phase 109 (R8, câu hỏi 2): có cây thì so với mẫu của cả danh mục cha (con thường ít mẫu nên dễ báo nhầm). Cây rỗng = đúng danh mục như cũ.
+        var root = parentOf is null ? candidate.CategoryId : CategoryScope.Root(candidate.CategoryId.Value, parentOf);
+        var category = Amounts(samples.Where(t => t.CategoryId == root || (parentOf is not null && t.CategoryId is { } c && CategoryScope.Root(c, parentOf) == root)));
         return category.Count >= rules.MinCategorySamples
             ? Spike(candidate.AmountCents, category, AnomalyKind.CategorySpike, rules, requireOutlier: true)
             : null;

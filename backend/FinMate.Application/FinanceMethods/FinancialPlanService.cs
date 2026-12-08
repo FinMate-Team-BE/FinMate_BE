@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Text.Json;
 using FinMate.Application.Agent;
 using FinMate.Application.Common;
@@ -78,10 +79,14 @@ public class FinancialPlanService : IFinancialPlanService
         ILoanRepository loans,
         ISafeSpendService safeSpend,
         IFinancialDataSource data,
-        ISavingGoalRepository goals)
+        ISavingGoalRepository goals,
+        ICategoryScope? categoryScope = null)
         : this(surveys, userMethods, methods, users, categories, config, recurring, loans, safeSpend, data, goals, () => DateTimeOffset.UtcNow)
     {
+        _categoryScope = categoryScope;
     }
+
+    private readonly ICategoryScope? _categoryScope;
 
     internal FinancialPlanService(
         ISurveyRepository surveys,
@@ -178,7 +183,9 @@ public class FinancialPlanService : IFinancialPlanService
             await _loans.ListOpenAsync(userId, ct), VietnamTime.DateOf(_clock()), Forecasting.ForecastRules.From(settings.Forecast).OverdueGraceDays);
         var slugById = systemCategories.ToDictionary(c => c.Value.Id, c => c.Key);
         var otherFromCosts = costs.Other;
-        foreach (var (categoryId, monthly) in costs.ByCategory)
+        // Phase 109 (R8): khoản cố định ở danh mục con tính cho danh mục cha trong bảng phân bổ. Cây rỗng (cờ tắt) = như cũ.
+        var parentOf = _categoryScope is null ? new Dictionary<Guid, Guid>() : await _categoryScope.ParentMapAsync(userId, ct);
+        foreach (var (categoryId, monthly) in CategoryScope.RollUp(costs.ByCategory, parentOf))
         {
             if (slugById.TryGetValue(categoryId, out var slug))
             {

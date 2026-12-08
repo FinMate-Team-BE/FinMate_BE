@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Budgets;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -60,6 +61,8 @@ public class GroupBudgetService : IGroupBudgetService
     private readonly IValidator<CreateGroupBudgetCommand> _createValidator;
     private readonly IValidator<UpdateGroupBudgetCommand> _updateValidator;
 
+    private readonly ICategoryScope? _categoryScope;
+
     public GroupBudgetService(
         IGroupFinanceRepository finance,
         IGroupRepository groups,
@@ -68,8 +71,10 @@ public class GroupBudgetService : IGroupBudgetService
         IGroupAccessService access,
         ISystemConfigProvider config,
         IValidator<CreateGroupBudgetCommand> createValidator,
-        IValidator<UpdateGroupBudgetCommand> updateValidator)
+        IValidator<UpdateGroupBudgetCommand> updateValidator,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _finance = finance;
         _groups = groups;
         _budgets = budgets;
@@ -126,7 +131,7 @@ public class GroupBudgetService : IGroupBudgetService
 
         // Ngân sách tạo giữa tháng vẫn phải phản ánh phần đã chi từ đầu kỳ: tổng THÔ qua SetNetSpend (Greptile PR #55, cùng gốc G10).
         period.SetNetSpend(await _finance.SumGroupNetSpendAsync(
-            Budgets.BudgetSpendScope.GroupAll(command.GroupId, command.CategoryId, command.GroupCategoryId, periodStart, periodEnd), [], [], ct));
+            await Budgets.BudgetSpendScope.GroupForBudgetAsync(_categoryScope, command.GroupId, command.CategoryId, command.GroupCategoryId, periodStart, periodEnd, ct), [], [], ct));
 
         _finance.AddBudget(budget);
         _budgets.AddPeriod(period);
