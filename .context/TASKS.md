@@ -2220,10 +2220,37 @@ Mục tiêu: khi bật cờ, mọi số tính theo một danh mục gồm cả c
 - [x] **R4 + ràng buộc DB (`14b9b871`).** Đổi cha thì `CategoryBudgetRecomputeJob` (Hangfire) tính lại kỳ đang chạy của cha cũ và mới. Migration `20261208090000_CategoryHierarchyGuard`: trigger chặn R1/R2/R7 (23514), guard chỉ báo số dòng đang vi phạm.
 - [x] Tài liệu: `docs/categories-hierarchy-api.md`, bàn giao mobile, CLAUDE.md.
 - [x] Full suite một lần (có migration; chạy dotnet tại máy, không podman nên không có `--memory=6g`): 5789/5795 qua, 5 skipped, 1 đỏ là lỗi đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` (cũng đỏ trên origin/main). Unit 3777/3777 (`MaxParallelThreads=2`); tích hợp chạy 1 luồng vì 2 luồng làm Postgres hết kết nối (53300). ai-service pytest: 3215 passed, 1 skipped.
+- [x] Full suite sau review PR #64 (2026-12-08, có migration `CategoryTreeLock`): chạy một lần trong podman (`--memory=6g`, `MaxParallelThreads=2`) bị OOM sau 5737/5744, nên chạy lại theo shard: Unit 3793/3793; Controllers A–D 493/495; F–M 563/564; N–S 529/532; T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5814 qua, 5 skipped, 2 đỏ: `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` (lỗi đã biết, cũng đỏ trên origin/main) và `MergeAggregatesTests.TheLosersAnomaly_IsRemoved` (23505 `uq_transaction_anomalies_transaction`, cũng đỏ trên origin/main `a1ba9633`, không do Phase 109). ai-service pytest: 2718 qua, 498 skipped (venv không có Postgres).
 - [ ] PR, review queoisme.
 - [ ] **Giới hạn đã biết:**
-  - Lỗi 23514 của trigger chưa map sang 422 (ứng dụng luôn kiểm trước).
-  - `CategoryBudgetRecomputeJob` và phần nối gom theo cha vào chat / `RepositoryFinancialDataSource` chưa có test riêng (các hàm chúng gọi đã có test).
+  - ~~Lỗi 23514 của trigger chưa map sang 422~~ (đã map: `CATEGORY_HIERARCHY_INVALID` 422, review PR #64).
+  - ~~`CategoryBudgetRecomputeJob` chưa có test riêng~~ (đã có, review PR #64). Phần gom theo cha trong chat vẫn chưa có test riêng (hàm nó gọi đã có test).
   - Dự báo theo danh mục: con có ngân sách riêng không có dòng riêng khi bật cờ.
   - Danh mục nhóm vẫn phẳng (R9), để phase sau.
   - App phải ẩn ô chọn cha khi cờ tắt, nếu không người dùng gặp 422 (bàn giao mục 1).
+
+### Review độc lập PR #64 (2026-12-08, nhánh `feat/category-hierarchy`, sửa tại chỗ, chưa push)
+
+Sửa theo TDD: mỗi lỗi có test đỏ trước; đỏ đã thấy cho từng nhóm trước khi sửa (tạm vô hiệu hoá phần triển khai, chạy, khôi phục). Runbook: `docs/ops-runbook.md`, mục "Bật/tắt categoryHierarchy" và "Điều kiện bật cờ".
+
+- [x] **P2-1 (trước khi gộp, cờ tắt):** đổi loại của con cũ có cha không còn 500 (kiểm R2 trước, không phụ thuộc cờ); gửi lại đúng cha hiện tại không còn 422 `CATEGORY_HIERARCHY_DISABLED` (chỉ chặn khi cha thực sự đổi). Lỗi trigger 23514 (R1/R2/R7) được `FinMateDbContext.SaveChanges` đổi thành 422 `CATEGORY_HIERARCHY_INVALID` trên mọi đường ghi (admin, ops, người dùng).
+- [x] **P1-1:** `CategoryBudgetRecomputeJob` gửi cảnh báo T1/T2/Over (cá nhân và nhóm) sau khi lưu, cùng thứ tự với `BudgetAlertJob`. Test: Ăn uống 3tr đã chi 1,8tr, chuyển Cà phê (1tr) vào dưới đó → có push và `Alert*SentAt` khớp.
+- [x] **P1-2:** kiểm "có con" quét mọi con (hệ thống, riêng, đã xoá mềm) như trigger (`HasAnyChildAsync`, bỏ lọc). Xoá mềm xoá luôn `parent_category_id`. Test: admin đổi cha của danh mục hệ thống có con riêng → 422; sau khi người dùng xoá con → được.
+- [x] **P2-2:** bộ nạp danh mục con bỏ qua con dưới cha đã là con hoặc đã tắt (ghi log không chứa dữ liệu cá nhân); lỗi nạp không làm chết khởi động (`Program.cs`, `ChangeTracker.Clear()` rồi chạy tiếp). Test: health đã dưới shopping không được gieo con.
+- [x] **P2-3:** tổng hạn mức (`ForecastService.MonthlyBudgetTotal`, `GoalPlanningService`, `GetGoalProgressQueryHandler`) qua `CategoryScope.LimitTotal`: con không cộng thêm khi cha có ngân sách. Cờ tắt = tổng thường. Test: cha 3tr + con 1tr → 3tr (cờ bật).
+- [x] **P2-5:** mua hàng xét MỌI ngân sách bị ảnh hưởng (con, cha, tổng) khi cờ bật; vượt bất kỳ cái nào → `off_plan` (`PurchaseCheckService.AffectedImpact`). Cờ tắt giữ nguyên. Test: Cà phê 1tr dự kiến 200k, Ăn uống 3tr dự kiến 2,9tr, mua 500k ở Cà phê → `off_plan`.
+- [x] **P2-6:** báo cáo phẳng có cột ngân sách của cha gồm con (qua `ICategoryScope`, không tự đọc cờ). Gom theo cha TRƯỚC khi bỏ dòng ≤ 0 ở báo cáo, hũ và trợ lý (hoàn tiền ở con trừ vào cha). Test: 3 nơi, đỏ đã thấy ở trợ lý và hũ.
+- [x] **P2-7:** `ICategoryBudgetRecomputeTrigger.Enqueue(ids, ownerUserId, asOf)`: danh mục riêng chỉ tính lại ngân sách của người sở hữu; tháng lấy lúc xếp hàng (job chạy sau nửa đêm vẫn tính đúng tháng đã đổi). Xoá mềm con có cha cũng xếp hàng tính lại cha cũ. Test: đổi cha 23:59 ngày 31/01, job chạy 00:01 → tháng 1 được tính lại.
+  - Kiểm đảo ngược (2026-12-08, sau khi duyệt): bỏ tháng lúc xếp hàng (job dùng `UtcNow`) → test ranh giới tháng đỏ (`january.SpentCents` 800 000 thay vì 1 200 000); bỏ lọc theo chủ sở hữu → test "chỉ tính lại người đó" đỏ (ngân sách người khác 500 000 thay vì 999). Đã khôi phục từng mutation.
+- [x] **P2-8:** migration `20261209000000_CategoryTreeLock` (mới, không sửa migration cũ đã có thể chạy ở môi trường dùng chung): trigger lấy `pg_advisory_xact_lock(hashtext('categories_tree'))` trước khi đọc. Test song song trên Postgres: A đặt X dưới P, B đặt P dưới Q → đúng một 422, không có cây ba cấp.
+- [x] **R6:** mỗi con bị tắt theo cha có một dòng audit riêng (`CascadeFromCategoryId`).
+- [x] **P2-4:** bật hoặc tắt `features.categoryHierarchy` xếp hàng `CategoryHierarchyRebuildJob`: tính lại mọi kỳ đang chạy của cha có con (cá nhân và nhóm) một lần, theo cờ mới, sau khi phiên bản đã active. Test: đổi cờ → đúng một lần xếp hàng; đổi cấu hình khác → không xếp hàng.
+
+**Ghi TASKS, không sửa trong PR này:**
+- `GroupReportService.cs:90`: báo cáo nhóm theo danh mục chưa cộng con (chỉ khi cờ bật; danh mục nhóm vẫn phẳng, R9).
+- `DailySummaryJob`: "danh mục chi nhiều nhất trong ngày" chưa gom theo cha.
+- `GetParentMapAsync(null)`: nạp cả bảng khi không có `userId`; cần chỉ mục hoặc phạm vi khi số danh mục lớn.
+- Trigger `trg_categories_hierarchy_guard` mới chặn `loan` làm cha (R7); thứ tự báo lỗi kind và khoá ngoại chưa thống nhất với ứng dụng (ứng dụng luôn kiểm trước).
+- Trợ lý (chat) gom theo cha đã đúng nhưng chưa có test riêng cho đường chat.
+- **`MergeAggregatesTests.TheLosersAnomaly_IsRemoved` đỏ trên `origin/main` (a1ba9633)** — ưu tiên cao (luồng gộp giao dịch). Đỏ cả khi chạy một mình (6 test, 1 đỏ) trên main và trên nhánh này. Nguyên nhân gần nhất đã xác định (chưa sửa): test chèn `TransactionAnomaly` cho giao dịch `newer` bằng `db.TransactionAnomalies.Add` NGAY SAU `SpendAsync`, không qua `IAnomalyRepository.TryAddAsync`. `SpendAsync` xếp job quét vào Hangfire, và test host chạy Hangfire server thật (`AddHangfireServer`, `Program.cs:249`), nên job có thể đã ghi dòng `duplicate` cho `newer` trước khi test chèn; khoá `uq_transaction_anomalies_transaction` (23505) chặn lần chèn thứ hai. Code sản xuất đã chịu được việc này (comment trong `AnomalyService`: thua cuộc đua với lượt quét song song thì coi như đã có). Chưa xác định được vì sao test chuyển sang đỏ (không có bằng chứng về thời điểm; test thêm ở `9df8ef5f`/`4f465706`, Phase 103 ghi chạy full suite). Đề xuất sửa: test dùng `TryAddAsync` (hoặc chờ lượt quét rồi đọc dòng có sẵn) thay vì `Add`; cần chủ dự án duyệt trước khi đổi test trên main.
+

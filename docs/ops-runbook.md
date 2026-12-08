@@ -195,6 +195,29 @@ Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Vớ
 
 **Phải xem lại nếu:** thay Caddy bằng proxy khác, khai `trusted_proxies` trong Caddy, đặt CDN phía trước Caddy, hoặc mở cổng 8080 ra ngoài. Cách kiểm tra sau triển khai: gửi `POST /api/v1/auth/login` sai 11 lần, mỗi lần kèm một `X-Forwarded-For` khác; lần thứ 11 phải bị 429.
 
+## Bật/tắt categoryHierarchy
+
+Cờ `features.categoryHierarchy` (cấu hình hệ thống, mục Features) quyết định số theo danh mục cha có cộng các con hay không. Phase 109, review PR #64 (P2-4).
+
+- **Cách đổi:** lưu cấu hình hệ thống với `features.categoryHierarchy` đổi giá trị. Phiên bản mới kích hoạt ngay; sau đó hệ thống **tự xếp hàng** `CategoryHierarchyRebuildJob`. Không cần làm gì thêm, không cần khởi động lại.
+- **Việc job làm:** tính lại mọi kỳ ngân sách đang chạy của các danh mục cha có con, cho cả ngân sách cá nhân và ngân sách nhóm, theo đúng cờ mới. Bật thì con cộng vào cha; tắt thì số trở về như trước khi bật.
+- **Kiểm tra sau khi đổi:** log có dòng `Category hierarchy rebuild finished for N parent categories`. Nếu không có cha nào có con, log ghi `no parent categories, nothing to recompute` và không có gì để tính lại.
+- **Trong lúc job chạy** (thường vài giây đến vài phút tuỳ số ngân sách) số theo cha có thể chưa khớp với cờ mới. Không có downtime.
+- **Chạy lại an toàn:** job tính lại từ giao dịch, không cộng dồn, nên xếp hàng lại nhiều lần cho cùng kết quả. Nếu job lỗi, xếp hàng lại từ Hangfire (hoặc đổi cờ một lần nữa rồi đổi lại).
+- **Lỗi xếp hàng** chỉ được ghi log (`Could not enqueue category hierarchy rebuild`); việc lưu cấu hình vẫn thành công. Khi thấy dòng này, xếp hàng job thủ công theo cách trên.
+
+### Điều kiện bật cờ
+
+Đây là danh sách việc phải xong trước khi bật cờ trên môi trường thật. Chủ dự án quyết định thời điểm bật; danh sách chỉ nêu điều kiện kỹ thuật.
+
+1. App đã phát hành màn hình cây danh mục và **ẩn ô chọn cha khi cờ tắt** (bàn giao `docs/mobile-handoff/2026-12-08-category-hierarchy.md`, mục 1). Nếu không, người dùng gặp 422 `CATEGORY_HIERARCHY_DISABLED`.
+2. Migration `20261209000000_CategoryTreeLock` đã chạy ở môi trường đó (khoá cây danh mục; nếu thiếu, sửa cha song song có thể tạo cây ba cấp).
+3. Trước khi bật, chạy kiểm tra số liệu trên bản sao DB: số theo cha có thể đổi (đúng theo quy tắc R3), nên báo cho người nhận báo cáo biết.
+4. Các giới hạn đã biết trong `.context/TASKS.md` Phase 109 đã được chấp nhận (báo cáo nhóm và nhật ký theo danh mục chưa cộng con; danh mục nhóm vẫn phẳng).
+5. Có người trực để xem log của job rebuild trong ngày đầu.
+
+Tắt cờ là đường lùi: làm đúng các bước trên với giá trị `false`. Dữ liệu cây (cha của từng danh mục) không bị xoá khi tắt.
+
 ## Nhịp vận hành
 
 - **Mỗi ca:** bàn giao ca đang mở, ca sắp trễ hạn, sự cố đang diễn ra.
