@@ -46,6 +46,7 @@ public class SystemConfigService : ISystemConfigService
     private readonly IEconomicFeedScheduler? _economicFeedScheduler;
     private readonly IOpsNotificationService? _notifications;
     private readonly ILogger<SystemConfigService>? _logger;
+    private readonly Categories.ICategoryHierarchyRebuildTrigger? _categoryRebuild;
 
     public SystemConfigService(
         ISystemConfigRepository repository,
@@ -54,8 +55,10 @@ public class SystemConfigService : ISystemConfigService
         IAuditLogService auditLogService,
         IEconomicFeedScheduler? economicFeedScheduler = null,
         IOpsNotificationService? notifications = null,
-        ILogger<SystemConfigService>? logger = null)
+        ILogger<SystemConfigService>? logger = null,
+        Categories.ICategoryHierarchyRebuildTrigger? categoryRebuild = null)
     {
+        _categoryRebuild = categoryRebuild;
         _logger = logger;
         _notifications = notifications;
         _economicFeedScheduler = economicFeedScheduler;
@@ -129,6 +132,12 @@ public class SystemConfigService : ISystemConfigService
 
         // Lịch job nằm trong cấu hình: lưu hoặc hoàn tác xong thì đăng ký lại ngay, không chờ khởi động lại.
         _economicFeedScheduler?.Apply(content.EconomicFeeds);
+
+        // Bật hoặc tắt cây danh mục: mọi kỳ ngân sách của cha có con phải tính lại theo cờ mới (P2-4). Chỉ xếp hàng, sau khi phiên bản đã active.
+        if (before.Features.CategoryHierarchy != content.Features.CategoryHierarchy)
+        {
+            _categoryRebuild?.Enqueue();
+        }
 
         // Chỉ ghi tên các phần đã đổi, không ghi nội dung: giá trị đã nằm trong chính phiên bản vừa lưu.
         await _auditLogService.LogAsync(

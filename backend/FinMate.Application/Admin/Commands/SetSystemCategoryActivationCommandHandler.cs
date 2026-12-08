@@ -54,6 +54,14 @@ public class SetSystemCategoryActivationCommandHandler : ISetSystemCategoryActiv
                 child.IsActive = false;
                 child.UpdatedAt = category.UpdatedAt;
                 await _categoryRepository.UpdateAsync(child, ct);
+
+                // Review PR #64 (R6): mỗi con bị tắt theo cha có một dòng audit riêng, cùng sự kiện với cha, để biết con nào đã ngừng và vì cha nào.
+                await _auditLogService.LogAsync(
+                    command.Channel == AuditChannel.Ops ? AuditEvents.OpsCatalogCategoryActivationChanged : AuditEvents.AdminCategoryActivationChanged,
+                    command.AdminId,
+                    command.IpAddress,
+                    new { child.Id, child.Slug, child.IsActive, CascadeFromCategoryId = category.Id },
+                    ct);
             }
         }
 

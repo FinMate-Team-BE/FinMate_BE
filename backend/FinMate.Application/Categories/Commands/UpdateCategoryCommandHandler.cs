@@ -50,13 +50,22 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
 
         var hierarchy = await CategoryRules.HierarchyEnabledAsync(_config, ct);
         var oldParent = category.ParentCategoryId;
+        // Gửi lại đúng nhóm cha đang có là không đổi gì: không kiểm tra lại (cờ tắt không được chặn), chỉ đổi khi khác.
         if (command.ParentCategoryId is { } parentId)
         {
-            category.ParentCategoryId = parentId == Guid.Empty ? null : (await CategoryRules.ResolveParentAsync(_categoryRepository, parentId, hierarchy, ct))!.Id;
+            if (parentId == Guid.Empty)
+            {
+                category.ParentCategoryId = null;
+            }
+            else if (parentId != oldParent)
+            {
+                category.ParentCategoryId = (await CategoryRules.ResolveParentAsync(_categoryRepository, parentId, hierarchy, ct))!.Id;
+            }
         }
 
-        // R2: loại mới hoặc cha mới vẫn phải khớp loại của cha. Cờ tắt thì như trước (không đặt được cha mới; dữ liệu cũ không bị chặn).
-        if (hierarchy && category.ParentCategoryId is { } currentParent && (command.Kind is not null || command.ParentCategoryId is not null)
+        // R2: loại mới hoặc cha mới vẫn phải khớp loại của cha. Chạy KỂ CẢ khi cờ tắt: con cũ (tạo lúc cờ bật) mà đổi loại thì trigger DB sẽ chặn
+        // bằng 23514, nên lớp ứng dụng phải trả 422 rõ ràng trước (review PR #64, P2-1a).
+        if (category.ParentCategoryId is { } currentParent && (command.Kind is not null || command.ParentCategoryId is not null)
             && await _categoryRepository.GetByIdAsync(currentParent, ct) is { } parent)
         {
             CategoryRules.EnsureSameKind(parent, category.Kind);
@@ -77,7 +86,7 @@ public class UpdateCategoryCommandHandler : IUpdateCategoryCommandHandler
         await _categoryRepository.UpdateAsync(category, ct);
         if (hierarchy)
         {
-            CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId);
+            CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId, command.UserId);
         }
 
         return CategoryDto.From(category);

@@ -97,12 +97,12 @@ public class CategoryHierarchyCascadeTests
         if (hierarchy)
         {
             await handler.HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Cà phê riêng", null, ParentCategoryId: _other.Id));
-            trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(_food.Id) && ids.Contains(_other.Id))), Times.Once);
+            trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(_food.Id) && ids.Contains(_other.Id)), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>()), Times.Once);
         }
         else
         {
             await handler.HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Cà phê riêng", null, ParentCategoryId: Guid.Empty));
-            trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never, "cờ tắt: không có gì cộng con vào cha");
+            trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>()), Times.Never, "cờ tắt: không có gì cộng con vào cha");
         }
     }
 
@@ -117,7 +117,7 @@ public class CategoryHierarchyCascadeTests
         await new UpdateCategoryCommandHandler(_repository.Object, new UpdateCategoryCommandValidator(), Config(true), trigger.Object)
             .HandleAsync(new UpdateCategoryCommand(user, mine.Id, "Tên mới", null, ParentCategoryId: _food.Id));
 
-        trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>()), Times.Never);
+        trigger.Verify(t => t.Enqueue(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>()), Times.Never);
     }
 
     [Fact]
@@ -131,6 +131,6 @@ public class CategoryHierarchyCascadeTests
         await handler.HandleAsync(new UpdateSystemCategoryCommand(Guid.NewGuid(), _coffee.Id, null, null, null, null, ClearParent: true));
 
         _coffee.ParentCategoryId.Should().BeNull();
-        trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_food.Id))), Times.Once);
+        trigger.Verify(t => t.Enqueue(It.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_food.Id)), It.IsAny<Guid?>(), It.IsAny<DateTimeOffset>()), Times.Once);
     }
 }

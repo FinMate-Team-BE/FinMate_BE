@@ -24,6 +24,19 @@ public static class CategoryScope
     public static Guid Root(Guid id, IReadOnlyDictionary<Guid, Guid> parentOf)
         => parentOf.TryGetValue(id, out var parent) ? parent : id;
 
+    /// <summary>
+    /// Tổng hạn mức của các ngân sách, KHÔNG cộng hai lần: ngân sách của con bị bỏ khi cha cũng có ngân sách (con đã nằm trong cha, R3).
+    /// <paramref name="parentOf"/> rỗng (cờ tắt) = tổng thường như trước.
+    /// </summary>
+    public static long LimitTotal(IEnumerable<FinMate.Domain.Entities.Budget> budgets, IReadOnlyDictionary<Guid, Guid> parentOf)
+    {
+        var list = budgets.ToList();
+        var budgetedCategories = list.Where(b => b.CategoryId is not null).Select(b => b.CategoryId!.Value).ToHashSet();
+        return list
+            .Where(b => !(b.CategoryId is { } c && parentOf.TryGetValue(c, out var parent) && budgetedCategories.Contains(parent)))
+            .Sum(b => b.LimitCents);
+    }
+
     /// <summary>Cộng số của con vào cha. Tổng các dòng không đổi (không đếm hai lần).</summary>
     public static Dictionary<Guid, long> RollUp(IReadOnlyDictionary<Guid, long> rows, IReadOnlyDictionary<Guid, Guid> parentOf)
     {
@@ -53,6 +66,16 @@ public interface ICategoryScope
     /// Cờ tắt = trả đúng <paramref name="rows"/>. Dùng cho số "theo danh mục" mà người dùng hỏi theo cha: trợ lý, trọng số kế hoạch, thống kê chat.
     /// </summary>
     Task<List<CategorySpend>> RollUpAsync(Guid userId, IReadOnlyList<CategorySpend> rows, CancellationToken ct = default);
+
+    /// <summary>Cờ <c>features.categoryHierarchy</c> đang bật. Để chọn đường tính: cờ tắt thì giữ đúng hành vi cũ (review PR #64, P2-5).</summary>
+    Task<bool> IsEnabledAsync(CancellationToken ct = default);
+}
+
+/// <summary>Bản đồ cha–con của scope, hoặc rỗng khi không có scope (test cũ, DI không đăng ký). Điểm dùng chung để không ai tự đọc cờ.</summary>
+public static class CategoryScopeExtensions
+{
+    public static async Task<IReadOnlyDictionary<Guid, Guid>> ParentMapOrEmptyAsync(this ICategoryScope? scope, Guid? userId, CancellationToken ct = default)
+        => scope is null ? new Dictionary<Guid, Guid>() : await scope.ParentMapAsync(userId, ct);
 }
 
 public sealed class CategoryScopeProvider(ICategoryRepository categories, ISystemConfigProvider config) : ICategoryScope
@@ -76,6 +99,12 @@ public sealed class CategoryScopeProvider(ICategoryRepository categories, ISyste
         }
 
         return map;
+    }
+
+    public async Task<bool> IsEnabledAsync(CancellationToken ct = default)
+    {
+        _enabled ??= (await config.GetAsync(ct)).Document.Features.CategoryHierarchy;
+        return _enabled == true;
     }
 
     public async Task<IReadOnlyList<Guid>> ExpandAsync(Guid? userId, Guid categoryId, CancellationToken ct = default)
@@ -106,10 +135,22 @@ public sealed class CategoryScopeProvider(ICategoryRepository categories, ISyste
 }
 
 /// <summary>
+/// Phase 109 (P2-4): bật hoặc tắt <c>features.categoryHierarchy</c> thì xếp hàng job tính lại (<c>CategoryHierarchyRebuildJob</c>): tính lại mọi kỳ ngân sách
+/// đang chạy của các cha có con (cá nhân và nhóm), đúng theo cờ mới. Chỉ xếp hàng, không ném lỗi vào lần lưu cấu hình.
+/// </summary>
+public interface ICategoryHierarchyRebuildTrigger
+{
+    void Enqueue();
+}
+
+/// <summary>
 /// Phase 109 (R4): đổi cha của một danh mục thì kỳ ngân sách ĐANG CHẠY của cha cũ và cha mới (mọi user, mọi nhóm) phải tính lại. Chỉ xếp hàng một
 /// job (danh mục hệ thống chạm nhiều người); không bao giờ ném lỗi vào thao tác đã lưu. Kỳ đã đóng giữ nguyên.
 /// </summary>
 public interface ICategoryBudgetRecomputeTrigger
 {
-    void Enqueue(IReadOnlyCollection<Guid> categoryIds);
+    /// <param name="categoryIds">Cha cũ và cha mới (hoặc cha vừa mất con).</param>
+    /// <param name="ownerUserId">Danh mục riêng: chỉ tính lại ngân sách của người đó. Danh mục hệ thống: null = mọi người (review PR #64, P2-7).</param>
+    /// <param name="asOf">Thời điểm đổi, lấy LÚC XẾP HÀNG: job chạy sau nửa đêm vẫn tính lại đúng tháng đã đổi.</param>
+    void Enqueue(IReadOnlyCollection<Guid> categoryIds, Guid? ownerUserId, DateTimeOffset asOf);
 }

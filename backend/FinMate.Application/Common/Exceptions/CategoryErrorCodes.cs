@@ -12,4 +12,6 @@ public static class CategoryErrorCodes
     public const string ParentKindMismatch = "CATEGORY_PARENT_KIND_MISMATCH";
     public const string ParentHasParent = "CATEGORY_PARENT_HAS_PARENT";
     public const string ParentProtected = "CATEGORY_PARENT_PROTECTED";
+    /// <summary>Trigger DB <c>trg_categories_hierarchy_guard</c> chặn (23514) mà lớp ứng dụng chưa bắt: luôn 422, không bao giờ 500 (review PR #64, P2-1).</summary>
+    public const string HierarchyInvalid = "CATEGORY_HIERARCHY_INVALID";
 }

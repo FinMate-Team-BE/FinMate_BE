@@ -932,6 +932,8 @@ public class Program
         builder.Services.AddScoped<RecurringTrackingJob>();
         builder.Services.AddScoped<CategoryBudgetRecomputeJob>();   // Phase 109 (R4)
         builder.Services.AddScoped<FinMate.Application.Categories.ICategoryBudgetRecomputeTrigger, HangfireCategoryBudgetRecomputeTrigger>();
+        builder.Services.AddScoped<CategoryHierarchyRebuildJob>();   // Phase 109 (P2-4): bật/tắt categoryHierarchy
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryHierarchyRebuildTrigger, HangfireCategoryHierarchyRebuildTrigger>();
         builder.Services.AddScoped<ForecastDailyAlertJob>();
         builder.Services.AddScoped<ListenerHealthDailyJob>();
         builder.Services.AddScoped<ProviderFormatMonitorJob>();
@@ -974,7 +976,16 @@ public class Program
             }
             // Phase 108: danh mục con chỉ được gieo khi features.categoryHierarchy bật (mặc định tắt); bật cờ rồi khởi động lại.
             var categoryHierarchy = scope.ServiceProvider.GetRequiredService<ISystemConfigProvider>().GetAsync().GetAwaiter().GetResult().Document.Features.CategoryHierarchy;
-            FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db, includeChildren: categoryHierarchy).GetAwaiter().GetResult();
+            // Review PR #64 (P2-2): lỗi gieo danh mục con không được làm chết khởi động; xoá các dòng lỗi khỏi change tracker để bước sau không gửi lại.
+            try
+            {
+                FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db, includeChildren: categoryHierarchy, logger: app.Logger).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                db.ChangeTracker.Clear();
+                app.Logger.LogError("Category seeder failed; startup continues without the new default children ({ErrorType})", ex.GetType().Name);
+            }
             FinMate.Infrastructure.Persistence.Seed.SurveySeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.FinanceMethodSeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.GoalTemplateSeeder.SeedAsync(db).GetAwaiter().GetResult();   // SAU FinanceMethodSeeder: bảng nối tham chiếu phương pháp

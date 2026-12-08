@@ -82,6 +82,7 @@ public sealed class RepositoryFinancialDataSource(
         }
 
         return rows
+            .Where(r => r.SpentCents > 0)   // review PR #64 (P2-6): sau khi gom theo cha, không trước
             .Select(r => r.CategoryId is null
                 ? new CategorySpendVnd("uncategorized", "Chưa phân loại", r.SpentCents)
                 : new CategorySpendVnd(r.CategorySlug ?? "category", r.CategoryName ?? "Danh mục", r.SpentCents))

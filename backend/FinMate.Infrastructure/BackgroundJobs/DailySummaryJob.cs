@@ -46,7 +46,7 @@ public class DailySummaryJob
 
         var categorySpend = await _reportRepository.GetCategorySpendAsync(userId, date, date, ct);
         var top = categorySpend
-            .Where(c => c.CategoryId is not null)
+            .Where(c => c.CategoryId is not null && c.SpentCents > 0)
             .MaxBy(c => c.SpentCents);
 
         var now = DateTimeOffset.UtcNow;

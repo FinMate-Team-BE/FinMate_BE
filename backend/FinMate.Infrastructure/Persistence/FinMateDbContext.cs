@@ -1,5 +1,7 @@
+using FinMate.Application.Common.Exceptions;
 using FinMate.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FinMate.Infrastructure.Persistence;
 
@@ -115,6 +117,43 @@ public class FinMateDbContext : DbContext
     public DbSet<GoldPrice> GoldPrices => Set<GoldPrice>();
     public DbSet<MarketSignal> MarketSignals => Set<MarketSignal>();
     public DbSet<MarketEvent> MarketEvents => Set<MarketEvent>();
+
+    /// <summary>Ràng buộc của trigger <c>trg_categories_hierarchy_guard</c> (migration CategoryHierarchyGuard): lỗi 23514 với tên này là vi phạm cây danh mục.</summary>
+    private const string CategoryHierarchyConstraint = "chk_categories_hierarchy";
+
+    private const string CategoryHierarchyMessage =
+        "Cây danh mục không hợp lệ: chỉ hai cấp, con cùng loại với cha, không gắn vào \"Cho vay / Mượn\", và danh mục đang có con không thành con.";
+
+    /// <summary>
+    /// Review PR #64 (P2-1): trigger DB là lưới cuối của cây danh mục, sau lớp ứng dụng. Mọi đường ghi (admin, ops, user, seeder) đi qua đây nên
+    /// vi phạm luôn trả 422 có mã, không bao giờ 500.
+    /// </summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateException ex) when (IsCategoryHierarchyViolation(ex))
+        {
+            throw new BusinessRuleException(CategoryErrorCodes.HierarchyInvalid, CategoryHierarchyMessage);
+        }
+    }
+
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsCategoryHierarchyViolation(ex))
+        {
+            throw new BusinessRuleException(CategoryErrorCodes.HierarchyInvalid, CategoryHierarchyMessage);
+        }
+    }
+
+    private static bool IsCategoryHierarchyViolation(DbUpdateException ex)
+        => ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.CheckViolation, ConstraintName: CategoryHierarchyConstraint };
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

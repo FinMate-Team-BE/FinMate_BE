@@ -117,10 +117,13 @@ public class JarService : IJarService
         var first = new DateOnly(year, month, 1);
         var spend = await _reports.GetCategorySpendAsync(userId, first, first.AddMonths(1).AddDays(-1), ct);
         // Phase 109 (R8): chi ở danh mục con thuộc hũ của danh mục cha, không rơi vào "chưa gán hũ". Cây rỗng (cờ tắt) = như cũ.
-        if (_categoryScope is not null && await _categoryScope.ParentMapAsync(userId, ct) is { Count: > 0 } parentOf)
+        // Review PR #64 (P2-6): gom theo cha TRƯỚC, rồi mới bỏ dòng ≤ 0 (hoàn tiền ở con phải trừ vào hũ của cha).
+        if (_categoryScope is not null)
         {
-            spend = spend.Select(s => s.CategoryId is { } c ? s with { CategoryId = CategoryScope.Root(c, parentOf) } : s).ToList();
+            spend = await _categoryScope.RollUpAsync(userId, spend, ct);
         }
+
+        spend = spend.Where(s => s.SpentCents > 0).ToList();
         var systemCategories = (await _categories.GetSystemListAsync(includeInactive: true, ct)).ToDictionary(c => c.Slug);
 
         var result = new List<JarSetDto>();

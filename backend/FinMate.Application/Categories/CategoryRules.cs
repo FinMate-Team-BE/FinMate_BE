@@ -70,12 +70,15 @@ public static class CategoryRules
         }
     }
 
-    /// <summary>R4: cha đổi thì xếp hàng tính lại kỳ ngân sách đang chạy của cha cũ và cha mới.</summary>
-    public static void EnqueueParentChange(ICategoryBudgetRecomputeTrigger? trigger, Guid? oldParent, Guid? newParent)
+    /// <summary>
+    /// R4: cha đổi thì xếp hàng tính lại kỳ ngân sách đang chạy của cha cũ và cha mới. <paramref name="ownerUserId"/> = người sở hữu danh mục
+    /// (null với danh mục hệ thống). Thời điểm đổi lấy ngay lúc xếp hàng (P2-7).
+    /// </summary>
+    public static void EnqueueParentChange(ICategoryBudgetRecomputeTrigger? trigger, Guid? oldParent, Guid? newParent, Guid? ownerUserId)
     {
         if (trigger is not null && oldParent != newParent)
         {
-            trigger.Enqueue(new[] { oldParent, newParent }.OfType<Guid>().ToList());
+            trigger.Enqueue(new[] { oldParent, newParent }.OfType<Guid>().ToList(), ownerUserId, DateTimeOffset.UtcNow);
         }
     }
 

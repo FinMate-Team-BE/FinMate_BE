@@ -74,7 +74,7 @@ public class UpdateSystemCategoryCommandHandler : IUpdateSystemCategoryCommandHa
         await _categoryRepository.UpdateAsync(category, ct);
         if (await Categories.CategoryRules.HierarchyEnabledAsync(_config, ct))
         {
-            Categories.CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId);   // Phase 109 (R4)
+            Categories.CategoryRules.EnqueueParentChange(_recompute, oldParent, category.ParentCategoryId, null);   // Phase 109 (R4): danh mục hệ thống, mọi người
         }
 
         await _auditLogService.LogAsync(

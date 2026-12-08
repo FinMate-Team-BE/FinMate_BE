@@ -20,6 +20,8 @@ public interface ICategoryRepository
     /// <summary>Phase 109: con → cha của danh mục hệ thống và danh mục riêng của <paramref name="userId"/> (null = của mọi user). Chỉ gọi qua <c>ICategoryScope</c>.</summary>
     Task<IReadOnlyDictionary<Guid, Guid>> GetParentMapAsync(Guid? userId, CancellationToken ct = default);
     Task<bool> ExistsBySlugAsync(Guid? userId, string slug, CancellationToken ct = default);
+    /// <summary>Có danh mục nào trỏ tới <paramref name="categoryId"/> làm cha, kể cả danh mục riêng và đã xoá mềm (cùng phạm vi với trigger DB).</summary>
+    Task<bool> HasAnyChildAsync(Guid categoryId, CancellationToken ct = default);
     Task AddAsync(Category category, CancellationToken ct = default);
     Task UpdateAsync(Category category, CancellationToken ct = default);
 }

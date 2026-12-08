@@ -1,3 +1,4 @@
+using FinMate.Application.Common.Exceptions;
 using FinMate.Domain.Entities;
 using FinMate.Infrastructure.Persistence;
 using FinMate.Tests.Integration.Controllers;
@@ -13,6 +14,7 @@ namespace FinMate.Tests.Integration;
 /// Phase 109: trigger <c>trg_categories_hierarchy_guard</c> chặn cây sai ngay ở DB (R1, R2, R7), kể cả khi có đường ghi bỏ qua lớp ứng dụng.
 /// Danh mục hệ thống được đặt thẳng vào DB như <see cref="IncomeChildCategory"/>.
 /// </summary>
+[Collection("Integration")]   // review PR #64: như 161 lớp AuthApiFactory khác; chạy song song sẽ tranh biến DATABASE_URL của host
 public class CategoryHierarchyGuardTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
     private static Category NewSystem(string kind, Guid? parent = null)
@@ -25,11 +27,11 @@ public class CategoryHierarchyGuardTests(AuthApiFactory factory) : IClassFixture
         };
     }
 
+    /// <summary>Review PR #64 (P2-1): vi phạm trigger đi tới người gọi thành 422 có mã, không còn là DbUpdateException thô.</summary>
     private static async Task ShouldViolate(FinMateDbContext db)
     {
         var act = () => db.SaveChangesAsync();
-        (await act.Should().ThrowAsync<DbUpdateException>()).Which.InnerException.Should().BeOfType<PostgresException>()
-            .Which.SqlState.Should().Be(PostgresErrorCodes.CheckViolation);
+        await act.Should().ThrowAsync<BusinessRuleException>().Where(e => e.ErrorCode == "CATEGORY_HIERARCHY_INVALID");
     }
 
     private async Task<(IServiceScope Scope, FinMateDbContext Db, Category Parent)> ParentAsync(string kind = Category.KindExpense)

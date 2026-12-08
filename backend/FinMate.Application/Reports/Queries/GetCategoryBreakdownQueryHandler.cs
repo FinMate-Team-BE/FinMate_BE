@@ -1,5 +1,6 @@
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Categories;
 using FinMate.Application.Common.Models;
 
 namespace FinMate.Application.Reports.Queries;
@@ -10,16 +11,13 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
 
     private readonly IReportRepository _reportRepository;
     private readonly IBudgetRepository? _budgets;   // null (test cũ): không có thông tin ngân sách
-    private readonly ICategoryRepository? _categories;   // null (test cũ): không gộp được theo nhóm cha
-    private readonly ISystemConfigProvider? _config;      // null (test cũ): danh mục cha–con coi như tắt
+    private readonly ICategoryScope? _categoryScope;   // null (test cũ): không gom theo nhóm cha. Cờ tắt: ICategoryScope trả nguyên dòng
 
-    public GetCategoryBreakdownQueryHandler(
-        IReportRepository reportRepository, IBudgetRepository? budgets = null, ICategoryRepository? categories = null, ISystemConfigProvider? config = null)
+    public GetCategoryBreakdownQueryHandler(IReportRepository reportRepository, IBudgetRepository? budgets = null, ICategoryScope? categoryScope = null)
     {
         _reportRepository = reportRepository;
         _budgets = budgets;
-        _categories = categories;
-        _config = config;
+        _categoryScope = categoryScope;
     }
 
     public async Task<CategoryBreakdownDto> HandleAsync(GetCategoryBreakdownQuery query, CancellationToken ct = default)
@@ -38,12 +36,14 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         var spend = query.Type == "income"
             ? await _reportRepository.GetCategoryIncomeAsync(query.UserId, monthFirst, monthLast, ct)
             : await _reportRepository.GetCategorySpendAsync(query.UserId, monthFirst, monthLast, ct);
-        // Phase 108: ?groupByParent= vẫn nhận nhưng chỉ có tác dụng khi features.categoryHierarchy bật; tắt thì kết quả như không gửi.
-        var grouping = query.GroupByParent && _config is not null && (await _config.GetAsync(ct)).Document.Features.CategoryHierarchy;
-        var parentOf = grouping && _categories is not null
-            ? (await _categories.GetListForUserAsync(query.UserId, true, ct)).ToDictionary(c => c.Id)
-            : new Dictionary<Guid, Domain.Entities.Category>();
-        spend = RollUp(spend, parentOf);
+        // Phase 108: ?groupByParent= chỉ có tác dụng khi features.categoryHierarchy bật (ICategoryScope quyết, không đọc cờ ở đây).
+        // Review PR #64 (P2-6): gom theo cha TRƯỚC, rồi mới bỏ dòng ≤ 0; hoàn tiền ở con phải trừ vào cha.
+        if (query.GroupByParent && _categoryScope is not null)
+        {
+            spend = await _categoryScope.RollUpAsync(query.UserId, spend, ct);
+        }
+
+        spend = Positive(spend);
         var total = spend.Sum(s => s.SpentCents);
 
         // Tháng liền trước, cùng định nghĩa: để hiện "tiết kiệm X so với tháng trước".
@@ -52,7 +52,12 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         var prevSpend = query.Type == "income"
             ? await _reportRepository.GetCategoryIncomeAsync(query.UserId, prevFirst, prevLast, ct)
             : await _reportRepository.GetCategorySpendAsync(query.UserId, prevFirst, prevLast, ct);
-        prevSpend = RollUp(prevSpend, parentOf);
+        if (query.GroupByParent && _categoryScope is not null)
+        {
+            prevSpend = await _categoryScope.RollUpAsync(query.UserId, prevSpend, ct);
+        }
+
+        prevSpend = Positive(prevSpend);
         var prevByCategory = prevSpend.ToDictionary(s => s.CategoryId ?? Guid.Empty, s => s.SpentCents);   // Guid.Empty = chưa phân loại
 
         var budgetOf = query.Type == "income" || _budgets is null
@@ -116,23 +121,9 @@ public class GetCategoryBreakdownQueryHandler : IGetCategoryBreakdownQueryHandle
         return result;
     }
 
-    /// <summary>Cộng danh mục con vào nhóm cha (nếu cha có trong <paramref name="categories"/>); không có gì để gộp thì trả nguyên danh sách.</summary>
-    private static List<CategorySpend> RollUp(List<CategorySpend> rows, Dictionary<Guid, Domain.Entities.Category> categories)
-    {
-        if (categories.Count == 0)
-        {
-            return rows;
-        }
-
-        return rows
-            .Select(r => r.CategoryId is { } id && categories.TryGetValue(id, out var c) && c.ParentCategoryId is { } pid && categories.TryGetValue(pid, out var parent)
-                ? r with { CategoryId = parent.Id, CategoryName = parent.Name, CategorySlug = parent.Slug }
-                : r)
-            .GroupBy(r => r.CategoryId)
-            .Select(g => g.First() with { SpentCents = g.Sum(r => r.SpentCents), TransactionCount = g.Sum(r => r.TransactionCount) })
-            .OrderByDescending(r => r.SpentCents)
-            .ToList();
-    }
+    /// <summary>Chỉ danh mục có chi ròng dương (sau khi đã gom theo cha); xếp giảm dần như repository cũ.</summary>
+    private static List<CategorySpend> Positive(List<CategorySpend> rows)
+        => rows.Where(r => r.SpentCents > 0).OrderByDescending(r => r.SpentCents).ToList();
 
     private static int Percent(long spent, long total)
         => total <= 0 ? 0 : (int)(spent * 100 / total);
