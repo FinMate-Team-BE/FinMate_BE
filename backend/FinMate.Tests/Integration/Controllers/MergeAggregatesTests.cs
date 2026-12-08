@@ -144,15 +144,16 @@ public class MergeAggregatesTests : IClassFixture<AuthApiFactory>, IAsyncLifetim
         var older = await _api.Base.SpendAsync(s, 300_000, DateTimeOffset.UtcNow.AddMinutes(-5), s.Food, "Điện máy X");
         var newer = await _api.Base.SpendAsync(s, 300_000, DateTimeOffset.UtcNow.AddMinutes(-3), s.Food, "Điện máy X");
         var userId = await UserIdAsync(s);
-        await _api.Base.WithDbAsync(async db =>
+        // Mỗi giao dịch xếp hàng lượt quét bất thường chạy nền (ForecastAlertService.CheckUserAsync → AnomalyService.ScanAsync), và lượt đó có
+        // thể đánh dấu `newer` trước. Chèn thẳng bằng db.TransactionAnomalies.Add thì vấp uq_transaction_anomalies_transaction (23505): test chập
+        // chờn từ a4099bc2, commit làm request trả về chậm hơn. Thêm qua TryAddAsync như mã thật: có rồi thì thôi, dòng nào cũng là dấu của `newer`.
+        await _api.Base.WithDbAsync(db => new AnomalyRepository(db).TryAddAsync(new TransactionAnomaly
         {
-            db.TransactionAnomalies.Add(new TransactionAnomaly
-            {
-                Id = Guid.NewGuid(), UserId = userId, TransactionId = newer.Id, CategoryId = s.Food, Kind = AnomalyKind.Duplicate,
-                Severity = AnomalySeverity.High, AmountCents = 300_000, TypicalCents = 300_000, RatioPercent = 100, CreatedAt = DateTimeOffset.UtcNow,
-            });
-            return await db.SaveChangesAsync();
-        });
+            Id = Guid.NewGuid(), UserId = userId, TransactionId = newer.Id, CategoryId = s.Food, Kind = AnomalyKind.Duplicate,
+            Severity = AnomalySeverity.High, AmountCents = 300_000, TypicalCents = 300_000, RatioPercent = 100, CreatedAt = DateTimeOffset.UtcNow,
+        }));
+        (await _api.Base.WithDbAsync(db => db.TransactionAnomalies.IgnoreQueryFilters().CountAsync(a => a.TransactionId == newer.Id)))
+            .Should().Be(1, "bản bị gộp phải có đúng một dấu bất thường trước khi gộp");
 
         (await _api.MergeAsync(s, newer.Id, older.Id)).StatusCode.Should().Be(HttpStatusCode.OK);
 
