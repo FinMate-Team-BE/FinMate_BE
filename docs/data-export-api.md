@@ -138,9 +138,9 @@ Hạn mức: mỗi user tối đa **một** yêu cầu `Pending`/`Running` (ch�
 
 | File | Nội dung |
 |---|---|
-| `profile.json` | hồ sơ, vai trò, đăng nhập bằng mật khẩu / Google (true/false), cài đặt cộng đồng |
+| `profile.json` | hồ sơ, vai trò, đăng nhập bằng mật khẩu / Google (true/false) |
 | `notification_settings.json` | công tắc thông báo, ngưỡng T1/T2 |
-| `consents.json` | trạng thái hiện tại từng loại đồng ý + lịch sử từ 2026-11-25 (audit `User.ConsentChanged`, D3) |
+| `consents.json` | trạng thái hiện tại từng loại đồng ý + lịch sử từ 2026-11-25 (audit `User.ConsentChanged`, D3). Dòng `community` là đồng ý cũ của Cộng đồng (tính năng đã gỡ 2026-12-09), giữ làm bằng chứng |
 | `devices.json` | thiết bị nhận push (không token), trạng thái dịch vụ đọc thông báo |
 | `account_requests.json` | yêu cầu xoá tài khoản, các lần tải dữ liệu; Phase 98: `dataRequests` = các yêu cầu dữ liệu cá nhân của mình với đúng các trường như `GET /users/me/data-requests` (`type`, `status`, `receivedAt`, `completeDueAt`, `completedAt`, `outcome`). Dòng `access` của chính lần xuất đang dựng hiện là `open` |
 | `security_log.json` | sự kiện audit trong danh sách cho phép (đăng nhập, mật khẩu, email, đồng ý, xin xoá, xuất dữ liệu), kèm IP, không metadata (D4) |
@@ -157,7 +157,6 @@ Hạn mức: mỗi user tối đa **một** yêu cầu `Pending`/`Running` (ch�
 | `finance_methods.json`, `insights.json`, `forecasts.json` | phản hồi dự báo không có nhãn của nhân viên |
 | `groups.json` | nhóm đang/đã tham gia, vai trò; thành viên khác chỉ `{ role, isYou }`; phần của riêng user: chia hoá đơn (hoá đơn người khác trả chỉ còn ngày, phần của mình, danh mục, D10), thanh toán, nhắc nợ, dòng quỹ, lời mời, đề xuất, hoạt động |
 | `support.json` | ticket của mình, tin nhắn khách và nhân viên (không `InternalNote`, không id nhân viên, ảnh chỉ đếm), các lần cho phép xem dữ liệu, nhật ký nhân viên đã xem |
-| `community.json` | bài, bình luận, lượt thích, báo cáo của mình (ảnh chỉ đếm) |
 | `subscriptions.json` | đơn mua, kỳ sử dụng, số lượt |
 | `agent_memory.json` | bộ nhớ dài hạn của Trợ lý, lấy từ ai-service; không trả lời sau 3 lần thử thì `{ "unavailable": true }` và README ghi rõ (D2) |
 

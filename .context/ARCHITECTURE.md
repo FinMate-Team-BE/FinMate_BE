@@ -480,18 +480,14 @@ Admin gửi link, `MarketDataRefreshJob` đọc mỗi 3 giờ. API, ngưỡng v�
 - **Loại chi phí:** `marketData.costTypes` trong cấu hình hệ thống, nên `market_signals.topic` và `market_events.topic` là chuỗi tự do, không có CHECK. Danh sách AI được phép trả do backend gửi trong từng lần gọi.
 - **Không lưu toàn văn bài báo.**
 
-### 2.11 Cộng đồng (thêm 2026-11-06)
+### 2.11 Cộng đồng (thêm 2026-11-06, gỡ 2026-12-09)
 
-Sau cờ `features.community`. Code ở `FinMate.Application/Community/`, API ở `docs/community-api.md`, kiểm duyệt ở `docs/ops-api.md`.
+Chủ sản phẩm quyết bỏ (2026-12-02). Code, endpoint, cờ `features.community`, nhóm cấu hình `community`, loại đồng ý `community`, quyền `ModerateCommunity`/`MuteCommunityAuthors`, SkiaSharp và sáu bảng `community_*` đã gỡ (migration `20261212000000_RemoveCommunity`; SQL kiểm kê trước deploy ở `docs/ops-runbook.md`, "Gỡ Cộng đồng"). Những gì cố ý còn lại, đừng xoá nhầm:
 
-- **Ẩn danh:** `CommunityAuthorView` là chỗ duy nhất quyết định hiện tên hay không. Không DTO nào có `author_id`, kể cả DTO cho nhân viên. Cấm đăng đi theo id nội dung để người xử lý không biết tác giả.
-- **Tách khỏi tài chính:** `ICommunityRepository` không truy vấn giao dịch hay ngân sách. `SpentHereVerifier` là đường duy nhất đọc giao dịch, qua `ITransactionRepository` lọc theo `userId`, chỉ trả đúng hoặc sai và không lưu mã giao dịch. Giá trong bài do client gửi.
-- **Chủ đề:** `community.topics` trong cấu hình, nên `community_posts.topic` là chuỗi tự do. `requiresPlace` là nhánh duy nhất quyết định bài có quán. Chỉ bài có quán mới có khu vực, để bài về khó khăn không giúp người quen nhận ra tác giả.
-- **Không có cột đếm tính sẵn:** vote, bình luận và điểm quán tính khi đọc, có giới hạn số dòng. Nhờ vậy `UserHardDeleter` không phải tính lại gì; khóa ngoại xóa nội dung theo người dùng. Bài của tài khoản bị khóa hoặc chờ xóa bị ẩn nhờ join với `users`, nên khôi phục tài khoản là bài trở lại.
-- **Ảnh:** `SkiaCommunityImageProcessor` kiểm tra chữ ký tệp và kích thước trong header rồi mới giải mã, vẽ lại thành JPEG sau khi áp chiều xoay. Bản gốc không được lưu. Cùng lúc tối đa 2 lượt xử lý. Lưu `bytea` trong bảng riêng; đường danh sách không đọc cột dữ liệu. Ảnh bị xóa hoặc từ chối mất dữ liệu nhưng giữ dòng để giới hạn theo ngày vẫn đếm được.
-- **Bộ lọc nội dung:** `CommunityContentPolicy`. Từ cấm so giữ dấu qua `MarketKeywords.MatchesNews`, vì bỏ dấu thì "các" trùng với từ tục. Danh sách không được chứa từ đơn như "vay", vì chủ đề khó khăn cần nói được về nợ.
-- **Báo cáo:** `self_harm` không tính vào việc tự ẩn. Hệ thống chưa có cách liên hệ tác giả ẩn danh, xem `docs/ops-runbook.md`.
-- **Lời hỏi chia sẻ:** app gọi sau khi lưu giao dịch, nên không sửa handler giao dịch nào. Khóa Redis băm tên quán. `/app-config` ẩn nhóm cấu hình này vì là API ẩn danh và có danh sách từ cấm.
+- `users.community_consent_version`/`community_consent_at` và `User.CommunityConsentVersion`/`CommunityConsentAt`: bằng chứng đồng ý, chỉ đọc, không còn đường ghi; vẫn xuất trong `consents.json`.
+- Bit 14–15 của `OpsCapability`: đã dùng, **không dùng lại** (test `OpsPermissionsTests.TheRetiredCommunityBits_AreNeverReused`), vì bit 14–15 còn trong `role_permissions` tới lần lưu quyền có thay đổi đầu tiên của vai trò đó (sau đó tự mất, vô hại).
+- `OpsNotificationType.CommunityReport`/`CommunityImagePending`: đã ngừng, không tạo mới; giữ để dòng cũ, CHECK và `disabledTypes` của cấu hình cũ vẫn hợp lệ.
+- Nhãn `Ops.Community.*` trong `AuditEventLabels` (hằng trong `AuditEvents` đã xoá) để nhật ký cũ vẫn đọc được.
 
 ### 2.12 Gói đăng ký (thêm 2026-11-07)
 
@@ -526,7 +522,7 @@ Server biết khi nào `NotificationListenerService` trên máy đã ngừng, đ
 Điều khoản và Chính sách quyền riêng tư chuyển từ hằng số viết cứng sang dữ liệu đọc từ DB. Thiết kế: `docs/superpowers/specs/2026-11-13-legal-documents-design.md`. API: `docs/ops-api.md`.
 
 - **Bảng** `legal_versions`: một dòng = một phiên bản chứa **cả hai** văn bản (`terms_sections`, `privacy_sections` jsonb); `version` null khi còn nháp, gán `max + 1` lúc xuất bản; tối đa một dòng `draft`; dòng `published` không bao giờ sửa.
-- `ConsentVersions.Terms` (hằng số) đã bị xóa; `ILegalVersionProvider` đọc `max(version)` của dòng `published` mỗi lần gọi, **không cache**, để xuất bản có hiệu lực ngay trên mọi instance. `ConsentVersions.Ai/Training/SurveyAi/Community` vẫn là hằng, không đổi.
+- `ConsentVersions.Terms` (hằng số) đã bị xóa; `ILegalVersionProvider` đọc `max(version)` của dòng `published` mỗi lần gọi, **không cache**, để xuất bản có hiệu lực ngay trên mọi instance. `ConsentVersions.Ai/Training/SurveyAi` vẫn là hằng, không đổi (`Community` đã bỏ cùng Cộng đồng, 2026-12-09).
 - **API:** `GET legal/terms`, `GET legal/privacy` ẩn danh (bản mới nhất); `GET/PUT ops/legal/draft` + `GET ops/legal/versions` cần quyền mới `ManageLegalDocuments` (Manager trở lên); `POST admin/legal/draft/publish` chỉ Admin (`ManageSystem`).
 - Xuất bản luôn tạo phiên bản mới và đưa `termsAccepted = false` cho **mọi người dùng** cùng lúc; `GetUserProfileQueryHandler` so lại `TermsVersion` đã cache (15 phút) với phiên bản hiện hành mỗi lần đọc, thiếu bước này thì xuất bản không có hiệu lực ngay. Xuất bản **không** đụng tới đồng ý AI (phiên bản riêng).
 - `PUT draft` dùng `baseUpdatedAt` chặn ghi đè giữa hai người soạn cùng lúc (409 nếu lệch); `publish` từ chối khi không có nháp hoặc nháp giống hệt bản hiện hành.

@@ -451,20 +451,9 @@ Chi tiết ở `docs/market-data-api.md`.
 | FR-MKT-06 | Cảnh báo theo ngân sách | Should | Nhận diện khoản chi từ nội dung giao dịch, ở mọi danh mục. Bỏ qua người đã ngừng chi hoặc chi không đáng kể. Xét ngân sách của danh mục chứa khoản đó, không có thì ngân sách tổng. Mẫu câu cố định. Tắt mặc định bằng `features.marketAlerts` |
 | FR-MKT-07 | Loại chi phí bằng cấu hình | Should | Thêm loại không cần sửa code. AI chỉ được trả chủ đề trong danh sách |
 
-### 6.10 Cộng đồng **[Mới so với đặc tả Core Flows]**
+### 6.10 Cộng đồng **[Đã gỡ 2026-12-09]**
 
-Sau cờ `features.community`, mặc định tắt. API ở `docs/community-api.md`.
-
-| ID | Yêu cầu | Ưu tiên | Tiêu chí |
-|---|---|---|---|
-| FR-COM-01 | Đăng bài theo chủ đề | Must | `places`, `experience`, `difficulty`, `question`, thêm được bằng cấu hình. Chỉ `places` gắn quán và khu vực |
-| FR-COM-02 | Ẩn danh mặc định | Must | Bài và bình luận ẩn danh trừ khi người dùng chọn khác. Không response nào có id tác giả; nhân viên cũng không thấy tác giả ẩn danh |
-| FR-COM-03 | Quán theo khu vực | Should | Người dùng tự chọn tỉnh, thành và khu vực. Xếp hạng ưu tiên người đã chi thật. Chưa dùng GPS |
-| FR-COM-04 | Vote, bình luận | Should | Mỗi người một vote; bình luận phẳng, chưa có push |
-| FR-COM-05 | Ảnh | Should | Vẽ lại thành JPEG để bỏ EXIF, nhân viên duyệt trước khi hiện công khai |
-| FR-COM-06 | Bộ lọc và báo cáo | Must | Chặn đường dẫn, liên hệ, số dài, từ cấm. 3 người báo cáo thì tự ẩn, trừ `self_harm` xếp đầu hàng đợi và không ẩn |
-| FR-COM-07 | Hỏi chia sẻ sau giao dịch | Could | App gọi sau khi lưu, chỉ với chi tiêu ăn uống, có giới hạn tần suất. Không đăng tự động |
-| FR-COM-08 | Đồng ý riêng | Must | Đồng ý khi đăng lần đầu, không tăng phiên bản Điều khoản |
+Chủ sản phẩm quyết bỏ (2026-12-02). Code, endpoint `/community/*` và `/ops/community/*`, cờ `features.community`, loại đồng ý `community` và sáu bảng đã gỡ (migration `RemoveCommunity`). FR-COM-01…08 không còn áp dụng. Còn giữ: đồng ý Cộng đồng đã cho trước đó (`users.community_consent_version`/`_at`, chỉ đọc, có trong gói dữ liệu cá nhân) làm bằng chứng. Lịch sử: `.context/TASKS.md` Phase 75 và Phase 112.
 
 ### 6.11 Sức khoẻ dịch vụ đọc thông báo và độ phủ dữ liệu **[Ngoài đặc tả]**
 
@@ -802,7 +791,7 @@ Kiểm trên code ngày 2026-11-02.
 | FR-RPT-05 | Một phần | 1 loại insight (`VsLastMonth`) | Cuối tuần / ngày thường, tỉ trọng nhóm con | Trung bình |
 | FR-CONS-06 | Một phần | Đồng ý khảo sát-AI không còn tác dụng | Comment đã sửa (2026-11-12); gỡ hay khôi phục chờ §13.4 | Nhỏ |
 | FR-FUND (Phase 85) | Giới hạn | Tiền góp quỹ chuyển vào tài khoản của người giữ quỹ đi qua thông báo ngân hàng thành **thu nhập** của người đó | Ghép thông báo đó với dòng góp quỹ (phase sau); hiện người giữ quỹ có thể tự chuyển nó thành chuyển ví hoặc xoá | Trung bình |
-| FR-GRP-09, 14 | Đã sửa (2026-11-15) | Giao dịch chia sẻ đã xoá hoặc đã gộp vẫn vào báo cáo tháng và danh sách của nhóm (`IgnoreQueryFilters` tắt cả bộ lọc xoá mềm) | Đã lọc tường minh; cùng mẫu còn ở Community, Support, `GroupRepository` — nên rà | Nhỏ |
+| FR-GRP-09, 14 | Đã sửa (2026-11-15) | Giao dịch chia sẻ đã xoá hoặc đã gộp vẫn vào báo cáo tháng và danh sách của nhóm (`IgnoreQueryFilters` tắt cả bộ lọc xoá mềm) | Đã lọc tường minh; cùng mẫu còn ở Community (đã gỡ 2026-12-09), Support, `GroupRepository` — nên rà | Nhỏ |
 | Phase 84, `ListenerHealthScenarioTests` | Lỗi sẵn có | Test kịch bản D đỏ khi chạy sau 00:00 giờ VN (48% thay vì 50%) | Cửa sổ 30 ngày tính lệch một ngày quanh nửa đêm VN; sửa phép lấy ngày hoặc cố định đồng hồ trong test | Nhỏ |
 
 **Đã đóng so với bản 2026-09-24:** ngưỡng T1/T2 theo user (FR-BUD-03, 06 — nay ba tầng), đề xuất chuyển khoản từ câu tự nhiên (FR-TXN-24, qua `/transactions/chat`), giao diện quản trị cấu hình AI (FR-ADM-11, 12).

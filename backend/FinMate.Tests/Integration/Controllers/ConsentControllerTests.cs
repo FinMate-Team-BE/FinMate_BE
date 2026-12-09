@@ -177,4 +177,23 @@ public class ConsentControllerTests : IClassFixture<AuthApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    /// <summary>
+    /// Phase 112: Cộng đồng đã gỡ, loại đồng ý <c>community</c> không còn. Cả cấp lẫn rút đều trả 400 <c>VALIDATION_ERROR</c> (chủ ý): dữ liệu đã xoá,
+    /// hai cột đồng ý chỉ còn là bằng chứng lịch sử, không còn xử lý nào để rút.
+    /// </summary>
+    [Fact]
+    public async Task TheRemovedCommunityKind_IsRejectedAsInvalid_OnAcceptAndOnWithdraw()
+    {
+        var token = await RegisterAndLoginAsync();
+
+        var accept = await SendAsync(token, HttpMethod.Post, "/api/v1/users/me/consents", new { kind = "community", version = 1 });
+        var withdraw = await SendAsync(token, HttpMethod.Delete, "/api/v1/users/me/consents/community");
+
+        foreach (var response in new[] { accept, withdraw })
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions))!.Error.Code.Should().Be("VALIDATION_ERROR");
+        }
+    }
 }

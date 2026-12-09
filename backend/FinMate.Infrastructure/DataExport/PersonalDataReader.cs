@@ -48,7 +48,7 @@ public sealed partial class PersonalDataReader(FinMateDbContext db) : IPersonalD
         sections.AddRange(await MoneySectionsAsync(userId, ct));
         sections.AddRange(await PlanningSectionsAsync(userId, ct));
         sections.Add(await GroupsAsync(userId, ct));
-        sections.AddRange(await SupportAndCommunityAsync(userId, ct));
+        sections.AddRange(await SupportAndSubscriptionsAsync(userId, ct));
         return sections;
     }
 
@@ -64,11 +64,6 @@ public sealed partial class PersonalDataReader(FinMateDbContext db) : IPersonalD
             quietHoursStartMinute = user.QuietHoursStartMinute, quietHoursEndMinute = user.QuietHoursEndMinute, incomeProfileOverride = user.IncomeProfileOverride,
             emailVerifiedAt = user.EmailVerifiedAt, onboardingStatus = user.OnboardingStatus, onboardingCompletedAt = user.OnboardingCompletedAt,
             isLocked = user.IsLocked, createdAt = user.CreatedAt, updatedAt = user.UpdatedAt, deletedAt = user.DeletedAt,
-            community = new
-            {
-                provinceCode = user.CommunityProvinceCode, areaCode = user.CommunityAreaCode, promptsEnabled = user.CommunityPromptsEnabled,
-                mutedUntil = user.CommunityMutedUntil,
-            },
         };
         var prefs = user.NotificationPrefs;
         var notificationSettings = new
@@ -103,6 +98,7 @@ public sealed partial class PersonalDataReader(FinMateDbContext db) : IPersonalD
                 new { type = "ai", version = user.AiConsentVersion, at = user.AiConsentAt },
                 new { type = "training", version = user.TrainingConsentVersion, at = user.TrainingConsentAt },
                 new { type = "survey_ai", version = user.SurveyAiConsentVersion, at = user.SurveyAiConsentAt },
+                // Cộng đồng đã gỡ (2026-12-09); đồng ý cũ vẫn xuất làm bằng chứng.
                 new { type = "community", version = user.CommunityConsentVersion, at = user.CommunityConsentAt },
             },
             history = history.Select(h => new { change = ParseJson(h.Metadata), at = h.CreatedAt }).ToList(),

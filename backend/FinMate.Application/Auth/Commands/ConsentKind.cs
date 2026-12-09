@@ -13,6 +13,5 @@ public enum ConsentKind
     /// <summary>Gửi signals suy ra từ khảo sát đầu vào cho AI bên thứ ba để gợi ý cách quản lý tài chính. Tách khỏi <see cref="Ai"/> (tên món trên hóa đơn).</summary>
     SurveyAi,
 
-    /// <summary>Đăng nội dung công khai lên cộng đồng. Rút lại thì không đăng thêm được; bài đã đăng do người dùng tự xóa.</summary>
-    Community,
+    // Community (đăng bài Cộng đồng) đã bỏ cùng tính năng (2026-12-09): không nhận đồng ý mới. Dòng cũ còn ở users.community_consent_* và audit.
 }

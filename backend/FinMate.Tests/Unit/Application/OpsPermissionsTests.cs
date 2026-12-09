@@ -86,4 +86,18 @@ public class OpsPermissionsTests
         ((long)OpsCapability.HandleDataRequests).Should().Be(8_388_608);
         ((long)OpsCapability.ViewDataRequestCompliance).Should().Be(16_777_216);
     }
+
+    /// <summary>
+    /// Bit 14 (ModerateCommunity) và 15 (MuteCommunityAuthors) thuộc Cộng đồng đã gỡ (2026-12-09). Bit 14–15 còn trong role_permissions tới lần lưu
+    /// quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất (vô hại). Không dùng lại hai bit này: một quyền mới dùng lại chúng sẽ âm thầm được cấp cho vai trò
+    /// chưa lưu lại quyền.
+    /// </summary>
+    [Theory]
+    [InlineData(1L << 14)]
+    [InlineData(1L << 15)]
+    public void TheRetiredCommunityBits_AreNeverReused(long retired)
+    {
+        Enum.GetValues<OpsCapability>().Select(c => (long)c).Should().NotContain(retired);
+        ((long)RolePermissionRules.All & retired).Should().Be(0);
+    }
 }

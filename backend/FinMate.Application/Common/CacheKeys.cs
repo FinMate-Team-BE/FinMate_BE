@@ -26,12 +26,4 @@ public static class CacheKeys
 
     /// <summary>Phase 92 (S3): đã xếp hàng một lượt tracker khoản định kỳ cho user, chưa chạy.</summary>
     public static string RecurringTrackingQueued(Guid userId) => $"user:{userId}:recurring_tracking_queued";
-
-    /// <summary>Đã hỏi chia sẻ lên cộng đồng trong ngày.</summary>
-    public static string CommunityPromptDay(Guid userId, DateOnly date) => $"user:{userId}:community_prompt:{date:yyyy-MM-dd}";
-
-    public static readonly TimeSpan CommunityPromptDayTtl = TimeSpan.FromHours(25);
-
-    /// <summary>Đã hỏi về quán này. <paramref name="placeHash"/> là giá trị băm, để khóa không cho thấy người dùng đã chi ở đâu.</summary>
-    public static string CommunityPromptPlace(Guid userId, string placeHash) => $"user:{userId}:community_prompt_place:{placeHash}";
 }

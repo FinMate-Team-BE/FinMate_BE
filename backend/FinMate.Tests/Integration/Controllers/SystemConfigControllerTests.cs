@@ -6,8 +6,11 @@ using System.Text.Json;
 using FinMate.API.Controllers;
 using FinMate.API.Middleware;
 using FinMate.Application.Common;
+using FinMate.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -22,10 +25,12 @@ public class SystemConfigControllerTests : IClassFixture<AuthApiFactory>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private const string Admin = "/api/v1/admin/system-config";
 
+    private readonly AuthApiFactory _factory;
     private readonly HttpClient _client;
 
     public SystemConfigControllerTests(AuthApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -176,6 +181,52 @@ public class SystemConfigControllerTests : IClassFixture<AuthApiFactory>
         var items = versions.GetProperty("items").EnumerateArray().ToList();
         items.Select(i => i.GetProperty("version").GetInt32()).Should().Equal(start + 3, start + 2, start + 1);
         items.Select(i => i.GetProperty("status").GetString()).Should().Equal("active", "archived", "archived");  // đúng MỘT bản đang chạy
+    }
+
+    /// <summary>
+    /// Phase 112: phiên bản cũ lưu từ khi còn Cộng đồng (<c>features.community</c>, nhóm <c>community</c>, hai loại chuông Cộng đồng trong
+    /// <c>disabledTypes</c>) vẫn đọc được và vẫn hoàn tác về được. Khoá thừa bị bỏ qua; hai loại chuông còn trong enum (đã ngừng) nên vẫn hợp lệ.
+    /// </summary>
+    [Fact]
+    public async Task AnOldVersionWithCommunitySettings_CanStillBeReadAndRolledBackTo()
+    {
+        var admin = await AdminTokenAsync();
+        var start = await ActiveVersionAsync(admin);
+        (await SaveAsync(admin, start, """{"theme":{"primaryColor":"#333333"}}""", "ban co cong dong")).StatusCode.Should().Be(HttpStatusCode.OK);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            var old = start + 1;
+            await db.Database.ExecuteSqlInterpolatedAsync($$$"""
+                UPDATE system_config_versions
+                SET content = jsonb_set(jsonb_set(content, '{features,community}', 'true'), '{opsNotifications,disabledTypes}',
+                                        '["community_report","community_image_pending"]')
+                              || '{"community":{"enabled":true,"maxPostsPerDay":5,"promptPerPlaceCooldownDays":30}}'::jsonb
+                WHERE name = 'app' AND version = {{{old}}}
+                """);
+        }
+
+        (await SaveAsync(admin, start + 1, """{"theme":{"primaryColor":"#444444"}}""", "ban moi")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        try
+        {
+            var read = await _client.SendAsync(Request(HttpMethod.Get, $"{Admin}/versions/{start + 1}", admin));
+            read.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await DataOf(read)).GetProperty("content").GetProperty("opsNotifications").GetProperty("disabledTypes").EnumerateArray()
+                .Select(t => t.GetString()).Should().Equal("community_report", "community_image_pending");
+
+            var rollback = await _client.SendAsync(Request(HttpMethod.Post, $"{Admin}/rollback/{start + 1}", admin, $$"""{"expectedVersion":{{start + 2}},"note":"quay ve ban cu"}"""));
+
+            rollback.StatusCode.Should().Be(HttpStatusCode.OK);
+            var view = await DataOf(rollback);
+            view.GetProperty("version").GetInt32().Should().Be(start + 3);
+            view.GetProperty("content").GetProperty("theme").GetProperty("primaryColor").GetString().Should().Be("#333333");
+            view.GetProperty("content").TryGetProperty("community", out _).Should().BeFalse();
+        }
+        finally
+        {
+            await SaveAsync(admin, await ActiveVersionAsync(admin), """{}""", "tra ve mac dinh");
+        }
     }
 
     [Fact]
