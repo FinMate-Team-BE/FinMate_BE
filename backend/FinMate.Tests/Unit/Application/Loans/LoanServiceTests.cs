@@ -140,6 +140,16 @@ public class LoanServiceTests
     }
 
     [Fact]
+    public void Interest_FullYearOfSmallPrincipal_IsNotLostToRounding()
+    {
+        var start = new DateOnly(2026, 1, 1);
+        var loan = new Loan { PrincipalCents = 100, InterestRatePercentYear = 1, StartDate = start };
+
+        // 100 × 1% × 365/365 = đúng 1; chia 365 trước từng làm ra 0,999… rồi Floor về 0.
+        LoanInterest.Accrued(loan, start.AddDays(365)).Should().Be(1);
+    }
+
+    [Fact]
     public void Interest_SimpleDaily_OnOutstandingPrincipal_ReducedByRepayments()
     {
         var start = new DateOnly(2026, 1, 1);

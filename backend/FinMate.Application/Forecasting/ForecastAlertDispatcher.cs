@@ -26,7 +26,8 @@ public sealed record ForecastAlertRequest(
     string Body,
     IReadOnlyDictionary<string, string> Data,
     bool HonorQuietHours = false,
-    DateTimeOffset? NotBefore = null);
+    DateTimeOffset? NotBefore = null,
+    bool HoldUntilMorning = false);
 
 public interface IForecastAlertDispatcher
 {
@@ -165,12 +166,20 @@ public class ForecastAlertDispatcher : IForecastAlertDispatcher
     private static DateTimeOffset ScheduleFor(ForecastAlertRequest request, User user, Admin.SystemConfig.ForecastSettings settings, DateTimeOffset now)
     {
         var at = request.NotBefore is { } notBefore && notBefore > now ? notBefore : now;
+        var quiet = QuietHoursOf(user, settings);
+
+        // Cảnh báo do job đêm tạo ra chờ tới lúc giờ yên lặng của người dùng kết thúc (mặc định lấy từ cấu hình hệ thống).
+        // Không có khoảng yên lặng (giờ bắt đầu = giờ kết thúc) thì không có "buổi sáng" để chờ, gửi ngay.
+        if (request.HoldUntilMorning && quiet.StartMinute != quiet.EndMinute)
+        {
+            at = quiet.EndAfter(at);
+        }
+
         if (!request.HonorQuietHours)
         {
             return at;
         }
 
-        var quiet = QuietHoursOf(user, settings);
         return quiet.Contains(at) ? quiet.EndAfter(at) : at;
     }
 
@@ -217,13 +226,4 @@ public static class ForecastAlertKinds
         ForecastAlertKind.LoanDue => "loan_due",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
     };
-
-    /// <summary>08:00 giờ VN kế tiếp tính từ <paramref name="now"/> (hoặc hôm nay nếu chưa tới): cảnh báo do job đêm tạo ra chờ tới sáng mới gửi.</summary>
-    public static DateTimeOffset NextMorning(DateTimeOffset now)
-    {
-        const int morningHour = 8;
-        var local = VietnamTime.ToLocal(now);
-        var today = new DateTimeOffset(local.Date, VietnamTime.Offset).AddHours(morningHour);
-        return today > local ? today : today.AddDays(1);
-    }
 }

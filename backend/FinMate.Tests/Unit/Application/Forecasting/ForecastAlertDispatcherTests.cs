@@ -152,12 +152,28 @@ public class ForecastAlertDispatcherTests
     }
 
     [Fact]
-    public void NextMorning_IsTodayBeforeEight_AndTomorrowAfter()
+    public async Task HoldUntilMorning_WaitsUntilTheEndOfTheSystemQuietHours()
     {
-        var early = new DateTimeOffset(Today.ToDateTime(new TimeOnly(1, 30)), VietnamTime.Offset);
-        var late = new DateTimeOffset(Today.ToDateTime(new TimeOnly(9, 0)), VietnamTime.Offset);
+        _now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(15, 0)), VietnamTime.Offset);
 
-        ForecastAlertKinds.NextMorning(early).Should().Be(new DateTimeOffset(Today.ToDateTime(new TimeOnly(8, 0)), VietnamTime.Offset));
-        ForecastAlertKinds.NextMorning(late).Should().Be(new DateTimeOffset(Today.AddDays(1).ToDateTime(new TimeOnly(8, 0)), VietnamTime.Offset));
+        var alert = await Dispatcher().RaiseAsync(HeldRequest());
+
+        alert!.Status.Should().Be(ForecastAlertStatus.Pending);
+        alert.ScheduledFor.Should().Be(new DateTimeOffset(Today.AddDays(1).ToDateTime(new TimeOnly(7, 0)), VietnamTime.Offset));
     }
+
+    [Fact]
+    public async Task HoldUntilMorning_FollowsTheUsersOwnQuietHoursEnd()
+    {
+        _now = new DateTimeOffset(Today.ToDateTime(new TimeOnly(1, 30)), VietnamTime.Offset);
+        _user.QuietHoursStartMinute = 23 * 60;
+        _user.QuietHoursEndMinute = 6 * 60;
+
+        var alert = await Dispatcher().RaiseAsync(HeldRequest());
+
+        alert!.ScheduledFor.Should().Be(new DateTimeOffset(Today.ToDateTime(new TimeOnly(6, 0)), VietnamTime.Offset));
+    }
+
+    private ForecastAlertRequest HeldRequest()
+        => new(_userId, ForecastAlertKind.PriceChange, "key-1", "Tiêu đề", "Nội dung", new Dictionary<string, string>(), HoldUntilMorning: true);
 }
