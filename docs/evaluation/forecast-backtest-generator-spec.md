@@ -1,13 +1,14 @@
 # Đặc tả bộ sinh dữ liệu tổng hợp cho backtest dự báo
 
-> **Phiên bản 1.2** (2026-11-27). Hằng `GeneratorSpec.Version` trong `backend/FinMate.Backtest` phải bằng số này, và báo cáo in số này.
-> Kế hoạch: `docs/superpowers/plans/2026-11-27-forecast-backtest.md` (Phase 96, D2–D5, D15, D17, S2).
+> **Phiên bản 2.0** (2026-12-09). Hằng `GeneratorSpec.Version` trong `backend/FinMate.Backtest` phải bằng số này, và báo cáo in số này.
+> Kế hoạch v1: `docs/superpowers/plans/2026-11-27-forecast-backtest.md` (Phase 96, D2–D5, D15, D17, S2).
+> **v2.0 (Phase 113):** thêm mọi thứ cần để backtest `mean_dow_income_sumband_survey_v6` so với `mean_dow_income_sumband_v3`: kịch bản K10–K14 (§6), khảo sát (§10), liên kết trả (§11), các lượt chạy (§12), tiêu chí so sánh (§13), tập dữ liệu (§14), chỗ có thể thiên vị v6 và cách chặn (§15). Mọi lựa chọn trong v2.0 do chủ sản phẩm chốt ngày 2026-12-09, **trước** khi có số đo nào của v6.
 > Tài liệu này được commit **trước** mọi dòng code của bộ sinh và runner. Code làm theo tài liệu, không làm ngược lại.
 
 ## 0. Luật sửa đặc tả
 
 - Chỉ sửa khi có **lỗi thật**: bộ sinh làm khác đặc tả, hoặc đặc tả tạo ra dữ liệu mà production không thể có (ví dụ một loại giao dịch không tồn tại).
-- Mỗi lần sửa phải: tăng phiên bản (1.1, 1.2…), ghi lý do vào mục 10 "Lịch sử phiên bản", và cập nhật hằng `GeneratorSpec.Version`.
+- Mỗi lần sửa phải: tăng phiên bản (1.1, 1.2…), ghi lý do vào mục 16 "Lịch sử phiên bản", và cập nhật hằng `GeneratorSpec.Version`.
 - **Không sửa vì số đo xấu.** Không chỉnh phân phối, tham số hay kịch bản sau khi đã thấy kết quả để mô hình trông tốt hơn.
 - Các con số "chọn trước" (ngưỡng, hệ số, cửa sổ baseline) ghi ở đây và không được chọn lại theo kết quả.
 
@@ -73,6 +74,7 @@ Tết 2025 rơi vào giai đoạn khởi động; nó nằm ngoài cửa sổ l�
 | Góp quỹ nhóm | `Transfer`, không ví đối ứng, có `group_fund_entry_id`, hướng ra | Không | Có |
 
 - Mọi giao dịch là `Confirmed`. Không giao dịch nào `ExcludeFromForecast` (không có người dùng đánh dấu). Không có cặp đảo (`reversal`) hay liên kết trùng: ghi vào hạn chế.
+- **Liên kết trả** (`recurring_item_payments`, v2.0): chỉ có ở K12 (§11). Mọi kịch bản khác không có dòng liên kết nào, đúng như v1.2.
 - **Tên nơi chi:** mỗi nơi có một tên chuẩn; khi sinh, có 20% xác suất viết khác kiểu, chỉ đổi hoa/thường, thêm khoảng trắng hoặc bỏ dấu. Ba kiểu đó cho cùng `CounterpartyKey`, nên không có biến thể kiểu "EVN HCMC 0123" (ghi vào hạn chế).
 
 ## 5. Hồ sơ (năm hồ sơ × 20 hạt giống = 100 người gốc)
@@ -190,6 +192,43 @@ Ký hiệu: `U[a,b]` là phân phối đều (số tiền làm tròn 100.000đ t
 | K7 | 2 | Ba giao dịch trùng: chọn ba khoản chi linh hoạt ≥ 200.000đ, thêm bản sao cùng ví, số tiền, nơi chi, sau `{1,…,8}` phút. Đáp án: bất thường `duplicate`. | ngày của bản sao |
 | K8 | 2 | Đổi thói quen: từ ngày rút trong 2025-09 → 2026-04, chi linh hoạt nhân `0,7` hoặc `1,3` (dấu rút đều) vĩnh viễn. | ngày đổi |
 | K9 | 2 | Định kỳ mô hình không hỗ trợ: thêm khoản 2 tuần `Phi gui xe thang` `U[300k; 800k]` và khoản hằng quý `Bao hiem` `U[1tr; 3tr]`, cả hai từ 2025-01. Đáp án: chu kỳ `biweekly` / `quarterly`. | các ngày trả |
+| K10 | v2.0 | Người mới theo tuổi dữ liệu (§6.1). | mọi mốc được chấm |
+| K11 | v2.0 | Một khoản cố định không ghi người nhận (§6.2). | mọi mốc |
+| K12 | v2.0 | K11 + liên kết trả (§6.3, §11). | mọi mốc |
+| K13 | v2.0 | K11 + khoản đó tăng **+25%** từ tháng M (§6.4). | ngày trả đầu tiên với giá mới |
+| K14 | v2.0 | Khoản không ghi người nhận ở danh mục mà chi linh hoạt cũng dùng, kèm lần mua trùng số tiền (§6.5). Đây là ca **v6 có thể thua**. | mọi mốc |
+
+K10–K14 là lớp phủ lên K0 của cùng người gốc như mọi kịch bản khác: ngoài phần được cài, mọi giao dịch giống K0 từng đồng. Mỗi kịch bản mới rút từ luồng riêng của nó, nên dữ liệu K0–K9 với cùng hạt không đổi một byte.
+
+### 6.1 K10 — người mới theo tuổi dữ liệu
+
+- Mỗi người gốc có **12 thế giới**, j = 0…11. Thế giới j có ngày bắt đầu B_j rút đều trong tháng dương lịch thứ j của năm đánh giá (j = 0 là 2025-07, j = 11 là 2026-06), từ luồng `scenario.K10.{j}`.
+- Cắt như K6: bỏ mọi giao dịch trước B_j; số dư mở đầu từng ví = số dư của thế giới đầy đủ ngay trước B_j; khoản vay mở trước B_j bị bỏ khỏi sổ.
+- Ngân sách như §5.4 (60% người gốc có, đặt từ ngày bắt đầu). Không đổi tỉ lệ này cho người mới.
+- **Mốc được chấm:** B_j + a với tuổi dữ liệu **a ∈ {0, 7, 14, 21, 30, 35, 60}** ngày, chỉ những mốc ≤ 2026-06-30 (như K6, để có số thực tế cho tầm 30). Thế giới bắt đầu cuối năm đánh giá vì vậy thiếu các tuổi lớn; báo cáo in số mốc của từng ô.
+- Tuổi 0: đồng hồ ở 00:00 ngày B_j, mô hình chưa thấy giao dịch nào, chỉ có số dư mở đầu, khoản định kỳ (chế độ đáp án), ngân sách (nếu có) và câu trả lời khảo sát.
+- Bootstrap theo **người gốc**: 12 thế giới của một người là một người.
+
+### 6.2 K11 — khoản cố định không ghi người nhận
+
+- Mỗi người gốc có đúng một khoản như vậy, theo hồ sơ: `stable_worker` → `Tiền nhà`; `freelancer` → `Tiền nhà`; `student` → `Phòng trọ`; `family` → `Trả góp nhà`; `small_trader` → `Thuê sạp`.
+- Giao dịch trả của khoản đó: **merchant null**, cùng danh mục, đúng số tiền danh nghĩa của kỳ. Mọi lần rút ngẫu nhiên của khoản (kể cả lần rút kiểu viết của tên) vẫn diễn ra như K0, rồi tên bị bỏ, nên ngày, giờ và số tiền giống K0 từng đồng.
+- Khoản đáp án (§8) của khoản đó có `CounterpartyKey = null`, vẫn có danh mục.
+
+### 6.3 K12 — liên kết trả
+
+- K11 + các dòng liên kết trả theo §11. Không cài gì khác.
+
+### 6.4 K13 — khoản không ghi người nhận đổi giá
+
+- K11 + khoản không ghi người nhận tăng **+25%** từ tháng M, M rút đều trong 2025-08 → 2026-04 từ luồng `scenario.K13` (như K4).
+- Khoản đáp án của khoản không ghi người nhận **giữ số tiền người dùng khai lúc đầu** (§8), vì production không tự cập nhật khoản không có người nhận (`RecurringTracker` bỏ qua khoản `CounterpartyKey = null`).
+
+### 6.5 K14 — khoản không ghi người nhận trùng danh mục chi linh hoạt
+
+- Thêm khoản `Gửi xe tháng`: chi ra, danh mục `transport` (mọi hồ sơ đều có chi linh hoạt `transport`), ví ngân hàng, hằng tháng, số tiền cố định `U[100k; 300k]` làm tròn 10.000đ, ngày gốc `U{1, …, 28}`, lệch ngày trả như hóa đơn (§5.2), **không ghi người nhận** (merchant null), từ 2025-01. Hai lần rút đầu của luồng `scenario.K14` theo đúng thứ tự: số tiền, ngày gốc.
+- **Lần mua trùng:** mỗi tháng, luồng `scenario.K14.collide.{yyyy-MM}` rút theo thứ tự: có mua trùng không (xác suất **30%**); ngày mua = ngày đến hạn của tháng + `U{−14, …, +7}` (đúng cửa sổ trả hằng tháng của production với `overdueGraceDays` mặc định 7: 14 ngày trước tới 7 ngày sau); phút trong ngày `U[07:00; 22:00]`. Lần mua là một `Debit` chi linh hoạt (nhãn `flexible`), danh mục `transport`, nơi chi `Gửi xe`, ví ngân hàng, **đúng số tiền** của khoản.
+- Rủi ro được đo: BR-SAFE-26 luật 3 có thể nhận lần mua trùng là lần trả của kỳ chưa trả, nên v6 không chiếu khoản đó nữa.
 
 ## 7. Đáp án ghi lại
 
@@ -198,6 +237,7 @@ Với mỗi người × kịch bản, bộ sinh ghi các đáp án sau:
 - Danh sách khoản định kỳ thật: tên chuẩn, `CounterpartyKey`, chiều, chu kỳ, ngày gốc, số tiền danh nghĩa từng kỳ, ngày bắt đầu/kết thúc, kỳ bị bỏ, lần đổi giá, cờ "số tiền dao động".
 - Với mỗi giao dịch: nhãn `flexible` / `recurring:{khoản}` / `recurring_volatile:{khoản}` (khoản có cờ "số tiền dao động") / `income_irregular` / `transfer` / `loan` / `refund` / `fund` / `scenario:{Kx}`, và cờ `injected_anomaly` (K1, K7).
 - Ngày sự kiện của kịch bản, ngưỡng số dư thấp, ngân sách.
+- v2.0: cờ "không ghi người nhận" của từng khoản định kỳ thật; các dòng liên kết trả (K12, §11); chi thật mỗi tháng T và số ngẫu nhiên Z của khảo sát (§10).
 
 **Chi linh hoạt thực tế** dùng để chấm = tổng `Debit` không có nhãn `recurring:*`, `loan`, `transfer`, `fund`, đã trừ hoàn tiền bằng `RefundNetting.ForHabits` trên cửa sổ. Nói cách khác, mọi khoản chi mà mô hình phải đoán bằng thói quen đều tính là linh hoạt: chi hằng ngày, K1, học phí sinh viên, và chi `recurring_volatile:*` như nhập hàng của tiểu thương (khoản dao động, không có trong chế độ đáp án nên mô hình học nó qua thói quen). Khoản thu dự án và bán hàng có nhãn `income_irregular`.
 
@@ -210,6 +250,7 @@ Với mỗi người × kịch bản, bộ sinh ghi các đáp án sau:
   - `AmountCents`: số tiền của lần thanh toán gần nhất trước mốc; chưa có thì số danh nghĩa kỳ đầu.
   - `AnchorDay`: ngày gốc.
   - Khoản `biweekly` / `quarterly` (K9) và khoản dao động **không** có trong chế độ đáp án, vì người dùng không khai được bằng các chu kỳ production hỗ trợ.
+  - v2.0, **khoản không ghi người nhận** (K11–K14): `CounterpartyKey = null`, vẫn có danh mục. `AmountCents` = số tiền danh nghĩa của kỳ đầu tiên từ ngày bắt đầu dùng app (số người dùng khai), **không** cập nhật theo lần trả gần nhất, vì production không tự cập nhật khoản không có người nhận. `NextDueDate` vẫn theo quy tắc chung ở trên (cận trên: production chỉ đẩy ngày khi người dùng đánh dấu đã trả; hạn chế này như nhau với v3 và v6).
 - **Phát lại** (tầng 2): không có khoản khai tay. Mọi khoản định kỳ đến từ `RecurringDetectionService` thật chạy mỗi ngày lúc 01:30, và `ForecastAlertService.RunDailyAsync` lúc 08:00.
 
 ## 9. Baseline (chọn trước)
@@ -218,10 +259,149 @@ Với mỗi người × kịch bản, bộ sinh ghi các đáp án sau:
 - **B-naive:** lặp lại dòng tiền ròng của `h + 1` ngày ngay trước mốc (cùng số ngày với đoạn dự báo `[T, T+h]`).
 - **B-lastmonth** (tầng 3): tổng chi của tháng dương lịch trước.
 
-## 10. Lịch sử phiên bản
+## 10. Khảo sát ban đầu (v2.0)
+
+v6 đọc **câu trả lời** khảo sát `avg_monthly_spend` qua `ISurveyRepository`, tra số tiền ở cấu hình `agent.surveySpendEstimate`, rồi trừ chi cố định và khoản năm quy tháng (BR-SAFE-16). Mức này chỉ dùng khi thiếu lịch sử (`activeDays` < `forecast.minHistoryDays`) **và** không có ngân sách. v3 không đọc khảo sát.
+
+**Chi thật mỗi tháng T** (theo thế giới, tính từ tham số của bộ sinh, không rút thêm số ngẫu nhiên nào):
+
+- T = F × (1 + r)^k + tổng số tiền danh nghĩa của các khoản chi định kỳ, cố định ở tháng bắt đầu dùng app (khoản tuần × 4,33).
+- F là chi linh hoạt danh nghĩa mỗi tháng (§5.1). r là trôi mức chi (§5.1). k là số tháng từ 2025-01 tới tháng bắt đầu: 2025-01 với K0–K5 và K11–K14, tháng của B với K6 và K10.
+- Số tiền danh nghĩa của khoản định kỳ là `số tiền danh nghĩa` của kỳ đến hạn trong tháng bắt đầu (§5.2, gồm hệ số mùa của điện và các lớp phủ kịch bản).
+- T gồm mọi khoản chi định kỳ có nhãn `recurring`, kể cả khoản K11–K14 thêm hay đổi. T **không** gồm: vay và trả nợ, chuyển ví, góp quỹ, gửi tiết kiệm, tiền nhập hàng của tiểu thương (khoản dao động `Đại lý`), học phí sinh viên, hoàn tiền.
+
+**Mức khai.** R = T × exp(b + σZ), Z ~ N(0, 1) rút **một lần cho mỗi người gốc** từ luồng `survey.answer`, nên giống nhau ở mọi kịch bản và mọi thế giới K10 của người đó. Không mô phỏng người bỏ qua khảo sát: ai cũng có câu trả lời.
+
+**Đáp án.** R < 5tr → A; < 10tr → B; < 15tr → C; < 25tr → D; còn lại → E (đúng năm khoảng của `SurveySeeder`).
+
+**Bảng quy đổi `agent.surveySpendEstimate`** (chủ sản phẩm chốt, theo luật cố định, không theo phân phối của bộ sinh): khoảng đóng lấy điểm giữa; A = 70% cận trên; E = 120% cận dưới.
+
+| Đáp án | Khoảng | Số tiền |
+|---|---|---|
+| A | dưới 5tr | 3.500.000 |
+| B | 5–10tr | 7.500.000 |
+| C | 10–15tr | 12.500.000 |
+| D | 15–25tr | 20.000.000 |
+| E | từ 25tr | 30.000.000 |
+
+Production mặc định để bảng này **rỗng**; không nhập thì nhánh khảo sát của v6 không có tác dụng. Đây cũng là giá trị đề xuất ghi trong `docs/ops-runbook.md` nếu sau này bật v6.
+
+**Tham số sai số (giả định, không phải số đo).** Dự án không có dữ liệu nào về độ lệch giữa mức chi tự khai và chi thật. Hai nghiên cứu dưới đây chỉ được dùng để chọn **chiều** của lệch hệ thống: hỏi nhớ lại thường cho mức chi thấp hơn ghi chép thật. **Chưa xác minh con số nào** trong hai nghiên cứu, và không lấy độ lớn từ chúng.
+
+- Browning, Crossley & Weber (2003), "Asking consumption questions in general purpose surveys", *Economic Journal* 113(491), F540–F567.
+- Beegle, De Weerdt, Friedman & Gibson (2012), "Methods of household consumption measurement through surveys: Experimental results from Tanzania", *Journal of Development Economics* 98(1), 3–18.
+
+| Phương án | b | σ | Bảng quy đổi | Liên kết tay p (§11) |
+|---|---|---|---|---|
+| **Gốc** | −0,10 | 0,30 | ×1 | 0,5 |
+| S1 khai thấp nặng | −0,25 | 0,50 | ×1 | 0,5 |
+| S2 khai cao | +0,15 | 0,30 | ×1 | 0,5 |
+| S3 chỉ sai số làm tròn vào khoảng | −0,10 | 0 | ×1 | 0,5 |
+| S4 bảng quy đổi thấp | −0,10 | 0,30 | ×0,8 | 0,5 |
+| S5 bảng quy đổi cao | −0,10 | 0,30 | ×1,2 | 0,5 |
+| S6 không ai đánh dấu tay | −0,10 | 0,30 | ×1 | 0 |
+
+Bảng quy đổi ×0,8 / ×1,2: nhân từng dòng rồi làm tròn 1.000đ.
+
+## 11. Liên kết trả (v2.0, chỉ K12)
+
+Production đọc liên kết qua `ForecastTransaction.PaidRecurringItemId` (dòng `recurring_item_payments` còn hiệu lực). Bộ sinh tạo:
+
+- **`Matched`** (như `RecurringTracker`): mọi lần trả thật (giao dịch `Debit`/`Credit` của kỳ trong đáp án) của mọi khoản **có người nhận** có trong chế độ đáp án (§8), kể cả khoản thu. Liên kết trỏ tới khoản đáp án của khoản đó. Thời điểm tạo = thời điểm giao dịch, vì xác nhận giao dịch kích hoạt `IRecurringTrackingTrigger`. Xấp xỉ: liên kết gắn vào đúng giao dịch trả thật của kỳ (đáp án), không chạy lại tracker.
+- **`Manual`** (người dùng tự đánh dấu): mỗi lần trả của khoản **không ghi người nhận**, luồng `links.manual.{tên khoản}.{ngày đến hạn}` rút theo thứ tự: u ~ U[0, 1), độ trễ `U{0, …, 3}` ngày. Có liên kết khi u < p, tạo lúc thời điểm giao dịch + độ trễ. Gốc p = **0,5**; phương án nhạy S6: p = 0.
+- **Thấy được (S1):** giao dịch mang `PaidRecurringItemId` chỉ khi liên kết đã được tạo **trước** đồng hồ (`thời điểm tạo < Now`). Contract test của `FakeForecastData` so với `ForecastDataRepository` trên Postgres, với các liên kết chưa tới thời điểm tạo được bỏ khỏi phía thật (repository thật không có khái niệm thời gian của liên kết).
+- Chuyển ví và góp quỹ không mang liên kết (production cũng không: `GetBoundaryTransfersAsync` không đọc cột này).
+
+## 12. Các lượt chạy (v2.0)
+
+- Mô hình: `--method v3` (`mean_dow_income_sumband_v3`) và `--method v6` (`mean_dow_income_sumband_survey_v6`). Mọi tham số `forecast` khác để mặc định.
+- Cả hai mô hình nhận **cùng** khảo sát giả, cùng bảng quy đổi, cùng liên kết. v3 không đọc chúng; đây là cách bảo đảm dữ liệu hai bên như nhau.
+- Tập phát triển (hạt 20261127), lưu ở `docs/evaluation/phase113/dev-*`:
+  - `dev-v3` và `dev-v6`: K0–K6, K5h, K10–K14, phương án gốc.
+  - `dev-v6-s1` … `dev-v6-s5`: chỉ K6 và K10, vì khảo sát chỉ có tác dụng khi `activeDays` < 30, và chỉ hai kịch bản này có mốc như vậy.
+  - `dev-v6-s6`: chỉ K12, vì p chỉ đổi liên kết của K12.
+  - Mỗi phương án nhạy so cặp với `dev-v3` trên đúng các kịch bản nó chạy. Bước so cặp kiểm rằng hai lượt có cùng tập mốc và cùng số dư thực tế, sai thì dừng.
+- Không chạy tập kiểm tra (§14).
+
+## 13. Tiêu chí so sánh v6 với v3 (chốt trước khi chạy)
+
+**Nhóm.** `activeDays` tại mốc T = số ngày khác nhau có giao dịch trong [T − `historyWindowDays`, T) trên các ví được tính, đọc qua đúng đường mà engine đọc (`GetTransactionsAsync`: bỏ vay, đã trừ hoàn tiền). Harness tự đếm, như nhau cho cả hai mô hình. **Thiếu lịch sử:** `activeDays` < 30 (`forecast.minHistoryDays` mặc định). **Đủ lịch sử:** còn lại.
+
+**So cặp.** Cùng (người gốc, thế giới, mốc, tầm). Hiệu MAE = Σ|sai số v6| / Σ|sai số v3| − 1 trên nhóm ô. CI 95% bootstrap theo người gốc, 1.000 lần, hạt cố định theo ô. Ngưỡng so trên số chưa làm tròn. Ô có dưới 20 cặp ghi "chưa đủ mẫu": không tính đạt, không tính trượt, nhưng vẫn liệt kê.
+
+**C1 — đủ lịch sử, v6 không được kém hơn v3.** Xét **từng kịch bản** (K0–K6, K5h, K10–K14, kể cả K14), từng tầm 7/14/30, gộp mọi hồ sơ và từng hồ sơ. Một ô đạt khi cả ba điều sau đúng:
+
+1. Cận trên CI của hiệu MAE ≤ **+1%**.
+2. |tỉ lệ số dư thật nằm trong dải v6 − v3| ≤ **2 điểm %**.
+3. (|thiên lệch v6| − |thiên lệch v3|) ≤ **1% quy mô**, với quy mô = trung bình |số dư thực tế − số dư lúc dự báo| của ô.
+
+C1 đạt khi mọi ô đủ mẫu đạt. Không gộp nhiều kịch bản thành một số, vì trọng số giữa các kịch bản là lựa chọn tùy ý.
+
+**C2 — "tốt hơn", xét riêng từng kịch bản K10–K14.** Mọi mốc của kịch bản (cả hai nhóm), gộp hồ sơ, tầm 14:
+
+- cận trên CI của hiệu < 0 → **tốt hơn**;
+- cận trên ≤ +1% → **không kém hơn**;
+- còn lại → **kém hơn**.
+
+Tầm 7 và 30 in kèm để tham khảo.
+
+**C3 — thiếu lịch sử, v6 không kém hơn.** Xét riêng K6 và K10, mỗi tầm 7/14/30. Đạt khi:
+
+- gộp hồ sơ: cận trên CI của hiệu ≤ **+1%**;
+- và **không hồ sơ nào** có ước lượng điểm của hiệu > **+5%**.
+
+**C4 — K10 theo tuổi × có/không ngân sách.** Mỗi ô (tuổi a, có ngân sách / không / tất cả, tầm) in:
+
+- MAE của v3, v6, B-hold, B0;
+- hiệu v6 so với v3 (CI);
+- mức v6 và v3 tốt hơn B-hold và B0 (1 − MAE mô hình / MAE baseline, CI).
+
+**Ô tuổi 0 được đánh giá chủ yếu so với B-hold và B0, không so với v3:** không có ngân sách thì v3 chiếu chi linh hoạt bằng 0, nên v6 hơn v3 ở đây là điều gần như chắc chắn và không chứng minh gì. Đọc CI: cận dưới > 0 → tốt hơn baseline; CI chứa 0 → chưa khẳng định; cận trên < 0 → kém hơn.
+
+**K14.** Báo cáo riêng v6 thua v3 bao nhiêu (hiệu MAE và CI, theo tầm), ngoài việc K14 đã nằm trong C1.
+
+**Phương án nhạy.** Mỗi phương án S1–S5 tính lại C3 và C4 trên K6, K10; S6 tính lại C1 và C2 trên K12. Kết quả in riêng, không thay kết luận của phương án gốc. Ý nghĩa: kết luận của phương án gốc có còn đứng khi giả định về khảo sát và liên kết tệ hơn hay không.
+
+**Kết luận chung.** "v6 đạt trên tập phát triển" khi C1 đạt **và** C3 đạt cho cả K6 và K10. C2 và C4 là kết quả mô tả từng kịch bản, không có ngưỡng chung.
+
+## 14. Tập dữ liệu và kiểm tất định (v2.0)
+
+- Tập phát triển: hạt **20261127**. Tập kiểm tra: hạt **20261128**, giữ nguyên như Phase 97.
+- Kịch bản mới dùng cùng hạt gốc. Luồng mới (`scenario.K10.{j}`, `scenario.K11`…`K14`, `scenario.K14.collide.*`, `survey.answer`, `links.manual.*`) tự tách dữ liệu, không cần hạt riêng.
+- **Phase 113 chỉ chạy tập phát triển.** Tập kiểm tra chạy khi chủ sản phẩm đồng ý, **một lần duy nhất cho mọi mô hình và phương án** (v3, v6, S1–S6), cùng một lúc, sau khi mọi lựa chọn đã khóa:
+  - phần K0–K6 của v3 trên tập kiểm tra phải giống từng byte `docs/evaluation/phase97/test-after-review` (kiểm bằng `cmp`, không phải lần xem mới);
+  - phần K10–K14 là lần đầu của cả hai mô hình.
+- **Kiểm tất định bắt buộc:**
+  1. Lượt mặc định (K0–K6, K5h, v3) cho 5 CSV cũ giống hệt `phase97/dev-after-review`.
+  2. Lượt mở rộng của v3, bỏ các dòng K10–K14, cũng giống hệt.
+  3. Test đơn vị ghim SHA-256 của 5 CSV ở một lượt nhỏ, lấy trên code **trước** khi sửa.
+  4. Trên K0–K5h, v6 cho đúng từng đồng như v3. Trên K6, v6 chỉ được khác v3 ở mốc thiếu lịch sử và không có ngân sách, đúng chỗ nhánh khảo sát có tác dụng. Lượt thăm dò trước Phase 113 cho thấy v6 = v3 ở mọi mốc K0–K6, vì khi đó harness chưa nối khảo sát.
+- Không rút thêm gì từ luồng `base.params`. Mọi trường mới có mặc định trung tính (không liên kết, khoản có người nhận), nên thế giới K0–K9 không đổi.
+
+## 15. Chỗ có thể thiên vị v6 và cách đã chặn
+
+| # | Nguy cơ | Cách chặn |
+|---|---|---|
+| 1 | Kịch bản mới (K10–K13) đều là ca v6 được thiết kế để thắng | Thêm K14, ca v6 có thể thua; K14 nằm trong C1 như mọi kịch bản; kết luận theo từng kịch bản |
+| 2 | Kết luận gộp phụ thuộc trọng số giữa các kịch bản | Không có số gộp qua kịch bản; C1 xét từng kịch bản |
+| 3 | "Chi thật" T lấy từ đúng tham số bộ sinh dùng để chi, nên khảo sát gần như là đáp án | Sai số gốc khác 0 (b −0,10, σ 0,30); S1 tệ hơn; T không gồm hiệu ứng ngày lương, đuôi nặng, học phí, nhập hàng; bộ sinh vẫn chi theo phân phối mà khảo sát không biết |
+| 4 | Bảng quy đổi chọn theo phân phối của bộ sinh | Bảng theo luật cố định (điểm giữa, 70%, 120%), chốt trước; S4/S5 lệch ±20% |
+| 5 | Tắt ngân sách ở người mới để khảo sát "có đất diễn" | Giữ 60% như §5.4; C4 tách có/không ngân sách |
+| 6 | Ô tuổi 0: v3 chiếu chi 0 nên v6 thắng hiển nhiên | Tuổi 0 đánh giá so với B-hold, B0 |
+| 7 | Chọn p đánh dấu tay cao | p = 0,5 chốt trước; S6 p = 0; `Matched` chỉ cho khoản có người nhận, như production |
+| 8 | Chế độ đáp án cập nhật số tiền khoản không ghi người nhận, cứu luật "đúng số tiền" của v6 ở K13 | Khoản không ghi người nhận giữ số tiền khai lúc đầu (§8), như production |
+| 9 | Chia nhóm theo `Basis` của từng mô hình làm hai mô hình chấm trên hai tập mốc khác nhau | Chia theo `activeDays` do harness đếm, như nhau cho cả hai |
+| 10 | Xem số v6 trên tập phát triển rồi chỉnh bộ sinh, tham số hay tiêu chí | Mọi lựa chọn khóa trong commit này, trước dòng code đầu tiên; chỉ sửa bộ sinh khi có lỗi thật, tăng phiên bản, ghi lý do, chạy lại toàn bộ tập phát triển; không chạy tập kiểm tra trong Phase 113 |
+| 11 | v6 trùng v3 ở K0–K5h nên C1 "đạt" dễ dàng | Báo cáo nói rõ: thông tin của C1 nằm ở K6, K10–K14; các ô K0–K5h chỉ là kiểm tất định |
+| 12 | Phương án nhạy chỉ chạy trên một phần kịch bản | Chỉ bỏ những kịch bản mà phương án không thể đổi (lý do ở §12); bước so cặp kiểm cùng tập mốc và cùng số dư thực tế |
+| 13 | Tần suất mua trùng 30% và số tiền khớp đúng ở K14 là giả định | Ghi rõ là giả định do chủ sản phẩm chốt; tần suất thật chưa biết |
+| 14 | Chế độ đáp án cho cả hai mô hình biết đúng lịch của khoản không ghi người nhận, điều production không có | Ghi là hạn chế; như nhau với hai mô hình; chế độ phát lại (tầng 2) chưa làm |
+
+## 16. Lịch sử phiên bản
 
 | Phiên bản | Ngày | Thay đổi | Lý do |
 |---|---|---|---|
 | 1.0 | 2026-11-27 | Bản đầu | — |
 | 1.1 | 2026-11-27 | §5.1: thêm λ/σ của `family`, tỉ trọng mặc định, ví trả chi linh hoạt, hệ số nhân vào λ hay số tiền, luồng theo ngày | Thiếu sót phát hiện khi viết bộ sinh (Task 3), **trước** khi có runner hay số đo nào; v1.0 không đủ để code làm đúng một cách duy nhất |
 | 1.2 | 2026-11-27 | Không đổi chữ của đặc tả; sửa code bộ sinh cho đúng §6 K2 (tiểu thương) | Lỗi thật phát hiện ở review PR #40: khi ngày 10 của tháng M trùng ngày nghỉ của tiểu thương, khoản trả gộp bị bỏ qua, tiền bán chuyển khoản của 10 ngày đầu tháng mất hẳn thay vì về trễ. K2 khi đó đo "mất thu nhập" chứ không phải "thu nhập về trễ". Chỉ đổi dữ liệu K2 của tiểu thương có ngày 10 trùng ngày nghỉ; mọi kịch bản và hồ sơ khác giống hệt v1.1 |
+| 2.0 | 2026-12-09 | Thêm K10–K14 (§6.1–6.5), khoản không ghi người nhận trong chế độ đáp án (§8), khảo sát (§10), liên kết trả (§11), lượt chạy (§12), tiêu chí v6/v3 (§13), tập dữ liệu và kiểm tất định (§14), thiên vị và cách chặn (§15). Dữ liệu K0–K9 không đổi | Phase 113: backtest `mean_dow_income_sumband_survey_v6`. Harness v1.2 không mô phỏng khảo sát và liên kết trả, nên v6 cho ra đúng như v3 ở mọi mốc (lượt thăm dò 2026-12-09). Mọi lựa chọn chốt trước khi có số đo nào của v6 |

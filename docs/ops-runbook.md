@@ -306,6 +306,22 @@ Phase 111 (2026-12-09): năm cách tỷ lệ cứng (`category_budget` 50/30/20,
   Có dòng nào thì một admin đã lưu form cũ và đè mất signal. Thêm lại `occasional_shortfall` vào `excludes` của cách đó qua `PATCH /api/v1/admin/finance-methods/{id}`.
 - **Người dùng đang dùng 80/20 (hay cách tỷ lệ cứng khác) giữ nguyên cách đã chọn.** Chỉ các lần gợi ý mới (làm lại khảo sát) bị ảnh hưởng.
 
+## Phương pháp dự báo v6 và bảng mức chi theo khảo sát
+
+`forecast.method` mặc định là `mean_dow_income_sumband_v3`. `mean_dow_income_sumband_survey_v6` chưa qua backtest đủ (Phase 113 chỉ chạy tập phát triển); đổi phương pháp đi qua `/api/v1/ops/forecast-config` (Staff soạn, OpsManager duyệt).
+
+Nếu sau này bật v6, nhập `agent.surveySpendEstimate` (đồng, khóa `mãCâuHỏi:mãĐápÁn`) theo bảng đề xuất dưới đây. Đây cũng là bảng dùng trong backtest (`docs/evaluation/forecast-backtest-generator-spec.md` §10). **Không nhập thì nhánh khảo sát của v6 không có tác dụng:** người thiếu lịch sử và chưa đặt ngân sách vẫn được dự báo như v3.
+
+| Khóa | Khoảng trả lời | Giá trị |
+|---|---|---|
+| `avg_monthly_spend:A` | dưới 5 triệu | 3500000 |
+| `avg_monthly_spend:B` | 5 đến dưới 10 triệu | 7500000 |
+| `avg_monthly_spend:C` | 10 đến dưới 15 triệu | 12500000 |
+| `avg_monthly_spend:D` | 15 đến dưới 25 triệu | 20000000 |
+| `avg_monthly_spend:E` | từ 25 triệu | 30000000 |
+
+Luật: khoảng đóng lấy điểm giữa; A = 70% cận trên; E = 120% cận dưới. Đổi bảng này cũng đổi dự báo của người mới dưới v6, nên coi như đổi tham số dự báo (có người thứ hai xem qua).
+
 ## Nhịp vận hành
 
 - **Mỗi ca:** bàn giao ca đang mở, ca sắp trễ hạn, sự cố đang diễn ra.
