@@ -96,22 +96,12 @@ public class User
     public int? SurveyAiConsentVersion { get; set; }
     public DateTimeOffset? SurveyAiConsentAt { get; set; }
 
-    /// <summary>Khu vực người dùng tự chọn, dùng làm mặc định khi đọc và đăng bài về quán. Không dùng GPS.</summary>
-    public string? CommunityProvinceCode { get; set; }
-    public string? CommunityAreaCode { get; set; }
-
-    /// <summary>Tắt thì app không hỏi chia sẻ sau khi ghi giao dịch.</summary>
-    public bool CommunityPromptsEnabled { get; set; } = true;
-
     /// <summary>
     /// Đồng ý đăng bài Cộng đồng đã cho trước khi tính năng bị gỡ (2026-12-09). Chỉ đọc, làm bằng chứng: không còn đường nào ghi vào,
     /// vẫn xuất trong <c>consents.json</c> của gói dữ liệu cá nhân. Lịch sử thay đổi trong audit chỉ có từ 2026-11-25.
     /// </summary>
     public int? CommunityConsentVersion { get; set; }
     public DateTimeOffset? CommunityConsentAt { get; set; }
-
-    /// <summary>Bị cấm đăng tới mốc này. Vẫn đọc được.</summary>
-    public DateTimeOffset? CommunityMutedUntil { get; set; }
 
     /// <summary>
     /// Chỉ tính đồng ý ở đúng phiên bản hiện hành: câu chữ đã đổi thì phải đồng ý lại. Phiên bản hiện hành của Điều khoản nằm ở DB

@@ -84,12 +84,6 @@ public class FinMateDbContext : DbContext
     public DbSet<GroupFund> GroupFunds => Set<GroupFund>();
     public DbSet<GroupFundEntry> GroupFundEntries => Set<GroupFundEntry>();
     public DbSet<GroupShareRule> GroupShareRules => Set<GroupShareRule>();
-    public DbSet<CommunityPlace> CommunityPlaces => Set<CommunityPlace>();
-    public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
-    public DbSet<CommunityPostImage> CommunityPostImages => Set<CommunityPostImage>();
-    public DbSet<CommunityComment> CommunityComments => Set<CommunityComment>();
-    public DbSet<CommunityPostVote> CommunityPostVotes => Set<CommunityPostVote>();
-    public DbSet<CommunityReport> CommunityReports => Set<CommunityReport>();
     public DbSet<LegalVersion> LegalVersions => Set<LegalVersion>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<SubscriptionPlanFeature> SubscriptionPlanFeatures => Set<SubscriptionPlanFeature>();
