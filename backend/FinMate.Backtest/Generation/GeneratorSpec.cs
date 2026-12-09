@@ -69,6 +69,9 @@ public static class ScenarioCodes
 
     /// <summary>Kịch bản của tầng 1. K5h dùng chung dữ liệu với K5, chỉ khác cấu hình ngày lễ.</summary>
     public static readonly IReadOnlyList<string> Tier1 = [K0, K1, K2, K3, K4, K5, K5h, K6];
+
+    /// <summary>Mọi kịch bản đã cài (<c>--scenarios all</c>).</summary>
+    public static readonly IReadOnlyList<string> All = [.. Tier1];
 }
 
 /// <summary>Danh mục hệ thống có thật trong <c>CategorySeeder</c> (§4).</summary>

@@ -1,0 +1,45 @@
+using FinMate.Application.Forecasting;
+using FinMate.Backtest;
+using FinMate.Backtest.Generation;
+using FluentAssertions;
+
+namespace FinMate.Tests.Unit.Backtest;
+
+/// <summary>Phase 113 (đặc tả 2.0 §12): chọn mô hình và kịch bản từ dòng lệnh.</summary>
+public class BacktestCliTests
+{
+    [Theory]
+    [InlineData("v3", ForecastMethods.MeanDowIncomeSumBand)]
+    [InlineData("v6", ForecastMethods.MeanDowIncomeSumBandSurveyLinked)]
+    [InlineData(ForecastMethods.MeanDowIncomeSumBandSurveyLinked, ForecastMethods.MeanDowIncomeSumBandSurveyLinked)]
+    public void Method_SelectsTheForecastMethod(string arg, string expected)
+        => Program.Parse(["--method", arg]).Options.Settings.Method.Should().Be(expected);
+
+    [Fact]
+    public void WithoutMethod_TheRunStaysOnTheDefault_V3()
+        => Program.Parse([]).Options.Settings.Method.Should().Be(ForecastMethods.Default).And.Be(ForecastMethods.MeanDowIncomeSumBand);
+
+    [Theory]
+    [InlineData("v4")]
+    [InlineData(ForecastMethods.MedianBand)]
+    public void Method_RejectsAnythingAnAdminCannotSelect(string arg)
+        => FluentActions.Invoking(() => Program.Parse(["--method", arg])).Should().Throw<ArgumentException>();
+
+    [Fact]
+    public void Scenarios_TakesAListOfCodes_InTheGivenOrder()
+        => Program.Parse(["--scenarios", "K6,K0"]).Options.Scenarios.Should().Equal(ScenarioCodes.K6, ScenarioCodes.K0);
+
+    [Fact]
+    public void Scenarios_DefaultsToTier1_AndTier1IsAnAlias()
+    {
+        Program.Parse([]).Options.Scenarios.Should().Equal(ScenarioCodes.Tier1);
+        Program.Parse(["--scenarios", "tier1"]).Options.Scenarios.Should().Equal(ScenarioCodes.Tier1);
+    }
+
+    [Theory]
+    [InlineData("K0,K99")]
+    [InlineData("")]
+    [InlineData("K0,K0")]
+    public void Scenarios_RejectsUnknownEmptyOrRepeatedCodes(string arg)
+        => FluentActions.Invoking(() => Program.Parse(["--scenarios", arg])).Should().Throw<ArgumentException>();
+}

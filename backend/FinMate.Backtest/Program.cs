@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using FinMate.Application.Forecasting;
 using FinMate.Backtest.Evaluation;
 using FinMate.Backtest.Generation;
 using FinMate.Backtest.Reporting;
@@ -8,7 +9,7 @@ namespace FinMate.Backtest;
 
 /// <summary>
 /// Backtest dự báo (Phase 96). <c>dotnet run --project FinMate.Backtest -c Release -- [--out DIR] [--seed N] [--seeds N] [--step N] [--quick]</c>.
-/// Ghi <c>DIR/forecast-backtest.md</c> và <c>DIR/forecast-backtest/*.csv</c>. Phase 97: <c>--compare-runs ROOT [--notes FILE] --out FILE</c> so bốn lượt chạy đã có. Chỉ in tiến độ, không in số tiền (D21).
+/// Phase 113: <c>--method v3|v6</c>, <c>--scenarios K0,K6|tier1|all</c>. Ghi <c>DIR/forecast-backtest.md</c> và <c>DIR/forecast-backtest/*.csv</c>. Phase 97: <c>--compare-runs ROOT [--notes FILE] --out FILE</c> so bốn lượt chạy đã có. Chỉ in tiến độ, không in số tiền (D21).
 /// </summary>
 public static class Program
 {
@@ -70,6 +71,8 @@ public static class Program
                 case "--seeds": options = options with { SeedsPerPersona = Positive(Value(args, ++i)) }; break;
                 case "--step": options = options with { StepDays = Positive(Value(args, ++i)) }; break;
                 case "--quick": options = options with { SeedsPerPersona = 2, StepDays = 7 }; break;
+                case "--method": options = options with { Settings = options.Settings with { Method = MethodName(Value(args, ++i)) } }; break;
+                case "--scenarios": options = options with { Scenarios = ScenarioList(Value(args, ++i)) }; break;
                 case "--diagnose": _ = Value(args, ++i); break;   // chẩn đoán sau tầng 1; không ghi báo cáo backtest
                 case "--compare-runs": _ = Value(args, ++i); break;   // Phase 97: so bốn lượt chạy đã có, --out là tệp Markdown
                 case "--notes": _ = Value(args, ++i); break;
@@ -109,6 +112,42 @@ public static class Program
     }
 
     private static string Value(IReadOnlyList<string> args, int i) => i < args.Count ? args[i] : throw new ArgumentException($"thiếu giá trị sau {args[i - 1]}");
+
+    /// <summary>Phase 113: <c>v3</c>, <c>v6</c> hoặc tên đầy đủ; chỉ những phương pháp admin chọn được (<see cref="ForecastMethods.Selectable"/>).</summary>
+    private static string MethodName(string text)
+    {
+        var name = text switch
+        {
+            "v3" => ForecastMethods.MeanDowIncomeSumBand,
+            "v6" => ForecastMethods.MeanDowIncomeSumBandSurveyLinked,
+            _ => text,
+        };
+        return ForecastMethods.Selectable.Contains(name)
+            ? name
+            : throw new ArgumentException($"'{text}' không phải phương pháp chọn được ({string.Join(", ", ForecastMethods.Selectable)})");
+    }
+
+    /// <summary>Phase 113: mã kịch bản cách nhau bằng dấu phẩy, hoặc <c>tier1</c> / <c>all</c>.</summary>
+    private static IReadOnlyList<string> ScenarioList(string text)
+    {
+        if (text == "tier1")
+        {
+            return ScenarioCodes.Tier1;
+        }
+
+        if (text == "all")
+        {
+            return ScenarioCodes.All;
+        }
+
+        var codes = text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (codes.Length == 0 || codes.Distinct().Count() != codes.Length || codes.Any(c => !ScenarioCodes.All.Contains(c)))
+        {
+            throw new ArgumentException($"'{text}' phải là các mã khác nhau trong {string.Join(", ", ScenarioCodes.All)}");
+        }
+
+        return codes;
+    }
 
     private static int Positive(string text)
         => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : throw new ArgumentException($"'{text}' phải là số nguyên dương");
