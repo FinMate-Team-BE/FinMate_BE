@@ -19,7 +19,7 @@ public sealed partial class WorldBuilder
             var nominal = ScenarioAmount(def, due, BaseAmount(def, due, r));
             var payDate = PayDate(def, due, r);
             var minute = r.Int(8 * 60, 17 * 60);
-            var merchant = Variant(def.Name, r);
+            var merchant = def.Name == _plan.KeylessItem ? Drop(Variant(def.Name, r)) : Variant(def.Name, r);   // §6.2: vẫn rút, rồi bỏ tên
             if (_plan.Skips.FirstOrDefault(s => s.Item == def.Name && s.Month == MonthStart(due)) is { } skip)
             {
                 _eventDays.Add(due);
@@ -44,10 +44,12 @@ public sealed partial class WorldBuilder
 
         _recurring.Add(new TruthRecurring(
             def.Name, def.Direction, def.CategorySlug, Account(def.AccountKey), def.Cadence,
-            def.Cadence == RecurringCadence.Monthly ? def.AnchorDay : null, def.Volatile, occurrences));
+            def.Cadence == RecurringCadence.Monthly ? def.AnchorDay : null, def.Volatile, occurrences) { Keyless = def.Name == _plan.KeylessItem });
     }
 
-    private SynthTransaction RecurringTransaction(RecurringDef def, Guid id, long amount, DateTimeOffset at, string merchant) => def.Label switch
+    private static string? Drop(string _) => null;
+
+    private SynthTransaction RecurringTransaction(RecurringDef def, Guid id, long amount, DateTimeOffset at, string? merchant) => def.Label switch
     {
         TxLabel.Transfer => new SynthTransaction(
             id, Account(def.AccountKey), TransactionType.Transfer, amount, at, merchant, null, TxLabel.Transfer,

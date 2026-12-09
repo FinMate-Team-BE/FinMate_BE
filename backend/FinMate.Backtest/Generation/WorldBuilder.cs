@@ -28,18 +28,21 @@ public sealed partial class WorldBuilder
     private readonly List<SynthLoan> _loans = [];
     private readonly List<DateOnly> _eventDays = [];
 
-    private WorldBuilder(ulong rootSeed, string persona, int seedIndex, string scenario)
+    private WorldBuilder(ulong rootSeed, string persona, int seedIndex, string scenario, int variant = 0)
     {
         _rootSeed = rootSeed;
         _persona = persona;
         _seedIndex = seedIndex;
         _userId = GeneratorSpec.UserId(persona, seedIndex);
         _profile = Profiles.Draw(persona, Stream("base.params"));
-        _plan = ScenarioPlans.Draw(scenario, _profile, Stream($"scenario.{ScenarioPlans.StreamCode(scenario)}"));
+        _plan = scenario == ScenarioCodes.K10
+            ? ScenarioPlans.DrawK10(variant, Stream($"scenario.K10.{variant}"))
+            : ScenarioPlans.Draw(scenario, _profile, Stream($"scenario.{ScenarioPlans.StreamCode(scenario)}"));
     }
 
-    public static SynthWorld Build(string persona, int seedIndex, string scenario, ulong rootSeed = GeneratorSpec.DefaultRootSeed)
-        => new WorldBuilder(rootSeed, persona, seedIndex, scenario).Run();
+    /// <param name="variant">K10: thế giới j = 0…11 (đặc tả 2.0 §6.1); các kịch bản khác bỏ qua.</param>
+    public static SynthWorld Build(string persona, int seedIndex, string scenario, ulong rootSeed = GeneratorSpec.DefaultRootSeed, int variant = 0)
+        => new WorldBuilder(rootSeed, persona, seedIndex, scenario, variant).Run();
 
     /// <summary>Tham số của người gốc, không phụ thuộc kịch bản (để test và báo cáo).</summary>
     public static PersonaProfile ProfileOf(string persona, int seedIndex, ulong rootSeed = GeneratorSpec.DefaultRootSeed)
@@ -82,10 +85,11 @@ public sealed partial class WorldBuilder
             firstDay = start;
         }
 
-        return new SynthWorld(
+        var world = new SynthWorld(
             _persona, _seedIndex, _plan.Code, _userId, firstDay, accounts, transactions, _recurring.ToList(), loans,
             _profile.Budgets, _profile.MonthlyIncomeCents, Profiles.LowBalanceThreshold(_profile), _eventDays.Distinct().Order().ToList(),
-            SurveyTruth(firstDay), Stream("survey.answer").Normal());
+            SurveyTruth(firstDay), Stream("survey.answer").Normal()) { Variant = _plan.Variant };
+        return _plan.PaymentLinks ? world with { PaymentLinks = PaymentLinks.Build(world, _rootSeed) } : world;
     }
 
     /// <summary>
@@ -197,8 +201,8 @@ public sealed partial class WorldBuilder
         return dates;
     }
 
-    /// <summary>Khoản định kỳ của hồ sơ (§5.3).</summary>
-    private IEnumerable<RecurringDef> RecurringDefs() => _profile.Recurring;
+    /// <summary>Khoản định kỳ của hồ sơ (§5.3), cộng khoản K14 thêm vào (§6.5).</summary>
+    private IEnumerable<RecurringDef> RecurringDefs() => _plan.ExtraRecurring is { } extra ? [.. _profile.Recurring, extra] : _profile.Recurring;
 
     private Rng Stream(string name) => Rng.ForStream($"{_rootSeed}|{_persona}|{_seedIndex}|{name}");
 

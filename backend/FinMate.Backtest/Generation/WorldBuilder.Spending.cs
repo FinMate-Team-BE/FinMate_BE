@@ -160,6 +160,37 @@ public sealed partial class WorldBuilder
                 _eventDays.Add(d);
             }
         }
+
+        AddK14Collisions();
+    }
+
+    /// <summary>
+    /// K14 (§6.5): mỗi tháng, luồng <c>scenario.K14.collide.{yyyy-MM}</c> rút: có mua trùng không (30%), ngày = đến hạn + {−14…+7}, phút 07:00–22:00.
+    /// Lần mua là chi linh hoạt <c>transport</c> "Gửi xe", đúng số tiền của kỳ.
+    /// </summary>
+    private void AddK14Collisions()
+    {
+        if (_plan.ExtraRecurring is not { } def)
+        {
+            return;
+        }
+
+        var occurrences = _recurring.Single(r => r.Name == def.Name).Occurrences;
+        foreach (var o in occurrences)
+        {
+            var month = o.Due.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var r = Stream($"scenario.K14.collide.{month}");
+            if (!r.Chance(_plan.CollisionChance))
+            {
+                continue;
+            }
+
+            var date = o.Due.AddDays(r.Int(-14, 7));
+            var minute = r.Int(7 * 60, 22 * 60);
+            Add(new SynthTransaction(
+                Id($"k14:collide:{month}"), Account(def.AccountKey), TransactionType.Debit, o.NominalCents, GeneratorSpec.At(date, minute), "Gửi xe",
+                def.CategorySlug, TxLabel.Flexible));
+        }
     }
 
     /// <summary>§5.1: chi linh hoạt theo (ngày, danh mục), luồng <c>base.flex.{danh mục}.{ngày}</c>.</summary>

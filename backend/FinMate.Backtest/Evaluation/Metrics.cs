@@ -162,7 +162,7 @@ public static class MetricsBook
     /// <summary>Kịch bản so với đối chứng trên cùng (người, mốc, tầm), chỉ ở các mốc trong cửa sổ ảnh hưởng. K5h so với K5, còn lại so với K0.</summary>
     private static IReadOnlyList<ScenarioEffect> Effects(IReadOnlyList<OriginRow> rows)
     {
-        var index = rows.ToDictionary(r => (r.Mode, r.Scenario, r.User, r.Origin, r.Horizon));
+        var index = rows.Where(r => r.Variant == 0).ToDictionary(r => (r.Mode, r.Scenario, r.User, r.Origin, r.Horizon));   // đối chứng (K0, K5) chỉ có thế giới 0
         var effects = new List<ScenarioEffect>();
         foreach (var g in rows.Where(r => r.Affected).GroupBy(r => (r.Mode, r.Scenario, r.Horizon)).OrderBy(g => g.Key.Mode).ThenBy(g => g.Key.Scenario).ThenBy(g => g.Key.Horizon))
         {

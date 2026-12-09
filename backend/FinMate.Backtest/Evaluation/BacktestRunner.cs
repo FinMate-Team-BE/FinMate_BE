@@ -45,9 +45,13 @@ public static class BacktestRunner
             {
                 foreach (var scenario in options.Scenarios)
                 {
-                    var world = WorldBuilder.Build(options.Personas[p], seed, scenario, options.RootSeed);
-                    world = world with { PaymentLinks = PaymentLinks.Effective(world.PaymentLinks, options.ManualLinkP) };
-                    rows.AddRange(RunWorld(world, (p * 1000) + seed, options));
+                    var variants = scenario == ScenarioCodes.K10 ? ScenarioCodes.K10Worlds : 1;
+                    for (var j = 0; j < variants; j++)
+                    {
+                        var world = WorldBuilder.Build(options.Personas[p], seed, scenario, options.RootSeed, j);
+                        world = world with { PaymentLinks = PaymentLinks.Effective(world.PaymentLinks, options.ManualLinkP) };
+                        rows.AddRange(RunWorld(world, (p * 1000) + seed, options));
+                    }
                 }
 
                 progress?.Invoke($"{options.Personas[p]} #{seed}");
@@ -57,8 +61,22 @@ public static class BacktestRunner
         return rows;
     }
 
+    /// <summary>
+    /// Mốc được chấm. K6: [ngày đầu + 14, ngày đầu + 75] ∩ năm đánh giá, cách <paramref name="stepDays"/>. K10 (đặc tả 2.0 §6.1): ngày đầu + mỗi tuổi
+    /// trong <see cref="ScenarioCodes.K10Ages"/>, chỉ mốc ≤ hết năm đánh giá, không theo bước. Còn lại: cả năm đánh giá.
+    /// </summary>
     public static IEnumerable<DateOnly> Origins(SynthWorld world, int stepDays)
     {
+        if (world.Scenario == ScenarioCodes.K10)
+        {
+            foreach (var age in ScenarioCodes.K10Ages.Where(a => world.FirstDay.AddDays(a) <= GeneratorSpec.EvaluationEnd))
+            {
+                yield return world.FirstDay.AddDays(age);
+            }
+
+            yield break;
+        }
+
         var (from, to) = world.Scenario == ScenarioCodes.K6
             ? (Max(world.FirstDay.AddDays(K6FirstDay), GeneratorSpec.EvaluationStart), Min(world.FirstDay.AddDays(K6LastDay), GeneratorSpec.EvaluationEnd))
             : (GeneratorSpec.EvaluationStart, GeneratorSpec.EvaluationEnd);
@@ -113,7 +131,11 @@ public static class BacktestRunner
                     Baselines.Naive(forecast.StartBalanceCents, naiveDays == 0 ? 0 : harness.PastNetFlow(naiveFrom, origin.AddDays(-1)), naiveDays, h),
                     FlexibleActual(harness, labels, origin, origin.AddDays(h)), Baselines.ModelFlexible(forecast, h),
                     Baselines.Round(meanDaily * (h + 1)), naiveDays == 0 ? 0 : Baselines.Round((double)naiveFlex * (h + 1) / naiveDays),
-                    IncomeActual(harness, labels, origin, origin.AddDays(h)), forecast.Days.Take(h + 1).Sum(d => d.IrregularIncomeCents));
+                    IncomeActual(harness, labels, origin, origin.AddDays(h)), forecast.Days.Take(h + 1).Sum(d => d.IrregularIncomeCents))
+                {
+                    Variant = world.Variant,
+                    Age = world.Scenario == ScenarioCodes.K10 ? origin.DayNumber - world.FirstDay.DayNumber : null,
+                };
             }
         }
     }
@@ -133,8 +155,9 @@ public static class BacktestRunner
             .Where(t => t.Type == TransactionType.Credit && labels[t.Id] is not (TxLabel.Recurring or TxLabel.Loan or TxLabel.Refund))
             .Sum(t => t.AmountCents);
 
+    /// <summary>K6, K10, K11, K12, K14 ảnh hưởng mọi mốc (đặc tả §6); còn lại theo ngày sự kiện trong [T, T + h].</summary>
     private static bool IsAffected(SynthWorld world, DateOnly origin, int horizon)
-        => world.Scenario == ScenarioCodes.K6 || world.EventDays.Any(d => d >= origin && d <= origin.AddDays(horizon));
+        => world.Scenario is ScenarioCodes.K6 or ScenarioCodes.K10 or ScenarioCodes.K11 or ScenarioCodes.K12 or ScenarioCodes.K14 || world.EventDays.Any(d => d >= origin && d <= origin.AddDays(horizon));
 
     private static DateOnly Max(DateOnly a, DateOnly b) => a > b ? a : b;
 

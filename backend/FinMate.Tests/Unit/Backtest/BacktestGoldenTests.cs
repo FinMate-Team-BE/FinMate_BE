@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using FinMate.Application.Forecasting;
 using FinMate.Backtest;
+using FinMate.Backtest.Generation;
 using FinMate.Backtest.Evaluation;
 using FluentAssertions;
 
@@ -21,6 +23,33 @@ public class BacktestGoldenTests
     [Fact]
     public void TheDefaultRun_WritesTheV12CsvsByteForByte()
         => Hash(Program.Produce(Tiny).Csv).Should().Be(TinyV12Sha256);
+
+    [Fact]
+    public void TheExtendedRun_WithoutTheNewScenarioRows_WritesTheSameV12Csvs()
+    {
+        var run = Program.Produce(Tiny with { Scenarios = ScenarioCodes.All }).Csv;
+        var filtered = V12Files.ToDictionary(f => f, f => WithoutNewScenarios(run[f]));
+
+        run["balance.csv"].Should().Contain(",K10,").And.Contain(",K14,");
+        Hash(filtered).Should().Be(TinyV12Sha256);
+    }
+
+    [Fact]
+    public void V6_OnTheOldScenarios_WritesTheSameCsvsAsV3_ExceptTheMethodName()
+    {
+        var v6 = Tiny with { Settings = Tiny.Settings with { Method = ForecastMethods.MeanDowIncomeSumBandSurveyLinked } };
+
+        Hash(Program.Produce(v6 with { Scenarios = OldWithoutK6 }).Csv)
+            .Should().Be(Hash(Program.Produce(Tiny with { Scenarios = OldWithoutK6 }).Csv));
+    }
+
+    private static readonly IReadOnlyList<string> OldWithoutK6 = ScenarioCodes.Tier1.Where(s => s != ScenarioCodes.K6).ToList();
+
+    private static readonly HashSet<string> NewScenarios = [ScenarioCodes.K10, ScenarioCodes.K11, ScenarioCodes.K12, ScenarioCodes.K13, ScenarioCodes.K14];
+
+    internal static string WithoutNewScenarios(string csv)
+        => string.Concat(csv.Split('\n').Select((line, i) => (line, i)).Where(x => !x.line.Split(',').Any(NewScenarios.Contains))
+            .Select(x => x.line + "\n")).TrimEnd('\n') + (csv.EndsWith('\n') ? "\n" : string.Empty);
 
     internal static string Hash(IReadOnlyDictionary<string, string> csv)
     {

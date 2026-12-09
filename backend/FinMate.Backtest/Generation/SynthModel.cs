@@ -102,6 +102,9 @@ public sealed record SynthWorld(
     long SurveyTruthMonthlyCents = 0,
     double SurveyZ = 0)
 {
+    /// <summary>K10: thế giới j (tháng bắt đầu); 0 ở mọi kịch bản khác.</summary>
+    public int Variant { get; init; }
+
     /// <summary>Đặc tả 2.0 §11: liên kết trả (chỉ K12 có); rỗng ở mọi kịch bản khác.</summary>
     public IReadOnlyList<SynthPaymentLink> PaymentLinks { get; init; } = [];
 }

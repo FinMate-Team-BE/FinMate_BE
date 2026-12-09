@@ -47,6 +47,12 @@ public sealed record OriginRow(
     long IncomeActual = 0,
     long IncomeModel = 0)
 {
+    /// <summary>K10: thế giới j của người gốc; 0 ở mọi kịch bản khác. Cùng (người, mốc, tầm) có thể có nhiều thế giới K10.</summary>
+    public int Variant { get; init; }
+
+    /// <summary>K10: tuổi dữ liệu (ngày) của mốc; null ở mọi kịch bản khác.</summary>
+    public int? Age { get; init; }
+
     public long Predicted(string method) => method switch
     {
         Methods.Model => Expected,

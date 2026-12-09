@@ -63,7 +63,10 @@ public sealed class OracleRecurring
             return null;
         }
 
-        var amount = lastPaid >= 0 ? occurrences[lastPaid].PaidCents!.Value : occurrences[next].NominalCents;
+        // Đặc tả 2.0 §8: khoản không ghi người nhận giữ số tiền người dùng khai (kỳ đầu từ ngày bắt đầu), vì production không tự cập nhật nó.
+        var amount = truth.Keyless
+            ? occurrences[FirstIndexFrom(occurrences, world.FirstDay)].NominalCents
+            : lastPaid >= 0 ? occurrences[lastPaid].PaidCents!.Value : occurrences[next].NominalCents;
         var created = GeneratorSpec.At(world.FirstDay, 0);
         return new RecurringItem
         {
@@ -71,7 +74,7 @@ public sealed class OracleRecurring
             UserId = world.UserId,
             Direction = truth.Direction,
             Name = truth.Name,
-            CounterpartyKey = CounterpartyKey.From(truth.Name),
+            CounterpartyKey = truth.Keyless ? null : CounterpartyKey.From(truth.Name),
             CategoryId = GeneratorSpec.CategoryId(truth.CategorySlug),
             FinancialAccountId = truth.AccountId,
             AmountCents = amount,
