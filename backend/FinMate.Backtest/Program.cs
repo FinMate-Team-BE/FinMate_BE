@@ -9,7 +9,7 @@ namespace FinMate.Backtest;
 
 /// <summary>
 /// Backtest dự báo (Phase 96). <c>dotnet run --project FinMate.Backtest -c Release -- [--out DIR] [--seed N] [--seeds N] [--step N] [--quick]</c>.
-/// Phase 113: <c>--method v3|v6</c>, <c>--scenarios K0,K6|tier1|all</c>. Ghi <c>DIR/forecast-backtest.md</c> và <c>DIR/forecast-backtest/*.csv</c>. Phase 97: <c>--compare-runs ROOT [--notes FILE] --out FILE</c> so bốn lượt chạy đã có. Chỉ in tiến độ, không in số tiền (D21).
+/// Phase 113: <c>--method v3|v6</c>, <c>--scenarios K0,K6|tier1|all</c>, <c>--survey-bias B --survey-sigma S --survey-map-factor F</c>. Ghi <c>DIR/forecast-backtest.md</c> và <c>DIR/forecast-backtest/*.csv</c>. Phase 97: <c>--compare-runs ROOT [--notes FILE] --out FILE</c> so bốn lượt chạy đã có. Chỉ in tiến độ, không in số tiền (D21).
 /// </summary>
 public static class Program
 {
@@ -73,6 +73,9 @@ public static class Program
                 case "--quick": options = options with { SeedsPerPersona = 2, StepDays = 7 }; break;
                 case "--method": options = options with { Settings = options.Settings with { Method = MethodName(Value(args, ++i)) } }; break;
                 case "--scenarios": options = options with { Scenarios = ScenarioList(Value(args, ++i)) }; break;
+                case "--survey-bias": options = options with { Survey = options.Survey with { Bias = Number(Value(args, ++i)) } }; break;
+                case "--survey-sigma": options = options with { Survey = options.Survey with { Sigma = NonNegative(Value(args, ++i)) } }; break;
+                case "--survey-map-factor": options = options with { Survey = options.Survey with { MapFactor = NonNegative(Value(args, ++i)) } }; break;
                 case "--diagnose": _ = Value(args, ++i); break;   // chẩn đoán sau tầng 1; không ghi báo cáo backtest
                 case "--compare-runs": _ = Value(args, ++i); break;   // Phase 97: so bốn lượt chạy đã có, --out là tệp Markdown
                 case "--notes": _ = Value(args, ++i); break;
@@ -148,6 +151,11 @@ public static class Program
 
         return codes;
     }
+
+    private static double Number(string text)
+        => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : throw new ArgumentException($"'{text}' phải là số");
+
+    private static double NonNegative(string text) => Number(text) is >= 0 and var n ? n : throw new ArgumentException($"'{text}' không được âm");
 
     private static int Positive(string text)
         => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : throw new ArgumentException($"'{text}' phải là số nguyên dương");

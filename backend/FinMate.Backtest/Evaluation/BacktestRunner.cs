@@ -18,6 +18,9 @@ public sealed record RunOptions(
 {
     public static RunOptions Default => new(
         GeneratorSpec.DefaultRootSeed, GeneratorSpec.SeedsPerPersona, 1, GeneratorSpec.Personas, ScenarioCodes.Tier1, new ForecastSettings(), 0);
+
+    /// <summary>Đặc tả 2.0 §10: sai số khai và bảng quy đổi của khảo sát giả (chỉ v6 đọc).</summary>
+    public SurveyOptions Survey { get; init; } = SurveyOptions.Base;
 }
 
 /// <summary>
@@ -82,7 +85,7 @@ public static class BacktestRunner
     {
         var settings = SettingsFor(world.Scenario, options.Settings);
         var rules = ForecastRules.From(settings);
-        var harness = new ForecastHarness(world, settings, options.ConfigVersion);
+        var harness = new ForecastHarness(world, settings, options.ConfigVersion, options.Survey);
         var oracle = new OracleRecurring(world);
         var labels = world.Transactions.ToDictionary(t => t.Id, t => t.Label);
         var horizon = Horizons.Max();

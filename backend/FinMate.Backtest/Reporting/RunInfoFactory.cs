@@ -17,7 +17,11 @@ public static class RunInfoFactory
     public static RunInfo Create(RunOptions options, int worlds, int rows)
         => new(
             Commit(), Runtime(), GeneratorSpec.Version, options.RootSeed, options.SeedsPerPersona, options.StepDays, options.ConfigVersion,
-            ConfigHash(options), options.Settings.Method, worlds, rows);
+            ConfigHash(options), options.Settings.Method, worlds, rows)
+        {
+            Scenarios = options.Scenarios,
+            Survey = options.Survey,
+        };
 
     public static string ConfigHash(RunOptions options)
     {

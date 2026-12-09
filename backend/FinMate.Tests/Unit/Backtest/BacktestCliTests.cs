@@ -36,6 +36,16 @@ public class BacktestCliTests
         Program.Parse(["--scenarios", "tier1"]).Options.Scenarios.Should().Equal(ScenarioCodes.Tier1);
     }
 
+    [Fact]
+    public void SurveyOptions_DefaultToTheBaseCase_AndCanBeOverridden()
+    {
+        Program.Parse([]).Options.Survey.Should().Be(SurveyOptions.Base).And.Be(new SurveyOptions(-0.10, 0.30, 1.0));
+        Program.Parse(["--survey-bias", "-0.25", "--survey-sigma", "0.5", "--survey-map-factor", "1.2"]).Options.Survey
+            .Should().Be(new SurveyOptions(-0.25, 0.5, 1.2));
+        FluentActions.Invoking(() => Program.Parse(["--survey-sigma", "-1"])).Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => Program.Parse(["--survey-bias", "x"])).Should().Throw<ArgumentException>();
+    }
+
     [Theory]
     [InlineData("K0,K99")]
     [InlineData("")]

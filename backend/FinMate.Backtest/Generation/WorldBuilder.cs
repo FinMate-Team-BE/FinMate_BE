@@ -14,6 +14,7 @@ public sealed partial class WorldBuilder
     private const double PaydayIncomeShare = 0.30;
     private const int PaydayDays = 5;
     private const double DaysPerMonth = 30.4;
+    private const double WeeksPerMonth = 4.33;
 
     private readonly ulong _rootSeed;
     private readonly string _persona;
@@ -51,7 +52,7 @@ public sealed partial class WorldBuilder
             _accounts[a.Key] = new SynthAccount(Id($"account:{a.Key}"), a.Name, a.IncludeInForecast, a.OpeningCents);
         }
 
-        foreach (var def in _profile.Recurring)
+        foreach (var def in RecurringDefs())
         {
             ExpandRecurring(def);
         }
@@ -83,7 +84,28 @@ public sealed partial class WorldBuilder
 
         return new SynthWorld(
             _persona, _seedIndex, _plan.Code, _userId, firstDay, accounts, transactions, _recurring.ToList(), loans,
-            _profile.Budgets, _profile.MonthlyIncomeCents, Profiles.LowBalanceThreshold(_profile), _eventDays.Distinct().Order().ToList());
+            _profile.Budgets, _profile.MonthlyIncomeCents, Profiles.LowBalanceThreshold(_profile), _eventDays.Distinct().Order().ToList(),
+            SurveyTruth(firstDay), Stream("survey.answer").Normal());
+    }
+
+    /// <summary>
+    /// Đặc tả 2.0 §10: T = F × (1 + r)^k + số tiền danh nghĩa của các khoản chi định kỳ, cố định ở tháng bắt đầu (khoản tuần × 4,33). Chỉ khoản nhãn <c>recurring</c>:
+    /// không gồm chuyển ví, góp quỹ, gửi tiết kiệm, nhập hàng (khoản dao động). Không rút số ngẫu nhiên nào.
+    /// </summary>
+    private long SurveyTruth(DateOnly firstDay)
+    {
+        var months = ((firstDay.Year - GeneratorSpec.DataStart.Year) * 12) + firstDay.Month - GeneratorSpec.DataStart.Month;
+        var flexible = _profile.FlexMonthlyCents * Math.Pow(1 + _profile.MonthlyDrift, months);
+        var fixedCosts = 0.0;
+        foreach (var def in RecurringDefs().Where(d => d.Label == TxLabel.Recurring && d.Direction == RecurringDirection.Outflow))
+        {
+            var occurrences = _recurring.First(r => r.Name == def.Name).Occurrences;
+            fixedCosts += def.Cadence == RecurringCadence.Weekly
+                ? occurrences.First(o => o.Due >= firstDay).NominalCents * WeeksPerMonth
+                : occurrences.First(o => o.Due.Year == firstDay.Year && o.Due.Month == firstDay.Month).NominalCents;
+        }
+
+        return Rng.RoundTo(flexible + fixedCosts, Rng.MoneyStep);
     }
 
     /// <summary>K6: số dư mở đầu của từng ví tại ngày bắt đầu = số dư của thế giới đầy đủ ngay trước ngày đó.</summary>
@@ -174,6 +196,9 @@ public sealed partial class WorldBuilder
 
         return dates;
     }
+
+    /// <summary>Khoản định kỳ của hồ sơ (§5.3).</summary>
+    private IEnumerable<RecurringDef> RecurringDefs() => _profile.Recurring;
 
     private Rng Stream(string name) => Rng.ForStream($"{_rootSeed}|{_persona}|{_seedIndex}|{name}");
 
