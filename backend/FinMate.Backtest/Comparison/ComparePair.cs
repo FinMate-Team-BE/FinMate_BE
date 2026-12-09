@@ -18,9 +18,13 @@ public sealed record PairRun(string Name, string Method, IReadOnlyList<string> P
         var lines = File.ReadAllLines(report);
         var tick = lines[0].IndexOf('`');
         var method = tick >= 0 && lines[0].IndexOf('`', tick + 1) is var end and > 0 ? lines[0][(tick + 1)..end] : throw new InvalidDataException($"{report}: thiếu tên phương pháp");
-        var parameters = lines.Where(l => ParameterRows.Any(p => l.StartsWith(p, StringComparison.Ordinal))).ToList();
+        var parameters = ReproductionTable(lines).Where(l => ParameterRows.Any(p => l.StartsWith(p, StringComparison.Ordinal))).ToList();
         return new PairRun(Path.GetFileName(Path.TrimEndingDirectorySeparator(dir)), method, parameters, Parse(File.ReadAllText(Path.Combine(dir, Program.ReportName, "peruser.csv"))));
     }
+
+    /// <summary>Chỉ bảng "Tái lập" của báo cáo: các bảng khác có cột "Kịch bản" trùng tiền tố.</summary>
+    public static IEnumerable<string> ReproductionTable(IReadOnlyList<string> lines)
+        => lines.SkipWhile(l => l != "## Tái lập").Skip(1).SkipWhile(l => !l.StartsWith('|')).TakeWhile(l => l.StartsWith('|'));
 
     public static IReadOnlyList<PerUserCell> Parse(string csv)
     {

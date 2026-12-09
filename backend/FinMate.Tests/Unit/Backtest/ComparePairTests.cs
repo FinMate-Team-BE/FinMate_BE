@@ -91,6 +91,7 @@ public class ComparePairTests
             run.Method.Should().Be(ForecastMethods.MeanDowIncomeSumBand);
             run.Cells.Should().Equal(PairRun.Parse(csv["peruser.csv"]));
             run.Parameters.Should().Contain(p => p.Contains("p = 0,00"));
+            run.Parameters.Should().ContainSingle(p => p.StartsWith("| Kịch bản |", StringComparison.Ordinal)).Which.Should().Be("| Kịch bản | K12 |");
         }
         finally
         {
