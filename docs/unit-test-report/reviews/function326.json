@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function326",
+      "caseIds": [
+        "Function326.UTCID01",
+        "Function326.UTCID02",
+        "Function326.UTCID03",
+        "Function326.UTCID04",
+        "Function326.UTCID05",
+        "Function326.UTCID06",
+        "Function326.UTCID07",
+        "Function326.UTCID08",
+        "Function326.UTCID09",
+        "Function326.UTCID10",
+        "Function326.UTCID11",
+        "Function326.UTCID12",
+        "Function326.UTCID13",
+        "Function326.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for spending, income, refunds, fund and bill lines, former members, category naming, month edges and permission.",
+      "classification": "Report totals are N; the zero clamp, empty month and month edges are B; former members, personal categories and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupReportServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function326\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupReportServiceReportTests.cs",
+          "text": "var act = () => service.GetMonthlyAsync("
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function431",
+      "caseIds": [
+        "Function431.UTCID01",
+        "Function431.UTCID02",
+        "Function431.UTCID03",
+        "Function431.UTCID04",
+        "Function431.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered customer close. Add rows for open, resolved, already closed and foreign tickets and the flag.",
+      "classification": "Closing is N; an already closed ticket is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketCustomerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function431\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketCustomerReportTests.cs",
+          "text": "c.Create<SupportTicketService>().CloseAsync(UserId, TicketId)"
+        }
+      ]
+    }
+  ]
+}

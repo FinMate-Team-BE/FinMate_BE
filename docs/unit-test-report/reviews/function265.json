@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function265",
+      "caseIds": [
+        "Function265.UTCID01",
+        "Function265.UTCID02",
+        "Function265.UTCID03",
+        "Function265.UTCID04",
+        "Function265.UTCID05",
+        "Function265.UTCID06",
+        "Function265.UTCID07",
+        "Function265.UTCID08",
+        "Function265.UTCID09",
+        "Function265.UTCID10",
+        "Function265.UTCID11",
+        "Function265.UTCID12",
+        "Function265.UTCID13",
+        "Function265.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the unknown-tool and cross-user tests. Add fixture rows for missing, invalid and unknown arguments and the price and horizon range limits.",
+      "classification": "Valid calls are N; range limits are B; unknown tools and bad arguments are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/ToolExecutorTests.cs",
+          "text": "public async Task unknown_tool_is_rejected()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/ToolExecutorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function265\""
+        }
+      ]
+    }
+  ]
+}

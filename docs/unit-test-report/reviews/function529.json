@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function529",
+      "caseIds": [
+        "Function529.UTCID01",
+        "Function529.UTCID02",
+        "Function529.UTCID03",
+        "Function529.UTCID04",
+        "Function529.UTCID05",
+        "Function529.UTCID06",
+        "Function529.UTCID07",
+        "Function529.UTCID08",
+        "Function529.UTCID09",
+        "Function529.UTCID10",
+        "Function529.UTCID11",
+        "Function529.UTCID12",
+        "Function529.UTCID13",
+        "Function529.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "NotificationSenderTest covers success, removal during drain and clearing; add a Gradle fixture runner that calls the original drain for every outcome, the attempt limit edges, each refresh result and a missing session.",
+      "classification": "Accepted, rejected and refreshed sends are N; the attempt-limit edges, a missing session and an empty queue are B; retryable, network and refresh failures are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/NotificationSenderDrainReportTest.kt",
+          "text": "fun runSelectedCases()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/NotificationSenderDrainReportTest.kt",
+          "text": "NotificationSender(queue, store, TokenRefresher(store, refreshHttp), http, input.getInt(\"maxAttempts\")).drain()"
+        }
+      ]
+    }
+  ]
+}

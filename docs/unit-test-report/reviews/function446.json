@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function446",
+      "caseIds": [
+        "Function446.UTCID01",
+        "Function446.UTCID02",
+        "Function446.UTCID03",
+        "Function446.UTCID04",
+        "Function446.UTCID05",
+        "Function446.UTCID06",
+        "Function446.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Monitoring tests cover sources. Add fixture rows for new incidents, grouping, severity changes, detail fallback and the insert race.",
+      "classification": "Create and group are N; severity and detail edges are B; race paths are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Monitoring/IncidentServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function446\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Monitoring/IncidentServiceReportTests.cs",
+          "text": "new IncidentService(repo.Object).RaiseAsync(signal"
+        }
+      ]
+    }
+  ]
+}

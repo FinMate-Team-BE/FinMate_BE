@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function258",
+      "caseIds": [
+        "Function258.UTCID01",
+        "Function258.UTCID02",
+        "Function258.UTCID03",
+        "Function258.UTCID04",
+        "Function258.UTCID05",
+        "Function258.UTCID06",
+        "Function258.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse three Compose tests (local wording, one document passage, verdict display). Add fixture rows for empty input, blank text and the twelve-claim cap.",
+      "classification": "Normal composition is N; empty input and the 12-claim cap are B; blank text is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AdviceQualityTests.cs",
+          "text": "public void TheFallbackAnswer_QuotesOnlyTheMostRelevantDocumentPassage()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/LocalTemplateComposerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function258\""
+        }
+      ]
+    }
+  ]
+}

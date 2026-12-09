@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function294",
+      "caseIds": [
+        "Function294.UTCID01",
+        "Function294.UTCID02",
+        "Function294.UTCID03",
+        "Function294.UTCID04",
+        "Function294.UTCID05",
+        "Function294.UTCID06",
+        "Function294.UTCID07",
+        "Function294.UTCID08",
+        "Function294.UTCID09",
+        "Function294.UTCID10",
+        "Function294.UTCID11",
+        "Function294.UTCID12",
+        "Function294.UTCID13",
+        "Function294.UTCID14",
+        "Function294.UTCID15",
+        "Function294.UTCID16"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the RunForUserAsync tests: silent accounts, cooldown and episode limits, permission loss, unknown devices, upload gaps, hints, switched-off users and long names.",
+      "classification": "Reminders sent are N; cooldown, episode limit and name length are B; skipped cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/ListenerHealthReminderServiceTests.cs",
+          "text": "public async Task AfterThreeReminders_TheEpisodeGoesQuiet()"
+        }
+      ]
+    }
+  ]
+}

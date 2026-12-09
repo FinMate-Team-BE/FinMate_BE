@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function359",
+      "caseIds": [
+        "Function359.UTCID01",
+        "Function359.UTCID02",
+        "Function359.UTCID03",
+        "Function359.UTCID04",
+        "Function359.UTCID05",
+        "Function359.UTCID06",
+        "Function359.UTCID07",
+        "Function359.UTCID08",
+        "Function359.UTCID09",
+        "Function359.UTCID10",
+        "Function359.UTCID11",
+        "Function359.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover signature logic only. Add fixture rows for both cycles, the pending-order limit, configuration, account and plan availability.",
+      "classification": "Monthly and yearly checkout are N; 9 and 10 pending orders are B; every other refusal is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionCheckoutReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function359\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionCheckoutReportTests.cs",
+          "text": "var act = () => svc.CheckoutAsync(UserId, EntityId, cycle);"
+        }
+      ]
+    }
+  ]
+}

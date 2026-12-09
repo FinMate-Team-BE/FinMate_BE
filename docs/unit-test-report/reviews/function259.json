@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function259",
+      "caseIds": [
+        "Function259.UTCID01",
+        "Function259.UTCID02",
+        "Function259.UTCID03",
+        "Function259.UTCID04",
+        "Function259.UTCID05",
+        "Function259.UTCID06",
+        "Function259.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the PutAsync tests: trimming, key allowlist, blank values and the length limit.",
+      "classification": "A valid put is N; the length limit is B; bad keys and blank values are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentMemoryServiceTests.cs",
+          "text": "public async Task put_rejects_a_key_outside_the_allowed_list(string key)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentMemoryServiceTests.cs",
+          "text": "public async Task put_rejects_a_value_over_the_limit_and_accepts_exactly_the_limit()"
+        }
+      ]
+    }
+  ]
+}

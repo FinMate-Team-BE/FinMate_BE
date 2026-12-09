@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "functionId": "Function447",
+      "caseIds": [
+        "Function447.UTCID01",
+        "Function447.UTCID02",
+        "Function447.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered resolving incidents. Add rows for open, acknowledged and missing incidents.",
+      "classification": "Resolving is N; no incident is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Monitoring/IncidentServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function447\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Monitoring/IncidentServiceReportTests.cs",
+          "text": "new IncidentService(repo.Object).ResolveAsync(Fingerprint, Now)"
+        }
+      ]
+    }
+  ]
+}

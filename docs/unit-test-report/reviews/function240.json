@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function240",
+      "caseIds": [
+        "Function240.UTCID01",
+        "Function240.UTCID02",
+        "Function240.UTCID03",
+        "Function240.UTCID04",
+        "Function240.UTCID05",
+        "Function240.UTCID06",
+        "Function240.UTCID07",
+        "Function240.UTCID08",
+        "Function240.UTCID09",
+        "Function240.UTCID10",
+        "Function240.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "RecurringInstallmentServiceTests cover SettleAsync only. Add a fixture for AddPaymentAsync: with and without a transaction, a paused item, the final payment completing the item, wrong states, a missing item or transaction, a draft or wrong-direction transaction and an already linked transaction.",
+      "classification": "Ordinary payments are N; the twelfth payment completing the item is B; wrong states and every invalid transaction are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringAddPaymentReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function240\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringAddPaymentReportTests.cs",
+          "text": "item.NextDueDate.Should().Be(new DateOnly(2027, 2, 5));"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringAddPaymentReportTests.cs",
+          "text": "items.Verify(r => r.AddPayment(It.Is<RecurringItemPayment>(p => p.Kind == RecurringPaymentKind.Manual)), Times.Once);"
+        }
+      ]
+    }
+  ]
+}

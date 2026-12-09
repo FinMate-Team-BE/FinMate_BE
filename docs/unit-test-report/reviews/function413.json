@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function413",
+      "caseIds": [
+        "Function413.UTCID01",
+        "Function413.UTCID02",
+        "Function413.UTCID03",
+        "Function413.UTCID04",
+        "Function413.UTCID05",
+        "Function413.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "OpsNotificationServiceTests covers capability fan-out. Add fixture rows for single-user delivery, config switches, unread dedup and swallowed failures.",
+      "classification": "Delivery and dedup are N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function413\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "service.NotifyUserAsync(OpsNotificationType.ApprovalDecided"
+        }
+      ]
+    }
+  ]
+}

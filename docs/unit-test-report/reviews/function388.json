@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function388",
+      "caseIds": [
+        "Function388.UTCID01",
+        "Function388.UTCID02",
+        "Function388.UTCID03",
+        "Function388.UTCID04",
+        "Function388.UTCID05",
+        "Function388.UTCID06",
+        "Function388.UTCID07",
+        "Function388.UTCID08",
+        "Function388.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for both owners, the reason length edge, missing values and an AI rejection; check the key value never reaches the audit.",
+      "classification": "Setting each owner's key is N; the reason edge is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function388\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "c.Create<AdminSecretsService>().SetAsync(UserId,"
+        }
+      ]
+    }
+  ]
+}

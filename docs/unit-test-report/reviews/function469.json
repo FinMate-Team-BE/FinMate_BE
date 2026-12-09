@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function469",
+      "caseIds": [
+        "Function469.UTCID01",
+        "Function469.UTCID02",
+        "Function469.UTCID03",
+        "Function469.UTCID04",
+        "Function469.UTCID05",
+        "Function469.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for valid documents, the single-chunk edge and chunk/vector count mismatches.",
+      "classification": "Valid documents are N; one chunk is B; mismatches are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_rag_add_document.py",
+          "text": "def test_add_document_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_rag_add_document.py",
+          "text": "return await add_document(session, title=\"Quy tắc 50/30/20\", source_name=\"SBV\", source_url=url, as_of=AS_OF,"
+        }
+      ]
+    }
+  ]
+}

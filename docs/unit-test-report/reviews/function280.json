@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function280",
+      "caseIds": [
+        "Function280.UTCID01",
+        "Function280.UTCID02",
+        "Function280.UTCID03",
+        "Function280.UTCID04",
+        "Function280.UTCID05",
+        "Function280.UTCID06",
+        "Function280.UTCID07",
+        "Function280.UTCID08",
+        "Function280.UTCID09",
+        "Function280.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Only integration tests covered this. Add unit fixture rows for default and trimmed names, robots rules, invalid URLs, untrusted domains, blocked addresses, oversized pages and duplicates.",
+      "classification": "Created sources are N; invalid, untrusted, disallowed, blocked, oversized and duplicate sources are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function280\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "Service().CreateSourceAsync(AdminId"
+        }
+      ]
+    }
+  ]
+}

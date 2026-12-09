@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function477",
+      "caseIds": [
+        "Function477.UTCID01",
+        "Function477.UTCID02",
+        "Function477.UTCID03",
+        "Function477.UTCID04",
+        "Function477.UTCID05",
+        "Function477.UTCID06",
+        "Function477.UTCID07",
+        "Function477.UTCID08",
+        "Function477.UTCID09",
+        "Function477.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Integration tests need PostgreSQL. Add one unit table for new and re-enabled keywords, default priority, warnings, the 60-character limit and refusals.",
+      "classification": "New and re-enabled keywords are N; warnings and the length limit are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "def test_create_keyword_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "return await create_keyword(session, kind=i[\"kind\"], category_slug=i[\"category\"], keyword=expand(i[\"keyword\"]), actor=ACTOR)"
+        }
+      ]
+    }
+  ]
+}

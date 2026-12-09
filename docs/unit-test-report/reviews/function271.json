@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function271",
+      "caseIds": [
+        "Function271.UTCID01",
+        "Function271.UTCID02",
+        "Function271.UTCID03",
+        "Function271.UTCID04",
+        "Function271.UTCID05",
+        "Function271.UTCID06",
+        "Function271.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the basis-point test. Add fixture rows for a drop, no change, truncation toward zero both ways, one basis point and a large ratio.",
+      "classification": "Rises, drops and no change are N; truncation, one basis point and large ratios are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoalMarketRulesTests.cs",
+          "text": "public void ChangeIsInBasisPoints()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function271\""
+        }
+      ]
+    }
+  ]
+}

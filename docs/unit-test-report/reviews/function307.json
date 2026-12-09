@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function307",
+      "caseIds": [
+        "Function307.UTCID01",
+        "Function307.UTCID02",
+        "Function307.UTCID03",
+        "Function307.UTCID04",
+        "Function307.UTCID05",
+        "Function307.UTCID06",
+        "Function307.UTCID07",
+        "Function307.UTCID08",
+        "Function307.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for trimming, empty notes, the three-fund limit, name length limits and permission.",
+      "classification": "Creation is N; fund count and name length limits are B; blank values and missing permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function307\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "c.Create<GroupFundService>().CreateAsync("
+        }
+      ]
+    }
+  ]
+}

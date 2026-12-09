@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function229",
+      "caseIds": [
+        "Function229.UTCID01",
+        "Function229.UTCID02",
+        "Function229.UTCID03",
+        "Function229.UTCID04",
+        "Function229.UTCID05",
+        "Function229.UTCID06",
+        "Function229.UTCID07",
+        "Function229.UTCID08",
+        "Function229.UTCID09",
+        "Function229.UTCID10",
+        "Function229.UTCID11",
+        "Function229.UTCID12",
+        "Function229.UTCID13",
+        "Function229.UTCID14",
+        "Function229.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "GetCashflowAsync delegates to ProjectAsync. Reuse the existing cash-flow tests for counted wallets, survey baselines, cache keys, recurring overlap, ownership, the 0-90 day horizon and irregular income. Spendable and scenario tests belong to Function230/231.",
+      "classification": "Ordinary projections are N; the survey/recurring overlap and salary tolerance edges are B; foreign accounts, horizons outside 0-90 days and stale caches are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastServiceTests.cs",
+          "text": "ErrorCode.Should().Be(ForecastErrorCodes.HorizonInvalid)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastServiceTests.cs",
+          "text": "public async Task Cashflow_SomeoneElsesAccount_IsNotFound()"
+        }
+      ]
+    }
+  ]
+}

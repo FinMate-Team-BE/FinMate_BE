@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function398",
+      "caseIds": [
+        "Function398.UTCID01",
+        "Function398.UTCID02",
+        "Function398.UTCID03",
+        "Function398.UTCID04",
+        "Function398.UTCID05",
+        "Function398.UTCID06",
+        "Function398.UTCID07",
+        "Function398.UTCID08",
+        "Function398.UTCID09",
+        "Function398.UTCID10",
+        "Function398.UTCID11",
+        "Function398.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each editable field, unchanged values, the name limit, the immutable key, duplicate packages and a missing provider.",
+      "classification": "Field edits are N; the name limit is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function398\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "c.Create<UpdateProviderConfigCommandHandler>().HandleAsync(command)"
+        }
+      ]
+    }
+  ]
+}

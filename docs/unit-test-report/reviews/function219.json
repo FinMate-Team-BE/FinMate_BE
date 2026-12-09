@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function219",
+      "caseIds": [
+        "Function219.UTCID01",
+        "Function219.UTCID02",
+        "Function219.UTCID03",
+        "Function219.UTCID04",
+        "Function219.UTCID05",
+        "Function219.UTCID06",
+        "Function219.UTCID07",
+        "Function219.UTCID08",
+        "Function219.UTCID09",
+        "Function219.UTCID10",
+        "Function219.UTCID11",
+        "Function219.UTCID12",
+        "Function219.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called SurveyService.SubmitAsync. Add a fixture covering a full survey, a hidden follow-up answer, income limits 0 and 100 billion and beyond, empty and duplicate answers, an unknown question, a foreign option, an amount on a choice question, all answers hidden and a missing user.",
+      "classification": "Valid surveys and dropping a hidden answer are N; income 0 and 100 billion are accepted limits (B); out-of-range amounts and every invalid answer set are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function219\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.SurveyAnswerInvalid)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "_replaced!.Select(a => a.QuestionCode).Should().Equal(d.ExpectedString(\"keptCodes\").Split(','))"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "functions": [
+    {
+      "functionId": "Function238",
+      "caseIds": [
+        "Function238.UTCID01",
+        "Function238.UTCID02",
+        "Function238.UTCID03",
+        "Function238.UTCID04",
+        "Function238.UTCID05",
+        "Function238.UTCID06",
+        "Function238.UTCID07",
+        "Function238.UTCID08",
+        "Function238.UTCID09",
+        "Function238.UTCID10",
+        "Function238.UTCID11",
+        "Function238.UTCID12",
+        "Function238.UTCID13",
+        "Function238.UTCID14",
+        "Function238.UTCID15",
+        "Function238.UTCID16",
+        "Function238.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the nine end-to-end purchase-check examples (periods, month-free comparison, broken or empty safe-spend). Add fixture rows for every input guard: price 0 and above 100 billion, a 61-character item, purchase date and horizon outside 0-90 days, and a missing user with limit values (90 days, 60 characters).",
+      "classification": "The worked examples are N; the minimum-window rows are B; broken safe-spend data and every invalid input are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/PurchaseCheckEngineExamplesTests.cs",
+          "text": "return await service.CheckAsync(new PurchaseCheckCommand(_userId, 4 * Million, date, \"Điện thoại\", null, null, null));"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/PurchaseCheckValidationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function238\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/PurchaseCheckValidationReportTests.cs",
+          "text": "ErrorCode.Should().Be(ForecastErrorCodes.PurchaseInvalid)"
+        }
+      ]
+    }
+  ]
+}

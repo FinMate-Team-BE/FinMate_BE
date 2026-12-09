@@ -1,0 +1,46 @@
+{
+  "functions": [
+    {
+      "functionId": "Function400",
+      "caseIds": [
+        "Function400.UTCID01",
+        "Function400.UTCID02",
+        "Function400.UTCID03",
+        "Function400.UTCID04",
+        "Function400.UTCID05",
+        "Function400.UTCID06",
+        "Function400.UTCID07",
+        "Function400.UTCID08",
+        "Function400.UTCID09",
+        "Function400.UTCID10",
+        "Function400.UTCID11",
+        "Function400.UTCID12",
+        "Function400.UTCID13",
+        "Function400.UTCID14",
+        "Function400.UTCID15",
+        "Function400.UTCID16",
+        "Function400.UTCID17",
+        "Function400.UTCID18",
+        "Function400.UTCID19",
+        "Function400.UTCID20",
+        "Function400.UTCID21",
+        "Function400.UTCID22",
+        "Function400.UTCID23"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "FinanceCatalogPlanValidationTests covers plan JSON only. Add fixture rows for text, code, step and sort limits, enums, parameter rules, layout shape and duplicate codes.",
+      "classification": "Creating methods is N; length, count and sort limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceMethodCreateReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function400\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceMethodCreateReportTests.cs",
+          "text": "c.Create<AdminFinanceCatalogService>().CreateMethodAsync(UserId, null, request)"
+        }
+      ]
+    }
+  ]
+}

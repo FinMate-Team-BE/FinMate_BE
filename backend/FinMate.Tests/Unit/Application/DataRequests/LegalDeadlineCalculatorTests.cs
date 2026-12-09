@@ -70,15 +70,15 @@ public class LegalDeadlineCalculatorTests
         DataRequestHoliday[] tet = [new() { Name = "Tết", Start = new DateOnly(2027, 2, 5), End = new DateOnly(2027, 2, 11) }];
 
         // Nhận thứ Năm 4/2/2027: Tết 5–11/2 (thứ Sáu → thứ Năm), ngày 1 là thứ Sáu 12/2, ngày 2 là thứ Hai 15/2.
-        LegalDeadlineCalculator.DueDate(new DateOnly(2027, 2, 4), TwoWorking, tet, NoExtra).Should().Be(new DateOnly(2027, 2, 15));
+        LegalDeadlineCalculator.Due(Vn(2027, 2, 4, 9, 0), TwoWorking, tet, NoExtra).Should().Be(EndOfVnDay(2027, 2, 15));
     }
 
     [Fact]
     public void WorkingDays_CountAMakeUpSaturday()
     {
         // Nhận thứ Năm 18/2/2027; thứ Bảy 20/2 làm bù: ngày 1 thứ Sáu 19, ngày 2 thứ Bảy 20.
-        LegalDeadlineCalculator.DueDate(new DateOnly(2027, 2, 18), TwoWorking, NoHolidays, [new DateOnly(2027, 2, 20)])
-            .Should().Be(new DateOnly(2027, 2, 20));
+        LegalDeadlineCalculator.Due(Vn(2027, 2, 18, 9, 0), TwoWorking, NoHolidays, [new DateOnly(2027, 2, 20)])
+            .Should().Be(EndOfVnDay(2027, 2, 20));
     }
 
     [Fact]
@@ -88,6 +88,6 @@ public class LegalDeadlineCalculatorTests
             .Select(i => new DataRequestHoliday { Name = $"x{i}", Start = new DateOnly(2027, 1, 1).AddDays(i * 15), End = new DateOnly(2027, 1, 1).AddDays(i * 15 + 14) })
             .ToArray();
 
-        LegalDeadlineCalculator.DueDate(new DateOnly(2026, 12, 31), TwoWorking, everything, NoExtra).Should().Be(new DateOnly(2027, 1, 2));
+        LegalDeadlineCalculator.Due(Vn(2026, 12, 31, 9, 0), TwoWorking, everything, NoExtra).Should().Be(EndOfVnDay(2027, 1, 2));
     }
 }

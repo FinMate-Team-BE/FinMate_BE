@@ -1,0 +1,44 @@
+{
+  "functions": [
+    {
+      "functionId": "Function424",
+      "caseIds": [
+        "Function424.UTCID01",
+        "Function424.UTCID02",
+        "Function424.UTCID03",
+        "Function424.UTCID04",
+        "Function424.UTCID05",
+        "Function424.UTCID06",
+        "Function424.UTCID07",
+        "Function424.UTCID08",
+        "Function424.UTCID09",
+        "Function424.UTCID10",
+        "Function424.UTCID11",
+        "Function424.UTCID12",
+        "Function424.UTCID13",
+        "Function424.UTCID14",
+        "Function424.UTCID15",
+        "Function424.UTCID16",
+        "Function424.UTCID17",
+        "Function424.UTCID18",
+        "Function424.UTCID19",
+        "Function424.UTCID20",
+        "Function424.UTCID21"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered staff drafts. Add rows for replay, amount, date and text limits, type, category, wallet and grant checks.",
+      "classification": "Valid drafts and replays are N; amount, text and date limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsCustomerDataReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function424\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsCustomerDataReportTests.cs",
+          "text": "c.Create<OpsCustomerDataService>().CreateDraftAsync(UserId, TicketId, input, null)"
+        }
+      ]
+    }
+  ]
+}

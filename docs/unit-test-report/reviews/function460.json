@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function460",
+      "caseIds": [
+        "Function460.UTCID01",
+        "Function460.UTCID02",
+        "Function460.UTCID03",
+        "Function460.UTCID04",
+        "Function460.UTCID05",
+        "Function460.UTCID06",
+        "Function460.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for adding and refunding with and without a known net, clamping at zero and zero delta.",
+      "classification": "Ordinary deltas are N; clamping and zero are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Domain/Entities/BudgetPeriodAddSpendReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function460\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Domain/Entities/BudgetPeriodAddSpendReportTests.cs",
+          "text": "period.AddSpend(d.Input.GetProperty(\"delta\").GetInt64())"
+        }
+      ]
+    }
+  ]
+}

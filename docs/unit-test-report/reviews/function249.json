@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function249",
+      "caseIds": [
+        "Function249.UTCID01",
+        "Function249.UTCID02",
+        "Function249.UTCID03",
+        "Function249.UTCID04",
+        "Function249.UTCID05",
+        "Function249.UTCID06",
+        "Function249.UTCID07",
+        "Function249.UTCID08",
+        "Function249.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two matching tests. Add fixture rows for no events, plain bills, inflows, a matched pair, the 5-day grace limit and beyond it, and a loan without an installment.",
+      "classification": "Bills, matched pairs and unmatched loans are N; no events and the grace limit are B; inflows and a loan just outside the grace window are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendComponentsTests.cs",
+          "text": "SafeSpendComponents.PayableBeforeIncome(events, [overdue], [loan], GraceDays).Should().Be(2_000_000"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function249\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "SafeSpendComponents.PayableBeforeIncome(events, items, loans, GraceDays);"
+        }
+      ]
+    }
+  ]
+}

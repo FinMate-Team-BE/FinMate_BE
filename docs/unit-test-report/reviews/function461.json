@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function461",
+      "caseIds": [
+        "Function461.UTCID01",
+        "Function461.UTCID02",
+        "Function461.UTCID03",
+        "Function461.UTCID04",
+        "Function461.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for first assignment, promotion, demotion, seeded role and repeated role.",
+      "classification": "Role changes are N; no granter and same role are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Domain/Entities/UserAssignRoleReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function461\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Domain/Entities/UserAssignRoleReportTests.cs",
+          "text": "user.AssignRole(Enum.Parse<UserRole>(d.InputString(\"role\")), by)"
+        }
+      ]
+    }
+  ]
+}

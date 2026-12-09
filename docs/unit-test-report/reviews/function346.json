@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function346",
+      "caseIds": [
+        "Function346.UTCID01",
+        "Function346.UTCID02",
+        "Function346.UTCID03",
+        "Function346.UTCID04",
+        "Function346.UTCID05",
+        "Function346.UTCID06",
+        "Function346.UTCID07",
+        "Function346.UTCID08",
+        "Function346.UTCID09",
+        "Function346.UTCID10",
+        "Function346.UTCID11",
+        "Function346.UTCID12",
+        "Function346.UTCID13",
+        "Function346.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing LoanSuggestionRankingTests cover some rules; add fixture rows for name and hint gating, direction, overpayment and interest, the max cap and ordering.",
+      "classification": "Name matches, hints and ordering are N; amount, max and tolerance edges are B; weak hints, wrong direction, transfers and no-rate overpayment are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanSuggestionRankerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function346\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanSuggestionRankerReportTests.cs",
+          "text": "LoanSuggestionRanker.Rank(input, loans, rules);"
+        }
+      ]
+    }
+  ]
+}

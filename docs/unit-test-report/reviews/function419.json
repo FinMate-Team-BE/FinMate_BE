@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function419",
+      "caseIds": [
+        "Function419.UTCID01",
+        "Function419.UTCID02",
+        "Function419.UTCID03",
+        "Function419.UTCID04",
+        "Function419.UTCID05",
+        "Function419.UTCID06",
+        "Function419.UTCID07",
+        "Function419.UTCID08",
+        "Function419.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered claiming tickets. Add rows for each starting status, closed, assigned, own and missing tickets.",
+      "classification": "Normal claims are N; a resolved ticket is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function419\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "c.Create<OpsTicketService>().ClaimAsync(UserId, TicketId, null)"
+        }
+      ]
+    }
+  ]
+}

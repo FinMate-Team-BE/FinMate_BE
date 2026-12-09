@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function235",
+      "caseIds": [
+        "Function235.UTCID01",
+        "Function235.UTCID02",
+        "Function235.UTCID03",
+        "Function235.UTCID04",
+        "Function235.UTCID05",
+        "Function235.UTCID06",
+        "Function235.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called IncomeForecastService.GetAsync. Add a fixture for a regular earner, irregular income, no history, the 3-day late limit, a bill-only user and the 60-day upcoming window.",
+      "classification": "Regular salary and irregular estimate are N; the late and window edges are B; no history and a bill-only user are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeForecastReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function235\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeForecastReportTests.cs",
+          "text": "IncomeForecastService service = new(items.Object, data.Object, config.Object, () => now);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeForecastReportTests.cs",
+          "text": "result.Late.Should().HaveCount(d.Expected.GetProperty(\"late\").GetInt32());"
+        }
+      ]
+    }
+  ]
+}

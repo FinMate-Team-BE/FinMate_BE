@@ -1,0 +1,23 @@
+{
+  "functions": [
+    {
+      "functionId": "Function278",
+      "caseIds": [
+        "Function278.UTCID01",
+        "Function278.UTCID02",
+        "Function278.UTCID03",
+        "Function278.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four threshold rows: exactly at, just below, a drop and no change.",
+      "classification": "Threshold edges are B; drops and no change are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketAlertRulesTests.cs",
+          "text": "public void RiseIsMeasuredExactlyAtTheThreshold(long reference, long latest, int threshold, bool expected)"
+        }
+      ]
+    }
+  ]
+}

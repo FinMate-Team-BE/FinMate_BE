@@ -1,0 +1,39 @@
+{
+  "functions": [
+    {
+      "functionId": "Function213",
+      "caseIds": [
+        "Function213.UTCID01",
+        "Function213.UTCID02",
+        "Function213.UTCID03",
+        "Function213.UTCID04",
+        "Function213.UTCID05",
+        "Function213.UTCID06",
+        "Function213.UTCID07",
+        "Function213.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the original PreviewFeasibilityAsync tests: each InlineData row is a separate case (zero/negative target, negative saved, past and present deadline), plus nothing-left, no-income and income-minus-budget feasibility. They cover all guards and both calculation branches.",
+      "classification": "Calculations with and without income are N; saved = target and deadline = now are limit values (B); non-positive target, negative saved and past deadline are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "[InlineData(1_000_000, -1)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "[InlineData(0)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "result.IsFeasible.Should().BeNull();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "infeasible.SuggestedTargetCents.Should().Be(16_000_000);"
+        }
+      ]
+    }
+  ]
+}

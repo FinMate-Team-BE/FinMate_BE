@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function264",
+      "caseIds": [
+        "Function264.UTCID01",
+        "Function264.UTCID02",
+        "Function264.UTCID03",
+        "Function264.UTCID04",
+        "Function264.UTCID05",
+        "Function264.UTCID06",
+        "Function264.UTCID07",
+        "Function264.UTCID08",
+        "Function264.UTCID09",
+        "Function264.UTCID10",
+        "Function264.UTCID11",
+        "Function264.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the SimulateGoldPurchaseTool tests: pricing, quote disclosure, decimal quantity, fixed note, amount without quote, kinds and missing prices.",
+      "classification": "Priced answers are N; missing prices and unknown or disabled kinds are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/SimulateGoldPurchaseToolTests.cs",
+          "text": "public async Task AKindNotOfferedIsRejectedBeforeAnythingIsRead(string kind)"
+        }
+      ]
+    }
+  ]
+}

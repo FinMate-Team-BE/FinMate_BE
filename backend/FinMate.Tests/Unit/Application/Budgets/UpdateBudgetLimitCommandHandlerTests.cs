@@ -7,6 +7,8 @@ using FinMate.Domain.Enums;
 using FluentAssertions;
 using Moq;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Budgets;
 
@@ -16,14 +18,39 @@ public class UpdateBudgetLimitCommandHandlerTests
     private readonly Mock<ICacheService> _cache = new();
     private readonly Mock<IAlertThresholdProvider> _thresholds = new();
     private readonly UpdateBudgetLimitCommandHandler _handler;
+    private readonly ITestOutputHelper _output;
 
-    public UpdateBudgetLimitCommandHandlerTests()
+    public UpdateBudgetLimitCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _thresholds
             .Setup(t => t.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AlertThresholds.Default);
         _handler = new UpdateBudgetLimitCommandHandler(
             _budgetRepository.Object, _cache.Object, new UpdateBudgetLimitCommandValidator(), _thresholds.Object);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function39", typeof(UpdateBudgetLimitCommandHandlerTests).FullName!);
+
+    [Theory, MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId); data.Record(_output);
+        Guid user = Guid.NewGuid(); var (budget, period) = Setup(user, 1_000_000, 0);
+        if (!data.InputBool("budgetExists")) _budgetRepository.Setup(r => r.GetByIdAsync(budget.Id, user, It.IsAny<CancellationToken>())).ReturnsAsync((Budget?)null);
+        long limit = data.Input.GetProperty("limitCents").GetInt64();
+        Func<Task> act = () => _handler.HandleAsync(new UpdateBudgetLimitCommand(user, budget.Id, limit));
+        if (data.ExpectedString("outcome") == "Success")
+        {
+            await act(); budget.LimitCents.Should().Be(limit); period.LimitCents.Should().Be(limit);
+            _budgetRepository.Verify(r => r.UpdateAsync(budget, It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            await TransactionHandlerReportContext.AssertErrorAsync(act, data);
+            budget.LimitCents.Should().Be(1_000_000);
+            _budgetRepository.Verify(r => r.UpdateAsync(It.IsAny<Budget>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 
     private (Budget Budget, BudgetPeriod Period) Setup(Guid userId, long limitCents, long spentCents)

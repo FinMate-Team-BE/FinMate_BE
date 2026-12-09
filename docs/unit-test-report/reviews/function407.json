@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function407",
+      "caseIds": [
+        "Function407.UTCID01",
+        "Function407.UTCID02",
+        "Function407.UTCID03",
+        "Function407.UTCID04",
+        "Function407.UTCID05",
+        "Function407.UTCID06",
+        "Function407.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered RequireInternalAsync. Add rows for each internal role, a customer, and missing, locked or deleted accounts.",
+      "classification": "Internal roles are N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function407\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsAccessReportTests.cs",
+          "text": "RequireInternalAsync(UserId)"
+        }
+      ]
+    }
+  ]
+}

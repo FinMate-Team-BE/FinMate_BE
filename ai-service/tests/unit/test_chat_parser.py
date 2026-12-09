@@ -536,7 +536,8 @@ def test_questions_with_an_amount_are_not_entries(text):
 
 
 def test_small_talk_and_empty_text_get_a_canned_reply():
-    assert parse("xin chào").intent == "greet" and parse("xin chào").reply_text
+    greeting = parse("xin chào")
+    assert greeting.intent == "greet" and greeting.reply_text
     assert parse("cảm ơn").intent == "thanks"
     assert parse("   ").intent == "empty"
     assert parse("hôm nay trời đẹp quá").intent == "out_of_scope"

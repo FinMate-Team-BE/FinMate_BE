@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function282",
+      "caseIds": [
+        "Function282.UTCID01",
+        "Function282.UTCID02",
+        "Function282.UTCID03",
+        "Function282.UTCID04",
+        "Function282.UTCID05",
+        "Function282.UTCID06",
+        "Function282.UTCID07",
+        "Function282.UTCID08",
+        "Function282.UTCID09",
+        "Function282.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for valid corrections, unknown kinds, note limits, invalid quotes, unchanged prices and the 10% change limit.",
+      "classification": "Valid corrections are N; note and change limits are B; unknown kinds, invalid and unchanged prices are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function282\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "Service().CorrectGoldPriceAsync(AdminId"
+        }
+      ]
+    }
+  ]
+}

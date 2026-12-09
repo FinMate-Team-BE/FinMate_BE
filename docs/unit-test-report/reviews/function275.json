@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function275",
+      "caseIds": [
+        "Function275.UTCID01",
+        "Function275.UTCID02",
+        "Function275.UTCID03",
+        "Function275.UTCID04",
+        "Function275.UTCID05",
+        "Function275.UTCID06",
+        "Function275.UTCID07",
+        "Function275.UTCID08",
+        "Function275.UTCID09",
+        "Function275.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the GoldQuoteService.GetAsync tests: fresh, manual and configured-limit quotes, the 36-hour edge, and every no-quote path.",
+      "classification": "Usable quotes are N; the 36-hour edge is B; missing, foreign, removed or disabled kinds are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoldQuoteTests.cs",
+          "text": "public async Task ThirtySixHoursIsTheDefaultLimit(double hoursAgo, bool usable)"
+        }
+      ]
+    }
+  ]
+}

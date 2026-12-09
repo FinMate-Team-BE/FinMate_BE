@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function512",
+      "caseIds": [
+        "Function512.UTCID01",
+        "Function512.UTCID02",
+        "Function512.UTCID03",
+        "Function512.UTCID04",
+        "Function512.UTCID05",
+        "Function512.UTCID06",
+        "Function512.UTCID07",
+        "Function512.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Refund and reversal are N; accents, promotion refund and longer debt phrase are B; cashback, salary and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_relation_hint.py",
+          "text": "def test_relation_hint_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_relation_hint.py",
+          "text": "assert relation_hint(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "functions": [
+    {
+      "functionId": "Function173",
+      "caseIds": [
+        "Function173.UTCID01",
+        "Function173.UTCID02",
+        "Function173.UTCID03",
+        "Function173.UTCID04",
+        "Function173.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Five distinct cases cover omitted optional settings, enabling, disabling, missing user and a failed cache invalidation. All four stored flags, UpdatedAt, persistence/invalidation order and exact call counts are asserted. Raw initial flags are presented once under Precondition.",
+      "classification": "Normal settings and successful cache-failure recovery are N; missing user is A. Boolean alternatives are not numeric boundaries.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"initialListenerHealth\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"initialLoanReminders\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"userExists\") ? user : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"cacheFails\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"pushEnabled\"), d.InputBool(\"budgetAlertsEnabled\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "NullableBool(\"listenerHealthAlertsEnabled\"), NullableBool(\"loanRemindersEnabled\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "user.NotificationPrefs.PushEnabled.Should().Be(d.Expected.GetProperty(\"pushEnabled\").GetBoolean())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "user.NotificationPrefs.BudgetAlertsEnabled.Should().Be(d.Expected.GetProperty(\"budgetAlertsEnabled\").GetBoolean())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "user.NotificationPrefs.ListenerHealthAlertsEnabled.Should().Be(d.Expected.GetProperty(\"listenerHealth\").GetBoolean())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "user.NotificationPrefs.LoanRemindersEnabled.Should().Be(d.Expected.GetProperty(\"loanReminders\").GetBoolean())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "user.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "order.Should().Equal(d.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateNotificationPrefsCommandHandlerReportTests.cs",
+          "text": "users.VerifyNoOtherCalls(); cache.VerifyNoOtherCalls();"
+        }
+      ]
+    },
+    {
+      "functionId": "Function174",
+      "caseIds": [
+        "Function174.UTCID01",
+        "Function174.UTCID02",
+        "Function174.UTCID03",
+        "Function174.UTCID04",
+        "Function174.UTCID05",
+        "Function174.UTCID06",
+        "Function174.UTCID07",
+        "Function174.UTCID08",
+        "Function174.UTCID09",
+        "Function174.UTCID10",
+        "Function174.UTCID11",
+        "Function174.UTCID12",
+        "Function174.UTCID13",
+        "Function174.UTCID14",
+        "Function174.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Fifteen cases cover income omission, clearing, minimum positive value, normal replacement, accepted upper limit and rejected values; display-name accepted/rejected length and required/forbidden-character partitions; missing user and cache resilience. Name length limits 200/201 and each forbidden character have separate purposes. Initial income 12,000,000 and accepted/current terms version 4 are arranged. Only implemented DTO/state/call assertions are reported.",
+      "classification": "Accepted income 0, 1 and 100,000,000,000 and name length 200 are B. Rejected limits/format and missing user are A; remaining accepted flows are N.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "MonthlyIncomeCents = d.InputNullableLong(\"initialIncome\"), TermsVersion = 4"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"userExists\") ? user : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "d.InputBool(\"cacheFails\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": ".ReturnsAsync(4)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "new UpdateUserProfileCommandValidator()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "new(id, d.InputString(\"displayName\"), d.InputNullableLong(\"monthlyIncomeCents\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "user.DisplayName.Should().Be(d.InputString(\"displayName\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "user.MonthlyIncomeCents.Should().Be(expectedIncome)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "user.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "result.Id.Should().Be(user.Id)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "result.DisplayName.Should().Be(d.InputString(\"displayName\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "result.MonthlyIncomeCents.Should().Be(expectedIncome)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "result.TermsAccepted.Should().BeTrue()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "validation.Which.Errors.Should().Contain(x => x.PropertyName == d.ExpectedString(\"validationField\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "order.Should().Equal(d.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/UpdateUserProfileCommandHandlerReportTests.cs",
+          "text": "users.VerifyNoOtherCalls(); cache.VerifyNoOtherCalls(); legal.VerifyNoOtherCalls();"
+        }
+      ]
+    },
+    {
+      "functionId": "Function175",
+      "caseIds": [
+        "Function175.UTCID01",
+        "Function175.UTCID02",
+        "Function175.UTCID03",
+        "Function175.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Direct error-factory tests verify its returned object, including the complete error message. They do not repeat Function7 handler orchestration/throw assertions. Three defined failure statuses have distinct error mappings; undefined enum 123 checks the defensive fallback. The function returns an exception object, so Confirm uses Return/Message rather than claiming it throws.",
+      "classification": "Defined input enum members are N for this error-mapping function; undefined value 123 is A. The returned exception object is an expected result.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/OtpFailureMappingReportTests.cs",
+          "text": "(OtpVerifyResult)d.Input.GetProperty(\"status\").GetInt32()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/OtpFailureMappingReportTests.cs",
+          "text": "BusinessRuleException error = VerifyEmailCommandHandler.Failure(status)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/OtpFailureMappingReportTests.cs",
+          "text": "error.ErrorCode.Should().Be(d.ExpectedString(\"errorCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/OtpFailureMappingReportTests.cs",
+          "text": "error.Message.Should().Be(d.ExpectedString(\"message\"))"
+        }
+      ]
+    },
+    {
+      "functionId": "Function176",
+      "caseIds": [
+        "Function176.UTCID01",
+        "Function176.UTCID02",
+        "Function176.UTCID03",
+        "Function176.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the existing state-store tests, without copying them. The issued-state fact checks both first use and replay in one native test/UTCID; the unknown/empty/whitespace cases are distinct invalid input partitions. StateIssued is an explicit symbolic reference to the value returned by IssueStateAsync during the native test; it is not a fabricated constant and raw token contents are not logged. The fake cache does not simulate time expiry, so the guide makes no expiry claim.",
+      "classification": "Issued-state consumption/replay is N; unissued, empty and whitespace-only values are A. No invented time boundary is reported.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "var state = await _store.IssueStateAsync()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeStateAsync(state)).Should().BeTrue()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeStateAsync(state)).Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeStateAsync(\"tu-bia-ra\")).Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "[InlineData(\"\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "[InlineData(\"   \")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeStateAsync(state)).Should().BeFalse()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function177",
+      "caseIds": [
+        "Function177.UTCID01",
+        "Function177.UTCID02",
+        "Function177.UTCID03",
+        "Function177.UTCID04",
+        "Function177.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the existing issued-handoff/replay and unknown-code tests. Add only the missing null/empty/whitespace guards using the executable fixture, one result per UTCID. HandoffIssued denotes the exact runtime IssueHandoffAsync output. The issued result contains fixed synthetic access-token and refresh-token plus its runtime expiry; equivalence to that same result is asserted. No time-expiry behavior is claimed.",
+      "classification": "A valid issued handoff and its replay are N; unknown/null/empty/whitespace codes are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "var result = SomeResult()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "var code = await _store.IssueHandoffAsync(result)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeHandoffAsync(code)).Should().BeEquivalentTo(result)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeHandoffAsync(code)).Should().BeNull()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeHandoffAsync(\"khong-co-that\")).Should().BeNull()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "new(\"access-token\", \"refresh-token\", DateTimeOffset.UtcNow.AddMinutes(15))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/GoogleOAuthStoreTests.cs",
+          "text": "(await _store.ConsumeHandoffAsync(data.InputNullableString(\"code\")!)).Should().BeNull()"
+        }
+      ]
+    }
+  ]
+}

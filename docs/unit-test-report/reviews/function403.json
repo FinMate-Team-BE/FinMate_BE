@@ -1,0 +1,42 @@
+{
+  "functions": [
+    {
+      "functionId": "Function403",
+      "caseIds": [
+        "Function403.UTCID01",
+        "Function403.UTCID02",
+        "Function403.UTCID03",
+        "Function403.UTCID04",
+        "Function403.UTCID05",
+        "Function403.UTCID06",
+        "Function403.UTCID07",
+        "Function403.UTCID08",
+        "Function403.UTCID09",
+        "Function403.UTCID10",
+        "Function403.UTCID11",
+        "Function403.UTCID12",
+        "Function403.UTCID13",
+        "Function403.UTCID14",
+        "Function403.UTCID15",
+        "Function403.UTCID16",
+        "Function403.UTCID17",
+        "Function403.UTCID18",
+        "Function403.UTCID19"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test covered creating survey questions. Add fixture rows for choice, amount and flexible questions, option counts, text and sort limits, codes, plan fields, show-if and duplicates.",
+      "classification": "Valid questions are N; count, length and sort limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function403\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "c.Create<AdminFinanceCatalogService>().CreateQuestionAsync(UserId, null, request)"
+        }
+      ]
+    }
+  ]
+}

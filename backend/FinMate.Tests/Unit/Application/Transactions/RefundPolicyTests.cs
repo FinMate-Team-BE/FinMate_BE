@@ -45,6 +45,13 @@ public class RefundPolicyTests
     }
 
     [Fact]
+    public void PartialRefund_BelowRemaining_IsAllowed()
+    {
+        Action act = () => RefundPolicy.EnsureLinkable(Original(), TransactionRelation.Refund, 100_000, 600_000);
+        act.Should().NotThrow();
+    }
+
+    [Fact]
     public void Refund_BeyondRemaining_IsRejected()
     {
         CodeOf(() => RefundPolicy.EnsureLinkable(Original(), TransactionRelation.Refund, 300_001, alreadyRefundedCents: 600_000))
@@ -86,13 +93,14 @@ public class RefundPolicyTests
             .Should().Be(TransactionErrorCodes.RefundOriginalNotEligible);
     }
 
-    [Fact]
-    public void Reversal_MustMatchFullAmount()
+    [Theory]
+    [InlineData(899_999L, false)]
+    [InlineData(900_000L, true)]
+    public void Reversal_MustMatchFullAmount(long amount, bool allowed)
     {
-        CodeOf(() => RefundPolicy.EnsureLinkable(Original(), TransactionRelation.Reversal, 899_999, 0))
-            .Should().Be(TransactionErrorCodes.ReversalAmountMismatch);
-        var ok = () => RefundPolicy.EnsureLinkable(Original(), TransactionRelation.Reversal, 900_000, 0);
-        ok.Should().NotThrow();
+        Action act = () => RefundPolicy.EnsureLinkable(Original(), TransactionRelation.Reversal, amount, 0);
+        if (allowed) act.Should().NotThrow();
+        else CodeOf(act).Should().Be(TransactionErrorCodes.ReversalAmountMismatch);
     }
 
     [Fact]

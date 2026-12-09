@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function372",
+      "caseIds": [
+        "Function372.UTCID01",
+        "Function372.UTCID02",
+        "Function372.UTCID03",
+        "Function372.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for own, hidden, foreign and missing posts.",
+      "classification": "Deleting an own post is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function372\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "DeletePostAsync(UserId, PostId)"
+        }
+      ]
+    }
+  ]
+}

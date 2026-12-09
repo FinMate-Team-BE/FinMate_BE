@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function414",
+      "caseIds": [
+        "Function414.UTCID01",
+        "Function414.UTCID02",
+        "Function414.UTCID03",
+        "Function414.UTCID04",
+        "Function414.UTCID05",
+        "Function414.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered the 12-hour rule. Add fixture rows around the boundary and for null.",
+      "classification": "Fresh verification is N; the 12-hour edge is B; null is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function414\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "OpsTwoFactorRules.IsStillVerified(verifiedAt, Now)"
+        }
+      ]
+    }
+  ]
+}

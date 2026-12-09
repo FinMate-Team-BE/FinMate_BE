@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function222",
+      "caseIds": [
+        "Function222.UTCID01",
+        "Function222.UTCID02",
+        "Function222.UTCID03",
+        "Function222.UTCID04",
+        "Function222.UTCID05",
+        "Function222.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called BudgetForecastService.GetAsync. Add a fixture for no budgets, a budget without a period, a period snapshot, an untouched and an exceeded period and two budgets. Rows assert count, limit and spending source; the projection itself belongs to BudgetRiskCalculator.",
+      "classification": "Ordinary budgets and periods are N; zero spending is B; spending already above the limit is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function222\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "new(_budgets.Object, _items.Object, _data.Object, _config.Object, () => Now)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "result[0].SpentCents.Should().Be(d.Expected.GetProperty(\"spent\").GetInt64())"
+        }
+      ]
+    }
+  ]
+}

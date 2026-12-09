@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function327",
+      "caseIds": [
+        "Function327.UTCID01",
+        "Function327.UTCID02",
+        "Function327.UTCID03",
+        "Function327.UTCID04",
+        "Function327.UTCID05",
+        "Function327.UTCID06",
+        "Function327.UTCID07",
+        "Function327.UTCID08",
+        "Function327.UTCID09",
+        "Function327.UTCID10",
+        "Function327.UTCID11",
+        "Function327.UTCID12",
+        "Function327.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for creation, profile values, the group limit and every validation edge.",
+      "classification": "Creating groups is N; the group limit and length and day edges are B; blank text, other currency and empty name are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function327\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "var act = () => Service(c).CreateAsync(cmd);"
+        }
+      ]
+    }
+  ]
+}

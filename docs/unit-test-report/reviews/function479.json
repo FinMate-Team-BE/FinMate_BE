@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function479",
+      "caseIds": [
+        "Function479.UTCID01",
+        "Function479.UTCID02",
+        "Function479.UTCID03",
+        "Function479.UTCID04",
+        "Function479.UTCID05",
+        "Function479.UTCID06",
+        "Function479.UTCID07",
+        "Function479.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for backend brands, store brands and keywords, family and education item votes, body brands, product groups and unknown bills.",
+      "classification": "Each rule path is N; body brands and product groups are B; an unknown bill is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_classify.py",
+          "text": "def test_classify_by_rules_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_classify.py",
+          "text": "result = classify_by_rules(merchant, [line for line in i[\"lines\"].split(\"|\") if line])"
+        }
+      ]
+    }
+  ]
+}

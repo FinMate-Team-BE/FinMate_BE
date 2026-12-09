@@ -6,6 +6,8 @@ using FinMate.Domain.Enums;
 using FluentAssertions;
 using Moq;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Budgets;
 
@@ -15,9 +17,11 @@ public class BudgetPeriodServiceTests
     private readonly Mock<IBudgetAlertNotifier> _alertNotifier = new();
     private readonly Mock<IAlertThresholdProvider> _thresholds = new();
     private readonly BudgetPeriodService _service;
+    private readonly ITestOutputHelper _output;
 
-    public BudgetPeriodServiceTests()
+    public BudgetPeriodServiceTests(ITestOutputHelper output)
     {
+        _output = output;
         _alertNotifier
             .Setup(n => n.IsEnabledAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
@@ -25,6 +29,23 @@ public class BudgetPeriodServiceTests
             .Setup(t => t.GetAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(AlertThresholds.Default);
         _service = new BudgetPeriodService(_budgetRepository.Object, _alertNotifier.Object, _thresholds.Object);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function46", typeof(BudgetPeriodServiceTests).FullName!);
+
+    [Theory, MemberData(nameof(Cases))]
+    public async Task ApplyDelta_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId); data.Record(_output);
+        Guid user = Guid.NewGuid(); Guid category = Guid.NewGuid(); Budget budget = MakeBudget(user, category, 2_000_000);
+        _budgetRepository.Setup(r => r.GetMatchingBudgetsAsync(user, category, It.IsAny<CancellationToken>())).ReturnsAsync([budget]);
+        _budgetRepository.Setup(r => r.GetPeriodAsync(budget.Id, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync((BudgetPeriod?)null);
+        BudgetPeriod? added = null;
+        _budgetRepository.Setup(r => r.AddPeriod(It.IsAny<BudgetPeriod>())).Callback<BudgetPeriod>(p => added = p);
+        await _service.ApplyDeltaAsync(user, category, 75_000, DateTimeOffset.Parse(data.InputString("transactedAt")));
+        added.Should().NotBeNull(); added!.PeriodStart.Should().Be(DateTimeOffset.Parse(data.ExpectedString("periodStart")));
+        added.PeriodEnd.Should().Be(DateTimeOffset.Parse(data.ExpectedString("periodEnd")));
+        added.SpentCents.Should().Be(75_000); added.LimitCents.Should().Be(2_000_000);
     }
 
     private static Budget MakeBudget(Guid userId, Guid? categoryId, long limitCents = 1_000_000) => new()

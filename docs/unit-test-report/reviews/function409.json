@@ -1,0 +1,42 @@
+{
+  "functions": [
+    {
+      "functionId": "Function409",
+      "caseIds": [
+        "Function409.UTCID01",
+        "Function409.UTCID02",
+        "Function409.UTCID03",
+        "Function409.UTCID04",
+        "Function409.UTCID05",
+        "Function409.UTCID06",
+        "Function409.UTCID07",
+        "Function409.UTCID08",
+        "Function409.UTCID09",
+        "Function409.UTCID10",
+        "Function409.UTCID11",
+        "Function409.UTCID12",
+        "Function409.UTCID13",
+        "Function409.UTCID14",
+        "Function409.UTCID15",
+        "Function409.UTCID16",
+        "Function409.UTCID17",
+        "Function409.UTCID18",
+        "Function409.UTCID19"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "OpsApprovalServiceTests covers a few flows. Add fixture rows for each type, ticket checks, reason limits, self proposals, target states and stale proposals.",
+      "classification": "Valid proposals are N; reason limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsApprovalReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function409\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsApprovalReportTests.cs",
+          "text": "c.Create<OpsApprovalService>().ProposeAsync(UserId, command, null)"
+        }
+      ]
+    }
+  ]
+}

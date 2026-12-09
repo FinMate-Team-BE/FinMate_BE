@@ -1,0 +1,42 @@
+{
+  "functions": [
+    {
+      "functionId": "Function190",
+      "caseIds": [
+        "Function190.UTCID01",
+        "Function190.UTCID02",
+        "Function190.UTCID03",
+        "Function190.UTCID04",
+        "Function190.UTCID05",
+        "Function190.UTCID06",
+        "Function190.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct handler test existed. Add one fixture test covering unpaired and paired dismissal, idempotent repeat, an already-dismissed pair, the Transfer-type filter, a missing transaction and a deletion seen inside the lock. Success rows assert the DTO id, the locked id set, each row dismissal/UpdatedAt and one update; failures assert NotFoundException and no update.",
+      "classification": "Valid dismissals and idempotent repeats are N; missing or deleted transactions are A. No numeric limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/NotTransferReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function190\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/NotTransferReportTests.cs",
+          "text": "lockedIds.Should().BeEquivalentTo"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/NotTransferReportTests.cs",
+          "text": "row.UpdatedAt.Should().Be(row.TransferDismissedAt!.Value)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/NotTransferReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/NotTransferReportTests.cs",
+          "text": "repository.Verify(r => r.UpdateAsync(current, It.IsAny<CancellationToken>()), Times.Once)"
+        }
+      ]
+    }
+  ]
+}

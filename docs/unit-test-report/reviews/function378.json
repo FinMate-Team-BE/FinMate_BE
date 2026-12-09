@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function378",
+      "caseIds": [
+        "Function378.UTCID01",
+        "Function378.UTCID02",
+        "Function378.UTCID03",
+        "Function378.UTCID04",
+        "Function378.UTCID05",
+        "Function378.UTCID06",
+        "Function378.UTCID07",
+        "Function378.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for the 1 to 365 day range, a missing post and permission.",
+      "classification": "A 7-day mute is N; the range edges are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityImageAndMuteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function378\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityImageAndMuteReportTests.cs",
+          "text": "MutePostAuthorAsync(UserId, EntityId, new OpsMuteAuthorInput(days), null)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function251",
+      "caseIds": [
+        "Function251.UTCID01",
+        "Function251.UTCID02",
+        "Function251.UTCID03",
+        "Function251.UTCID04",
+        "Function251.UTCID05",
+        "Function251.UTCID06",
+        "Function251.UTCID07",
+        "Function251.UTCID08",
+        "Function251.UTCID09",
+        "Function251.UTCID10",
+        "Function251.UTCID11",
+        "Function251.UTCID12",
+        "Function251.UTCID13",
+        "Function251.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "SafeSpendService.GetAsync already has fourteen behaviour tests covering status, confirmed groups, income, shortfall, saving sources, history sufficiency, month remainder, cash cap and loan matching; they are linked as is.",
+      "classification": "Ordinary computations are N; the 30-day history limit, last-day cash cap and duplicate repayment are B; missing groups, no income, shortfall and undated loans are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendServiceTests.cs",
+          "text": "(result.Status, result.TodayCents).Should().Be((SafeSpendStatuses.Ok, (long?)566_666));"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendServiceTests.cs",
+          "text": "result.Warnings.Should().Contain(SafeSpendWarnings.UndatedLoans);"
+        }
+      ]
+    }
+  ]
+}

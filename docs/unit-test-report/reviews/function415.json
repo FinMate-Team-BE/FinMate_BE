@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function415",
+      "caseIds": [
+        "Function415.UTCID01",
+        "Function415.UTCID02",
+        "Function415.UTCID03",
+        "Function415.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered sending the ops login code. Add rows for issue, cooldown, email failure and non-internal actors.",
+      "classification": "Issue and cooldown are N; failures are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsTwoFactorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function415\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsTwoFactorReportTests.cs",
+          "text": "c.Create<OpsTwoFactorService>().SendCodeAsync(UserId)"
+        }
+      ]
+    }
+  ]
+}

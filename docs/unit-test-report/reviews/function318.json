@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function318",
+      "caseIds": [
+        "Function318.UTCID01",
+        "Function318.UTCID02",
+        "Function318.UTCID03",
+        "Function318.UTCID04",
+        "Function318.UTCID05",
+        "Function318.UTCID06",
+        "Function318.UTCID07",
+        "Function318.UTCID08",
+        "Function318.UTCID09",
+        "Function318.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for trimming, optional deadline, target and name limits, an empty name and permission.",
+      "classification": "Creating goals is N; target and name limits are B; an empty name and missing permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupGoalServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function318\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupGoalServiceReportTests.cs",
+          "text": "c.Create<GroupGoalService>().CreateAsync("
+        }
+      ]
+    }
+  ]
+}

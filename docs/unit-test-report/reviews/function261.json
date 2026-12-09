@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function261",
+      "caseIds": [
+        "Function261.UTCID01",
+        "Function261.UTCID02",
+        "Function261.UTCID03",
+        "Function261.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add fixture rows for a configured option, an unconfigured option, no answers and empty config.",
+      "classification": "A configured answer is N; missing answers or config are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/PreliminaryCapacityReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function261\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/PreliminaryCapacityReportTests.cs",
+          "text": "PreliminaryCapacityService.SurveySpend(answers, settings)"
+        }
+      ]
+    }
+  ]
+}

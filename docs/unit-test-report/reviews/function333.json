@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function333",
+      "caseIds": [
+        "Function333.UTCID01",
+        "Function333.UTCID02",
+        "Function333.UTCID03",
+        "Function333.UTCID04",
+        "Function333.UTCID05",
+        "Function333.UTCID06",
+        "Function333.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a new window, counting, the last allowed search, the limit, window expiry and configured values.",
+      "classification": "Counting is N; the limit and expiry edges are B; a lower configured limit used up is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/UserSearchReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function333\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/UserSearchReportTests.cs",
+          "text": "new UserSearchThrottle(cache, c.M<ISystemConfigProvider>().Object).ConsumeAsync(UserId)"
+        }
+      ]
+    }
+  ]
+}

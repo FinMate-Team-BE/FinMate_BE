@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function220",
+      "caseIds": [
+        "Function220.UTCID01",
+        "Function220.UTCID02",
+        "Function220.UTCID03",
+        "Function220.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called SurveyService.SkipAsync. Add a fixture for pending, completed, already skipped and missing users.",
+      "classification": "Skipping a pending survey is N; an already decided onboarding and a missing user are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function220\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.OnboardingAlreadyDecided)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/SurveyServiceReportTests.cs",
+          "text": "user!.OnboardingStatus.Should().Be(OnboardingStatus.Skipped)"
+        }
+      ]
+    }
+  ]
+}

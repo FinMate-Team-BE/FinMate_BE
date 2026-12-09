@@ -3,10 +3,12 @@ using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
 using FluentAssertions;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Auth;
 
-public class GoogleOAuthStoreTests
+public class GoogleOAuthStoreTests(ITestOutputHelper output)
 {
     private sealed class FakeCache : ICacheService
     {
@@ -79,6 +81,17 @@ public class GoogleOAuthStoreTests
     public async Task AnUnknownHandoffCodeYieldsNothing()
     {
         (await _store.ConsumeHandoffAsync("khong-co-that")).Should().BeNull();
+    }
+
+    public static IEnumerable<object[]> HandoffCases => UnitReportCaseData.Ids("Function177", typeof(GoogleOAuthStoreTests).FullName!);
+
+    [Theory]
+    [MemberData(nameof(HandoffCases))]
+    public async Task ConsumeHandoffAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId);
+        data.Record(output);
+        (await _store.ConsumeHandoffAsync(data.InputNullableString("code")!)).Should().BeNull();
     }
 
     [Fact]

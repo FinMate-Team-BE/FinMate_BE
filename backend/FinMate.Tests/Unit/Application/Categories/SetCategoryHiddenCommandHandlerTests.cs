@@ -28,14 +28,24 @@ public class SetCategoryHiddenCommandHandlerTests
         _repo.Verify(r => r.SetHiddenAsync(_userId, c.Id, true, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task Hide_FallbackOther_Rejected_ButUnhideAllowed()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FallbackOther_RespectsVisibilityRule(bool hidden)
     {
         var c = Setup("other");
         var h = new SetCategoryHiddenCommandHandler(_repo.Object);
-        await ((Func<Task>)(() => h.HandleAsync(new(_userId, c.Id, true)))).Should().ThrowAsync<BusinessRuleException>();
-        await h.HandleAsync(new(_userId, c.Id, false));
-        _repo.Verify(r => r.SetHiddenAsync(_userId, c.Id, false, It.IsAny<CancellationToken>()), Times.Once);
+        if (hidden)
+        {
+            await ((Func<Task>)(() => h.HandleAsync(new(_userId, c.Id, true)))).Should().ThrowAsync<BusinessRuleException>()
+                .Where(e => e.ErrorCode == CategoryErrorCodes.CannotHide);
+            _repo.Verify(r => r.SetHiddenAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+        else
+        {
+            await h.HandleAsync(new(_userId, c.Id, false));
+            _repo.Verify(r => r.SetHiddenAsync(_userId, c.Id, false, It.IsAny<CancellationToken>()), Times.Once);
+        }
     }
 
     [Fact]

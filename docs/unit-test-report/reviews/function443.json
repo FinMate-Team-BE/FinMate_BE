@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "functionId": "Function443",
+      "caseIds": [
+        "Function443.UTCID01",
+        "Function443.UTCID02",
+        "Function443.UTCID03",
+        "Function443.UTCID04",
+        "Function443.UTCID05",
+        "Function443.UTCID06",
+        "Function443.UTCID07",
+        "Function443.UTCID08",
+        "Function443.UTCID09",
+        "Function443.UTCID10",
+        "Function443.UTCID11",
+        "Function443.UTCID12",
+        "Function443.UTCID13",
+        "Function443.UTCID14",
+        "Function443.UTCID15",
+        "Function443.UTCID16",
+        "Function443.UTCID17",
+        "Function443.UTCID18"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover CSV rows. Add fixture rows for range defaults and limits, row and rate limits, delimiter and status parsing and ownership checks.",
+      "classification": "Valid plans are N; range, row and rate limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/TransactionCsvPrepareReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function443\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/TransactionCsvPrepareReportTests.cs",
+          "text": "c.Create<TransactionCsvExportService>().PrepareAsync(UserId, request, null)"
+        }
+      ]
+    }
+  ]
+}

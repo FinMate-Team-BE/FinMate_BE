@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function373",
+      "caseIds": [
+        "Function373.UTCID01",
+        "Function373.UTCID02",
+        "Function373.UTCID03",
+        "Function373.UTCID04",
+        "Function373.UTCID05",
+        "Function373.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a new vote, a repeat, the hourly limit, own posts and missing posts.",
+      "classification": "A new vote is N; the hourly limit is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function373\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "VoteAsync(UserId, PostId)"
+        }
+      ]
+    }
+  ]
+}

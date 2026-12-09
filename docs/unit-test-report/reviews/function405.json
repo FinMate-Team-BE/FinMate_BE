@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "functionId": "Function405",
+      "caseIds": [
+        "Function405.UTCID01",
+        "Function405.UTCID02",
+        "Function405.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "ThrowIfInvalid was only reached indirectly. Add fixture rows for zero, one and several failures.",
+      "classification": "Zero and several failures are N; the first failure is B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function405\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/FinanceCatalogAdminReportTests.cs",
+          "text": "v.ThrowIfInvalid()"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function515",
+      "caseIds": [
+        "Function515.UTCID01",
+        "Function515.UTCID02",
+        "Function515.UTCID03",
+        "Function515.UTCID04",
+        "Function515.UTCID05",
+        "Function515.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Both fields and notes only are N; null notes, null priority and empty body are B; non-draft is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_format_update.py",
+          "text": "def test_update_format_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_format_update.py",
+          "text": "result = await admin.update_format(session, FORMAT_ID, body(i[\"body\"]), \"actor\")"
+        }
+      ]
+    }
+  ]
+}

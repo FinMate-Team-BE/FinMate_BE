@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function436",
+      "caseIds": [
+        "Function436.UTCID01",
+        "Function436.UTCID02",
+        "Function436.UTCID03",
+        "Function436.UTCID04",
+        "Function436.UTCID05",
+        "Function436.UTCID06",
+        "Function436.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered claiming data requests. Add rows for assignment, ownership, status and permission.",
+      "classification": "A valid claim is N; re-claiming own assignment is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function436\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "c.Create<OpsDataRequestService>().ClaimAsync(UserId, EntityId, null)"
+        }
+      ]
+    }
+  ]
+}

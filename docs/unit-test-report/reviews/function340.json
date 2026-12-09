@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function340",
+      "caseIds": [
+        "Function340.UTCID01",
+        "Function340.UTCID02",
+        "Function340.UTCID03",
+        "Function340.UTCID04",
+        "Function340.UTCID05",
+        "Function340.UTCID06",
+        "Function340.UTCID07",
+        "Function340.UTCID08",
+        "Function340.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing LoanServiceTests cover a rename; add fixture rows for raising and lowering the principal, the repaid floor, linked first entries and validation.",
+      "classification": "Edits are N; the repaid floor is B; linked entries, blank titles and missing loans are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function340\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).UpdateAsync(UserId, LoanId, Input(d, \"none\"));"
+        }
+      ]
+    }
+  ]
+}

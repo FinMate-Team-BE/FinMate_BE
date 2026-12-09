@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function339",
+      "caseIds": [
+        "Function339.UTCID01",
+        "Function339.UTCID02",
+        "Function339.UTCID03",
+        "Function339.UTCID04",
+        "Function339.UTCID05",
+        "Function339.UTCID06",
+        "Function339.UTCID07",
+        "Function339.UTCID08",
+        "Function339.UTCID09",
+        "Function339.UTCID10",
+        "Function339.UTCID11",
+        "Function339.UTCID12",
+        "Function339.UTCID13",
+        "Function339.UTCID14",
+        "Function339.UTCID15",
+        "Function339.UTCID16",
+        "Function339.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing LoanServiceTests cover the main flow; add fixture rows for the three creation modes, idempotency and every validation edge.",
+      "classification": "The three creation modes are N; validation limits are B; mismatches, double modes, repeats and blanks are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function339\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).CreateAsync(UserId, Input(d, d.InputString(\"mode\")));"
+        }
+      ]
+    }
+  ]
+}

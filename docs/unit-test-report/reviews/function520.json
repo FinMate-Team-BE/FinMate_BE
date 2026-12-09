@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function520",
+      "caseIds": [
+        "Function520.UTCID01",
+        "Function520.UTCID02",
+        "Function520.UTCID03",
+        "Function520.UTCID04",
+        "Function520.UTCID05",
+        "Function520.UTCID06",
+        "Function520.UTCID07",
+        "Function520.UTCID08",
+        "Function520.UTCID09",
+        "Function520.UTCID10",
+        "Function520.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "ISO and full dates are N; short year, semicolon, day/month, new year and date-only are B; impossible, no date and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_text_parse_datetime.py",
+          "text": "def test_parse_datetime_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_text_parse_datetime.py",
+          "text": "result = parse_datetime(i[\"raw\"], REFERENCES[i[\"reference\"]])"
+        }
+      ]
+    }
+  ]
+}

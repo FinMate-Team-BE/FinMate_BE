@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function231",
+      "caseIds": [
+        "Function231.UTCID01",
+        "Function231.UTCID02",
+        "Function231.UTCID03",
+        "Function231.UTCID04",
+        "Function231.UTCID05",
+        "Function231.UTCID06",
+        "Function231.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "GetSpendableAsync delegates to SpendableAsync without a scenario. Reuse the spendable tests for the per-day cap, unknown and negative safe amounts, own per-day rate, default and user reserve, and conservative income.",
+      "classification": "Ordinary per-day and reserve results are N; an unknown safe amount and a reserve of 0 are B; a negative safe amount is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastServiceTests.cs",
+          "text": "result.ReserveCents.Should().Be(1_000_000);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastServiceTests.cs",
+          "text": "(result.PerDayCents, result.PerDayBasis).Should().Be((expectedPerDay, basis));"
+        }
+      ]
+    }
+  ]
+}

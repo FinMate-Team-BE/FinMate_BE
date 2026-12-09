@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function437",
+      "caseIds": [
+        "Function437.UTCID01",
+        "Function437.UTCID02",
+        "Function437.UTCID03",
+        "Function437.UTCID04",
+        "Function437.UTCID05",
+        "Function437.UTCID06",
+        "Function437.UTCID07",
+        "Function437.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered acknowledging data requests. Add rows for tracking state, assignee, status and permission.",
+      "classification": "A valid acknowledgement is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function437\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "c.Create<OpsDataRequestService>().AcknowledgeAsync(UserId, EntityId, null)"
+        }
+      ]
+    }
+  ]
+}

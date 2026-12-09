@@ -1,0 +1,23 @@
+{
+  "functions": [
+    {
+      "functionId": "Function287",
+      "caseIds": [
+        "Function287.UTCID01",
+        "Function287.UTCID02",
+        "Function287.UTCID03",
+        "Function287.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the robots tests: longest match, bot-specific group, shared group and DenyAll.",
+      "classification": "Rule matching is N; DenyAll is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/WebContentTests.cs",
+          "text": "public void DenyAllForbidsEverything()"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function489",
+      "caseIds": [
+        "Function489.UTCID01",
+        "Function489.UTCID02",
+        "Function489.UTCID03",
+        "Function489.UTCID04",
+        "Function489.UTCID05",
+        "Function489.UTCID06",
+        "Function489.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for payment with time, named receiver, plus sign, title direction, short form and no money.",
+      "classification": "Ordinary reads are N; title direction and 45k short form are B; no money and empty text are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_extract_generic.py",
+          "text": "def test_extract_generic_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_extract_generic.py",
+          "text": "result = extract_generic(i[\"body\"], NOW, title)"
+        }
+      ]
+    }
+  ]
+}

@@ -14,9 +14,8 @@ public class QuietHoursTests
     [Theory]
     [InlineData(23, true)]
     [InlineData(2, true)]
-    [InlineData(6, true)]
+    [InlineData(22, true)]
     [InlineData(7, false)]
-    [InlineData(12, false)]
     [InlineData(21, false)]
     public void OvernightWindow_CoversLateNightAndEarlyMorning(int hour, bool quiet)
         => new QuietHours(22 * 60, 7 * 60).Contains(At(hour)).Should().Be(quiet);
@@ -32,6 +31,14 @@ public class QuietHoursTests
     [Fact]
     public void SameStartAndEnd_MeansNoQuietHours()
         => new QuietHours(600, 600).Contains(At(10)).Should().BeFalse();
+
+    [Theory]
+    [InlineData(9, 59, false)]
+    [InlineData(10, 0, true)]
+    [InlineData(11, 59, true)]
+    [InlineData(12, 0, false)]
+    public void DaytimeWindow_IncludesStartAndExcludesEnd(int hour, int minute, bool quiet)
+        => new QuietHours(600, 720).Contains(At(hour, minute)).Should().Be(quiet);
 
     [Theory]
     [InlineData("22:00", 1320)]

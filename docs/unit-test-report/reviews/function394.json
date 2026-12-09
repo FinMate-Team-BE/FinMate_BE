@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function394",
+      "caseIds": [
+        "Function394.UTCID01",
+        "Function394.UTCID02",
+        "Function394.UTCID03",
+        "Function394.UTCID04",
+        "Function394.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for turning on and off, no-op calls and a missing provider.",
+      "classification": "Changing the flag is N; no-op calls and a missing provider are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function394\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "c.Create<SetProviderConfigActivationCommandHandler>().HandleAsync("
+        }
+      ]
+    }
+  ]
+}

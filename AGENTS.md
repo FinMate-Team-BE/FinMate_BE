@@ -48,6 +48,8 @@ Trước khi bắt đầu bất kỳ task nào, agent PHẢI đọc theo thứ t
 
 Không được bỏ qua bước nào. Nếu thiếu context → hỏi trước, không tự đoán.
 
+Khi làm unit test report, sửa trình xuất Markdown hoặc tạo/cập nhật `FunctionN.md`, đọc [quy định trình bày](D:/Capstone/outputs/unittest_function_guide/AGENTS.md) trước khi thay đổi.
+
 ---
 
 ## 3. Hard Rules — Không bao giờ vi phạm

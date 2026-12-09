@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function514",
+      "caseIds": [
+        "Function514.UTCID01",
+        "Function514.UTCID02",
+        "Function514.UTCID03",
+        "Function514.UTCID04",
+        "Function514.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "First and next versions are N; version gap is B; provider key mismatch and version race are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_format_create_blank.py",
+          "text": "def test_create_blank_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_format_create_blank.py",
+          "text": "result = await admin.create_blank(session, body, \"actor\")"
+        }
+      ]
+    }
+  ]
+}

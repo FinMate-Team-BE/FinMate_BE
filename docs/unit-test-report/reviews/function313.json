@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function313",
+      "caseIds": [
+        "Function313.UTCID01",
+        "Function313.UTCID02",
+        "Function313.UTCID03",
+        "Function313.UTCID04",
+        "Function313.UTCID05",
+        "Function313.UTCID06",
+        "Function313.UTCID07",
+        "Function313.UTCID08",
+        "Function313.UTCID09",
+        "Function313.UTCID10",
+        "Function313.UTCID11",
+        "Function313.UTCID12",
+        "Function313.UTCID13",
+        "Function313.UTCID14",
+        "Function313.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each scope, backfill, limit edges, invalid categories, duplicates and permission.",
+      "classification": "Creating each scope is N; limit edges are B; invalid scope, duplicates, overspend and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBudgetServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function313\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBudgetServiceReportTests.cs",
+          "text": "c.Create<GroupBudgetService>().CreateAsync("
+        }
+      ]
+    }
+  ]
+}

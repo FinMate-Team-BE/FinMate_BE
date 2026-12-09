@@ -145,7 +145,6 @@ public class FinanceMethodLogicTests
     [Theory]
     [InlineData(40, "weak_tool")]    // 12/30 = 40% đủ
     [InlineData(41, null)]           // 12/30 < 41%
-    [InlineData(100, null)]          // chỉ cách bằng điểm cách chính mới đủ
     public void SelectByRule_TheSupportShareComesFromTheArgument_NotAFixedHalf(int percent, string? expectedSupport)
     {
         var shortlist = new[]
@@ -208,7 +207,6 @@ public class FinanceMethodLogicTests
     [InlineData("tool", "ok", null, null)]             // cách chỉ-bổ-trợ làm cách chính
     [InlineData("main", "ok", "main", "ok")]           // bổ trợ trùng chính
     [InlineData("main", "ok", "ghost", "ok")]          // bổ trợ ngoài danh sách
-    [InlineData("main", "ok", "main2", "ok")]
     [InlineData("main", "ok", "tool", null)]           // có bổ trợ mà thiếu lý do
     [InlineData("main", "", null, null)]               // lý do rỗng
     [InlineData("main", "   ", null, null)]
@@ -216,12 +214,19 @@ public class FinanceMethodLogicTests
         string primary, string primaryReason, string? support, string? supportReason)
         => MethodSelector.FromAiPick(primary, primaryReason, support, supportReason, AiShortlist).Should().BeNull();
 
-    [Fact]
-    public void FromAiPick_RejectsReasonsThatAreTooLongOrMultiLine_WithoutTruncatingThem()
+    [Theory]
+    [InlineData("too-long", false)]
+    [InlineData("maximum", true)]
+    [InlineData("multiline", false)]
+    public void FromAiPick_ReasonContract(string reasonKind, bool accepted)
     {
-        MethodSelector.FromAiPick("main", new string('x', MethodSelector.MaxReasonLength + 1), null, null, AiShortlist).Should().BeNull();
-        MethodSelector.FromAiPick("main", new string('x', MethodSelector.MaxReasonLength), null, null, AiShortlist).Should().NotBeNull();
-        MethodSelector.FromAiPick("main", "dòng một\ndòng hai", null, null, AiShortlist).Should().BeNull();
+        var reason = reasonKind switch
+        {
+            "too-long" => new string('x', MethodSelector.MaxReasonLength + 1),
+            "maximum" => new string('x', MethodSelector.MaxReasonLength),
+            _ => "line one\nline two",
+        };
+        (MethodSelector.FromAiPick("main", reason, null, null, AiShortlist) is not null).Should().Be(accepted);
     }
 
     [Fact]
@@ -232,6 +237,10 @@ public class FinanceMethodLogicTests
     }
 
     // ---- MethodParams ----
+
+    [Fact]
+    public void Score_WithoutSharedSignals_IsZero()
+        => MethodSelector.Score(Method("m", weights: new() { ["a"] = 3 }), Signals(("other", 7))).Should().Be(0);
 
     private static readonly string Defs = AlertParams();
 

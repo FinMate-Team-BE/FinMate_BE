@@ -48,15 +48,26 @@ public class LoanPolicyTests
     };
 
     [Theory]
-    [MemberData(nameof(NotEligible))]
-    public void IneligibleTransactions_AreRejected(string why, Action<Transaction> make)
+    [MemberData(nameof(IneligibleNames))]
+    public void IneligibleTransactions_AreRejected(string why)
     {
+        var make = (Action<Transaction>)NotEligible.Single(r => (string)r[0] == why)[1];
         var transaction = Eligible();
         make(transaction);
 
         var act = () => LoanPolicy.EnsureEligible(transaction, alreadyLinked: false);
 
         act.Should().Throw<BusinessRuleException>(why).Which.ErrorCode.Should().Be(LoanErrorCodes.TransactionNotEligible);
+    }
+
+    public static IEnumerable<object[]> IneligibleNames => NotEligible.Select(r => new[] { r[0] });
+
+    [Fact]
+    public void ADraftBeingConfirmed_IsEligible()
+    {
+        var transaction = Eligible();
+        transaction.Status = TransactionStatus.Draft;
+        FluentActions.Invoking(() => LoanPolicy.EnsureEligible(transaction, false, beingConfirmed: true)).Should().NotThrow();
     }
 
     [Fact]
@@ -71,13 +82,19 @@ public class LoanPolicyTests
     }
 
     [Fact]
-    public void Repaying_MoreThanOutstanding_IsOverpaid_AndExactlyOutstanding_Settles()
+    public void Repaying_MoreThanOutstanding_IsRejectedWithoutChanges()
     {
         var debt = NewLoan(principal: 2_000_000, repaid: 1_500_000);
 
         FluentActions.Invoking(() => LoanPolicy.Add(debt, LoanEntryKind.Repayment, 600_000, Now))
             .Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);
         debt.RepaidCents.Should().Be(1_500_000, "không đổi gì khi bị từ chối");
+    }
+
+    [Fact]
+    public void Repaying_ExactlyOutstanding_Settles()
+    {
+        var debt = NewLoan(principal: 2_000_000, repaid: 1_500_000);
 
         LoanPolicy.Add(debt, LoanEntryKind.Repayment, 500_000, Now);
 
@@ -149,7 +166,7 @@ public class LoanPolicyTests
     }
 
     [Fact]
-    public void WriteOff_KeepsTheAmounts_IsIdempotent_AndRefusesASettledLoan()
+    public void WriteOff_KeepsTheAmounts_AndIsIdempotent()
     {
         var debt = NewLoan(principal: 1_000_000, repaid: 200_000);
 
@@ -159,6 +176,11 @@ public class LoanPolicyTests
         debt.Status.Should().Be(LoanStatus.WrittenOff);
         debt.WrittenOffAt.Should().Be(Now, "lần hai không đổi gì");
         (debt.PrincipalCents - debt.RepaidCents).Should().Be(800_000, "D16: giữ nguyên số liệu");
+    }
+
+    [Fact]
+    public void WriteOff_ASettledLoan_IsRejected()
+    {
 
         var settled = NewLoan(principal: 1_000_000, repaid: 1_000_000);
         settled.Status = LoanStatus.Settled;
@@ -168,16 +190,28 @@ public class LoanPolicyTests
     }
 
     [Fact]
-    public void ChangingALinkedAmount_IsCheckedLikeRemoveThenAdd()
+    public void ChangingALinkedRepayment_AboveOutstanding_IsRejected()
     {
         var debt = NewLoan(principal: 2_000_000, repaid: 1_500_000);
 
         FluentActions.Invoking(() => LoanPolicy.ChangeAmount(debt, LoanEntryKind.Repayment, 500_000, 1_100_000, Now))
             .Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);
         debt.RepaidCents.Should().Be(1_500_000);
+    }
+
+    [Fact]
+    public void ChangingALinkedRepayment_ToRemaining_Settles()
+    {
+        var debt = NewLoan(principal: 2_000_000, repaid: 1_500_000);
 
         LoanPolicy.ChangeAmount(debt, LoanEntryKind.Repayment, 500_000, 1_000_000, Now);
         debt.Status.Should().Be(LoanStatus.Settled);
+    }
+
+    [Fact]
+    public void ChangingLinkedPrincipal_BelowRepaid_IsRejected()
+    {
+        var debt = NewLoan(principal: 2_000_000, repaid: 1_500_000);
 
         FluentActions.Invoking(() => LoanPolicy.ChangeAmount(debt, LoanEntryKind.Principal, 2_000_000, 1_000_000, Now))
             .Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.PrincipalBelowPaid);
@@ -237,9 +271,14 @@ public class LoanPolicyTests
             .Should().Be((420_000L, 80_000L));
 
     [Fact]
-    public void Split_StatedZeroInterest_IsAllPrincipal_AndNeverGuessesInterest()
+    public void Split_StatedZeroInterest_IsAllPrincipal()
     {
         LoanPolicy.SplitRepayment(WithInterest(), 500_000, 50_000, 10_000, 0).Should().Be((500_000L, 0L));
+    }
+
+    [Fact]
+    public void Split_StatedZeroInterest_DoesNotCoverExcessPrincipal()
+    {
         var act = () => LoanPolicy.SplitRepayment(WithInterest(), 2_010_000, 50_000, 10_000, 0);
 
         act.Should().Throw<BusinessRuleException>().Which.ErrorCode.Should().Be(LoanErrorCodes.Overpay);

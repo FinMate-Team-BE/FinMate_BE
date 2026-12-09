@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function314",
+      "caseIds": [
+        "Function314.UTCID01",
+        "Function314.UTCID02",
+        "Function314.UTCID03",
+        "Function314.UTCID04",
+        "Function314.UTCID05",
+        "Function314.UTCID06",
+        "Function314.UTCID07",
+        "Function314.UTCID08",
+        "Function314.UTCID09",
+        "Function314.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for raising and lowering the limit, reopening alerts, a missing period, limit edges, a missing budget and permission.",
+      "classification": "Limit changes are N; exact threshold and limit edges are B; missing period, missing budget and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBudgetServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function314\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBudgetServiceReportTests.cs",
+          "text": "c.Create<GroupBudgetService>().UpdateLimitAsync("
+        }
+      ]
+    }
+  ]
+}

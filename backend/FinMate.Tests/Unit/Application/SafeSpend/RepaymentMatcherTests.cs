@@ -37,12 +37,19 @@ public class RepaymentMatcherTests
     };
 
     [Theory]
-    [MemberData(nameof(Cases))]
-    public void MatchesOneLoanToOneOccurrenceByItsOriginalDueDate(string name, InstallmentOccurrence[] occurrences, SpendableLoanDto[] loans, int matched, long unmatchedTotal)
+    [MemberData(nameof(CaseNames))]
+    public void MatchesOneLoanToOneOccurrenceByItsOriginalDueDate(string name)
     {
+        var row = Cases.Single(r => (string)r[0] == name);
+        var occurrences = (InstallmentOccurrence[])row[1];
+        var loans = (SpendableLoanDto[])row[2];
+        var matched = (int)row[3];
+        var unmatchedTotal = (long)row[4];
         var result = RepaymentMatcher.Match(occurrences, loans, Grace);
 
         result.MatchedCount.Should().Be(matched, name);
         result.UnmatchedLoans.Sum(l => l.AmountCents).Should().Be(unmatchedTotal, name);
     }
+
+    public static IEnumerable<object[]> CaseNames => Cases.Select(r => new[] { r[0] });
 }

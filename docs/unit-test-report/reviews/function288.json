@@ -1,0 +1,47 @@
+{
+  "functions": [
+    {
+      "functionId": "Function288",
+      "caseIds": [
+        "Function288.UTCID01",
+        "Function288.UTCID02",
+        "Function288.UTCID03",
+        "Function288.UTCID04",
+        "Function288.UTCID05",
+        "Function288.UTCID06",
+        "Function288.UTCID07",
+        "Function288.UTCID08",
+        "Function288.UTCID09",
+        "Function288.UTCID10",
+        "Function288.UTCID11",
+        "Function288.UTCID12",
+        "Function288.UTCID13",
+        "Function288.UTCID14",
+        "Function288.UTCID15",
+        "Function288.UTCID16",
+        "Function288.UTCID17",
+        "Function288.UTCID18",
+        "Function288.UTCID19",
+        "Function288.UTCID20",
+        "Function288.UTCID21",
+        "Function288.UTCID22",
+        "Function288.UTCID23",
+        "Function288.UTCID24"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the address theories: every internal, mapped and tunnelled range is blocked; public addresses and the first address past each private range pass.",
+      "classification": "Ordinary ranges are N; range edges are B; unspecified, multicast, mapped and tunnelled forms are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SafeWebFetcherTests.cs",
+          "text": "public void InternalAddressesAreBlocked(string address)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SafeWebFetcherTests.cs",
+          "text": "public void PublicAddressesPass(string address)"
+        }
+      ]
+    }
+  ]
+}

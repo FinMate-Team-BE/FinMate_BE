@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function350",
+      "caseIds": [
+        "Function350.UTCID01",
+        "Function350.UTCID02",
+        "Function350.UTCID03",
+        "Function350.UTCID04",
+        "Function350.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for adding, updating, missing or blank names and a repository failure.",
+      "classification": "Adding and updating are N; missing names and failures are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/CounterpartyMerchantSyncReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function350\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/CounterpartyMerchantSyncReportTests.cs",
+          "text": "CounterpartyMerchantSync.UpsertAsync(repo.Object, logger.Object,"
+        }
+      ]
+    }
+  ]
+}

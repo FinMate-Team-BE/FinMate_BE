@@ -1,0 +1,45 @@
+{
+  "functions": [
+    {
+      "functionId": "Function193",
+      "caseIds": [
+        "Function193.UTCID01",
+        "Function193.UTCID02",
+        "Function193.UTCID03",
+        "Function193.UTCID04",
+        "Function193.UTCID05",
+        "Function193.UTCID06",
+        "Function193.UTCID07",
+        "Function193.UTCID08",
+        "Function193.UTCID09",
+        "Function193.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the seven original MarkSuspectedAsync tests (rank-one marking, query window, no candidate, warn-only, both dismissal directions, AI tie-break). Add fixture rows only for the untested early exit when the subject cannot have duplicates: Transfer type, refund relation and deleted row.",
+      "classification": "Marking, querying, no-candidate, warn-only and tie-break paths are N; dismissed pairs and ineligible subjects are A. No numeric limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorTests.cs",
+          "text": "tx.DuplicateStatus.Should().Be(DuplicateStatus.Suspected)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorTests.cs",
+          "text": "_query.From.Should().Be(T0.AddHours(-48))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorTests.cs",
+          "text": "match.Candidates[0].Id.Should().Be(hinted.Probe.Id)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function193\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "match.Should().BeSameAs(DuplicateMatch.None)"
+        }
+      ]
+    }
+  ]
+}

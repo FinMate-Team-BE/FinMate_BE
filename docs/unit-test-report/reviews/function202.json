@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function202",
+      "caseIds": [
+        "Function202.UTCID01",
+        "Function202.UTCID02",
+        "Function202.UTCID03",
+        "Function202.UTCID04",
+        "Function202.UTCID05",
+        "Function202.UTCID06",
+        "Function202.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test called CreateRecurringAsync. Add fixture rows for default monthly, weekly inflow, yearly with trimmed description, and the draft/transfer/no-name/missing guards. Success asserts every command field, a future due date within one cadence step and the monthly anchor day.",
+      "classification": "Valid confirmed debit/credit conversions are N; draft, transfer, blank name and missing transaction are A. No numeric input limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function202\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "sent.NextDueDate.Should().BeAfter(today)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "ErrorCode.Should().Be(TransactionErrorCodes.RecurringNotAllowed)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "sent.Installment!.AnchorDay.Should().Be(anchor.GetInt32())"
+        }
+      ]
+    }
+  ]
+}
