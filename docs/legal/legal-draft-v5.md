@@ -11,7 +11,7 @@ Cách nạp vào hệ thống: file `legal-draft-v5.sections.json` có đúng d�
 1. FinMate ghi chép và dự báo; không giữ và không chuyển tiền. FinMate không bao giờ hỏi mật khẩu hay mã OTP ngân hàng.
 2. Dữ liệu tài chính và câu trả lời khảo sát được lưu trên máy chủ FinMate để đồng bộ và khôi phục khi bạn đổi máy.
 3. Thông báo ngân hàng: chỉ đọc ứng dụng bạn chọn và chỉ khi bạn bật quyền. Nội dung gốc được xóa sau 90 ngày.
-4. Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
+4. Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi. Khi bạn đã bật AI, nhân viên hỗ trợ có thể gửi tiêu đề và tin nhắn trong yêu cầu hỗ trợ của bạn (chưa che thông tin cá nhân) tới dịch vụ AI để được gợi ý câu trả lời. [CẦN NGƯỜI PHỤ TRÁCH PHÁP LÝ XÁC NHẬN: ý về gợi ý trả lời hỗ trợ bằng AI.]
 5. FinMate không bán dữ liệu, không quảng cáo, và không dùng dữ liệu của bạn để huấn luyện mô hình trừ khi bạn bật.
 6. Bạn có thể xem, xuất, sửa, xóa dữ liệu và rút lại đồng ý trong Cá nhân.
 
@@ -45,7 +45,7 @@ Khi bạn chủ động chia sẻ giao dịch vào nhóm, số tiền, nơi chi,
 
 ### 6. Hỗ trợ khách hàng
 
-Khi bạn gửi yêu cầu hỗ trợ, nhân viên chỉ xem dữ liệu tài chính của bạn nếu bạn đồng ý cho từng yêu cầu cụ thể, trong thời gian giới hạn, và mọi lần xem đều được ghi nhật ký. Nhân viên chỉ tạo giao dịch nháp; giao dịch chỉ có hiệu lực khi bạn xác nhận.
+Khi bạn gửi yêu cầu hỗ trợ, nhân viên chỉ xem dữ liệu tài chính của bạn nếu bạn đồng ý cho từng yêu cầu cụ thể, trong thời gian giới hạn, và mọi lần xem đều được ghi nhật ký. Nhân viên chỉ tạo giao dịch nháp; giao dịch chỉ có hiệu lực khi bạn xác nhận. Khi bạn đã bật xử lý bằng AI, nhân viên có thể dùng AI để tóm tắt yêu cầu và gợi ý câu trả lời; dữ liệu được gửi và cách tắt nêu ở Chính sách quyền riêng tư, mục 4(d) và mục 6. [CẦN NGƯỜI PHỤ TRÁCH PHÁP LÝ XÁC NHẬN]
 
 ### 7. Quy tắc sử dụng
 
@@ -76,7 +76,7 @@ Khi điều khoản hoặc chính sách thay đổi, chúng tôi hiển thị b�
 - FinMate ghi chép và dự báo; không giữ và không chuyển tiền. FinMate không bao giờ hỏi mật khẩu hay mã OTP ngân hàng.
 - Dữ liệu tài chính và câu trả lời khảo sát được lưu trên máy chủ FinMate để đồng bộ và khôi phục khi bạn đổi máy.
 - Thông báo ngân hàng: chỉ đọc ứng dụng bạn chọn và chỉ khi bạn bật quyền. Nội dung gốc được xóa sau 90 ngày.
-- Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi.
+- Gửi cho bên thứ ba: ảnh hóa đơn tới Google Cloud Vision (chưa che thông tin cá nhân, không lưu ảnh); tên món đã bỏ số tiền và nhãn ẩn danh từ khảo sát tới dịch vụ AI; khi bạn bật AI, nội dung chuyển khoản trong thông báo ngân hàng (có thể chứa tên người khác, đã bỏ số tiền và cụm về sức khỏe) để nhận diện người chuyển hoặc người nhận; khi bạn hỏi trợ lý AI, câu hỏi cùng số liệu liên quan cũng được gửi. Khi bạn đã bật AI, nhân viên hỗ trợ có thể gửi tiêu đề và tin nhắn trong yêu cầu hỗ trợ của bạn (chưa che thông tin cá nhân) tới dịch vụ AI để được gợi ý câu trả lời. [CẦN NGƯỜI PHỤ TRÁCH PHÁP LÝ XÁC NHẬN: ý về gợi ý trả lời hỗ trợ bằng AI.]
 - FinMate không bán dữ liệu, không quảng cáo, và không dùng dữ liệu của bạn để huấn luyện mô hình trừ khi bạn bật.
 - Bạn có thể xem, xuất, sửa, xóa dữ liệu và rút lại đồng ý trong Cá nhân.
 
