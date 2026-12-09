@@ -223,6 +223,21 @@ Cờ `features.categoryHierarchy` (cấu hình hệ thống, mục Features) quy
 
 Tắt cờ là đường lùi: làm đúng các bước trên với giá trị `false`. Dữ liệu cây (cha của từng danh mục) không bị xoá khi tắt.
 
+## Gợi ý cách quản lý: cách tỷ lệ cứng và `occasional_shortfall`
+
+Phase 111 (2026-12-09): năm cách tỷ lệ cứng (`category_budget` 50/30/20, `rule_70_20_10`, `rule_80_20`, `six_jars`, `goal_fund` Trả cho mình trước) không được gợi ý cho người thỉnh thoảng thiếu tiền cuối tháng (`occasional_shortfall`), như với người thường xuyên thiếu (`cash_shortfall`).
+
+- **Không cần thao tác:** migration `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall` chạy cùng các migration khác khi API khởi động. Nó thêm `occasional_shortfall` vào `eligibility.excludes` của năm cách đó, giữ nguyên trọng số cùng mọi phần admin đã sửa, và tăng `version` của dòng được thêm (gợi ý mới ghi version mới).
+- **Admin đang mở form sửa một trong năm cách lúc triển khai:** PATCH không kiểm `version`, nên không có lỗi xung đột. Lưu form cũ có trường `eligibility` sẽ ghi đè `excludes` mới và làm mất `occasional_shortfall`. Tải lại trang trước khi sửa.
+- **Kiểm tra sau khi triển khai** (kết quả phải rỗng):
+  ```sql
+  SELECT code FROM finance_methods
+  WHERE code IN ('category_budget','rule_70_20_10','rule_80_20','six_jars','goal_fund')
+    AND NOT (COALESCE(eligibility->'excludes','[]'::jsonb) ? 'occasional_shortfall');
+  ```
+  Có dòng nào thì một admin đã lưu form cũ và đè mất signal. Thêm lại `occasional_shortfall` vào `excludes` của cách đó qua `PATCH /api/v1/admin/finance-methods/{id}`.
+- **Người dùng đang dùng 80/20 (hay cách tỷ lệ cứng khác) giữ nguyên cách đã chọn.** Chỉ các lần gợi ý mới (làm lại khảo sát) bị ảnh hưởng.
+
 ## Nhịp vận hành
 
 - **Mỗi ca:** bàn giao ca đang mở, ca sắp trễ hạn, sự cố đang diễn ra.
