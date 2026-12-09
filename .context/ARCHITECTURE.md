@@ -485,7 +485,7 @@ Admin gửi link, `MarketDataRefreshJob` đọc mỗi 3 giờ. API, ngưỡng v�
 Chủ sản phẩm quyết bỏ (2026-12-02). Code, endpoint, cờ `features.community`, nhóm cấu hình `community`, loại đồng ý `community`, quyền `ModerateCommunity`/`MuteCommunityAuthors`, SkiaSharp và sáu bảng `community_*` đã gỡ (migration `20261212000000_RemoveCommunity`; SQL kiểm kê trước deploy ở `docs/ops-runbook.md`, "Gỡ Cộng đồng"). Những gì cố ý còn lại, đừng xoá nhầm:
 
 - `users.community_consent_version`/`community_consent_at` và `User.CommunityConsentVersion`/`CommunityConsentAt`: bằng chứng đồng ý, chỉ đọc, không còn đường ghi; vẫn xuất trong `consents.json`.
-- Bit 14–15 của `OpsCapability`: đã dùng, **không dùng lại** (test `OpsPermissionsTests.TheRetiredCommunityBits_AreNeverReused`), vì `role_permissions` cũ vẫn mang hai bit này.
+- Bit 14–15 của `OpsCapability`: đã dùng, **không dùng lại** (test `OpsPermissionsTests.TheRetiredCommunityBits_AreNeverReused`), vì bit 14–15 còn trong `role_permissions` tới lần lưu quyền có thay đổi đầu tiên của vai trò đó (sau đó tự mất, vô hại).
 - `OpsNotificationType.CommunityReport`/`CommunityImagePending`: đã ngừng, không tạo mới; giữ để dòng cũ, CHECK và `disabledTypes` của cấu hình cũ vẫn hợp lệ.
 - Nhãn `Ops.Community.*` trong `AuditEventLabels` (hằng trong `AuditEvents` đã xoá) để nhật ký cũ vẫn đọc được.
 

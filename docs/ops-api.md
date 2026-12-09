@@ -43,7 +43,7 @@ Bảng dưới là quyền **mặc định** (seed lần đầu vào bảng `rol
 | `HandleDataRequests` (Phase 98: hàng chờ yêu cầu dữ liệu cá nhân, tạo tay, tra khách, nhận, tiếp nhận, đóng `other`, từ chối) | ✅ | ✅ | ✅ |
 | `ViewDataRequestCompliance` (Phase 98: phân công lại yêu cầu dữ liệu cá nhân, nhận email sắp hạn khi chưa ai nhận và email quá hạn) | ❌ | ✅ | ✅ |
 
-Bit 14 và 15 từng là `ModerateCommunity` và `MuteCommunityAuthors` (Cộng đồng, gỡ 2026-12-09). Hai bit còn trong `role_permissions` của DB cũ, server lọc bỏ khi đọc; **không dùng lại** cho quyền mới.
+Bit 14 và 15 từng là `ModerateCommunity` và `MuteCommunityAuthors` (Cộng đồng, gỡ 2026-12-09). Bit 14–15 còn trong `role_permissions` tới lần lưu quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất (vô hại; trong lúc còn, server lọc bỏ khi đọc). **Không dùng lại hai bit này.**
 
 ### Chỉnh quyền của vai trò (chỉ Admin)
 

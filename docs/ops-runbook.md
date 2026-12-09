@@ -47,7 +47,7 @@ Admin và OpsManager phải dùng email thật, vì cảnh báo gửi về đị
 
 Chủ sản phẩm quyết bỏ Cộng đồng (2026-12-02). Migration `20261212000000_RemoveCommunity` drop sáu bảng `community_*` (bài, bình luận, ảnh lưu `bytea`, lượt thích, báo cáo, địa điểm) và bốn cột hồ sơ trên `users`. **Không đảo ngược được:** Down chỉ tạo lại bảng rỗng. Ảnh nằm trong DB, không có file nào ngoài DB phải dọn.
 
-Migration cố ý giữ: `users.community_consent_version`, `community_consent_at` (bằng chứng đồng ý, chỉ đọc, vẫn có trong `consents.json` của gói dữ liệu cá nhân); bit 14–15 trong `role_permissions`; dòng `ops_notifications` loại `community_report`, `community_image_pending`; audit `Ops.Community.*` và `User.ConsentChanged`.
+Migration cố ý giữ: `users.community_consent_version`, `community_consent_at` (bằng chứng đồng ý, chỉ đọc, vẫn có trong `consents.json` của gói dữ liệu cá nhân); bit 14–15 trong `role_permissions` (còn tới lần lưu quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất, vô hại); dòng `ops_notifications` loại `community_report`, `community_image_pending`; audit `Ops.Community.*` và `User.ConsentChanged`.
 
 **Trước khi deploy, chạy câu dưới trên đúng môi trường đó** (chỉ đọc, trong transaction `READ ONLY`). Lưu kết quả vào ghi chú deploy.
 
@@ -58,17 +58,10 @@ BEGIN TRANSACTION READ ONLY;
 -- (chưa có cách liên hệ tác giả ẩn danh) trước khi drop.
 SELECT count(*) AS open_self_harm_reports FROM community_reports WHERE reason = 'self_harm' AND status = 'open';
 
--- ĐIỀU KIỆN DỪNG 2: yêu cầu dữ liệu đang chờ của người có nội dung Cộng đồng. > 0 thì DỪNG: chờ gói dựng xong
--- (gói dựng bằng bản cũ còn community.json) hoặc xử lý xong yêu cầu access, rồi mới deploy.
-WITH authors AS (
-    SELECT author_id AS user_id FROM community_posts
-    UNION SELECT author_id FROM community_comments
-    UNION SELECT user_id FROM community_post_votes
-    UNION SELECT reporter_id FROM community_reports)
-SELECT (SELECT count(*) FROM personal_data_exports e JOIN authors a ON a.user_id = e.user_id
-        WHERE e.status IN ('pending', 'running'))                                                   AS pending_exports,
-       (SELECT count(*) FROM data_subject_requests r JOIN authors a ON a.user_id = r.user_id
-        WHERE r.type = 'access' AND r.status = 'open')                                              AS open_access_requests;
+-- ĐIỀU KIỆN DỪNG 2: BẤT KỲ yêu cầu xuất dữ liệu nào đang pending hoặc running (không lọc theo nội dung Cộng đồng).
+-- > 0 thì DỪNG: chờ các yêu cầu đó xong (gói dựng bằng bản cũ có thể còn community.json, còn job đang chạy có thể
+-- đọc bảng Cộng đồng đúng lúc bị drop), chạy lại câu này cho tới khi bằng 0 rồi mới deploy.
+SELECT count(*) AS pending_exports FROM personal_data_exports WHERE status IN ('pending', 'running');
 
 -- Kiểm kê (không phải điều kiện dừng)
 SELECT 'community_places' AS tbl, count(*) AS rows, pg_size_pretty(pg_total_relation_size('community_places')) AS size FROM community_places
@@ -109,7 +102,7 @@ FROM ops_notifications
 WHERE type IN ('community_report', 'community_image_pending') OR related_entity_type LIKE 'Community%'
 GROUP BY 1, 2;
 
--- Bit 14 (ModerateCommunity = 16384), 15 (MuteCommunityAuthors = 32768): giữ nguyên, server lọc bỏ khi đọc
+-- Bit 14 (ModerateCommunity = 16384), 15 (MuteCommunityAuthors = 32768): server lọc bỏ khi đọc; tự mất ở lần lưu quyền có thay đổi kế tiếp
 SELECT role_id, capabilities, (capabilities & 16384) <> 0 AS moderate, (capabilities & 32768) <> 0 AS mute
 FROM role_permissions ORDER BY role_id;
 

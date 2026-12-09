@@ -88,8 +88,9 @@ public class OpsPermissionsTests
     }
 
     /// <summary>
-    /// Bit 14 (ModerateCommunity) và 15 (MuteCommunityAuthors) thuộc Cộng đồng đã gỡ (2026-12-09). role_permissions vẫn còn hai bit này
-    /// (không gỡ bằng migration), nên một quyền mới dùng lại chúng sẽ âm thầm được cấp cho Staff/OpsManager.
+    /// Bit 14 (ModerateCommunity) và 15 (MuteCommunityAuthors) thuộc Cộng đồng đã gỡ (2026-12-09). Bit 14–15 còn trong role_permissions tới lần lưu
+    /// quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất (vô hại). Không dùng lại hai bit này: một quyền mới dùng lại chúng sẽ âm thầm được cấp cho vai trò
+    /// chưa lưu lại quyền.
     /// </summary>
     [Theory]
     [InlineData(1L << 14)]

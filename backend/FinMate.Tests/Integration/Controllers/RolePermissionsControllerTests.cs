@@ -6,7 +6,10 @@ using FinMate.API.Controllers;
 using FinMate.API.Controllers.Admin;
 using FinMate.Application.Ops;
 using FinMate.Domain.Enums;
+using FinMate.Infrastructure.Persistence;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -40,6 +43,8 @@ public class RolePermissionsControllerTests : IClassFixture<AuthApiFactory>
     private record RoleData(string Role, bool Editable, List<string> Capabilities);
     private record ListData(List<string> Catalog, List<string> AdminOnly, List<RoleData> Roles);
     private record ListBody(ListData Data);
+    private record OpsMeData(List<string> Capabilities);
+    private record OpsMeBody(OpsMeData Data);
     private record Account(string Email, Guid Id, string AccessToken);
 
     private async Task<TokenData> LoginAsync(string email, string password)
@@ -144,6 +149,47 @@ public class RolePermissionsControllerTests : IClassFixture<AuthApiFactory>
         }
 
         (await StatusAsync("/api/v1/ops/dashboard", manager.AccessToken)).Should().Be(HttpStatusCode.OK);
+    }
+
+    /// <summary>
+    /// Phase 112 (Q5): bit 14–15 (ModerateCommunity, MuteCommunityAuthors của Cộng đồng đã gỡ) có thể còn trong <c>role_permissions</c> tới lần lưu quyền
+    /// có thay đổi đầu tiên của vai trò đó. Chúng không được hiện ở <c>/ops/me</c> hay danh sách quyền, và lần lưu đó ghi xuống giá trị không còn hai bit.
+    /// Gửi lại đúng tập quyền đang có thì <c>SaveAsync</c> không ghi gì, nên bit còn nằm đó (vô hại, vì đọc luôn qua <c>Clean</c>).
+    /// </summary>
+    [Fact]
+    public async Task RetiredCommunityBitsLeftInTheTable_AreNeverShown_AndDisappearOnTheNextSave()
+    {
+        const long retired = (1L << 14) | (1L << 15);
+        var admin = await AdminTokenAsync();
+        var staff = await AccountWithRoleAsync(UserRole.Staff);
+        (await SetAsync(admin, UserRole.Staff, Defaults(UserRole.Staff))).StatusCode.Should().Be(HttpStatusCode.OK);
+        await InDbAsync(db => db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE role_permissions SET capabilities = capabilities | {retired} WHERE role_id = {(int)UserRole.Staff}"));
+
+        try
+        {
+            var me = await _client.SendAsync(Request(HttpMethod.Get, "/api/v1/ops/me", staff.AccessToken));
+            (await me.Content.ReadFromJsonAsync<OpsMeBody>(JsonOptions))!.Data.Capabilities.Should().BeEquivalentTo(Defaults(UserRole.Staff));
+            var list = await _client.SendAsync(Request(HttpMethod.Get, Endpoint, admin));
+            (await list.Content.ReadFromJsonAsync<ListBody>(JsonOptions))!.Data.Roles.Single(r => r.Role == "Staff").Capabilities
+                .Should().BeEquivalentTo(Defaults(UserRole.Staff));
+
+            (await SetAsync(admin, UserRole.Staff, Defaults(UserRole.Staff).Append("ViewMonitoring"))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+            var stored = await InDbAsync(db => db.RolePermissions.AsNoTracking().Where(r => r.Role == UserRole.Staff).Select(r => r.Capabilities).SingleAsync());
+            (stored & retired).Should().Be(0);
+            stored.Should().Be((long)(OpsPermissions.For(UserRole.Staff) | OpsCapability.ViewMonitoring));
+        }
+        finally
+        {
+            await SetAsync(admin, UserRole.Staff, Defaults(UserRole.Staff));
+        }
+    }
+
+    private async Task<T> InDbAsync<T>(Func<FinMateDbContext, Task<T>> query)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await query(scope.ServiceProvider.GetRequiredService<FinMateDbContext>());
     }
 
     [Fact]
