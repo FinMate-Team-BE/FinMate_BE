@@ -29,7 +29,27 @@ public class TransactionCsvExportServiceTests
         var config = new Mock<ISystemConfigProvider>();
         config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new SystemConfigSnapshot(1, _document, null));
         return new TransactionCsvExportService(_repository.Object, _accounts.Object, _categories.Object, config.Object,
-            new CsvExportRateLimiter(_cache, _clock), _audit.Object, _clock);
+            new CsvExportRateLimiter(_cache, _clock), _audit.Object, _clock, _scope?.Object);
+    }
+
+    private Mock<FinMate.Application.Categories.ICategoryScope>? _scope;
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CategoryFilter_includes_child_categories_when_hierarchy_on(bool on)
+    {
+        // Phase 109 (R8): lọc theo Ăn uống thì CSV có cả khoản ở Cà phê. Cờ tắt (Expand trả chính nó) = như cũ.
+        var food = Guid.NewGuid();
+        var coffee = Guid.NewGuid();
+        _categories.Setup(c => c.GetByIdAsync(food, It.IsAny<CancellationToken>())).ReturnsAsync(new FinMate.Domain.Entities.Category { Id = food });
+        _scope = new();
+        _scope.Setup(s => s.ExpandAsync(User, food, It.IsAny<CancellationToken>())).ReturnsAsync(on ? [food, coffee] : [food]);
+
+        var plan = await Service().PrepareAsync(User, Request(category: food), null);
+
+        plan.Filter.CategoryId.Should().Be(food);
+        plan.Filter.CategoryIds.Should().BeEquivalentTo(on ? [food, coffee] : new[] { food });
     }
 
     private static TransactionCsvRequest Request(DateOnly? from = null, DateOnly? to = null, string? status = null, string? delimiter = null,

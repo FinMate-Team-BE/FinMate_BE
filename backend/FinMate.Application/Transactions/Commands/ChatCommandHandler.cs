@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common.Interfaces;
@@ -52,6 +53,8 @@ public class ChatCommandHandler : IChatCommandHandler
     private readonly ILogger<ChatCommandHandler>? _logger;
     private readonly Subscriptions.FeatureTurn? _turn;  // null (test cũ dựng tay): không đếm lượt  // null: chỉ còn cảnh báo ±10 phút như trước Phase 82
 
+    private readonly ICategoryScope? _categoryScope;
+
     public ChatCommandHandler(
         IAIServiceClient aiServiceClient,
         ICreateManualTransactionCommandHandler createHandler,
@@ -67,8 +70,10 @@ public class ChatCommandHandler : IChatCommandHandler
         Loans.ILoanService? loans = null,
         ClientRequestReplay? replay = null,
         Subscriptions.FeatureTurn? turn = null,
-        ILogger<ChatCommandHandler>? logger = null)
+        ILogger<ChatCommandHandler>? logger = null,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _logger = logger;
         _turn = turn;
         _replay = replay;
@@ -522,6 +527,11 @@ public class ChatCommandHandler : IChatCommandHandler
         Guid userId, ChatParseQuery query, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var spend = await _reportRepository.GetCategorySpendAsync(userId, from, to, ct);
+        if (_categoryScope is not null)
+        {
+            spend = await _categoryScope.RollUpAsync(userId, spend, ct);   // Phase 109 (R8): "ăn uống tháng này" gồm cả cà phê, trà sữa
+        }
+
         // Hỏi về hai danh mục trở lên ("giải trí và mua sắm") thì AI gửi cả danh sách; câu cũ chỉ có một CategorySlug.
         var slugs = query.CategorySlugs is { Count: > 0 } many ? many
             : query.CategorySlug is null ? null : new[] { query.CategorySlug };

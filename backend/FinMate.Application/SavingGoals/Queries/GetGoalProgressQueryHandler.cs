@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.SafeSpend;
@@ -15,13 +16,16 @@ public class GetGoalProgressQueryHandler : IGetGoalProgressQueryHandler
     private readonly IUserRepository _userRepository;
     private readonly IBudgetRepository _budgetRepository;
     private readonly ISafeSpendService _safeSpend;
+    private readonly ICategoryScope? _categoryScope;   // Phase 109 (P2-3)
 
     public GetGoalProgressQueryHandler(
         ISavingGoalRepository savingGoalRepository,
         IUserRepository userRepository,
         IBudgetRepository budgetRepository,
-        ISafeSpendService safeSpend)
+        ISafeSpendService safeSpend,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _safeSpend = safeSpend;
         _savingGoalRepository = savingGoalRepository;
         _userRepository = userRepository;
@@ -90,7 +94,7 @@ public class GetGoalProgressQueryHandler : IGetGoalProgressQueryHandler
         var available = 0L;
         if (safe.IncomeCents > 0)
         {
-            var budgetLimits = (await _budgetRepository.GetListForUserAsync(userId, ct)).Sum(b => b.LimitCents);
+            var budgetLimits = CategoryScope.LimitTotal(await _budgetRepository.GetListForUserAsync(userId, ct), await CategoryScopeExtensions.ParentMapOrEmptyAsync(_categoryScope, userId, ct));
             var others = (await _savingGoalRepository.GetListForUserAsync(userId, SavingGoalStatus.Active, ct))
                 .Where(g => g.Id != goal.Id && g.Deadline is not null && g.TargetCents > g.SavedCents)
                 .Sum(g => GoalFeasibilityCalculator.RequiredPerMonth(g.TargetCents - g.SavedCents, g.Deadline!.Value, now));

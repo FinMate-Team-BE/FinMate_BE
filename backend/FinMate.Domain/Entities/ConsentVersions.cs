@@ -38,7 +38,4 @@ public static class ConsentVersions
     /// </para>
     /// </summary>
     public const int SurveyAi = 2;
-
-    /// <summary>Bài, bình luận và ảnh đăng lên cộng đồng là công khai với mọi người dùng. Hỏi riêng khi đăng lần đầu, nên không làm ai phải đồng ý lại Điều khoản.</summary>
-    public const int Community = 1;
 }

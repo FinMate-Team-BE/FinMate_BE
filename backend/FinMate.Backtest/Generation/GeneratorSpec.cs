@@ -8,7 +8,7 @@ namespace FinMate.Backtest.Generation;
 /// </summary>
 public static class GeneratorSpec
 {
-    public const string Version = "1.2";
+    public const string Version = "2.0";
 
     public const ulong DefaultRootSeed = 20261127;
 
@@ -67,8 +67,27 @@ public static class ScenarioCodes
     public const string K5h = "K5h";
     public const string K6 = "K6";
 
+    /// <summary>Đặc tả 2.0 §6.1–6.5.</summary>
+    public const string K10 = "K10";
+    public const string K11 = "K11";
+    public const string K12 = "K12";
+    public const string K13 = "K13";
+    public const string K14 = "K14";
+
+    /// <summary>K10: số thế giới (tháng bắt đầu) mỗi người gốc.</summary>
+    public const int K10Worlds = 12;
+
+    /// <summary>K10: tuổi dữ liệu (ngày) tại các mốc được chấm.</summary>
+    public static readonly IReadOnlyList<int> K10Ages = [0, 7, 14, 21, 30, 35, 60];
+
     /// <summary>Kịch bản của tầng 1. K5h dùng chung dữ liệu với K5, chỉ khác cấu hình ngày lễ.</summary>
     public static readonly IReadOnlyList<string> Tier1 = [K0, K1, K2, K3, K4, K5, K5h, K6];
+
+    /// <summary>Mọi kịch bản đã cài (<c>--scenarios all</c>).</summary>
+    public static readonly IReadOnlyList<string> All = [.. Tier1, K10, K11, K12, K13, K14];
+
+    /// <summary>Thứ tự in của kịch bản (theo <see cref="All"/>; mã lạ xếp sau, theo thứ tự ordinal).</summary>
+    public static string SortKey(string code) => All.ToList().IndexOf(code) is var i and >= 0 ? $"{i:D2}" : $"99{code}";
 }
 
 /// <summary>Danh mục hệ thống có thật trong <c>CategorySeeder</c> (§4).</summary>

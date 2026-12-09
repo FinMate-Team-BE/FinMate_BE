@@ -318,7 +318,7 @@ Cảnh báo ngân sách tới ngay khi giao dịch được lưu; mọi con số
 | FR-FIN-04 | Phương pháp đang dùng (`GET/POST /me/methods`, `PATCH …/params`, `DELETE`) | Should | Một chính + tối đa một bổ trợ `active`; chỉ lưu tham số user **ghi đè**; admin tắt một phương pháp thì user đang dùng không bị gỡ (`available = false`), người mới không chọn được (422 `FINANCE_METHOD_INACTIVE`) |
 | FR-FIN-05 | Khối hũ (`GET /me/jars`) | Should | Tối đa 8 hũ; số được chia = thu nhập tháng × %; đã chi cùng nguồn báo cáo theo danh mục, ghép theo **ID** danh mục hệ thống; chưa khai thu nhập → số được chia `null` (không phải 0); chi ngoài hũ ở `unassignedSpentCents` |
 | FR-FIN-06 | Tiền khả dụng và gợi ý mục tiêu (`GET /me/spendable`, `GET /me/goal-suggestions`) | Should | Một công thức khả dụng dùng chung với thẩm định mục tiêu |
-| FR-FIN-07 | **[Sai lệch]** Gợi ý theo luật phải khớp hồ sơ mẫu | Should | Test `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` **đang đỏ** từ commit `b6f1c42`: hồ sơ "thu nhập biến động, đôi khi thiếu cuối tháng" được luật gợi ý `rule_80_20` thay vì `cash_flow_budget`. Cần chỉnh trọng số hoặc chốt lại kỳ vọng |
+| FR-FIN-07 | **[Đã làm]** Gợi ý theo luật phải khớp hồ sơ mẫu | Should | Đã sửa 2026-12-09 (Phase 111): năm cách tỷ lệ cứng (50/30/20, 70/20/10, 80/20, 6 hũ, Trả cho mình trước) bị loại khỏi shortlist khi có `occasional_shortfall`, như khi có `cash_shortfall`; migration `ExcludeFixedRatioMethodsOnOccasionalShortfall` áp cho DB đang chạy. Hồ sơ mẫu ra `cash_flow_budget` + `emergency_buffer`, test `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` xanh. Trước đó đỏ từ `b6f1c42` (luật chọn `rule_80_20`) |
 
 ### 6.5 Dự báo tài chính (Flow 6) **[Mới so với đặc tả Core Flows]**
 
@@ -451,20 +451,9 @@ Chi tiết ở `docs/market-data-api.md`.
 | FR-MKT-06 | Cảnh báo theo ngân sách | Should | Nhận diện khoản chi từ nội dung giao dịch, ở mọi danh mục. Bỏ qua người đã ngừng chi hoặc chi không đáng kể. Xét ngân sách của danh mục chứa khoản đó, không có thì ngân sách tổng. Mẫu câu cố định. Tắt mặc định bằng `features.marketAlerts` |
 | FR-MKT-07 | Loại chi phí bằng cấu hình | Should | Thêm loại không cần sửa code. AI chỉ được trả chủ đề trong danh sách |
 
-### 6.10 Cộng đồng **[Mới so với đặc tả Core Flows]**
+### 6.10 Cộng đồng **[Đã gỡ 2026-12-09]**
 
-Sau cờ `features.community`, mặc định tắt. API ở `docs/community-api.md`.
-
-| ID | Yêu cầu | Ưu tiên | Tiêu chí |
-|---|---|---|---|
-| FR-COM-01 | Đăng bài theo chủ đề | Must | `places`, `experience`, `difficulty`, `question`, thêm được bằng cấu hình. Chỉ `places` gắn quán và khu vực |
-| FR-COM-02 | Ẩn danh mặc định | Must | Bài và bình luận ẩn danh trừ khi người dùng chọn khác. Không response nào có id tác giả; nhân viên cũng không thấy tác giả ẩn danh |
-| FR-COM-03 | Quán theo khu vực | Should | Người dùng tự chọn tỉnh, thành và khu vực. Xếp hạng ưu tiên người đã chi thật. Chưa dùng GPS |
-| FR-COM-04 | Vote, bình luận | Should | Mỗi người một vote; bình luận phẳng, chưa có push |
-| FR-COM-05 | Ảnh | Should | Vẽ lại thành JPEG để bỏ EXIF, nhân viên duyệt trước khi hiện công khai |
-| FR-COM-06 | Bộ lọc và báo cáo | Must | Chặn đường dẫn, liên hệ, số dài, từ cấm. 3 người báo cáo thì tự ẩn, trừ `self_harm` xếp đầu hàng đợi và không ẩn |
-| FR-COM-07 | Hỏi chia sẻ sau giao dịch | Could | App gọi sau khi lưu, chỉ với chi tiêu ăn uống, có giới hạn tần suất. Không đăng tự động |
-| FR-COM-08 | Đồng ý riêng | Must | Đồng ý khi đăng lần đầu, không tăng phiên bản Điều khoản |
+Chủ sản phẩm quyết bỏ (2026-12-02). Code, endpoint `/community/*` và `/ops/community/*`, cờ `features.community`, loại đồng ý `community` và sáu bảng đã gỡ (migration `RemoveCommunity`). FR-COM-01…08 không còn áp dụng. Còn giữ: đồng ý Cộng đồng đã cho trước đó (`users.community_consent_version`/`_at`, chỉ đọc, có trong gói dữ liệu cá nhân) làm bằng chứng. Lịch sử: `.context/TASKS.md` Phase 75 và Phase 112.
 
 ### 6.11 Sức khoẻ dịch vụ đọc thông báo và độ phủ dữ liệu **[Ngoài đặc tả]**
 
@@ -788,7 +777,7 @@ Kiểm trên code ngày 2026-11-02.
 | FR-CONS-05, NFR-SEC-24 | Đổi | Ảnh gốc gửi Google Vision, Điều khoản bản 3 không nhắc | Đã chốt: nêu trong bản 4, chưa phát hành | Lớn — pháp lý |
 | FR-EXP-01…13 | Đóng (2026-11-25) | Trước Phase 91 chưa có cách nào để người dùng lấy dữ liệu của mình ra | Đã có CSV giao dịch và gói dữ liệu đầy đủ (6.12). Còn lại: `.xlsx`, xuất dữ liệu nhóm (13.4) | — |
 | FR-DSAR-01…10, NFR-SEC-25 | Mới (2026-11-28) | Trước Phase 98 không có hạn luật định cho yêu cầu dữ liệu cá nhân, Staff không thấy hàng chờ xoá, xoá cứng là hằng số 30 ngày | Đã có sổ, hạn theo cấu hình, hàng chờ, cảnh báo (6.15). Mốc là giá trị giữ chỗ: cần pháp lý xác nhận (13.4) | Lớn — pháp lý |
-| FR-FIN-07 | Sai lệch | Test gợi ý theo luật đỏ | Chỉnh trọng số `rule_80_20` / `cash_flow_budget` hoặc chốt lại kỳ vọng | Nhỏ |
+| FR-FIN-07 | ~~Sai lệch~~ Đã sửa (Phase 111) | ~~Test gợi ý theo luật đỏ~~ | Loại cách tỷ lệ cứng khi có `occasional_shortfall`; không chỉnh trọng số | — |
 | FR-TXN-05, 05a, 06 | Đổi | Luôn Draft + một chạm | Auto-commit theo trường cốt lõi và extraction | Lớn — đảo Phase 15, đổi hợp đồng push |
 | FR-TXN-31, 33 | Giới hạn (Phase 82, 83) | Chưa có hoàn tác gộp và hoàn tác chuyển đổi | Đã có ảnh chụp `transaction_merge_snapshots` (trạng thái trước, tham chiếu đã chuyển, khoản phí, số dư) để làm endpoint hoàn tác; ảnh chụp chỉ giữ 365 ngày | Trung bình |
 | FR-TXN-33 | Giới hạn (Phase 83) | Khoản định kỳ: chuyển khoản tiền VÀO tập ví được tính (rút từ ví tiết kiệm bị loại) không được phát hiện là định kỳ, để không thành "thu nhập định kỳ" | Nếu cần chiếu khoản rút đều đặn đó vào dòng tiền: thêm cờ "không phải thu nhập" cho khoản định kỳ | Nhỏ |
@@ -802,7 +791,7 @@ Kiểm trên code ngày 2026-11-02.
 | FR-RPT-05 | Một phần | 1 loại insight (`VsLastMonth`) | Cuối tuần / ngày thường, tỉ trọng nhóm con | Trung bình |
 | FR-CONS-06 | Một phần | Đồng ý khảo sát-AI không còn tác dụng | Comment đã sửa (2026-11-12); gỡ hay khôi phục chờ §13.4 | Nhỏ |
 | FR-FUND (Phase 85) | Giới hạn | Tiền góp quỹ chuyển vào tài khoản của người giữ quỹ đi qua thông báo ngân hàng thành **thu nhập** của người đó | Ghép thông báo đó với dòng góp quỹ (phase sau); hiện người giữ quỹ có thể tự chuyển nó thành chuyển ví hoặc xoá | Trung bình |
-| FR-GRP-09, 14 | Đã sửa (2026-11-15) | Giao dịch chia sẻ đã xoá hoặc đã gộp vẫn vào báo cáo tháng và danh sách của nhóm (`IgnoreQueryFilters` tắt cả bộ lọc xoá mềm) | Đã lọc tường minh; cùng mẫu còn ở Community, Support, `GroupRepository` — nên rà | Nhỏ |
+| FR-GRP-09, 14 | Đã sửa (2026-11-15) | Giao dịch chia sẻ đã xoá hoặc đã gộp vẫn vào báo cáo tháng và danh sách của nhóm (`IgnoreQueryFilters` tắt cả bộ lọc xoá mềm) | Đã lọc tường minh; cùng mẫu còn ở Community (đã gỡ 2026-12-09), Support, `GroupRepository` — nên rà | Nhỏ |
 | Phase 84, `ListenerHealthScenarioTests` | Lỗi sẵn có | Test kịch bản D đỏ khi chạy sau 00:00 giờ VN (48% thay vì 50%) | Cửa sổ 30 ngày tính lệch một ngày quanh nửa đêm VN; sửa phép lấy ngày hoặc cố định đồng hồ trong test | Nhỏ |
 
 **Đã đóng so với bản 2026-09-24:** ngưỡng T1/T2 theo user (FR-BUD-03, 06 — nay ba tầng), đề xuất chuyển khoản từ câu tự nhiên (FR-TXN-24, qua `/transactions/chat`), giao diện quản trị cấu hình AI (FR-ADM-11, 12).
@@ -824,8 +813,8 @@ Kiểm trên code ngày 2026-11-02.
 
 - [x] **Google Vision và đồng ý.** Đã chốt 2026-11-05: giữ Vision, nêu rõ trong Điều khoản bản 4 rằng ảnh hoá đơn được gửi nguyên bản tới Google. Câu chữ cuối nên có người phụ trách pháp lý xem qua.
 - [ ] **Auto-commit (FR-TXN-05) — đã làm, tắt mặc định, chờ quyết định bật.** Mã tự xác nhận nháp từ thông báo ngân hàng khi đủ điều kiện (độ tin cậy trích xuất ≥ 85%, không nghi trùng, không gợi ý hoàn tiền / chuyển ví / khoản vay) đã có ở `dev/tuan`, nằm sau cờ `features.notificationAutoCommit` (mặc định `false`, 2026-12-01). Tắt thì giữ xác nhận một chạm của Phase 15. Cần chủ sản phẩm chọn: làm theo đặc tả (bật cờ) hay giữ một chạm.
-- [ ] **Dự báo v6 — có sẵn, chưa backtest, mặc định v3.** `forecast.method` chọn giữa `mean_dow_income_sumband_v3` (mặc định, đã backtest ở Phase 97) và `mean_dow_income_sumband_survey_v6` (thêm ước tính chi từ khảo sát khi thiếu lịch sử và nhận lần trả định kỳ theo liên kết / danh mục + đúng số tiền, BR-SAFE-26). v6 chưa chạy qua backtest Phase 96; bật trước khi backtest thì báo cáo độ chính xác đo riêng v6 từ lúc bật. Chi an toàn (BR-SAFE) luôn dùng luật BR-SAFE-26, không phụ thuộc cờ này.
-- [ ] **Gợi ý phương pháp theo luật (FR-FIN-07).** Hồ sơ mẫu nên ra `cash_flow_budget` hay `rule_80_20`.
+- [x] **Dự báo v6 — đã backtest ở Phase 113: không đạt, giữ v3 mặc định.** `forecast.method` chọn giữa `mean_dow_income_sumband_v3` (mặc định, đã backtest ở Phase 97) và `mean_dow_income_sumband_survey_v6` (thêm ước tính chi từ khảo sát khi thiếu lịch sử, và nhận lần trả định kỳ theo liên kết / danh mục + đúng số tiền, BR-SAFE-26). Phase 113 chạy v6 trên tập phát triển và tập kiểm tra, với tiêu chí chốt trước (`docs/evaluation/phase113/notes.md`). Luật nhận lần trả giúp ở khoản không ghi người nhận, nhưng nhánh khảo sát làm người dùng mới kém hơn v3. Kết luận: **không bật v6 và không nhập `agent.surveySpendEstimate`** (`docs/ops-runbook.md`). Chi an toàn (BR-SAFE) luôn dùng luật BR-SAFE-26, không phụ thuộc cờ này.
+- [x] **Gợi ý phương pháp theo luật (FR-FIN-07).** Đã chốt 2026-12-09: hồ sơ mẫu ra `cash_flow_budget`; cách tỷ lệ cứng bị loại khi có `occasional_shortfall` (Phase 111).
 - [ ] **Đồng ý khảo sát-AI (FR-CONS-06).** Gỡ hẳn loại đồng ý này hay khôi phục việc kiểm.
 - [ ] **Tách hoá đơn theo món (FR-SCAN-05).** Đang tắt mặc định; có bật cho production không.
 - [ ] SMS OTP: đặc tả ghi "Email / Số điện thoại", quyết định 2026-09-11 chỉ làm email.

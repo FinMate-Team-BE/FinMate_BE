@@ -67,7 +67,6 @@ public class SystemConfigDocumentValidator : AbstractValidator<SystemConfigDocum
             .Must((doc, url) => string.IsNullOrEmpty(url) || !IsHttps(url) || FinMate.Application.MarketData.MarketTrust.TierOf(url, doc.MarketData) == MarketTrustedDomain.Official)
             .WithMessage("Địa chỉ nguồn CPI phải thuộc một tên miền hạng official trong danh sách nguồn uy tín.")
             .When(x => x.EconomicFeeds is not null && x.MarketData?.TrustedDomains is { } list && list.All(d => d is not null));
-        RuleFor(x => x.Community).NotNull().SetValidator(new CommunitySettingsValidator());
         RuleFor(x => x.Categories).NotNull().SetValidator(new CategorySettingsValidator());
         RuleFor(x => x.Assistant).NotNull().SetValidator(new AssistantValidator());
         RuleFor(x => x.Refunds).NotNull().SetValidator(new RefundValidator());

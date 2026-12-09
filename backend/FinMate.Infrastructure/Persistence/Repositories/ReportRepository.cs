@@ -82,7 +82,8 @@ public class ReportRepository : IReportRepository
         var (start, end) = VietnamTime.DayRange(from, to);
 
         // Cùng định nghĩa với ngân sách (BudgetSpendScope): chi − hoàn theo danh mục (khoản hoàn mang danh mục của khoản gốc), bỏ cặp đảo và
-        // cho vay/mượn. Danh mục ròng ≤ 0 (chỉ có hoàn cho món mua kỳ trước) không có dòng: cơ cấu và phần trăm không nhận số âm (D3).
+        // cho vay/mượn. Dòng ròng ≤ 0 CÒN ĐƯỢC TRẢ VỀ: người gọi gom theo cha trước rồi mới bỏ dòng ≤ 0 (review PR #64, P2-6), vì hoàn tiền
+        // ở con phải trừ vào cha. Ai không gom thì phải tự lọc SpentCents > 0.
         var rows = await _context.Transactions
             .Where(BudgetSpendScope.Personal(userId, null, start, end))
             .Where(BudgetSpendScope.Counts)
@@ -95,7 +96,7 @@ public class ReportRepository : IReportRepository
                 g.Count(t => t.TransactionType == TransactionType.Debit)))
             .ToListAsync(ct);
 
-        return rows.Where(r => r.SpentCents > 0).OrderByDescending(r => r.SpentCents).ToList();
+        return rows.OrderByDescending(r => r.SpentCents).ToList();
     }
 
     public async Task<List<CategorySpend>> GetCategoryIncomeAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct = default)

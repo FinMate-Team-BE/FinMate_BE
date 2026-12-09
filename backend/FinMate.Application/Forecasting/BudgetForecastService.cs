@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Enums;
@@ -17,10 +18,12 @@ public class BudgetForecastService : IBudgetForecastService
     private readonly IForecastDataRepository _data;
     private readonly ISystemConfigProvider _config;
     private readonly Func<DateTimeOffset> _now;
+    private readonly ICategoryScope? _categoryScope;
 
-    public BudgetForecastService(IBudgetRepository budgets, IRecurringItemRepository items, IForecastDataRepository data, ISystemConfigProvider config)
+    public BudgetForecastService(IBudgetRepository budgets, IRecurringItemRepository items, IForecastDataRepository data, ISystemConfigProvider config, ICategoryScope? categoryScope = null)
         : this(budgets, items, data, config, () => DateTimeOffset.UtcNow)
     {
+        _categoryScope = categoryScope;
     }
 
     internal BudgetForecastService(
@@ -55,6 +58,7 @@ public class BudgetForecastService : IBudgetForecastService
         var itemCategories = itemEntities.ToDictionary(i => i.Id, i => i.CategoryId);
         var history = await _data.GetTransactionsAsync(userId, today.AddDays(-rules.HistoryWindowDays), today, ct);
         var upcoming = CashflowEngine.RecurringEvents(items, history, today, periodEnd, rules);
+        var parentOf = _categoryScope is null ? null : await _categoryScope.ParentMapAsync(userId, ct);
         var excluded = RecurringExclusions.With(items, await _items.ListAsync(userId, RecurringStatus.Completed, ct), today, rules.HistoryWindowDays);   // D5
 
         return budgets
@@ -63,7 +67,7 @@ public class BudgetForecastService : IBudgetForecastService
                 var period = periods.GetValueOrDefault(b.Id);
                 var input = new BudgetRiskInput(
                     b.Id, b.CategoryId, b.Category?.Name, period?.LimitCents ?? b.LimitCents, period?.SpentCents ?? 0, periodStart, periodEnd);
-                return BudgetRiskCalculator.Compute(input, history, excluded, upcoming, itemCategories, today, rules, settings.BudgetRiskMinElapsedDays);
+                return BudgetRiskCalculator.Compute(input, history, excluded, upcoming, itemCategories, today, rules, settings.BudgetRiskMinElapsedDays, parentOf);
             })
             .ToList();
     }

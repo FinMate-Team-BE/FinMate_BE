@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Domain.Enums;
 
 namespace FinMate.Application.Forecasting;
@@ -41,8 +42,17 @@ public static class CategoryForecastCalculator
         IReadOnlyDictionary<Guid, long> categoryLimits,
         DateOnly today,
         DateOnly targetMonth,
-        CategoryForecastRules rules)
+        CategoryForecastRules rules,
+        IReadOnlyDictionary<Guid, Guid>? parentOf = null)
     {
+        // Phase 109 (R8): có cây thì mỗi danh mục con được gom vào dòng của cha, và con không có dòng riêng, nên tổng các dòng không đếm hai lần.
+        // Hạn mức của con (nằm trong hạn mức cha) không thành dòng. Cây rỗng (cờ tắt) = như cũ.
+        if (parentOf is { Count: > 0 })
+        {
+            history = history.Select(t => t.CategoryId is { } c && parentOf.TryGetValue(c, out var p) ? t with { CategoryId = p } : t).ToList();
+            categoryLimits = categoryLimits.Where(l => !parentOf.ContainsKey(l.Key)).ToDictionary(l => l.Key, l => l.Value);
+        }
+
         var currentMonth = new DateOnly(today.Year, today.Month, 1);
         var months = Enumerable.Range(1, rules.Months).Select(i => currentMonth.AddMonths(-i)).ToList();   // [0] = tháng trước
         var dataMonths = months.Where(m => history.Any(t => InMonth(t.Date, m))).ToList();

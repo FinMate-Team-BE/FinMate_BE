@@ -15,7 +15,10 @@ public class UpdateCategoryCommandHandlerTests
 
     public UpdateCategoryCommandHandlerTests()
     {
-        _handler = new UpdateCategoryCommandHandler(_categoryRepository.Object, new UpdateCategoryCommandValidator());
+        _handler = new UpdateCategoryCommandHandler(_categoryRepository.Object, new UpdateCategoryCommandValidator(),
+            // Phase 109: đặt nhóm cha cần cờ features.categoryHierarchy (P2-5); các ca cờ tắt nằm ở UserCategoryHierarchyTests.
+            Moq.Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(
+            0, new FinMate.Application.Admin.SystemConfig.SystemConfigDocument { Features = new FinMate.Application.Admin.SystemConfig.FeatureSettings { CategoryHierarchy = true } }, null))));
     }
 
     [Fact]
@@ -94,6 +97,7 @@ public class UpdateCategoryCommandHandlerTests
     {
         var userId = Guid.NewGuid();
         var (category, _) = OwnedWithAppearance(userId);
+        category.ParentCategoryId = null;   // Phase 109 (R2): đổi sang thu nhập chỉ được khi không nằm dưới nhóm cha chi tiêu
 
         var dto = await _handler.HandleAsync(new UpdateCategoryCommand(
             userId, category.Id, "Mới", "new_icon", Color: "#d5cbf5", Kind: "income", SuggestedBudgetCents: 2_000_000, IsFavorite: false));

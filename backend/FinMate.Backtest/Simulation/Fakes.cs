@@ -177,6 +177,38 @@ public sealed class FakeLoans(WorldView view) : ILoanRepository
         => throw Unsupported.Call(nameof(ListUserIdsWithOpenLoansDueByAsync));
 }
 
+/// <summary>Đặc tả 2.0 §10: mỗi người gốc trả lời đúng một câu <c>avg_monthly_spend</c>; không mô phỏng người bỏ qua khảo sát.</summary>
+public sealed class FakeSurveys(Guid userId, string optionCode) : ISurveyRepository
+{
+    public Task<List<UserSurveyAnswer>> GetAnswersAsync(Guid userId1, CancellationToken ct = default)
+        => Task.FromResult(userId1 != userId ? [] : new List<UserSurveyAnswer>
+        {
+            new() { UserId = userId, QuestionCode = SurveyModel.QuestionCode, OptionCode = optionCode, AnsweredAt = DateTimeOffset.MinValue, UpdatedAt = DateTimeOffset.MinValue },
+        });
+
+    public Task<List<SurveyQuestion>> GetQuestionsAsync(bool includeInactive, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetQuestionsAsync));
+
+    public Task<List<SurveyOption>> GetOptionsAsync(bool includeInactive, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetOptionsAsync));
+
+    public Task<SurveyQuestion?> GetQuestionByIdAsync(Guid id, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetQuestionByIdAsync));
+
+    public Task<SurveyQuestion?> GetQuestionByCodeAsync(string code, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetQuestionByCodeAsync));
+
+    public Task<SurveyOption?> GetOptionByIdAsync(Guid id, CancellationToken ct = default) => throw Unsupported.Call(nameof(GetOptionByIdAsync));
+
+    public Task AddQuestionAsync(SurveyQuestion question, IReadOnlyList<SurveyOption> options, CancellationToken ct = default) => throw Unsupported.Call(nameof(AddQuestionAsync));
+
+    public Task UpdateQuestionAsync(SurveyQuestion question, CancellationToken ct = default) => throw Unsupported.Call(nameof(UpdateQuestionAsync));
+
+    public Task AddOptionAsync(SurveyOption option, CancellationToken ct = default) => throw Unsupported.Call(nameof(AddOptionAsync));
+
+    public Task UpdateOptionAsync(SurveyOption option, CancellationToken ct = default) => throw Unsupported.Call(nameof(UpdateOptionAsync));
+
+    public Task ReplaceAnswersAsync(Guid userId1, IReadOnlyList<UserSurveyAnswer> answers, CancellationToken ct = default) => throw Unsupported.Call(nameof(ReplaceAnswersAsync));
+
+    public Task DeleteAnswersAsync(Guid userId1, CancellationToken ct = default) => throw Unsupported.Call(nameof(DeleteAnswersAsync));
+}
+
 public sealed class FakeConfig(SystemConfigSnapshot snapshot) : ISystemConfigProvider
 {
     public Task<SystemConfigSnapshot> GetAsync(CancellationToken ct = default) => Task.FromResult(snapshot);

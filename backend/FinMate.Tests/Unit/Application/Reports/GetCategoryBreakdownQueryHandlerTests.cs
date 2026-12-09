@@ -1,4 +1,5 @@
 using FinMate.Application.Admin.SystemConfig;
+using FinMate.Application.Categories;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
 using FinMate.Application.Reports.Queries;
@@ -43,7 +44,7 @@ public class GetCategoryBreakdownQueryHandlerTests
         var categories = new Mock<ICategoryRepository>();
         categories.Setup(c => c.GetListForUserAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())).ReturnsAsync([food, coffee]);
         SetupSpend(new CategorySpend(food.Id, "Ăn uống", "food", 300_000, 2), new CategorySpend(coffee.Id, "Cà phê", "food_coffee", 200_000, 3));
-        var handler = new GetCategoryBreakdownQueryHandler(_reportRepository.Object, null, categories.Object, Hierarchy(false));
+        var handler = new GetCategoryBreakdownQueryHandler(_reportRepository.Object, null, new CategoryScopeProvider(categories.Object, Hierarchy(false)));
 
         var grouped = await handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9, "expense", true));
 
@@ -62,7 +63,8 @@ public class GetCategoryBreakdownQueryHandlerTests
             new CategorySpend(food.Id, "Ăn uống", "food", 300_000, 2),
             new CategorySpend(coffee.Id, "Cà phê", "food_coffee", 200_000, 3),
             new CategorySpend(fuel.Id, "Xăng xe", "transport_fuel", 500_000, 1));
-        var handler = new GetCategoryBreakdownQueryHandler(_reportRepository.Object, null, categories.Object, Hierarchy(true));
+        categories.Setup(c => c.GetParentMapAsync(It.IsAny<Guid?>(), It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<Guid, Guid> { [coffee.Id] = food.Id });
+        var handler = new GetCategoryBreakdownQueryHandler(_reportRepository.Object, null, new CategoryScopeProvider(categories.Object, Hierarchy(true)));
 
         var grouped = await handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9, "expense", true));
         var flat = await handler.HandleAsync(new GetCategoryBreakdownQuery(Guid.NewGuid(), 2026, 9));

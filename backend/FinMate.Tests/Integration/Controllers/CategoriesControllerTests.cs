@@ -14,10 +14,40 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _client;
+    private readonly AuthApiFactory _factory;
 
     public CategoriesControllerTests(AuthApiFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
+    }
+
+    /// <summary>Phase 109: đặt nhóm cha cho danh mục riêng cần cờ features.categoryHierarchy (P2-5); cờ mặc định tắt.</summary>
+    private async Task WithHierarchyAsync(Func<Task> body)
+    {
+        await _factory.SetFeaturesAsync(categoryHierarchy: true);
+        try
+        {
+            await body();
+        }
+        finally
+        {
+            await _factory.SetFeaturesAsync(categoryHierarchy: false);
+        }
+    }
+
+    [Fact]
+    public async Task CreateWithAParent_WhileHierarchyIsOff_Is422_P2_5()
+    {
+        var accessToken = await RegisterAndLoginAsync();
+        var foodId = await SystemCategoryIdAsync(accessToken, "food");
+
+        var create = AuthedRequest(HttpMethod.Post, "/api/v1/categories", accessToken);
+        create.Content = JsonContent.Create(new { name = "Cà phê riêng", iconName = (string?)null, parentCategoryId = foodId });
+        var response = await _client.SendAsync(create);
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("CATEGORY_HIERARCHY_DISABLED");
     }
 
     private record AuthResultBody(bool Success, AuthResultData Data);
@@ -110,7 +140,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
-    public async Task CreateWithAppearance_IsReturnedByTheListAndCanBeEditedAndCleared()
+    public Task CreateWithAppearance_IsReturnedByTheListAndCanBeEditedAndCleared() => WithHierarchyAsync(async () =>
     {
         var accessToken = await RegisterAndLoginAsync();
         var foodId = await SystemCategoryIdAsync(accessToken, "food");
@@ -151,10 +181,10 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
         edited.ParentCategoryId.Should().BeNull();
         edited.SuggestedBudgetCents.Should().BeNull();
         edited.IsFavorite.Should().BeFalse();
-    }
+    });
 
     [Fact]
-    public async Task CreateWithAParentThatIsAnotherCustomCategory_IsRejected()
+    public Task CreateWithAParentThatIsAnotherCustomCategory_IsRejected() => WithHierarchyAsync(async () =>
     {
         var accessToken = await RegisterAndLoginAsync();
         var first = AuthedRequest(HttpMethod.Post, "/api/v1/categories", accessToken);
@@ -167,7 +197,7 @@ public class CategoriesControllerTests : IClassFixture<AuthApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await response.Content.ReadAsStringAsync()).Should().Contain("CATEGORY_PARENT_INVALID");
-    }
+    });
 
     [Theory]
     [InlineData("color", "red")]

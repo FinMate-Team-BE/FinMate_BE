@@ -138,6 +138,7 @@ public static class AuditEventLabels
         ["Ops.Group.Viewed"] = "Xem thông tin nhóm của khách",
         ["Ops.Group.OwnerTransferred"] = "Chuyển chủ nhóm theo đề xuất",
         ["Ops.CannedReply.Changed"] = "Sửa câu trả lời mẫu",
+        // Cộng đồng đã gỡ (2026-12-09): hằng trong AuditEvents đã xoá, nhãn giữ để nhật ký cũ vẫn đọc được.
         ["Ops.Community.ImageApproved"] = "Duyệt ảnh cộng đồng",
         ["Ops.Community.ImageRejected"] = "Từ chối ảnh cộng đồng",
         ["Ops.Community.ReportResolved"] = "Xử lý báo cáo nội dung cộng đồng",

@@ -1236,7 +1236,7 @@ trong REQUIREMENTS được kiểm lại trên code tại commit `b2e97b4` (khô
 - [x] Cập nhật `CLAUDE.md` (Current state, repo layout) và bảng Progress Summary (đếm lại: 390 / 410).
 - [x] **[Sai lệch] Xóa `notification_logs.notification_body` sau 90 ngày** (NFR-SEC-23). `DataCleanupJob` chưa từng tồn tại (chỉ có trong skeleton `1e42940`); REQUIREMENTS và ARCHITECTURE §5 ghi như đã có. *2026-11-12: `NotificationBodyPurgeJob` 03:15 giờ VN, đặt `notification_body = NULL` cho log có `created_at` quá 90 ngày; tiêu đề, `content_hash`, trạng thái, kết quả AI và giao dịch giữ nguyên. Không thêm index (một câu UPDATE mỗi đêm).*
 - [ ] **Google Vision và đồng ý** (FR-CONS-05): ảnh gốc chưa che gửi Google khi có key, Điều khoản bản 3 không nhắc. Chờ chủ sản phẩm: sửa câu chữ + tăng `ConsentVersions.Terms`, hay tắt Vision.
-- [ ] **Test đỏ `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`** (FR-FIN-07): từ `b6f1c42`, luật gợi ý `rule_80_20` thay `cash_flow_budget`. Chờ chốt: chỉnh trọng số hay đổi kỳ vọng.
+- [x] **Test đỏ `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`** (FR-FIN-07): từ `b6f1c42`, luật gợi ý `rule_80_20` thay `cash_flow_budget`. ~~Chờ chốt: chỉnh trọng số hay đổi kỳ vọng.~~ Đã chốt 2026-12-09: không chỉnh trọng số, không đổi kỳ vọng; năm cách tỷ lệ cứng bị loại khi có `occasional_shortfall`. Xem Phase 111.
 - [x] Timeout tường minh cho client Refit `IAIServiceApi` (NFR-PERF-07; hiện mặc định 100 giây ở `Program.cs`). *2026-11-12: 35 giây = trần chuyển tiếp OCR của ai-service (30 giây) + dư.*
 - [x] Thêm `STT_SERVICE_API_KEY`, `SECRETS_MASTER_KEY` vào `StartupSecretGuard` (NFR-SEC-27). *2026-11-12: cả hai vào `GuardedKeys`; thêm `ThrowIfMasterKeyInvalid` — khóa chủ trống vẫn được (kho key tùy chọn), có giá trị mà không phải 32 byte base64 thì từ chối khởi động.*
 - [x] Quyết định Mascot items (FR-GAME-06) — *2026-11-02: bỏ TOÀN BỘ gamification, giữ trạng thái cảnh báo ngân sách. Gỡ code ở Phase 53.*
@@ -2025,7 +2025,7 @@ Báo cáo thay đổi backend cho đội Flutter (`docs/mobile-handoff/2026-12-0
 - [x] 429 có body: `OnRejected` trả envelope chuẩn mã `RATE_LIMITED` và header `Retry-After` (giây thật tới cuối cửa sổ, lấy từ lease, không trần; bốn chính sách chung/auth/agent/balance-adjustment đều cửa sổ 1 phút). Giới hạn nghiệp vụ (`TooManyRequestsException`, cửa sổ tới 24 giờ: gói dữ liệu, CSV, tìm người, nhắc nợ, tra cứu/tạo yêu cầu dữ liệu của ops) giữ mã riêng và giờ cũng có `Retry-After` từ `RetryAt` (`ExceptionHandlingMiddleware`). Không đổi ngưỡng nào.
 - [x] Rà mọi chỗ ghi `PasswordHash`: chỉ đặt lại mật khẩu và liên kết Google (gỡ mật khẩu chưa xác minh) đổi trạng thái có/không mật khẩu của tài khoản đã có; cả hai xoá bộ đệm hồ sơ, có test. Đổi mật khẩu đòi đã có mật khẩu; đăng ký, Google lần đầu và ba seeder chỉ tạo user mới.
 - [x] `hasPassword` trong `GET /users/me` (chỉ trường này, không thêm gì về cách đăng nhập). Khoá bộ đệm hồ sơ lên `v2` để bản đệm cũ không đọc ra `false`; liên kết Google gỡ mật khẩu chưa xác minh và "Quên mật khẩu" của tài khoản chỉ có Google xoá bộ đệm hồ sơ.
-- [ ] **Bỏ Cộng đồng** (quyết định của chủ sản phẩm ngày 2026-12-02). Phạm vi: gỡ code backend của Phase 75 (`/community/*`, `/ops/community/*`, bảng, migration gỡ bảng, `features.community`, `ConsentKind.Community`, `users.community_consent_granted` và trường `communityConsentGranted` của hồ sơ, `SkiaCommunityImageProcessor`, tài liệu `docs/community-api.md`). App và web không làm thêm việc gì: app không gọi endpoint nào của Cộng đồng và không đọc `communityConsentGranted` (đã grep `FinMate_FE_Mobile` `dev/tuan`). Trạng thái: **chưa gỡ**.
+- [x] **Bỏ Cộng đồng** (quyết định của chủ sản phẩm ngày 2026-12-02). Đã gỡ ở Phase 112 (2026-12-09). Phạm vi thực tế khác ghi chú cũ ở hai điểm: không có cột `users.community_consent_granted` (đó là thuộc tính tính ra); hai cột đồng ý `community_consent_version`/`_at` được **giữ** làm bằng chứng. App không gọi endpoint nào của Cộng đồng và không đọc `communityConsentGranted` (đã grep `FinMate_FE_Mobile` `dev/tuan`). **Web vận hành CÓ dùng** (repo `FinMate_Dashboard`, `main` = `dev/tuan`): trang `CommunityPage`, route `/ops/community` theo quyền `ModerateCommunity`, chuông `community_report`/`community_image_pending`, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`. Web không vỡ (server bỏ qua khoá thừa khi lưu cấu hình, quyền lấy từ server) nhưng cần dọn: Tuấn làm sau khi PR merge.
 
 ## Phase 105 — Sửa lỗi review Nhóm B2: hóa đơn, nợ, duyệt (2026-12-03, nhánh `fix/groups-b2`, đã merge PR #58)
 
@@ -2199,9 +2199,211 @@ Nhánh tạo từ `main`, merge `origin/dev/tuan` bằng merge commit (`a04db7ba
 - [x] **P2-6 (`65bc4902`).** `upgrade_for_seed` chỉ điền kỳ vọng theo pattern mới cho mẫu đi kèm dòng seed (cùng câu) và mẫu chưa có kỳ vọng; mẫu khác giữ nguyên, nên v4 đọc sai mẫu người vận hành đã khẳng định thì cổng chặn, bản draft ở lại, bản cũ vẫn chạy. Lần khởi động sau không tự thử lại; cách xử lý trong `docs/ops-runbook.md`. Test trên Postgres: chặn và ở lại nháp (đỏ trước), mẫu `{}` được điền.
 - [x] **P2-7 (`adb737bf`).** `/me/spendable` thêm `payablesCents` (B+C+D, bằng `deductionsCents`), `savingsCents` (E), `budgetLimitCents` (F − pool khi ngân sách tổng nhỏ hơn F); `livingSpentCents` đã là chi sinh hoạt tháng gồm hôm nay. Bất biến `incomeCents − payablesCents − savingsCents − budgetLimitCents − livingSpentCents = spendableCents`. `budgetLimitCents` là thêm so với yêu cầu: không có nó thì trần ngân sách tổng làm tổng lệch. Bàn giao mobile có bảng B5 theo các trường này.
 - [ ] **Giới hạn đã biết từ review, chưa sửa:**
-  - **P2-5 (có từ trước PR):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
+  - **P2-5 (có từ trước PR, sửa ở Phase 109):** cờ `features.categoryHierarchy` không áp cho API danh mục của người dùng (`CreateCategoryCommandHandler.cs:33`, `UpdateCategoryCommandHandler.cs:45`). Người dùng đặt được `parentCategoryId` của danh mục riêng trỏ tới danh mục hệ thống. Vô hại khi chưa có gì cộng con vào cha; phải chặn hoặc tính tới trước khi bật cờ.
   - **Ghi chú chung có thêm chữ vẫn ra tên, như `main`:** "TRA NO THANG 11", "0982815244_Mua com" (VietinBank, ca Tuấn từng sửa; test đổi thành ra tên như `main`), "mua com". Muốn chặn thì thêm cụm nguyên văn vào `GENERIC_NOTES`, không thêm luật đoán.
   - **P2-6 (nit):** mẫu kiểm tra có **cùng câu** với `sample_text` của dòng seed luôn nhận kỳ vọng của pattern mới khi nâng cấp, kể cả khi người vận hành đã sửa tay kỳ vọng của câu đó. Muốn giữ kỳ vọng sửa tay thì thêm mẫu đó dưới một câu khác.
   - **P2-2a:** lần quét bị tự huỷ **trước** migration `AddQrTransferIntentExpiredAt` có `expired_at` null, nên như lần người dùng huỷ: thông báo đồng bộ muộn không khớp lại. Không backfill vì không phân biệt được hai loại huỷ cũ; chỉ ảnh hưởng các lần quét trong cửa sổ khớp quanh lúc deploy.
   - **P2-2c (có từ trước PR):** cửa sổ khớp so `ScannedAt` (giờ server) với thời điểm thông báo do điện thoại gửi; đồng hồ điện thoại lệch quá `ClockSkewMinutes` thì không khớp hoặc khớp nhầm lần quét khác cùng số tiền.
   - **P2-8:** `TransferMatcher.cs:187`. Nạp ví (hai bên "nạp tiền") và rút ví (bên kia nhắc MoMo qua `providerAliases`) vẫn ghép. Chuyển chính chủ giữa hai ngân hàng mà chỉ bên trừ ghi "CK chinh chu", bên cộng ghi "TEN chuyen tien" không còn ghép thành cặp, chỉ còn gợi ý một chiều. Giữ theo quyết định đã chốt ở trên.
+
+## Phase 109 — Danh mục cha–con đầy đủ, vẫn sau cờ `features.categoryHierarchy` (2026-12-08, nhánh `feat/category-hierarchy`, chưa push)
+
+Mục tiêu: khi bật cờ, mọi số tính theo một danh mục gồm cả các con (số theo cha = phần của cha + mọi con; tổng chung không đếm hai lần). Khi cờ tắt, hành vi như trước; **cờ vẫn tắt trong PR này**. Quy tắc R1–R9 (chủ dự án duyệt 2026-12-07) và API: `docs/categories-hierarchy-api.md`. Bàn giao app: `docs/mobile-handoff/2026-12-08-category-hierarchy.md`.
+
+- [x] **Một chỗ mở rộng danh mục (`744bea15`).** `Application/Categories/CategoryScope.cs`: hàm thuần `Expand` (cha + con), `WithParent` (con + cha), `Root`, `Covers`, `RollUp`; `ICategoryScope` (scoped) là chỗ **duy nhất** đọc cờ cho số liệu, nạp bản đồ con → cha một lần mỗi request (theo user; `null` = mọi user, cho ngân sách nhóm) và `RollUpAsync` gom dòng con vào dòng cha. Không cache giữa các request (chủ dự án chọn).
+- [x] **Ngân sách cá nhân (`2933db7c`).** `BudgetPeriodService` tìm ngân sách theo `WithParent` (bỏ trùng theo id), tính lại theo `BudgetSpendScope.PersonalForBudgetAsync` (`category_id = ANY(@ids)`); T1/T2 xét cả ngân sách cha.
+- [x] **Ngân sách nhóm và mọi backfill (`80aa1d37`).** `GroupLedger` Apply/Recompute, `GroupBudgetService`, `CreateBudgetCommandHandler`, `CategoryForecastService` (`applyNow`), `UserHardDeleter` đi qua `PersonalForBudgetAsync` / `GroupForBudgetAsync`. `GroupScopeTouch.Of` giữ con riêng có cha để tìm được cha hệ thống.
+- [x] **Dự báo và kế hoạch (`60c0e080`).** `BudgetRiskCalculator`, `CategoryForecastCalculator` (dòng theo cha, con không có dòng riêng), `AnomalyDetector` (so mẫu theo cha), `PurchaseCheckService.MatchBudget` (con → cha → tổng), `JarService`, khoản cố định của `FinancialPlanService`.
+- [x] **Trợ lý, chat, lọc (`db45234d`).** `RepositoryFinancialDataSource` gom theo cha (PlanBudgetTool, GoalPlanTool, trọng số kế hoạch); thống kê chat; `TransactionRepository` lọc `?categoryId=`; CSV (`TransactionExportFilter.CategoryIds`).
+- [x] **P2-5 + R1/R2/R5/R7 cho danh mục riêng (`16ed1244`).** Cờ tắt thì đặt cha trả 422 `CATEGORY_HIERARCHY_DISABLED` (bỏ cha vẫn được); thêm `CATEGORY_PARENT_HAS_PARENT`, `CATEGORY_PARENT_PROTECTED`, `CATEGORY_PARENT_KIND_MISMATCH`.
+- [x] **R6 (`ee32d8c5`).** Tắt danh mục cha (admin/ops) hay ẩn (người dùng) thì các con theo; bật lại không tự bật con.
+- [x] **R4 + ràng buộc DB (`14b9b871`).** Đổi cha thì `CategoryBudgetRecomputeJob` (Hangfire) tính lại kỳ đang chạy của cha cũ và mới. Migration `20261208090000_CategoryHierarchyGuard`: trigger chặn R1/R2/R7 (23514), guard chỉ báo số dòng đang vi phạm.
+- [x] Tài liệu: `docs/categories-hierarchy-api.md`, bàn giao mobile, CLAUDE.md.
+- [x] Full suite một lần (có migration; chạy dotnet tại máy, không podman nên không có `--memory=6g`): 5789/5795 qua, 5 skipped, 1 đỏ là lỗi đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` (cũng đỏ trên origin/main). Unit 3777/3777 (`MaxParallelThreads=2`); tích hợp chạy 1 luồng vì 2 luồng làm Postgres hết kết nối (53300). ai-service pytest: 3215 passed, 1 skipped.
+- [x] Full suite sau review PR #64 (2026-12-08, có migration `CategoryTreeLock`): chạy một lần trong podman (`--memory=6g`, `MaxParallelThreads=2`) bị OOM sau 5737/5744, nên chạy lại theo shard: Unit 3793/3793; Controllers A–D 493/495; F–M 563/564; N–S 529/532; T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5814 qua, 5 skipped, 2 đỏ: `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` (lỗi đã biết, cũng đỏ trên origin/main) và `MergeAggregatesTests.TheLosersAnomaly_IsRemoved` (23505 `uq_transaction_anomalies_transaction`, cũng đỏ trên origin/main `a1ba9633`, không do Phase 109). ai-service pytest: 2718 qua, 498 skipped (venv không có Postgres).
+- [ ] PR, review queoisme.
+- [ ] **Giới hạn đã biết:**
+  - ~~Lỗi 23514 của trigger chưa map sang 422~~ (đã map: `CATEGORY_HIERARCHY_INVALID` 422, review PR #64).
+  - ~~`CategoryBudgetRecomputeJob` chưa có test riêng~~ (đã có, review PR #64). Phần gom theo cha trong chat vẫn chưa có test riêng (hàm nó gọi đã có test).
+  - Dự báo theo danh mục: con có ngân sách riêng không có dòng riêng khi bật cờ.
+  - Danh mục nhóm vẫn phẳng (R9), để phase sau.
+  - App phải ẩn ô chọn cha khi cờ tắt, nếu không người dùng gặp 422 (bàn giao mục 1).
+
+### Review độc lập PR #64 (2026-12-08, nhánh `feat/category-hierarchy`, sửa tại chỗ, chưa push)
+
+Sửa theo TDD: mỗi lỗi có test đỏ trước; đỏ đã thấy cho từng nhóm trước khi sửa (tạm vô hiệu hoá phần triển khai, chạy, khôi phục). Runbook: `docs/ops-runbook.md`, mục "Bật/tắt categoryHierarchy" và "Điều kiện bật cờ".
+
+- [x] **P2-1 (trước khi gộp, cờ tắt):** đổi loại của con cũ có cha không còn 500 (kiểm R2 trước, không phụ thuộc cờ); gửi lại đúng cha hiện tại không còn 422 `CATEGORY_HIERARCHY_DISABLED` (chỉ chặn khi cha thực sự đổi). Lỗi trigger 23514 (R1/R2/R7) được `FinMateDbContext.SaveChanges` đổi thành 422 `CATEGORY_HIERARCHY_INVALID` trên mọi đường ghi (admin, ops, người dùng).
+- [x] **P1-1:** `CategoryBudgetRecomputeJob` gửi cảnh báo T1/T2/Over (cá nhân và nhóm) sau khi lưu, cùng thứ tự với `BudgetAlertJob`. Test: Ăn uống 3tr đã chi 1,8tr, chuyển Cà phê (1tr) vào dưới đó → có push và `Alert*SentAt` khớp.
+- [x] **P1-2:** kiểm "có con" quét mọi con (hệ thống, riêng, đã xoá mềm) như trigger (`HasAnyChildAsync`, bỏ lọc). Xoá mềm xoá luôn `parent_category_id`. Test: admin đổi cha của danh mục hệ thống có con riêng → 422; sau khi người dùng xoá con → được.
+- [x] **P2-2:** bộ nạp danh mục con bỏ qua con dưới cha đã là con hoặc đã tắt (ghi log không chứa dữ liệu cá nhân); lỗi nạp không làm chết khởi động (`Program.cs`, `ChangeTracker.Clear()` rồi chạy tiếp). Test: health đã dưới shopping không được gieo con.
+- [x] **P2-3:** tổng hạn mức (`ForecastService.MonthlyBudgetTotal`, `GoalPlanningService`, `GetGoalProgressQueryHandler`) qua `CategoryScope.LimitTotal`: con không cộng thêm khi cha có ngân sách. Cờ tắt = tổng thường. Test: cha 3tr + con 1tr → 3tr (cờ bật).
+- [x] **P2-5:** mua hàng xét MỌI ngân sách bị ảnh hưởng (con, cha, tổng) khi cờ bật; vượt bất kỳ cái nào → `off_plan` (`PurchaseCheckService.AffectedImpact`). Cờ tắt giữ nguyên. Test: Cà phê 1tr dự kiến 200k, Ăn uống 3tr dự kiến 2,9tr, mua 500k ở Cà phê → `off_plan`.
+- [x] **P2-6:** báo cáo phẳng có cột ngân sách của cha gồm con (qua `ICategoryScope`, không tự đọc cờ). Gom theo cha TRƯỚC khi bỏ dòng ≤ 0 ở báo cáo, hũ và trợ lý (hoàn tiền ở con trừ vào cha). Test: 3 nơi, đỏ đã thấy ở trợ lý và hũ.
+- [x] **P2-7:** `ICategoryBudgetRecomputeTrigger.Enqueue(ids, ownerUserId, asOf)`: danh mục riêng chỉ tính lại ngân sách của người sở hữu; tháng lấy lúc xếp hàng (job chạy sau nửa đêm vẫn tính đúng tháng đã đổi). Xoá mềm con có cha cũng xếp hàng tính lại cha cũ. Test: đổi cha 23:59 ngày 31/01, job chạy 00:01 → tháng 1 được tính lại.
+  - Kiểm đảo ngược (2026-12-08, sau khi duyệt): bỏ tháng lúc xếp hàng (job dùng `UtcNow`) → test ranh giới tháng đỏ (`january.SpentCents` 800 000 thay vì 1 200 000); bỏ lọc theo chủ sở hữu → test "chỉ tính lại người đó" đỏ (ngân sách người khác 500 000 thay vì 999). Đã khôi phục từng mutation.
+- [x] **P2-8:** migration `20261209000000_CategoryTreeLock` (mới, không sửa migration cũ đã có thể chạy ở môi trường dùng chung): trigger lấy `pg_advisory_xact_lock(hashtext('categories_tree'))` trước khi đọc. Test song song trên Postgres: A đặt X dưới P, B đặt P dưới Q → đúng một 422, không có cây ba cấp.
+- [x] **R6:** mỗi con bị tắt theo cha có một dòng audit riêng (`CascadeFromCategoryId`).
+- [x] **P2-4:** bật hoặc tắt `features.categoryHierarchy` xếp hàng `CategoryHierarchyRebuildJob`: tính lại mọi kỳ đang chạy của cha có con (cá nhân và nhóm) một lần, theo cờ mới, sau khi phiên bản đã active. Test: đổi cờ → đúng một lần xếp hàng; đổi cấu hình khác → không xếp hàng.
+
+**Ghi TASKS, không sửa trong PR này:**
+- `GroupReportService.cs:90`: báo cáo nhóm theo danh mục chưa cộng con (chỉ khi cờ bật; danh mục nhóm vẫn phẳng, R9).
+- `DailySummaryJob`: "danh mục chi nhiều nhất trong ngày" chưa gom theo cha.
+- `GetParentMapAsync(null)`: nạp cả bảng khi không có `userId`; cần chỉ mục hoặc phạm vi khi số danh mục lớn.
+- Trigger `trg_categories_hierarchy_guard` mới chặn `loan` làm cha (R7); thứ tự báo lỗi kind và khoá ngoại chưa thống nhất với ứng dụng (ứng dụng luôn kiểm trước).
+- Trợ lý (chat) gom theo cha đã đúng nhưng chưa có test riêng cho đường chat.
+- **`MergeAggregatesTests.TheLosersAnomaly_IsRemoved` đỏ trên `origin/main` (a1ba9633)** — ưu tiên cao (luồng gộp giao dịch). *Cập nhật 2026-12-09: không phải "trước xanh, nay đỏ" mà chập chờn từ `a4099bc2`, lỗi ở test chứ không ở mã gộp; đã sửa ở Phase 110.* Đỏ cả khi chạy một mình (6 test, 1 đỏ) trên main và trên nhánh này. Nguyên nhân gần nhất đã xác định (chưa sửa): test chèn `TransactionAnomaly` cho giao dịch `newer` bằng `db.TransactionAnomalies.Add` NGAY SAU `SpendAsync`, không qua `IAnomalyRepository.TryAddAsync`. `SpendAsync` xếp job quét vào Hangfire, và test host chạy Hangfire server thật (`AddHangfireServer`, `Program.cs:249`), nên job có thể đã ghi dòng `duplicate` cho `newer` trước khi test chèn; khoá `uq_transaction_anomalies_transaction` (23505) chặn lần chèn thứ hai. Code sản xuất đã chịu được việc này (comment trong `AnomalyService`: thua cuộc đua với lượt quét song song thì coi như đã có). Chưa xác định được vì sao test chuyển sang đỏ (không có bằng chứng về thời điểm; test thêm ở `9df8ef5f`/`4f465706`, Phase 103 ghi chạy full suite). Đề xuất sửa: test dùng `TryAddAsync` (hoặc chờ lượt quét rồi đọc dòng có sẵn) thay vì `Add`; cần chủ dự án duyệt trước khi đổi test trên main.
+
+### Lượt soát thứ hai PR #64 (2026-12-08, commit `dedc179d`, `c37406dd`): không lỗi chặn merge, sửa thêm
+
+TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có hành vi) và thấy đỏ đúng lý do, rồi mới cài đặt.
+
+- [x] **F1 khoá cây có điều kiện.** Migration MỚI `20261210000000_CategoryTreeLockWhenChecking` (không sửa `CategoryTreeLock`): trigger chỉ lấy `pg_advisory_xact_lock` khi INSERT có cha, hoặc UPDATE đổi `parent_category_id` hay `kind`. Lý do: `CategoryRepository.UpdateAsync` dùng `Categories.Update()`, nên đổi tên hay bật/tắt cũng đưa hai cột này vào SET và trước đây phải chờ khoá. Test (đỏ trước: lần đổi tên chờ khoá, hết 3 giây): một giao dịch khác giữ khoá cây; đổi tên + bật/tắt qua repository và thêm danh mục không cha đều xong ngay; đổi cha thật sự vẫn phải chờ (đối chứng). Test đua P2-8 vẫn xanh.
+- [x] **F2 job rebuild kiểm cờ mong đợi.** `ICategoryHierarchyRebuildTrigger.Enqueue(bool expectedEnabled)`, `CategoryHierarchyRebuildJob.RunAsync(expectedEnabled)`: đọc cờ lệch → `ISystemConfigProvider.Invalidate()` rồi đọc lại; vẫn lệch → **bỏ qua**, log information (giá trị mong đợi, giá trị hiện tại; không dữ liệu cá nhân), không ném lỗi (chủ dự án chốt 2026-12-08: job của lần đổi cờ sau làm việc đó; bản đầu ném lỗi để Hangfire thử lại). Test: cấu hình còn cũ → không ném lỗi, kỳ ngân sách giữ nguyên, `Invalidate` một lần, đúng một dòng log `skipped` (đỏ trước khi đổi: job ném `InvalidOperationException`); cũ rồi mới sau `Invalidate` → tính lại.
+- [x] **F3 job tính lại theo từng người.** `CategoryBudgetRecomputeJob`: `ChangeTracker.Clear()` sau mỗi người/nhóm; `DbUpdateConcurrencyException` chỉ thử lại người đó (tối đa `MaxAttemptsPerOwner` = 3); còn người chưa xong thì ném lỗi ở CUỐI, sau khi đã làm hết người khác. Test (đỏ trước: `DbUpdateConcurrencyException` lan ra cả job): xung đột một lần → thử lại, cả hai người đúng; xung đột mãi → người kia vẫn được tính lại và lưu, job ném `InvalidOperationException` sau 3 lần thử.
+- [x] **F4 cảnh báo P1-1 đúng một lần.** Test: chạy job hai lần rồi `BudgetAlertJob` → đúng 1 push. Xanh ngay từ đầu (không có lỗi); kiểm đảo ngược: bỏ bước lưu trước khi báo → 2 push (đỏ), đã khôi phục.
+- [x] **F5 xoá con chỉ xếp hàng khi cờ bật.** `DeleteCategoryCommandHandler` đọc cờ qua `CategoryRules.HierarchyEnabledAsync`; xoá mềm vẫn gỡ cha dù cờ tắt. Test (đỏ trước: cờ tắt vẫn xếp hàng).
+- [x] **F6 runbook và dọn dữ liệu.** Runbook "Bật/tắt categoryHierarchy": bật cờ có thể đẩy cảnh báo T1/T2 hàng loạt (cha vượt mốc khi cộng con), nên bật vào giờ ít người dùng; thêm cách job kiểm cờ và thử lại. Câu SQL dọn danh mục đã xoá mềm còn giữ cha, **chỉ cần nếu môi trường từng bật cờ** trước bản sửa P1-2 (các dòng này chặn admin đổi cha vì kiểm "có con" và trigger đều đếm cả dòng đã xoá; bản đồ cha–con dùng cho số liệu thì đã bỏ qua chúng):
+
+  ```sql
+  UPDATE categories
+  SET parent_category_id = NULL, updated_at = now()
+  WHERE deleted_at IS NOT NULL AND parent_category_id IS NOT NULL;
+  ```
+- [x] Full suite theo shard (có migration mới; podman `--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 563/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5822 qua, 5 skip, 2 đỏ, đều là lỗi có sẵn trên main: `MergeAggregatesTests.TheLosersAnomaly_IsRemoved` và `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`.
+
+## Phase 110 — Test gộp giao dịch chập chờn + ghi chú vận hành test (2026-12-09, nhánh `fix/merge-anomaly-test-race`, chưa push)
+
+- [x] **Tìm commit làm test chập chờn (bisect).** `MergeAggregatesTests.TheLosersAnomaly_IsRemoved` chập chờn chứ không đỏ cố định:
+  - Đo trên main và các mốc cũ: `3b21b95f` (main) 1/3 xanh, `37831583` 2/3, `9f744259` (Phase 103, ghi chú đầu tiên về test chập chờn) 1/3, `4f465706` (commit thêm test) 3/3.
+  - Bisect chặt (mỗi bước 4 lần, đỏ 1 lần là bad) giữa `4f465706` và `9f744259` ra **`a4099bc2`** (Phase 92 task 5, `IRecurringTrackingTrigger`). Commit trước đó `d0d89142` xanh 8/8; `a4099bc2` xanh 2/8; tại `a4099bc2`, bỏ lời gọi `_recurringTracking.TransactionConfirmedAsync` trong `CreateManualTransactionCommandHandler` thì xanh 8/8.
+- [x] **Nguyên nhân: test sai, mã gộp đúng.** Test chèn `TransactionAnomaly` cho `newer` bằng `db.TransactionAnomalies.Add`, trong khi giao dịch vừa tạo xếp hàng lượt quét nền (`ForecastAlertService.CheckUserAsync → AnomalyService.ScanAsync`) cũng đánh dấu chính giao dịch đó. Bên nào ghi sau thì vấp `uq_transaction_anomalies_transaction` (23505). Cuộc đua có từ lúc viết test; `a4099bc2` chỉ làm request trả về chậm hơn (thêm một lần đọc khoản định kỳ và cache), đủ để lượt quét thường thắng.
+  - Người dùng thật không gặp: mã gộp chỉ *xoá* dấu bất thường (`MoveReferencesAsync`, D10). Mã sản phẩm chỉ chèn vào bảng này qua `AnomalyRepository.TryAddAsync`, vốn bắt 23505 và trả `false`. Hai lượt gộp song song bị xếp hàng bằng khoá `FOR UPDATE`.
+- [x] **Sửa (hướng A).** Test thêm dấu qua `AnomalyRepository.TryAddAsync` (có rồi thì thôi), rồi kiểm có đúng một dấu cho `newer` trước khi gộp. Mã sản phẩm không đổi.
+  - Kiểm: chạy riêng 20 lần liền xanh 20/20. Lớp `MergeAggregatesTests` + toàn bộ unit: 3801/3801.
+  - Còn một khe hẹp, chưa thấy xảy ra: lượt quét đã đọc giao dịch trước khi gộp mà chèn sau khi gộp sẽ để lại một dấu trên bản đã xoá mềm. Bộ lọc truy vấn ẩn dấu đó với người dùng, nhưng test (đếm bằng `IgnoreQueryFilters`) sẽ thấy.
+- [x] **Kiểm main sau merge PR #64** (`3b21b95f`, cây mã giống `35b9a675`), 4 shard theo `run-shards.sh`:
+  - s1 Unit 3795/3795.
+  - s2 toàn bộ Controllers bị kernel giết vì hết bộ nhớ (6 GB) sau 1646 test: 1641 xanh, 5 skip, 0 đỏ. Log và trx không ghi test đã xanh nên không tách được phần chưa chạy; chạy bù Controllers T–W 96/96, *không chứng minh được* đã phủ hết phần còn thiếu.
+  - s3 Integration ngoài Controllers 338/341. Hai test `GrantCommunityAndSubscriptionCapabilitiesMigrationTests` đỏ `57P01` khi chạy cùng shard, chạy riêng thì xanh. `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…` đỏ lại (lỗi đã biết, chờ chủ sản phẩm).
+  - s4 (ngoài Unit và Integration) không có test nào khớp bộ lọc.
+  - `MarketDataTests` chạy riêng 74/74. Lượt s2 của phiên khác đỏ `53300 too many clients` vì hai phiên chạy cùng lúc.
+
+- [x] **Rà các test cùng kiểu** (tạo giao dịch qua API rồi chèn thẳng `transaction_anomalies`). Có 3 test cùng rủi ro, đã chuyển sang `TryAddAsync` (`cc7364d3`). Hai helper ở `RefundForecastTests` và `RefundScenarioTests` trả về id của dòng đang có, vì test theo dõi trạng thái đóng của dấu đó:
+  - `RefundForecastTests.R2_FullRefundClosesTheOpenAnomaly_PartialDoesNot`, `R2_ReversalClosesTheOpenAnomaly_AndClientsCannotSendTheSystemReasons`
+  - `RefundScenarioTests.FullRefundFromANotification`, `PartialRefundOf300k`, `ReversalFromANotification`
+  - `TransferAggregatesTests.EverythingThisMonth_SeesNoSpendingAndNoIncome`
+  - Kiểm: chạy riêng mỗi test 8 lần, xanh 8/8.
+  - Không cần sửa, vì tự chèn giao dịch thẳng vào DB nên không xếp hàng lượt quét: `CursorPagingRepositoryTests`, `TransactionRelationSchemaTests.AnomalyResolution_AcceptsRefundedAndReversed`, `TransferPairingSchemaTests.AnomalyClosedAsTransfer_IsAccepted`.
+- [x] **Runbook `categoryHierarchy`** (`7ba91891`): phần tính toán theo cây không cần khởi động lại, nhưng 25 danh mục con mặc định chỉ được gieo lúc API khởi động, nên phải khởi động lại API sau khi bật cờ.
+- [x] **Full suite một lần** trên nhánh này, tuần tự từng phần, không có phiên test nào khác trên podman (`--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 340/341. Tổng 5823 qua, 5 skip, 1 đỏ là lỗi đã biết `MethodSelectionOnSeedDataTests…GetsCashFlowBudget…`.
+
+### Ghi chú vận hành test backend (podman)
+
+- **Không chạy toàn bộ Controllers trong một container 6 GB.** Tiến trình test bị kernel giết vì hết bộ nhớ khi đã chạy khoảng 1650 test (`Memory cgroup out of memory: Killed process … (dotnet)`; `dotnet test` chỉ in "Test host process crashed").
+- **Chia Controllers làm 4 phần:** A–D, F–M, N–S, T–W, mỗi phần một container (`--memory=6g`, `--pids-limit=-1`, `MaxParallelThreads=2`). Lọc theo tiền tố tên lớp, ví dụ `FullyQualifiedName~FinMate.Tests.Integration.Controllers.T|…Controllers.U|…Controllers.W`. Unit và Integration ngoài Controllers chạy riêng như trước.
+- **Không chạy hai phiên test cùng lúc trên cùng một podman.** Các factory tranh nhau Postgres: lỗi `53300: sorry, too many clients already` hoặc `57P01: terminating connection due to administrator command`.
+
+## Phase 111 — Cách tỷ lệ cứng bị loại khi thỉnh thoảng thiếu tiền (2026-12-09, nhánh `fix/method-fixed-ratio-shortfall`, PR #66)
+
+**Quyết định sản phẩm (chốt 2026-12-09):** các cách tỷ lệ cứng bị loại khỏi shortlist khi có `occasional_shortfall`, như đã loại khi có `cash_shortfall`. File .md đặt nguyên tắc người thiếu hụt dòng tiền không bị gợi ý tỷ lệ cứng hay tiết kiệm trước. Loại ở shortlist thì cả đường AI (`FromAiPick` chỉ nhận mã trong shortlist) lẫn đường rule đều không chọn được. Không chỉnh trọng số, không đổi kỳ vọng của test.
+
+- [x] **Năm cách tỷ lệ cứng** (chia thu nhập theo % cố định, hoặc trích % ngay khi nhận): `category_budget` (50/30/20), `rule_70_20_10`, `rule_80_20`, `six_jars`, `goal_fund` (Trả cho mình trước). Cả năm đã loại `cash_shortfall` từ trước. Chủ sản phẩm xác nhận ba cách sau đứng ngoài danh sách: `emergency_buffer` (tiết kiệm nhỏ, và chính file .md chọn nó làm cách hỗ trợ cho hồ sơ mẫu), `zero_based_budget` (không chia theo %), `cash_flow_budget` (`conservative_income_pct` không phải tỷ lệ chia).
+- [x] **Đưa vào DB đang chạy bằng migration** `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall`, vì `FinanceMethodSeeder` chỉ thêm cách chưa có, không ghi đè dòng đã có. Seeder cũng được sửa để DB mới có sẵn quy tắc.
+  - Up thêm `occasional_shortfall` vào cuối `eligibility.excludes` của đúng năm `code`, chỉ khi chưa có; thiếu khoá `excludes` thì tạo mảng. Chỉ chạm khoá `excludes`: trọng số, các excludes khác và mọi phần admin đã sửa giữ nguyên.
+  - ~~Không tăng `version`, không đổi `updated_at`.~~ Chủ sản phẩm chốt tăng version (commit riêng): dòng thật sự được thêm signal thì `version + 1` và `updated_at = now()`; dòng đã có signal không đổi gì. Down gỡ signal và cũng tăng `version` của dòng được gỡ (sau review phiên B; bản đầu giảm version và chặn ở 1), không khôi phục `updated_at`. Bảng không có `xmin` hay token đồng thời; PATCH `/admin/finance-methods/{id}` không kiểm `version` nên form admin mở từ trước không báo xung đột (ghi trong runbook).
+  - Down gỡ `occasional_shortfall` khỏi năm cách đó, kể cả khi nó có từ trước Up (không phân biệt được).
+  - `has-pending-model-changes`: sạch.
+- [x] **TDD.** Đỏ trước:
+  - `MethodSelectionOnSeedDataTests.OccasionalShortfall_KeepsEveryFixedRatioMethodOutOfTheShortlist` (năm cách còn trong shortlist).
+  - `ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests`: `Up_AppendsTheSignalToTheFiveFixedRatioMethodsOnly_KeepingAdminEdits_AndDownRemovesOnlyIt` (a, b, d) và `Up_DoesNotDuplicateTheSignal_AndCreatesExcludesWhenMissing` (c). Cả hai đỏ vì chưa có migration.
+  - Test mẫu đỏ vì `rule_80_20` thắng.
+  - Kiểm đảo ngược: bỏ điều kiện chống thêm trùng trong Up thì test (c) đỏ.
+- [x] **Bảng điểm hồ sơ mẫu** (file .md mục 4). Signals: `abandons_tracking`, `dislikes_limits`, `goal_emergency_fund`, `income_variable`, `irregular_expenses`, `occasional_shortfall`, `saves_percent_of_income`, `thin_buffer`, `tight_cash_flow`, `time_monthly`, `wants_single_number`.
+  - Trước: shortlist 10 cách; `rule_80_20` 21, `cash_flow_budget` 20, `available_to_spend` 18, `low_effort_automation` 18; hỗ trợ `emergency_buffer` 24. Chọn `rule_80_20` + `emergency_buffer`.
+  - Sau: shortlist 7 cách (bỏ `rule_80_20`, `rule_70_20_10`, `goal_fund`; `category_budget`, `six_jars` vốn đã bị loại do `abandons_tracking`). Chọn `cash_flow_budget` (20) + `emergency_buffer` (24).
+  - `cash_flow_budget` chỉ hơn `available_to_spend` và `low_effort_automation` 2 điểm trên hồ sơ mẫu. Chấp nhận, không chỉnh trọng số.
+- [x] **Hồi quy.** Chỉ câu `month_end_balance/D` sinh `occasional_shortfall`. Shortlist chỉ khác khi signal này có mặt, nên hồ sơ không có nó không đổi kết quả. Trên dữ liệu seed: hồ sơ mẫu đổi (như trên); `AStableSaverWhoLikesLimits`, `SomeoneDrownedInDebtAndShortOfCash`, `SomeoneWithNoStructureAtAll`, `NoSignalsAtAll` không có signal này và giữ nguyên. Test bộ chọn ở mức unit dùng danh sách cách tự dựng, không đọc seed, nên không bị ảnh hưởng.
+- [x] **Người dùng đã nhận gợi ý 80/20 trước đây giữ nguyên cách đã chọn.** Migration chỉ đổi điều kiện chọn, nên chỉ ảnh hưởng các lần gợi ý mới; `user_methods` và `method_recommendations` đã lưu không đổi.
+- [x] **Test.** Lớp liên quan 282/282; cùng toàn bộ unit 3917/3917. Full suite theo shard, tuần tự, không có phiên test nào khác trên podman (`--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 344/344. Tổng 5827 qua, 5 skip, **0 đỏ**.
+- [x] **Sau commit tăng version** (chỉ đổi migration và test của nó, không chạy lại full suite). Test migration đỏ trước (version chưa tăng), rồi thêm ca Down trên dòng có sẵn signal ở version 1 (đỏ `23514 chk_finance_methods_version`, sửa bằng `GREATEST(version - 1, 1)`). Lớp liên quan 282/282; liên quan + Unit 3917/3917; Integration ngoài Controllers 344/344.
+- [x] **Review phiên B PR #66: merge được, không P0/P1.** Đã sửa trong một commit:
+  - **P2 version:** Down cũng *tăng* `version` của dòng được gỡ (bỏ `GREATEST(version - 1, 1)`). Version chỉ tăng, nên không bao giờ hai bộ điều kiện khác nhau dùng chung một version; dòng có sẵn signal trước Up cũng đúng (Up không đổi, Down đổi nên tăng). Test migration đỏ trước: sau Down, version của năm dòng phải bằng trước Up + 2, đang ra 1.
+  - **Nit tài liệu:**
+    - Chú thích `FinanceSignals.OccasionalShortfall` khớp seed: `emergency_buffer`, `zero_based_budget` chỉ loại `cash_shortfall`; `debt_repayment` không loại cả hai.
+    - Runbook: bỏ câu "admin cố ý bỏ signal thì PATCH lại", vì trước migration không cách nào có signal này. Thay bằng câu SQL kiểm tra sau triển khai (phải rỗng).
+    - `CLAUDE.md`: thôi nhắc `GetsCashFlowBudget` là test đỏ.
+  - **Nit chấp nhận, không sửa:** `excludes` không phải mảng; thứ tự phần tử trong mảng; `{}` → `[]`; gợi ý dùng lại trong 10 phút (có từ trước).
+  - **Test sau sửa:** migration 2/2; lớp liên quan 282/282; liên quan + Unit 3917/3917.
+
+## Phase 112 — Gỡ hẳn Cộng đồng (2026-12-09, nhánh `chore/remove-community`, PR #67)
+
+Quyết định của chủ sản phẩm ngày 2026-12-02; Q1–Q7 chốt 2026-12-09 sau kiểm kê. Tách từ `main` tại `cc0bf669`. Bốn commit: code; consent, hồ sơ, cấu hình, quyền, xuất dữ liệu; migration; tài liệu.
+
+- [x] **Code.** Xoá controller `/community/*`, `/ops/community/*`, `RequireCommunityEnabledAttribute`, `Application/Community` (cả `VietnameseText`, không nơi nào khác dùng), `ICommunityRepository` và repository, `SkiaCommunityImageProcessor` cùng hai gói SkiaSharp (không nơi nào khác dùng; Dockerfile không có thư viện native riêng), khoá Redis `community_prompt*` (khoá theo ngày TTL 25 giờ, khoá theo quán TTL `PromptPerPlaceCooldownDays`, mặc định 30 ngày; đều tự hết, và cờ chưa từng bật nên thực tế không có khoá nào), test riêng và `TestImages`.
+- [x] **Consent (Q1).** Bỏ `ConsentKind.Community`, `ConsentVersions.Community`, `User.CommunityConsentGranted` và `communityConsentGranted` của `GET /users/me`. Gửi kind `community` lên `POST/DELETE /users/me/consents` giờ trả 400 `VALIDATION_ERROR`. **Giữ** `users.community_consent_version`/`community_consent_at` (thuộc tính, ánh xạ, dòng `community` trong `consents.json`) làm bằng chứng chỉ đọc; không còn đường nào ghi. Lịch sử trong audit chỉ có từ 2026-11-25.
+- [x] **Cấu hình.** Bỏ `features.community` và nhóm `community` (`CommunitySettings`, `CommunityDefaults`, validator). Phiên bản cấu hình đã lưu vẫn đọc được (`JsonSerializerDefaults.Web` bỏ qua khoá thừa) và hoàn tác được. `/app-config` không còn hai khoá này.
+- [x] **Quyền (Q5).** Xoá `ModerateCommunity` (1<<14), `MuteCommunityAuthors` (1<<15) khỏi `OpsCapability`, không dịch bit khác, không gỡ bit trong `role_permissions`: bit 14–15 còn tới lần lưu quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất (vô hại; trong lúc còn, `RolePermissionRules.Clean` lọc khi đọc; web dựng danh sách từ server nên lưu không gửi tên lạ). Comment trên enum và test `OpsPermissionsTests.TheRetiredCommunityBits_AreNeverReused`: không dùng lại hai bit.
+- [x] **Chuông (Q4).** Giữ `OpsNotificationType.CommunityReport`/`CommunityImagePending`, đánh dấu "đã ngừng, không tạo mới". Không sửa `chk_ops_notifications_type`, không xoá dòng `ops_notifications`; `disabledTypes` cũ vẫn hợp lệ khi hoàn tác.
+- [x] **Audit.** Xoá 7 hằng `Ops.Community.*` trong `AuditEvents`, giữ 7 nhãn trong `AuditEventLabels` cho nhật ký cũ.
+- [x] **Xuất dữ liệu cá nhân.** Bỏ `community.json` và object `community` trong `profile.json`; `consents.json` giữ dòng `community`. Không tăng `formatVersion` (dùng chung với CSV).
+- [x] **Migration `20261212000000_RemoveCommunity`** (mốc viết tay để đứng sau 20261210/20261211). Up drop sáu bảng `community_*` và bốn cột `users` (area, province, prompts, muted). Down tạo lại bảng và cột rỗng (Q6), dữ liệu không phục hồi được. `has-pending-model-changes`: sạch. Không sửa migration cũ; `GrantCommunityAndSubscriptionCapabilitiesMigrationTests` giữ nguyên.
+- [x] **TDD.** `RemoveCommunityMigrationTests` đỏ trước (migration chưa có): dữ liệu ở sáu bảng và bốn cột; sau Up bảng và cột mất, hai cột đồng ý giữ giá trị, `role_permissions` và `ops_notifications` không đổi; Down tạo lại bảng rỗng và cột rỗng (`community_prompts_enabled` lấy mặc định true), đồng ý không bị đụng; Up chạy lại được. Không test migration cũ nào chạy tới bản mới nhất bị vỡ, không phải chốt mốc test nào.
+- [x] **Runbook.** `docs/ops-runbook.md` mục "Gỡ Cộng đồng": SQL chỉ đọc chạy trước deploy, hai điều kiện dừng (báo cáo `self_harm` còn mở; **bất kỳ** yêu cầu xuất dữ liệu nào đang `pending`/`running`, không lọc theo nội dung Cộng đồng, sửa sau review). Đã chạy thử với `ON_ERROR_STOP` trên schema ở mốc liền trước migration.
+- [x] **Tài liệu.** Xoá `docs/community-api.md`; sửa README (gốc, backend), REQUIREMENTS §6.10, ARCHITECTURE §2.11, TECH_STACK, ops-api, ops-runbook, data-export-api, legal-draft-v5 D.3, business-rules, mobile handoff §6, `CLAUDE.md`. `docs/superpowers/*`, drawio, `group-spending-handoff.txt` để nguyên (lịch sử).
+- [x] **Full suite** theo shard, tuần tự, không có phiên test nào khác trên podman (`--memory=6g`, `--pids-limit=-1`, `MaxParallelThreads=2`): Unit 3777/3777; Controllers A–D 420/422 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 346/346. Tổng **5732/5737 (5 skip, 0 đỏ)**; trước (Phase 111) 5827/5832. Chênh lệch −95 đúng bằng test đã xoá/thêm: −79 ca `CommunityControllerTests`, −18 `SkiaCommunityImageProcessorTests`, −1 `CommunitySharePromptServiceTests`, −1 ca `SystemConfigChangedSectionsTests(section: "community")` (sinh bằng phản chiếu trên `SystemConfigDocument`, tự mất khi bỏ nhóm cấu hình), +2 `RemoveCommunityMigrationTests`, +2 `OpsPermissionsTests.TheRetiredCommunityBits_AreNeverReused`. Đếm theo tên (`--list-tests`): 5690 → 5595.
+- [x] **`DELETE /users/me/consents/community` trả 400 là chủ ý** (cùng `POST` với kind `community`). Dữ liệu Cộng đồng đã xoá; hai cột consent chỉ còn là bằng chứng lịch sử, không còn xử lý nào để rút đồng ý.
+- [x] **Mốc migration đổi tay thành `20261212000000`** (EF sinh `20261209082238`) để xếp sau hai migration viết tay `20261210000000_CategoryTreeLockWhenChecking` và `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall`; đổi cả tên file lẫn `[Migration]` trong Designer.
+- [x] **Review phiên B (PR #67):** merge được, không P0/P1; đã sửa 3 P2 và 3 Nit trong một commit. Bỏ qua Nit `{"kind": 4}` (có từ trước, không thuộc thay đổi này). Thêm test chốt quyết định, xanh ngay vì khoá hành vi hiện tại, mỗi test đã xác nhận đỏ khi tạm phá hành vi trong worktree:
+  - `ConsentControllerTests.TheRemovedCommunityKind_IsRejectedAsInvalid_OnAcceptAndOnWithdraw`: `POST` kind `community` và `DELETE /users/me/consents/community` đều 400 `VALIDATION_ERROR`.
+  - `DataExportStaffAndConsentTests.AnOldCommunityConsent_IsStillExported_ButNoCommunityContentIs`: `consents.json` có dòng `community` đúng version/thời điểm cũ; không có `community.json`, không có `profile.community`.
+  - `SystemConfigControllerTests.AnOldVersionWithCommunitySettings_CanStillBeReadAndRolledBackTo`: phiên bản lưu thẳng vào DB có `features.community`, nhóm `community` và `disabledTypes` hai loại chuông Cộng đồng đọc được và hoàn tác về được.
+  - `RolePermissionsControllerTests.RetiredCommunityBitsLeftInTheTable_AreNeverShown_AndDisappearOnTheNextSave`: Staff mang sẵn bit 14–15 trong bảng; `/ops/me` và danh sách quyền không trả hai bit đó; lần lưu có thay đổi đầu tiên ghi xuống DB giá trị không còn bit 14–15. Kiểm thử cho thấy gửi lại đúng tập quyền đang có thì `RolePermissionService.SaveAsync` không ghi gì (bit vẫn còn, vô hại), nên câu chữ ở mọi nơi là "lần lưu **có thay đổi** đầu tiên"; không đổi code sản phẩm.
+  - Runbook: điều kiện dừng 2 thành mọi yêu cầu xuất dữ liệu `pending`/`running`; chạy lại SQL với `ON_ERROR_STOP` trên Postgres tạm. Câu chữ bit 14–15 thống nhất ở `ops-api`, comment `OpsCapability`, `OpsPermissionsTests`, ARCHITECTURE, `CLAUDE.md`.
+  - Test: các lớp `Consent*`, `DataExport*`, `SystemConfig*`, `RolePermission*`, `OpsPermissions*`, `RemoveCommunityMigrationTests` và toàn bộ Unit: **3854/3854, 0 đỏ** (Unit 3777 + 77 ca tích hợp, trong đó 4 test mới). Không chạy lại full suite: không đổi migration hay code sản phẩm.
+- [ ] **Web dashboard** (Tuấn, sau khi merge): gỡ `CommunityPage`, route `/ops/community`, nhãn quyền, icon chuông, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`, script kiểm hợp đồng API.
+
+## Phase 113 — Backtest dự báo v6 so với v3 (2026-12-09, nhánh `feat/forecast-backtest-v6`, chưa push)
+
+Mười một quyết định chốt trước khi viết code: K10–K14, mô hình khai sai lệch, bảng A–E, tiêu chí C1–C4, tách nhóm theo `activeDays < 30`, bản đặc tả 2.0. Kết luận: **v6 (`mean_dow_income_sumband_survey_v6`) không đạt trên cả tập phát triển (20261127) và tập kiểm tra (20261128)**. Giữ v3 mặc định; không bật v6, không nhập `agent.surveySpendEstimate`. Số liệu, nguyên nhân và hạn chế ở `docs/evaluation/phase113/notes.md`.
+
+- [x] **Đặc tả bộ sinh 2.0** (`9aed87ec`).
+  - K10: người mới, tuổi dữ liệu 0–60 ngày.
+  - K11: khoản cố định không ghi người nhận. K12: K11 có liên kết trả. K13: K11 tăng giá +25%. K14: lần mua trùng đúng số tiền.
+  - Khảo sát giả: R = T·exp(b + σZ).
+  - Tiêu chí C1–C4 chốt trước khi có số.
+  - Runbook mang bảng A–E làm tham chiếu.
+- [x] **Backtest** (một commit cho mỗi việc, TDD):
+  - Test vàng ghim CSV v1.2 (`a8a7ee14`).
+  - `--method`, `--scenarios`.
+  - Khảo sát giả: `--survey-bias`, `--survey-sigma`, `--survey-map-factor`.
+  - Liên kết trả đến dự báo qua `PaidRecurringItemId` (`--manual-link-p`).
+  - K10–K14.
+  - Tách nhóm thiếu / đủ lịch sử, và K10 theo tuổi × ngân sách (`cohort.csv`, `peruser.csv`).
+  - `--compare-pair`: bootstrap theo người, chấm C1–C4.
+  - Không đổi code sản phẩm.
+- [x] **Tất định.**
+  - Lượt v3, bỏ K10–K14, giống từng byte Phase 97 trên cả `dev-after-review` và `test-after-review` (`cmp`, 5 CSV).
+  - v6 = v3 từng dòng trên K0–K5h. Trên K6, v6 chỉ khác v3 ở mốc thiếu lịch sử không ngân sách.
+- [x] **Dev rồi test, chạy một lần.** Kết luận hai tập giống nhau ở mọi tiêu chí.
+
+  | Tiêu chí | Dev | Test |
+  |---|---|---|
+  | C1, số ô trượt | 45/234 | 53/234 |
+  | C3 K6, tầm 14 | +9,9% | +6,6% |
+  | C3 K10, tầm 14 | +8,5% | +5,0% |
+
+  - C2, tầm 14: K10 kém hơn; K11–K14 tốt hơn.
+  - C3 trượt ở mọi phương án nhạy S1–S5.
+  - S6 (p = 0) giống hệt v6.
+  - Không có lỗi bộ sinh, không chỉnh tham số.
+- [x] **Kiểm kê `surveySpendEstimate`** (chỉ đọc, `notes.md` mục cuối). Ngoài v6, cấu hình này còn thổi phồng khả năng góp cho mục tiêu, dưới **mọi** phương pháp:
+  - qua `expectedSavingCents` của chi an toàn, ở `/saving-goals/feasibility` và `/saving-goals/{id}/progress`;
+  - qua sơ khảo của trợ lý, ở `goal_plan` và `forecast_goal`.
+
+  Runbook: không bật v6, không nhập cấu hình này.
+- [x] **Test.** Forecast*, Backtest* và toàn bộ Unit: 4003/4003, 0 đỏ. Không chạy full suite vì không đổi code sản phẩm.
+- [ ] **Hướng tiếp theo (đề xuất, chưa làm):**
+  - Mô hình v7 = v3 + luật nhận lần trả BR-SAFE-26, không dùng khảo sát. v7 giữ phần thắng ở K11–K13 mà không có phần thua ở người mới. Cần dev và test riêng, tiêu chí chốt trước, và một `ForecastMethods` mới.
+  - Thêm kịch bản đổi giá có liên kết trả (K13 + liên kết), để đo được giá trị riêng của liên kết. Hiện K12 = K11 nên chưa đo được.
+  - Freelancer ở K11–K13 kém hơn ở tầm 7 và 14 (+2% đến +4%). Cần xem lại trước khi chốt v7.

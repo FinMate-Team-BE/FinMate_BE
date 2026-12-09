@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Budgets;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -16,7 +17,7 @@ public sealed record GroupScopeTouch(Guid GroupId, Guid? SystemCategoryId, Guid?
     /// <summary>Phạm vi mà <paramref name="transaction"/> đang chạm theo trạng thái HIỆN TẠI của nó; null nếu nó không thuộc nhóm nào.</summary>
     public static GroupScopeTouch? Of(Transaction transaction, Category? category)
         => transaction.GroupId is { } groupId
-            ? new GroupScopeTouch(groupId, category is { IsSystem: true } ? category.Id : null, transaction.GroupCategoryId, transaction.TransactedAt)
+            ? new GroupScopeTouch(groupId, category is { IsSystem: true } or { ParentCategoryId: not null } ? category.Id : null, transaction.GroupCategoryId, transaction.TransactedAt)
             : null;
 
     /// <summary>Phạm vi mà một khoản chi từ quỹ đang chạm (Phase 85). Dòng không phải chi thì không chạm ngân sách nào.</summary>
@@ -71,15 +72,38 @@ public class GroupLedger : IGroupLedger
     private readonly IGroupAccessService _access;
     private readonly IGroupAlertNotifier _alerts;
     private readonly ISystemConfigProvider _config;
+    private readonly ICategoryScope? _categoryScope;
 
-    public GroupLedger(IGroupFinanceRepository finance, IGroupRepository groups, IBudgetRepository budgets, IGroupAccessService access, IGroupAlertNotifier alerts, ISystemConfigProvider config)
+    public GroupLedger(IGroupFinanceRepository finance, IGroupRepository groups, IBudgetRepository budgets, IGroupAccessService access, IGroupAlertNotifier alerts, ISystemConfigProvider config,
+        ICategoryScope? categoryScope = null)
     {
         _config = config;
+        _categoryScope = categoryScope;
         _finance = finance;
         _groups = groups;
         _budgets = budgets;
         _access = access;
         _alerts = alerts;
+    }
+
+    /// <summary>
+    /// Phase 109 (R8): ngân sách nhóm bị chạm — của danh mục, của danh mục hệ thống cha (kể cả khi danh mục là con riêng của một thành
+    /// viên, R5) và ngân sách tổng đúng một lần. Danh mục nhóm thắng và vẫn phẳng (R9). Cờ tắt thì một lần gọi như cũ.
+    /// </summary>
+    private async Task<List<Budget>> MatchingBudgetsAsync(GroupScopeTouch touch, CancellationToken ct)
+    {
+        if (touch.GroupCategoryId is not null || touch.SystemCategoryId is not { } id || _categoryScope is null)
+        {
+            return await _finance.GetMatchingBudgetsAsync(touch.GroupId, touch.SystemCategoryId, touch.GroupCategoryId, ct);
+        }
+
+        var budgets = new List<Budget>();
+        foreach (var scoped in await _categoryScope.WithParentAsync(null, id, ct))
+        {
+            budgets.AddRange((await _finance.GetMatchingBudgetsAsync(touch.GroupId, scoped, null, ct)).Where(b => budgets.All(x => x.Id != b.Id)));
+        }
+
+        return budgets;
     }
 
     private async Task<bool> IsEnabledAsync(CancellationToken ct) => (await _config.GetAsync(ct)).Document.Features.Groups;
@@ -131,8 +155,7 @@ public class GroupLedger : IGroupLedger
             return [];
         }
 
-        var systemCategoryId = category is { IsSystem: true } ? category.Id : (Guid?)null;
-        var budgets = await _finance.GetMatchingBudgetsAsync(groupId, systemCategoryId, transaction.GroupCategoryId, ct);
+        var budgets = await MatchingBudgetsAsync(GroupScopeTouch.Of(transaction, category)!, ct);
         var (periodStart, periodEnd) = VietnamTime.MonthRange(transaction.TransactedAt);
         var now = DateTimeOffset.UtcNow;
         var alerts = new List<GroupBudgetAlert>();
@@ -178,14 +201,14 @@ public class GroupLedger : IGroupLedger
         foreach (var touch in touched)
         {
             var (periodStart, periodEnd) = VietnamTime.MonthRange(touch.At);
-            foreach (var budget in await _finance.GetMatchingBudgetsAsync(touch.GroupId, touch.SystemCategoryId, touch.GroupCategoryId, ct))
+            foreach (var budget in await MatchingBudgetsAsync(touch, ct))
             {
                 if (!done.Add((budget.Id, periodStart)))
                 {
                     continue;
                 }
 
-                var scope = BudgetSpendScope.GroupAll(touch.GroupId, budget.CategoryId, budget.GroupCategoryId, periodStart, periodEnd);
+                var scope = await BudgetSpendScope.GroupForBudgetAsync(_categoryScope, touch.GroupId, budget.CategoryId, budget.GroupCategoryId, periodStart, periodEnd, ct);
                 var spent = await _finance.SumGroupNetSpendAsync(scope, pendingIds, pendingEntryIds, ct)
                     + pending.Sum(t => BudgetSpendScope.ContributionOf(t, scope.Shared))
                     + pendingEntries.Sum(e => BudgetSpendScope.ContributionOf(e, scope.Fund))

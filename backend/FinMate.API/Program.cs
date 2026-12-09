@@ -63,9 +63,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Refit;
-using FinMate.Application.Community;
 using FinMate.Application.MarketData;
-using FinMate.Infrastructure.Community;
 using FinMate.Application.Catalog;
 using FinMate.Application.ForecastConfig;
 using FinMate.Application.Kpi;
@@ -525,6 +523,7 @@ public class Program
         });
         builder.Services.AddScoped<IProviderConfigRepository, ProviderConfigRepository>();
         builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryScope, FinMate.Application.Categories.CategoryScopeProvider>();
         builder.Services.AddScoped<ISetCategoryHiddenCommandHandler, SetCategoryHiddenCommandHandler>();
         builder.Services.AddScoped<IMerchantCategoryOverrideRepository, MerchantCategoryOverrideRepository>();
         builder.Services.AddScoped<INotificationLogRepository, NotificationLogRepository>();
@@ -559,15 +558,6 @@ public class Program
         builder.Services.AddScoped<IOpsNotificationRepository, OpsNotificationRepository>();
         builder.Services.AddScoped<IOpsNotificationService, OpsNotificationService>();
         builder.Services.AddScoped<IMonitoringRepository, MonitoringRepository>();
-        builder.Services.AddScoped<ICommunityRepository, CommunityRepository>();
-        builder.Services.AddScoped<ISpentHereVerifier, SpentHereVerifier>();
-        builder.Services.AddScoped<ICommunityReadService, CommunityReadService>();
-        builder.Services.AddScoped<ICommunityService, CommunityService>();
-        builder.Services.AddScoped<ICommunityCommentService, CommunityCommentService>();
-        builder.Services.AddScoped<ICommunityImageService, CommunityImageService>();
-        builder.Services.AddScoped<ICommunityReportService, CommunityReportService>();
-        builder.Services.AddScoped<ICommunitySharePromptService, CommunitySharePromptService>();
-        builder.Services.AddScoped<IOpsCommunityService, OpsCommunityService>();
         builder.Services.AddSingleton(SubscriptionConfiguration.Read(builder.Configuration));
         builder.Services.AddHttpClient(SePayClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         builder.Services.AddScoped<ISePayClient, SePayClient>();
@@ -583,7 +573,6 @@ public class Program
         builder.Services.AddScoped<ISubscriptionSettlementService, SubscriptionSettlementService>();
         builder.Services.AddScoped<SubscriptionReconcileJob>();
         builder.Services.AddScoped<SubscriptionReminderJob>();
-        builder.Services.AddSingleton<ICommunityImageProcessor, SkiaCommunityImageProcessor>();
         builder.Services.AddScoped<IMarketDataRepository, MarketDataRepository>();
         builder.Services.AddScoped<IMarketDataService, MarketDataService>();
         builder.Services.AddScoped<IMarketSignalProcessor, MarketSignalProcessor>();
@@ -929,6 +918,10 @@ public class Program
         builder.Services.AddScoped<FinMate.Application.Forecasting.IForecastAlertGate, FinMate.Application.Loans.LoanReminderGate>();
         builder.Services.AddScoped<RecurringDetectionJob>();
         builder.Services.AddScoped<RecurringTrackingJob>();
+        builder.Services.AddScoped<CategoryBudgetRecomputeJob>();   // Phase 109 (R4)
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryBudgetRecomputeTrigger, HangfireCategoryBudgetRecomputeTrigger>();
+        builder.Services.AddScoped<CategoryHierarchyRebuildJob>();   // Phase 109 (P2-4): bật/tắt categoryHierarchy
+        builder.Services.AddScoped<FinMate.Application.Categories.ICategoryHierarchyRebuildTrigger, HangfireCategoryHierarchyRebuildTrigger>();
         builder.Services.AddScoped<ForecastDailyAlertJob>();
         builder.Services.AddScoped<ListenerHealthDailyJob>();
         builder.Services.AddScoped<ProviderFormatMonitorJob>();
@@ -971,7 +964,16 @@ public class Program
             }
             // Phase 108: danh mục con chỉ được gieo khi features.categoryHierarchy bật (mặc định tắt); bật cờ rồi khởi động lại.
             var categoryHierarchy = scope.ServiceProvider.GetRequiredService<ISystemConfigProvider>().GetAsync().GetAwaiter().GetResult().Document.Features.CategoryHierarchy;
-            FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db, includeChildren: categoryHierarchy).GetAwaiter().GetResult();
+            // Review PR #64 (P2-2): lỗi gieo danh mục con không được làm chết khởi động; xoá các dòng lỗi khỏi change tracker để bước sau không gửi lại.
+            try
+            {
+                FinMate.Infrastructure.Persistence.Seed.CategorySeeder.SeedAsync(db, includeChildren: categoryHierarchy, logger: app.Logger).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                db.ChangeTracker.Clear();
+                app.Logger.LogError("Category seeder failed; startup continues without the new default children ({ErrorType})", ex.GetType().Name);
+            }
             FinMate.Infrastructure.Persistence.Seed.SurveySeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.FinanceMethodSeeder.SeedAsync(db).GetAwaiter().GetResult();
             FinMate.Infrastructure.Persistence.Seed.GoalTemplateSeeder.SeedAsync(db).GetAwaiter().GetResult();   // SAU FinanceMethodSeeder: bảng nối tham chiếu phương pháp

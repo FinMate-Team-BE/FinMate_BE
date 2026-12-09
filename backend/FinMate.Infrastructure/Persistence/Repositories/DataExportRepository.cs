@@ -83,7 +83,11 @@ public sealed class DataExportRepository(FinMateDbContext db) : IDataExportRepos
             query = query.Where(t => t.FinancialAccountId == account || t.CounterAccountId == account);
         }
 
-        if (filter.CategoryId is { } category)
+        if (filter.CategoryIds is { Count: > 1 } categories)
+        {
+            query = query.Where(t => t.CategoryId != null && categories.Contains(t.CategoryId.Value));   // Phase 109: cha cùng các con
+        }
+        else if (filter.CategoryId is { } category)
         {
             query = query.Where(t => t.CategoryId == category);
         }

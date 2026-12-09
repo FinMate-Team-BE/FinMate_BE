@@ -16,7 +16,10 @@ public class CreateCategoryCommandHandlerTests
 
     public CreateCategoryCommandHandlerTests()
     {
-        _handler = new CreateCategoryCommandHandler(_categoryRepository.Object, new CreateCategoryCommandValidator());
+        _handler = new CreateCategoryCommandHandler(_categoryRepository.Object, new CreateCategoryCommandValidator(),
+            // Phase 109: đặt nhóm cha cần cờ features.categoryHierarchy (P2-5); các ca cờ tắt nằm ở UserCategoryHierarchyTests.
+            Moq.Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new FinMate.Application.Admin.SystemConfig.SystemConfigSnapshot(
+            0, new FinMate.Application.Admin.SystemConfig.SystemConfigDocument { Features = new FinMate.Application.Admin.SystemConfig.FeatureSettings { CategoryHierarchy = true } }, null))));
     }
 
     [Fact]
@@ -59,7 +62,7 @@ public class CreateCategoryCommandHandlerTests
 
     private static Category SystemCategory(bool active = true) => new()
     {
-        Id = Guid.NewGuid(), UserId = null, IsSystem = true, IsActive = active, Name = "Ăn uống", Slug = "food",
+        Id = Guid.NewGuid(), UserId = null, IsSystem = true, IsActive = active, Name = "Ăn uống", Slug = "food", Kind = Category.KindExpense,
     };
 
     [Fact]
@@ -75,15 +78,15 @@ public class CreateCategoryCommandHandlerTests
             .Returns(Task.CompletedTask);
 
         var dto = await _handler.HandleAsync(new CreateCategoryCommand(
-            userId, "Cà phê & Gặp gỡ", "coffee", Color: "#f0c8a0", Kind: "income", ParentCategoryId: parent.Id, SuggestedBudgetCents: 1_500_000, IsFavorite: true));
+            userId, "Cà phê & Gặp gỡ", "coffee", Color: "#f0c8a0", Kind: "expense", ParentCategoryId: parent.Id, SuggestedBudgetCents: 1_500_000, IsFavorite: true));
 
         saved!.Color.Should().Be("#F0C8A0");
-        saved.Kind.Should().Be("income");
+        saved.Kind.Should().Be("expense");
         saved.ParentCategoryId.Should().Be(parent.Id);
         saved.SuggestedBudgetCents.Should().Be(1_500_000);
         saved.IsFavorite.Should().BeTrue();
         dto.Color.Should().Be("#F0C8A0");
-        dto.Kind.Should().Be("income");
+        dto.Kind.Should().Be("expense");
         dto.ParentCategoryId.Should().Be(parent.Id);
         dto.SuggestedBudgetCents.Should().Be(1_500_000);
         dto.IsFavorite.Should().BeTrue();

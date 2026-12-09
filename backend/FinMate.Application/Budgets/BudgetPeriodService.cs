@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Domain.Entities;
@@ -10,17 +11,20 @@ public class BudgetPeriodService : IBudgetPeriodService
     private readonly IBudgetAlertNotifier _alertNotifier;
     private readonly IAlertThresholdProvider _thresholdProvider;
     private readonly ITransactionRepository? _transactions;
+    private readonly ICategoryScope? _categoryScope;
 
     public BudgetPeriodService(
         IBudgetRepository budgetRepository,
         IBudgetAlertNotifier alertNotifier,
         IAlertThresholdProvider thresholdProvider,
-        ITransactionRepository? transactions = null)
+        ITransactionRepository? transactions = null,
+        ICategoryScope? categoryScope = null)
     {
         _budgetRepository = budgetRepository;
         _alertNotifier = alertNotifier;
         _thresholdProvider = thresholdProvider;
         _transactions = transactions;
+        _categoryScope = categoryScope;
     }
 
     public async Task<IReadOnlyList<BudgetAlert>> ApplyDeltaAsync(
@@ -35,7 +39,7 @@ public class BudgetPeriodService : IBudgetPeriodService
             return [];
         }
 
-        var budgets = await _budgetRepository.GetMatchingBudgetsAsync(userId, categoryId, ct);
+        var budgets = await MatchingBudgetsAsync(userId, categoryId, ct);
         if (budgets.Count == 0)
         {
             return [];
@@ -85,14 +89,14 @@ public class BudgetPeriodService : IBudgetPeriodService
         foreach (var (categoryId, at) in touched)
         {
             var (periodStart, periodEnd) = VietnamTime.MonthRange(at);
-            foreach (var budget in await _budgetRepository.GetMatchingBudgetsAsync(userId, categoryId, ct))
+            foreach (var budget in await MatchingBudgetsAsync(userId, categoryId, ct))
             {
                 if (!done.Add((budget.Id, periodStart)))
                 {
                     continue;
                 }
 
-                var scope = BudgetSpendScope.Personal(userId, budget.CategoryId, periodStart, periodEnd);
+                var scope = await BudgetSpendScope.PersonalForBudgetAsync(_categoryScope, userId, budget.CategoryId, periodStart, periodEnd, ct);
                 var spent = await transactions.SumNetSpendAsync(scope, pendingIds, ct)
                     + pending.Sum(t => BudgetSpendScope.ContributionOf(t, scope));
                 var period = await GetOrAddPeriodAsync(budget, periodStart, periodEnd, now, ct);
@@ -109,6 +113,26 @@ public class BudgetPeriodService : IBudgetPeriodService
         }
 
         return alerts;
+    }
+
+    /// <summary>
+    /// Phase 109 (R3): ngân sách mà một giao dịch ở <paramref name="categoryId"/> chạm vào — của chính danh mục, của danh mục cha, và ngân
+    /// sách tổng đúng một lần. Cờ tắt thì <see cref="ICategoryScope.WithParentAsync"/> chỉ trả chính nó: một lần gọi như cũ.
+    /// </summary>
+    private async Task<List<Budget>> MatchingBudgetsAsync(Guid userId, Guid? categoryId, CancellationToken ct)
+    {
+        if (categoryId is not { } id || _categoryScope is null)
+        {
+            return await _budgetRepository.GetMatchingBudgetsAsync(userId, categoryId, ct);
+        }
+
+        var budgets = new List<Budget>();
+        foreach (var scoped in await _categoryScope.WithParentAsync(userId, id, ct))
+        {
+            budgets.AddRange((await _budgetRepository.GetMatchingBudgetsAsync(userId, scoped, ct)).Where(b => budgets.All(x => x.Id != b.Id)));
+        }
+
+        return budgets;
     }
 
     private async Task<BudgetPeriod> GetOrAddPeriodAsync(Budget budget, DateTimeOffset periodStart, DateTimeOffset periodEnd, DateTimeOffset now, CancellationToken ct)

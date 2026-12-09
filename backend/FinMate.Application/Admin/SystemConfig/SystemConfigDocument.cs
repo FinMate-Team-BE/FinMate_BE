@@ -44,9 +44,6 @@ public sealed record FeatureSettings
     /// <summary>Cảnh báo khi giá thị trường làm ngày đạt mục tiêu tiết kiệm lùi xa (<c>goal_market_shift</c>). Mặc định tắt cho tới khi app xử lý được loại này. Gắn mục tiêu với giá vẫn dùng được khi tắt.</summary>
     public bool GoalMarketAlerts { get; init; }
 
-    /// <summary>Cộng đồng. Mặc định tắt: chỉ bật khi app đã có màn hình, câu chữ đồng ý đã được duyệt và đã có người trực duyệt ảnh.</summary>
-    public bool Community { get; init; }
-
     /// <summary>Gói đăng ký. Mặc định tắt: tắt thì không chặn, không đếm lượt, không tạo đơn mới. Tiền đã trả vẫn được ghi nhận khi tắt.</summary>
     public bool Subscriptions { get; init; }
 
@@ -120,7 +117,7 @@ public sealed record OpsNotificationSettings
     /// <summary>Tắt thì không tạo thông báo mới nào; thông báo đã có vẫn đọc được.</summary>
     public bool Enabled { get; init; } = true;
 
-    /// <summary>Tên loại (dạng snake_case, ví dụ <c>community_report</c>) bị tắt. Loại không có trong danh sách là đang bật.</summary>
+    /// <summary>Tên loại (dạng snake_case, ví dụ <c>ticket_new</c>) bị tắt. Loại không có trong danh sách là đang bật.</summary>
     public IReadOnlyList<string> DisabledTypes { get; init; } = [];
 
     /// <summary>Thông báo cũ hơn chừng này ngày bị xóa, đã đọc hay chưa.</summary>
@@ -1125,7 +1122,6 @@ public sealed record SystemConfigDocument
     public AgentSettings Agent { get; init; } = new();
     public EconomicFeedsSettings EconomicFeeds { get; init; } = new();
     public MarketDataSettings MarketData { get; init; } = new();
-    public CommunitySettings Community { get; init; } = new();
     public CategorySettings Categories { get; init; } = new();
     public AssistantSettings Assistant { get; init; } = new();
     public RefundSettings Refunds { get; init; } = new();

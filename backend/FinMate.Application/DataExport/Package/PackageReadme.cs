@@ -8,9 +8,9 @@ public static class PackageReadme
     /// <summary>Mô tả từng file. File nào không có trong gói thì không liệt kê.</summary>
     public static readonly IReadOnlyDictionary<string, string> FileDescriptions = new Dictionary<string, string>
     {
-        ["profile.json"] = "Hồ sơ: email, tên hiển thị, mã FinMate, vai trò, thu nhập dự kiến, ngưỡng cảnh báo, giờ yên lặng, cài đặt cộng đồng.",
+        ["profile.json"] = "Hồ sơ: email, tên hiển thị, mã FinMate, vai trò, thu nhập dự kiến, ngưỡng cảnh báo, giờ yên lặng.",
         ["notification_settings.json"] = "Cài đặt thông báo đẩy và cảnh báo.",
-        ["consents.json"] = "Các đồng ý (Điều khoản, AI, dữ liệu huấn luyện, khảo sát, cộng đồng): phiên bản và thời điểm hiện tại, kèm lịch sử thay đổi từ ngày 25/11/2026.",
+        ["consents.json"] = "Các đồng ý (Điều khoản, AI, dữ liệu huấn luyện, khảo sát, cộng đồng (tính năng đã gỡ, chỉ còn đồng ý cũ)): phiên bản và thời điểm hiện tại, kèm lịch sử thay đổi từ ngày 25/11/2026.",
         ["devices.json"] = "Thiết bị đã đăng ký nhận thông báo (không có mã thiết bị) và trạng thái dịch vụ đọc thông báo ngân hàng trên điện thoại.",
         ["account_requests.json"] = "Các yêu cầu xoá tài khoản, các lần tải dữ liệu trước đây, và các yêu cầu dữ liệu cá nhân của bạn (loại, trạng thái, lúc nhận, hạn, lúc xong, kết quả).",
         ["security_log.json"] = "Nhật ký bảo mật: đăng nhập, đổi mật khẩu, xác minh email, đồng ý, xin xoá, tải dữ liệu (kèm địa chỉ IP).",
@@ -34,7 +34,6 @@ public static class PackageReadme
         ["forecasts.json"] = "Kết quả dự báo số dư và phản hồi bạn đã gửi.",
         ["groups.json"] = "Nhóm đang và đã tham gia, vai trò, cùng phần của riêng bạn: chia hoá đơn, thanh toán, góp quỹ, lời mời, đề xuất. Thành viên khác chỉ ghi vai trò.",
         ["support.json"] = "Ticket hỗ trợ của bạn và tin nhắn hai bên (không có ảnh, không có ghi chú nội bộ), các lần bạn cho phép nhân viên xem dữ liệu và nhật ký nhân viên đã xem.",
-        ["community.json"] = "Bài viết, bình luận, lượt thích và báo cáo của bạn trong Cộng đồng (không có ảnh).",
         ["subscriptions.json"] = "Đơn mua gói, các kỳ sử dụng và số lượt đã dùng.",
         ["agent_memory.json"] = "Bộ nhớ dài hạn của Trợ lý (các sở thích bạn đã cho Trợ lý nhớ).",
     };
@@ -81,7 +80,7 @@ public static class PackageReadme
         text.AppendLine("- Mật khẩu, phiên đăng nhập, mã thiết bị nhận thông báo, mã OTP: là thông tin bảo mật.");
         text.AppendLine("- Nội dung thô của thông báo ngân hàng, số dư sau giao dịch, mã tham chiếu ngân hàng: là dữ liệu kỹ thuật dùng để đọc thông báo.");
         text.AppendLine("  Nội dung thông báo tự xoá sau 90 ngày.");
-        text.AppendLine("- Ảnh (hoá đơn, ticket hỗ trợ, cộng đồng): ảnh hoá đơn không bao giờ được lưu; ảnh ticket và cộng đồng không đưa vào gói.");
+        text.AppendLine("- Ảnh (hoá đơn, ticket hỗ trợ): ảnh hoá đơn không bao giờ được lưu; ảnh ticket không đưa vào gói.");
         text.AppendLine("- Dữ liệu của người khác: giao dịch thành viên khác chia sẻ vào nhóm, tên và email thành viên khác, ghi chú nội bộ của nhân viên hỗ trợ.");
         text.AppendLine("- Dữ liệu ở máy chủ AI (độ tin cậy, phiên bản mô hình, mẫu huấn luyện): chỉ gắn với mã băm một chiều của tài khoản, không truy ngược được về bạn.");
         text.AppendLine("  Mẫu huấn luyện bị xoá khi bạn xoá tài khoản.");

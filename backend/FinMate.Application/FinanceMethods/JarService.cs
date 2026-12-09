@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Text.Json;
 using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
@@ -61,6 +62,8 @@ public class JarService : IJarService
     private readonly IAlertThresholdProvider _thresholds;
     private readonly SafeSpend.ISafeSpendService _safeSpend;
 
+    private readonly ICategoryScope? _categoryScope;
+
     public JarService(
         IFinanceMethodRepository methods,
         IUserMethodRepository userMethods,
@@ -68,8 +71,10 @@ public class JarService : IJarService
         IReportRepository reports,
         ICategoryRepository categories,
         IAlertThresholdProvider thresholds,
-        SafeSpend.ISafeSpendService safeSpend)
+        SafeSpend.ISafeSpendService safeSpend,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _safeSpend = safeSpend;
         _methods = methods;
         _userMethods = userMethods;
@@ -111,6 +116,14 @@ public class JarService : IJarService
         var (periodStart, periodEnd) = VietnamTime.MonthRange(year, month);
         var first = new DateOnly(year, month, 1);
         var spend = await _reports.GetCategorySpendAsync(userId, first, first.AddMonths(1).AddDays(-1), ct);
+        // Phase 109 (R8): chi ở danh mục con thuộc hũ của danh mục cha, không rơi vào "chưa gán hũ". Cây rỗng (cờ tắt) = như cũ.
+        // Review PR #64 (P2-6): gom theo cha TRƯỚC, rồi mới bỏ dòng ≤ 0 (hoàn tiền ở con phải trừ vào hũ của cha).
+        if (_categoryScope is not null)
+        {
+            spend = await _categoryScope.RollUpAsync(userId, spend, ct);
+        }
+
+        spend = spend.Where(s => s.SpentCents > 0).ToList();
         var systemCategories = (await _categories.GetSystemListAsync(includeInactive: true, ct)).ToDictionary(c => c.Slug);
 
         var result = new List<JarSetDto>();

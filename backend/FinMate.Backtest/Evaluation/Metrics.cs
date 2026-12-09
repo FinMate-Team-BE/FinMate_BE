@@ -35,6 +35,11 @@ public sealed record MetricsResult(
     IReadOnlyList<BalanceMetric> Balance, IReadOnlyList<BandMetric> Band, IReadOnlyList<FlexMetric> Flexible, IReadOnlyList<ScenarioEffect> Effects)
 {
     public IReadOnlyList<IncomeMetric> Income { get; init; } = [];
+
+    /// <summary>Đặc tả 2.0 §13: tổng theo người ở ô nhỏ nhất, và bảng nhóm thiếu / đủ lịch sử, tuổi K10 × ngân sách.</summary>
+    public IReadOnlyList<PerUserCell> PerUser { get; init; } = [];
+
+    public IReadOnlyList<CohortMetric> Cohort { get; init; } = [];
 }
 
 /// <summary>Tính mọi bảng chỉ số tầng 1 từ các <see cref="OriginRow"/> (D10). Hàm thuần, tất định (bootstrap có hạt cố định theo nhóm).</summary>
@@ -63,7 +68,8 @@ public static class MetricsBook
             }
         }
 
-        return new MetricsResult(balance, band, flexible, Effects(rows)) { Income = income };
+        var perUser = Cohorts.PerUser(rows);
+        return new MetricsResult(balance, band, flexible, Effects(rows)) { Income = income, PerUser = perUser, Cohort = Cohorts.Compute(perUser) };
     }
 
     private static Dictionary<GroupKey, List<OriginRow>> Group(IReadOnlyList<OriginRow> rows)
@@ -162,9 +168,9 @@ public static class MetricsBook
     /// <summary>Kịch bản so với đối chứng trên cùng (người, mốc, tầm), chỉ ở các mốc trong cửa sổ ảnh hưởng. K5h so với K5, còn lại so với K0.</summary>
     private static IReadOnlyList<ScenarioEffect> Effects(IReadOnlyList<OriginRow> rows)
     {
-        var index = rows.ToDictionary(r => (r.Mode, r.Scenario, r.User, r.Origin, r.Horizon));
+        var index = rows.Where(r => r.Variant == 0).ToDictionary(r => (r.Mode, r.Scenario, r.User, r.Origin, r.Horizon));   // đối chứng (K0, K5) chỉ có thế giới 0
         var effects = new List<ScenarioEffect>();
-        foreach (var g in rows.Where(r => r.Affected).GroupBy(r => (r.Mode, r.Scenario, r.Horizon)).OrderBy(g => g.Key.Mode).ThenBy(g => g.Key.Scenario).ThenBy(g => g.Key.Horizon))
+        foreach (var g in rows.Where(r => r.Affected).GroupBy(r => (r.Mode, r.Scenario, r.Horizon)).OrderBy(g => g.Key.Mode).ThenBy(g => ScenarioCodes.SortKey(g.Key.Scenario), StringComparer.Ordinal).ThenBy(g => g.Key.Horizon))
         {
             foreach (var control in g.Key.Scenario == ScenarioCodes.K5h ? new[] { ScenarioCodes.K0, ScenarioCodes.K5 } : [ScenarioCodes.K0])
             {
@@ -224,13 +230,19 @@ public static class MetricsBook
 
     private sealed class KeyOrder : IComparer<GroupKey>
     {
+        /// <summary>
+        /// Giữ đúng thứ tự byte của v1.2 (đặc tả 2.0 §14): mã cũ so nguyên văn, nên "K5h|" đứng trước "K5|"; mã mới xếp sau K6 theo <see cref="ScenarioCodes.All"/>.
+        /// </summary>
+        private static string LegacyScenarioText(string scenario)
+            => ScenarioCodes.Tier1.Contains(scenario) ? scenario : $"K6~{ScenarioCodes.SortKey(scenario)}";
+
         public static readonly KeyOrder Instance = new();
 
         public int Compare(GroupKey? x, GroupKey? y)
             => string.CompareOrdinal(Text(x!), Text(y!));
 
         private static string Text(GroupKey k)
-            => $"{k.Mode}|{k.Scenario}|{(k.Persona == AllPersonas ? "0" : k.Persona)}|{(k.Confidence == AllConfidence ? "0" : k.Confidence)}|{k.Horizon:D3}|{k.Window}";
+            => $"{k.Mode}|{LegacyScenarioText(k.Scenario)}|{(k.Persona == AllPersonas ? "0" : k.Persona)}|{(k.Confidence == AllConfidence ? "0" : k.Confidence)}|{k.Horizon:D3}|{k.Window}";
     }
 }
 

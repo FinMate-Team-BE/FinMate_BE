@@ -31,7 +31,7 @@ internal static class CategoryHierarchy
                 AdminErrorCodes.ImmutableField, $"Không đổi được loại của danh mục hệ thống '{category.Slug}'. Tạo danh mục mới đúng loại và tắt danh mục cũ.");
         }
 
-        if (parentId is not null && !hierarchyEnabled)
+        if (parentId is { } newParent && newParent != category.ParentCategoryId && !hierarchyEnabled)
         {
             throw new BusinessRuleException(
                 AdminErrorCodes.CategoryHierarchyDisabled,
@@ -91,7 +91,7 @@ internal static class CategoryHierarchy
                 throw Invalid("Danh mục con phải cùng loại (chi tiêu / thu nhập) với nhóm cha.");
             }
 
-            if (category.Id != Guid.Empty && (await repository.GetSystemListAsync(true, ct)).Any(c => c.ParentCategoryId == category.Id))
+            if (category.Id != Guid.Empty && await repository.HasAnyChildAsync(category.Id, ct))
             {
                 throw Invalid("Danh mục này đang có danh mục con nên không thể trở thành con của nhóm khác (chỉ hai cấp).");
             }

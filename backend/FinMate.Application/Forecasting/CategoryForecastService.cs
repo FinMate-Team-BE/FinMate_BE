@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using System.Globalization;
 using FinMate.Application.Budgets.Commands;
 using FinMate.Application.Common;
@@ -69,6 +70,8 @@ public class CategoryForecastService : ICategoryForecastService
     private readonly ISystemConfigProvider _config;
     private readonly ICacheService _cache;
 
+    private readonly ICategoryScope? _categoryScope;
+
     public CategoryForecastService(
         IForecastDataRepository data,
         IAnomalyRepository anomalies,
@@ -78,8 +81,10 @@ public class CategoryForecastService : ICategoryForecastService
         ICreateBudgetCommandHandler createBudget,
         IUpdateBudgetLimitCommandHandler updateLimit,
         ISystemConfigProvider config,
-        ICacheService cache)
+        ICacheService cache,
+        ICategoryScope? categoryScope = null)
     {
+        _categoryScope = categoryScope;
         _data = data;
         _anomalies = anomalies;
         _budgets = budgets;
@@ -103,7 +108,8 @@ public class CategoryForecastService : ICategoryForecastService
         var excluded = await _anomalies.GetNotNormalTransactionIdsAsync(userId, ct);
         var budgets = await _budgets.GetListForUserAsync(userId, ct);
         var limits = budgets.Where(b => b.CategoryId is not null).ToDictionary(b => b.CategoryId!.Value, b => b.LimitCents);
-        var result = CategoryForecastCalculator.Compute(history, excluded, limits, today, target, rules);
+        var parentOf = _categoryScope is null ? null : await _categoryScope.ParentMapAsync(userId, ct);
+        var result = CategoryForecastCalculator.Compute(history, excluded, limits, today, target, rules, parentOf);
 
         var names = (await _categories.GetListForUserAsync(userId, ct)).ToDictionary(c => c.Id, c => c.Name);
         var items = result.Items.Select(i => ToDto(i, names)).ToList();
@@ -168,7 +174,7 @@ public class CategoryForecastService : ICategoryForecastService
                 CreatedAt = now,
                 UpdatedAt = now,
             };
-            period.SetNetSpend(await _transactions.SumNetSpendAsync(Budgets.BudgetSpendScope.Personal(userId, budget.CategoryId, periodStart, periodEnd), [], ct));
+            period.SetNetSpend(await _transactions.SumNetSpendAsync(await Budgets.BudgetSpendScope.PersonalForBudgetAsync(_categoryScope, userId, budget.CategoryId, periodStart, periodEnd, ct), [], ct));
             _budgets.AddPeriod(period);
         }
 

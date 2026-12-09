@@ -81,6 +81,29 @@ public class DataExportStaffAndConsentTests : IClassFixture<DataExportApiFactory
         history[1].GetProperty("change").GetProperty("accepted").GetBoolean().Should().BeFalse();
     }
 
+    /// <summary>
+    /// Phase 112 (Q1): Cộng đồng đã gỡ, nhưng đồng ý Cộng đồng đã cho trước đó là bằng chứng nên vẫn vào <c>consents.json</c> với đúng giá trị cũ.
+    /// Không còn <c>community.json</c>, và <c>profile.json</c> không còn object <c>community</c>.
+    /// </summary>
+    [Fact]
+    public async Task AnOldCommunityConsent_IsStillExported_ButNoCommunityContentIs()
+    {
+        var api = await new LoanTestApi(_factory, _client).SignUpAsync();
+        var consentAt = new DateTimeOffset(2026, 11, 20, 3, 4, 5, TimeSpan.Zero);
+        await api.InDbAsync(db => db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE users SET community_consent_version = 1, community_consent_at = {consentAt} WHERE id = {api.UserId}"));
+
+        using var scope = _factory.Services.CreateScope();
+        var sections = await scope.ServiceProvider.GetRequiredService<IPersonalDataReader>().ReadSectionsAsync(api.UserId);
+        JsonElement Section(string file) => JsonDocument.Parse(JsonSerializer.Serialize(sections.Single(s => s.FileName == file).Data, PackageJson.Options)).RootElement;
+
+        sections.Select(s => s.FileName).Should().NotContain("community.json");
+        Section("profile.json").TryGetProperty("community", out _).Should().BeFalse();
+        var community = Section("consents.json").GetProperty("current").EnumerateArray().Single(c => c.GetProperty("type").GetString() == "community");
+        community.GetProperty("version").GetInt32().Should().Be(1);
+        community.GetProperty("at").GetDateTimeOffset().Should().Be(consentAt);
+    }
+
     [Fact]
     public async Task AppConfig_SaysTheFullPackageIsAvailable_WhenTheServerHasTheKey()
     {

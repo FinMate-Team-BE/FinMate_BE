@@ -43,19 +43,87 @@ Hệ thống **không tự báo được** trong hai trường hợp, nên cần
 
 Admin và OpsManager phải dùng email thật, vì cảnh báo gửi về địa chỉ tài khoản.
 
-## Kiểm duyệt cộng đồng
+## Gỡ Cộng đồng
 
-API ở `docs/ops-api.md`, phần "Kiểm duyệt cộng đồng". Nhân viên xử lý nội dung và không biết ai viết; đừng tìm cách suy ra.
+Chủ sản phẩm quyết bỏ Cộng đồng (2026-12-02). Migration `20261212000000_RemoveCommunity` drop sáu bảng `community_*` (bài, bình luận, ảnh lưu `bytea`, lượt thích, báo cáo, địa điểm) và bốn cột hồ sơ trên `users`. **Không đảo ngược được:** Down chỉ tạo lại bảng rỗng. Ảnh nằm trong DB, không có file nào ngoài DB phải dọn.
 
-**Ảnh chờ duyệt.** Không ai duyệt thì ảnh chờ mãi và tới trần 500 ảnh, người dùng không tải được nữa. Từ chối ảnh đồi trụy, bạo lực, ảnh có giấy tờ tùy thân, thẻ ngân hàng, số tài khoản hoặc hóa đơn còn thông tin cá nhân, ảnh trẻ em hoặc người khác không liên quan tới nội dung, và quảng cáo. Ảnh trông như nội dung xâm hại trẻ em thì chuyển ngay cho Manager, không tải về và không chia sẻ lại.
+Migration cố ý giữ: `users.community_consent_version`, `community_consent_at` (bằng chứng đồng ý, chỉ đọc, vẫn có trong `consents.json` của gói dữ liệu cá nhân); bit 14–15 trong `role_permissions` (còn tới lần lưu quyền có thay đổi đầu tiên của vai trò đó, sau đó tự mất, vô hại); dòng `ops_notifications` loại `community_report`, `community_image_pending`; audit `Ops.Community.*` và `User.ConsentChanged`.
 
-**Báo cáo.** Xử lý theo thứ tự hàng đợi. Giữ báo cáo thì nội dung bị gỡ, bỏ báo cáo thì nội dung hiện lại.
+**Trước khi deploy, chạy câu dưới trên đúng môi trường đó** (chỉ đọc, trong transaction `READ ONLY`). Lưu kết quả vào ghi chú deploy.
 
-- `scam`: quảng cáo cho vay, kêu gọi đầu tư, đa cấp. Gỡ, nếu tái phạm thì nhờ Manager cấm đăng.
-- `personal_info`: nêu tên, số điện thoại, số tài khoản của người khác hoặc của chính họ. Gỡ.
-- `self_harm`: xem ngay. Bài không tự ẩn; đừng gỡ chỉ vì bài buồn. **Hệ thống hiện chưa có cách liên hệ với tác giả ẩn danh**, và chưa có đường dây hỗ trợ được kiểm chứng trong tài liệu này. Trước khi bật cờ `features.community`, chủ sản phẩm phải chốt hai việc đó; trong lúc chưa có, báo ngay cho Manager.
+```sql
+BEGIN TRANSACTION READ ONLY;
 
-**Cấm đăng.** Chỉ Manager, theo nội dung vi phạm, tối đa 365 ngày. Người bị cấm vẫn đọc được.
+-- ĐIỀU KIỆN DỪNG 1: báo cáo self_harm còn mở. Phải > 0 thì DỪNG: Manager xem từng báo cáo và xử lý như ca khẩn
+-- (chưa có cách liên hệ tác giả ẩn danh) trước khi drop.
+SELECT count(*) AS open_self_harm_reports FROM community_reports WHERE reason = 'self_harm' AND status = 'open';
+
+-- ĐIỀU KIỆN DỪNG 2: BẤT KỲ yêu cầu xuất dữ liệu nào đang pending hoặc running (không lọc theo nội dung Cộng đồng).
+-- > 0 thì DỪNG: chờ các yêu cầu đó xong (gói dựng bằng bản cũ có thể còn community.json, còn job đang chạy có thể
+-- đọc bảng Cộng đồng đúng lúc bị drop), chạy lại câu này cho tới khi bằng 0 rồi mới deploy.
+SELECT count(*) AS pending_exports FROM personal_data_exports WHERE status IN ('pending', 'running');
+
+-- Kiểm kê (không phải điều kiện dừng)
+SELECT 'community_places' AS tbl, count(*) AS rows, pg_size_pretty(pg_total_relation_size('community_places')) AS size FROM community_places
+UNION ALL SELECT 'community_posts',       count(*), pg_size_pretty(pg_total_relation_size('community_posts'))       FROM community_posts
+UNION ALL SELECT 'community_comments',    count(*), pg_size_pretty(pg_total_relation_size('community_comments'))    FROM community_comments
+UNION ALL SELECT 'community_post_images', count(*), pg_size_pretty(pg_total_relation_size('community_post_images')) FROM community_post_images
+UNION ALL SELECT 'community_post_votes',  count(*), pg_size_pretty(pg_total_relation_size('community_post_votes'))  FROM community_post_votes
+UNION ALL SELECT 'community_reports',     count(*), pg_size_pretty(pg_total_relation_size('community_reports'))     FROM community_reports;
+
+SELECT status, count(*) AS images, coalesce(sum(octet_length(data)), 0) AS stored_bytes
+FROM community_post_images GROUP BY status ORDER BY status;
+
+SELECT reason, status, count(*) FROM community_reports GROUP BY reason, status ORDER BY reason, status;
+
+-- Cột trên users: bốn cột sẽ bị drop; hai cột đồng ý được giữ.
+SELECT count(*) FILTER (WHERE community_consent_version IS NOT NULL) AS consent_any_version,
+       count(*) FILTER (WHERE community_consent_version = 1)          AS consent_granted_v1,
+       min(community_consent_at) AS first_consent_at, max(community_consent_at) AS last_consent_at,
+       count(*) FILTER (WHERE community_province_code IS NOT NULL OR community_area_code IS NOT NULL) AS has_region,
+       count(*) FILTER (WHERE community_prompts_enabled = false)      AS prompts_disabled,
+       count(*) FILTER (WHERE community_muted_until IS NOT NULL)      AS ever_muted
+FROM users;
+
+-- Đồng ý chỉ còn bằng chứng ở cột users (cho trước 2026-11-25, chưa có lịch sử trong audit)
+SELECT count(*) AS consent_without_audit_history FROM users u
+WHERE u.community_consent_version IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM audit_logs a
+                  WHERE a.user_id = u.id AND a.event_type = 'User.ConsentChanged' AND a.metadata->>'type' = 'Community');
+
+SELECT metadata->>'accepted' AS accepted, count(*), min(created_at), max(created_at)
+FROM audit_logs WHERE event_type = 'User.ConsentChanged' AND metadata->>'type' = 'Community' GROUP BY 1;
+
+SELECT event_type, count(*), min(created_at), max(created_at)
+FROM audit_logs WHERE event_type LIKE 'Ops.Community.%' GROUP BY event_type ORDER BY event_type;
+
+SELECT type, related_entity_type, count(*), count(*) FILTER (WHERE read_at IS NULL) AS unread
+FROM ops_notifications
+WHERE type IN ('community_report', 'community_image_pending') OR related_entity_type LIKE 'Community%'
+GROUP BY 1, 2;
+
+-- Bit 14 (ModerateCommunity = 16384), 15 (MuteCommunityAuthors = 32768): server lọc bỏ khi đọc; tự mất ở lần lưu quyền có thay đổi kế tiếp
+SELECT role_id, capabilities, (capabilities & 16384) <> 0 AS moderate, (capabilities & 32768) <> 0 AS mute
+FROM role_permissions ORDER BY role_id;
+
+-- Cờ đã từng bật chưa; disabledTypes nhắc loại Cộng đồng (vẫn hợp lệ vì hai loại enum được giữ)
+SELECT version, status, created_at, content->'features'->>'community' AS features_community,
+       content->'opsNotifications'->'disabledTypes' AS disabled_types
+FROM system_config_versions
+WHERE name = 'app' AND version IS NOT NULL
+  AND (content->'features'->>'community' = 'true'
+       OR content->'opsNotifications'->'disabledTypes' ?| array['community_report', 'community_image_pending'])
+ORDER BY version;
+
+-- Văn bản pháp lý đã lưu có nhắc Cộng đồng không (nếu có: báo người phụ trách pháp lý trước bản xuất bản tới)
+SELECT version, status, terms_sections::text ILIKE '%cộng đồng%' AS terms_mentions,
+       privacy_sections::text ILIKE '%cộng đồng%' AS privacy_mentions
+FROM legal_versions ORDER BY version NULLS LAST;
+
+ROLLBACK;
+```
+
+**Sau khi deploy:** sáu bảng không còn (`SELECT to_regclass('community_posts')` trả NULL); `consent_granted_v1` bằng đúng số đã ghi trước deploy. Web dashboard còn trang `/ops/community` và công tắc `features.community`: trang báo 404 hoặc ẩn vì không ai còn quyền `ModerateCommunity`; dọn ở repo dashboard.
 
 ## Lỗi diện rộng
 
@@ -194,6 +262,62 @@ Greptile cảnh báo `"*"` cho phép client giả IP qua `X-Forwarded-For`. Vớ
 **Siết thêm (không bắt buộc):** đặt `TRUSTED_PROXIES` bằng dải mạng compose (xem bằng `docker network inspect <tên mạng>`, ví dụ `172.18.0.0/16`) thay cho `"*"`. Khi đó tiến trình khác trên VPS gọi thẳng `127.0.0.1:8080` không tự khai được IP. Phải đổi lại nếu dải mạng đổi khi dựng lại compose.
 
 **Phải xem lại nếu:** thay Caddy bằng proxy khác, khai `trusted_proxies` trong Caddy, đặt CDN phía trước Caddy, hoặc mở cổng 8080 ra ngoài. Cách kiểm tra sau triển khai: gửi `POST /api/v1/auth/login` sai 11 lần, mỗi lần kèm một `X-Forwarded-For` khác; lần thứ 11 phải bị 429.
+
+## Bật/tắt categoryHierarchy
+
+Cờ `features.categoryHierarchy` (cấu hình hệ thống, mục Features) quyết định số theo danh mục cha có cộng các con hay không. Phase 109, review PR #64 (P2-4).
+
+- **Cách đổi:** lưu cấu hình hệ thống với `features.categoryHierarchy` đổi giá trị. Phiên bản mới kích hoạt ngay; sau đó hệ thống **tự xếp hàng** `CategoryHierarchyRebuildJob`. Phần *tính toán* theo cây (cộng con vào cha, tính lại kỳ ngân sách) không cần khởi động lại.
+- **25 danh mục con mặc định cần khởi động lại API:** chúng chỉ được gieo lúc API khởi động (`Program.cs` gọi `CategorySeeder.SeedAsync(..., includeChildren: <cờ lúc khởi động>)`). Bật cờ khi API đang chạy thì chưa có danh mục con mặc định nào; muốn có chúng thì **khởi động lại API sau khi bật cờ**. Lỗi gieo danh mục con chỉ ghi log, không làm hỏng khởi động (P2-2).
+- **Việc job làm:** tính lại mọi kỳ ngân sách đang chạy của các danh mục cha có con, cho cả ngân sách cá nhân và ngân sách nhóm, theo đúng cờ mới. Bật thì con cộng vào cha; tắt thì số trở về như trước khi bật.
+- **Kiểm tra sau khi đổi:** log có dòng `Category hierarchy rebuild finished for N parent categories`. Nếu không có cha nào có con, log ghi `no parent categories, nothing to recompute` và không có gì để tính lại.
+- **Trong lúc job chạy** (thường vài giây đến vài phút tuỳ số ngân sách) số theo cha có thể chưa khớp với cờ mới. Không có downtime.
+- **Chạy lại an toàn:** job tính lại từ giao dịch, không cộng dồn, nên xếp hàng lại nhiều lần cho cùng kết quả. Nếu job lỗi, xếp hàng lại từ Hangfire (hoặc đổi cờ một lần nữa rồi đổi lại).
+- **Job kiểm cờ trước khi chạy:** job mang giá trị cờ vừa lưu. Nếu máy chạy job còn đọc giá trị cũ (bộ nhớ đệm cấu hình), job xoá bộ nhớ đệm rồi đọc lại; vẫn lệch thì job **bỏ qua**, không tính lại và không báo lỗi, chỉ ghi log mức information `Category hierarchy rebuild skipped: expected categoryHierarchy=…, current=…`. Trường hợp thường gặp là cờ bị đổi hai lần liền nhau: job của lần đổi trước bỏ qua, job của lần đổi sau mang đúng giá trị và làm việc này. Nếu thấy dòng `skipped` mà cờ KHÔNG bị đổi thêm, cấu hình giữa các máy chưa đồng bộ: kiểm tra cấu hình đang active rồi đổi cờ lại một lần để xếp hàng job mới.
+- **Xung đột khi đang có giao dịch mới:** mỗi người được tính lại và lưu riêng. Nếu kỳ ngân sách của một người vừa bị một giao dịch khác sửa, job thử lại người đó tối đa 3 lần rồi làm tiếp những người khác. Còn người nào chưa xong thì job báo lỗi ở cuối để Hangfire thử lại cả lượt; những người đã xong không bị ảnh hưởng và không nhận cảnh báo lặp.
+- **Bật cờ có thể đẩy cảnh báo hàng loạt:** khi con được cộng vào cha, ngân sách cha của nhiều người có thể vượt mốc T1/T2 cùng lúc, và job gửi cảnh báo ngân sách cho từng người đó ngay trong lượt chạy. **Nên bật cờ vào giờ ít người dùng** (ví dụ đêm muộn, ngoài giờ cao điểm) và báo trước cho bộ phận hỗ trợ. Tắt cờ không gửi cảnh báo mới (số chỉ giảm).
+- **Lỗi xếp hàng** chỉ được ghi log (`Could not enqueue category hierarchy rebuild`); việc lưu cấu hình vẫn thành công. Khi thấy dòng này, xếp hàng job thủ công theo cách trên.
+
+### Điều kiện bật cờ
+
+Đây là danh sách việc phải xong trước khi bật cờ trên môi trường thật. Chủ dự án quyết định thời điểm bật; danh sách chỉ nêu điều kiện kỹ thuật.
+
+1. App đã phát hành màn hình cây danh mục và **ẩn ô chọn cha khi cờ tắt** (bàn giao `docs/mobile-handoff/2026-12-08-category-hierarchy.md`, mục 1). Nếu không, người dùng gặp 422 `CATEGORY_HIERARCHY_DISABLED`.
+2. Migration `20261209000000_CategoryTreeLock` và `20261210000000_CategoryTreeLockWhenChecking` đã chạy ở môi trường đó (khoá cây danh mục chỉ khi đổi cha hoặc loại; nếu thiếu, sửa cha song song có thể tạo cây ba cấp).
+3. Trước khi bật, chạy kiểm tra số liệu trên bản sao DB: số theo cha có thể đổi (đúng theo quy tắc R3), nên báo cho người nhận báo cáo biết.
+4. Các giới hạn đã biết trong `.context/TASKS.md` Phase 109 đã được chấp nhận (báo cáo nhóm và nhật ký theo danh mục chưa cộng con; danh mục nhóm vẫn phẳng).
+5. Có người trực để xem log của job rebuild trong ngày đầu, và chọn giờ bật ít người dùng (xem mục cảnh báo hàng loạt ở trên).
+6. Nếu môi trường từng bật cờ trước bản sửa P1-2: chạy câu SQL dọn danh mục đã xoá mềm còn giữ cha (`.context/TASKS.md` Phase 109, lượt soát thứ hai), nếu không admin có thể bị chặn đổi cha của danh mục hệ thống.
+
+Tắt cờ là đường lùi: làm đúng các bước trên với giá trị `false`. Dữ liệu cây (cha của từng danh mục) không bị xoá khi tắt.
+
+## Gợi ý cách quản lý: cách tỷ lệ cứng và `occasional_shortfall`
+
+Phase 111 (2026-12-09): năm cách tỷ lệ cứng (`category_budget` 50/30/20, `rule_70_20_10`, `rule_80_20`, `six_jars`, `goal_fund` Trả cho mình trước) không được gợi ý cho người thỉnh thoảng thiếu tiền cuối tháng (`occasional_shortfall`), như với người thường xuyên thiếu (`cash_shortfall`).
+
+- **Không cần thao tác:** migration `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall` chạy cùng các migration khác khi API khởi động. Nó thêm `occasional_shortfall` vào `eligibility.excludes` của năm cách đó, giữ nguyên trọng số cùng mọi phần admin đã sửa, và tăng `version` của dòng được thêm (gợi ý mới ghi version mới).
+- **Admin đang mở form sửa một trong năm cách lúc triển khai:** PATCH không kiểm `version`, nên không có lỗi xung đột. Lưu form cũ có trường `eligibility` sẽ ghi đè `excludes` mới và làm mất `occasional_shortfall`. Tải lại trang trước khi sửa.
+- **Kiểm tra sau khi triển khai** (kết quả phải rỗng):
+  ```sql
+  SELECT code FROM finance_methods
+  WHERE code IN ('category_budget','rule_70_20_10','rule_80_20','six_jars','goal_fund')
+    AND NOT (COALESCE(eligibility->'excludes','[]'::jsonb) ? 'occasional_shortfall');
+  ```
+  Có dòng nào thì một admin đã lưu form cũ và đè mất signal. Thêm lại `occasional_shortfall` vào `excludes` của cách đó qua `PATCH /api/v1/admin/finance-methods/{id}`.
+- **Người dùng đang dùng 80/20 (hay cách tỷ lệ cứng khác) giữ nguyên cách đã chọn.** Chỉ các lần gợi ý mới (làm lại khảo sát) bị ảnh hưởng.
+
+## Phương pháp dự báo v6 và bảng mức chi theo khảo sát
+
+**KHÔNG bật v6 và KHÔNG nhập `agent.surveySpendEstimate`.** `forecast.method` giữ `mean_dow_income_sumband_v3` (mặc định).
+
+Lý do: Phase 113 đã backtest `mean_dow_income_sumband_survey_v6` trên tập phát triển và tập kiểm tra. Kết quả là không đạt: nhánh khảo sát làm dự báo số dư của người dùng mới (thiếu lịch sử, chưa đặt ngân sách) **kém hơn v3**, ở mọi phương án nhạy. Chi tiết và nguyên nhân ở `docs/evaluation/phase113/notes.md`. Tóm tắt nguyên nhân: khoảng trả lời rất thô, và mức khai bị trừ chi cố định, nên chi sinh hoạt ước ra thấp hơn chi thật nhiều.
+
+`agent.surveySpendEstimate` để rỗng còn vì nó **không chỉ** dùng cho v6. Khi có giá trị, nó còn làm lệch hai chỗ sau, kể cả khi dự báo vẫn chạy v3:
+
+- **Mục tiêu tiết kiệm:** với người thiếu lịch sử, `expectedSavingCents` của chi an toàn được tính từ khảo sát. Số này bị **thổi phồng** (thu nhập − nợ − mức khai), và nó là khả năng góp mà `/saving-goals/feasibility` và `/saving-goals/{id}/progress` dùng, nên mục tiêu được báo khả thi hơn thật.
+- **Trợ lý:** khả năng góp sơ khảo của `goal_plan` và `forecast_goal` (căn cứ `survey_spend`) bị **thổi phồng**, nên một mục tiêu không với tới có thể được nói là `tight` thay vì `infeasible`.
+
+Bảng A–E trong `docs/evaluation/forecast-backtest-generator-spec.md` §10 chỉ là tham chiếu của backtest, **không** phải giá trị để nhập. Muốn đổi bất kỳ điều nào ở trên thì cần một backtest mới (dev rồi test) cho đúng phương pháp đó.
 
 ## Nhịp vận hành
 

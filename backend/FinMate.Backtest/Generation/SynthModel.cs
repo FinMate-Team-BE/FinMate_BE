@@ -55,7 +55,17 @@ public sealed record TruthRecurring(
     RecurringCadence Cadence,
     int? AnchorDay,
     bool Volatile,
-    IReadOnlyList<TruthOccurrence> Occurrences);
+    IReadOnlyList<TruthOccurrence> Occurrences)
+{
+    /// <summary>Đặc tả 2.0 §6.2: khoản không ghi người nhận (giao dịch trả có merchant null, khoản đáp án có <c>CounterpartyKey = null</c>).</summary>
+    public bool Keyless { get; init; }
+}
+
+/// <summary>
+/// Đặc tả 2.0 §11: một dòng <c>recurring_item_payments</c> giả. <see cref="Manual"/> = người dùng tự đánh dấu, chỉ có khi <see cref="Draw"/> &lt; p;
+/// liên kết <c>matched</c> có <see cref="Draw"/> = 0. Production chỉ thấy liên kết khi <see cref="CreatedAt"/> &lt; đồng hồ.
+/// </summary>
+public sealed record SynthPaymentLink(Guid TransactionId, string ItemName, DateOnly Due, DateTimeOffset CreatedAt, bool Manual, double Draw);
 
 public sealed record SynthLoanRepayment(Guid TransactionId, DateTimeOffset At, long AmountCents);
 
@@ -73,6 +83,7 @@ public sealed record SynthBudget(string CategorySlug, long LimitCents);
 /// <summary>
 /// Một "thế giới": một người gốc dưới một kịch bản. <see cref="FirstDay"/> là ngày đầu có dữ liệu (K6: ngày bắt đầu dùng app).
 /// <see cref="EventDays"/> là ngày sự kiện của kịch bản, để tính cửa sổ ảnh hưởng (đặc tả §6).
+/// Đặc tả 2.0 §10: <see cref="SurveyTruthMonthlyCents"/> là chi thật mỗi tháng T lúc bắt đầu dùng app, <see cref="SurveyZ"/> là số ngẫu nhiên khai lệch của người gốc.
 /// </summary>
 public sealed record SynthWorld(
     string Persona,
@@ -87,4 +98,13 @@ public sealed record SynthWorld(
     IReadOnlyList<SynthBudget> Budgets,
     long MonthlyIncomeCents,
     long LowBalanceThresholdCents,
-    IReadOnlyList<DateOnly> EventDays);
+    IReadOnlyList<DateOnly> EventDays,
+    long SurveyTruthMonthlyCents = 0,
+    double SurveyZ = 0)
+{
+    /// <summary>K10: thế giới j (tháng bắt đầu); 0 ở mọi kịch bản khác.</summary>
+    public int Variant { get; init; }
+
+    /// <summary>Đặc tả 2.0 §11: liên kết trả (chỉ K12 có); rỗng ở mọi kịch bản khác.</summary>
+    public IReadOnlyList<SynthPaymentLink> PaymentLinks { get; init; } = [];
+}

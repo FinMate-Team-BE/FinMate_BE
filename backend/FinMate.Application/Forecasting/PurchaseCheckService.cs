@@ -1,3 +1,4 @@
+using FinMate.Application.Categories;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Common;
@@ -70,6 +71,7 @@ public class PurchaseCheckService : IPurchaseCheckService
     private readonly IGoalPlanningService _goals;
     private readonly IUserRepository _users;
     private readonly ICategoryRepository _categories;
+    private readonly ICategoryScope? _categoryScope;
     private readonly ISystemConfigProvider _config;
     private readonly ListenerHealth.IDataCoverageService? _coverage;   // null: không gắn độ phủ (test cũ)
     private readonly Func<DateTimeOffset> _now;
@@ -87,9 +89,11 @@ public class PurchaseCheckService : IPurchaseCheckService
         ISystemConfigProvider config,
         ListenerHealth.IDataCoverageService? coverage = null,
         SafeSpend.ISafeSpendService? safeSpend = null,
-        ILogger<PurchaseCheckService>? logger = null)
+        ILogger<PurchaseCheckService>? logger = null,
+        ICategoryScope? categoryScope = null)
         : this(forecast, accounts, items, budgets, goals, users, categories, config, () => DateTimeOffset.UtcNow, coverage, safeSpend, logger)
     {
+        _categoryScope = categoryScope;
     }
 
     internal PurchaseCheckService(
@@ -254,8 +258,18 @@ public class PurchaseCheckService : IPurchaseCheckService
         var budgets = await _budgets.GetAsync(command.UserId, ct);
         var categoryId = command.CategoryId
             ?? (string.IsNullOrWhiteSpace(command.CategorySlug) ? null : (await _categories.GetVisibleSystemBySlugAsync(command.UserId, command.CategorySlug.Trim(), ct))?.Id);
-        var match = (categoryId is { } id ? budgets.FirstOrDefault(b => b.CategoryId == id) : null)
-            ?? budgets.FirstOrDefault(b => b.CategoryId is null);
+
+        // Review PR #64 (P2-5): cây bật thì xét MỌI ngân sách bị ảnh hưởng (con, cha, tổng) và vượt bất kỳ cái nào là vượt kế hoạch.
+        // Cây tắt thì giữ đúng như trước: một ngân sách đầu tiên tìm được.
+        if (_categoryScope is not null && await _categoryScope.IsEnabledAsync(ct))
+        {
+            var scoped = categoryId is { } scopedId ? await _categoryScope.WithParentAsync(command.UserId, scopedId, ct) : [];
+            return AffectedImpact(budgets, scoped, command.AmountCents) ?? unknown;
+        }
+
+        var match = MatchBudget(budgets, categoryId is { } id
+            ? _categoryScope is null ? [id] : await _categoryScope.WithParentAsync(command.UserId, id, ct)
+            : [], b => b.CategoryId);
         if (match is null)
         {
             return unknown;
@@ -264,6 +278,29 @@ public class PurchaseCheckService : IPurchaseCheckService
         var after = match.ProjectedCents + command.AmountCents;
         return new PurchaseBudgetImpactDto(
             after > match.LimitCents ? PurchaseImpactStatuses.Over : PurchaseImpactStatuses.Ok, match.CategoryName, match.LimitCents, match.ProjectedCents, after);
+    }
+
+    /// <summary>
+    /// Phase 109 (P2-5): ngân sách bị ảnh hưởng theo thứ tự của danh mục (chính nó, rồi cha) và ngân sách tổng. Vượt BẤT KỲ cái nào thì trả
+    /// đúng cái đó (cái đầu tiên vượt); không vượt thì trả cái đầu tiên. Không có ngân sách nào thì null ("chưa rõ").
+    /// </summary>
+    internal static PurchaseBudgetImpactDto? AffectedImpact(IReadOnlyList<BudgetForecastDto> budgets, IReadOnlyList<Guid> categoryIds, long amountCents)
+    {
+        var affected = categoryIds.Select(id => budgets.FirstOrDefault(b => b.CategoryId == id))
+            .Concat(budgets.Where(b => b.CategoryId is null).Take(1))
+            .OfType<BudgetForecastDto>()
+            .ToList();
+        if (affected.Count == 0)
+        {
+            return null;
+        }
+
+        var judged = affected.Select(b => (Budget: b, After: b.ProjectedCents + amountCents)).ToList();
+        var over = judged.FirstOrDefault(x => x.After > x.Budget.LimitCents);
+        var chosen = over.Budget is null ? judged[0] : over;
+        return new PurchaseBudgetImpactDto(
+            over.Budget is null ? PurchaseImpactStatuses.Ok : PurchaseImpactStatuses.Over,
+            chosen.Budget.CategoryName, chosen.Budget.LimitCents, chosen.Budget.ProjectedCents, chosen.After);
     }
 
     /// <summary>Số còn lại của kế hoạch tháng (<c>/me/spendable</c>, đã tính <c>GoalMode</c>) sau khoản mua. Chưa khai thu nhập thì "chưa rõ".</summary>
@@ -330,4 +367,13 @@ public class PurchaseCheckService : IPurchaseCheckService
            || (e.RecurringItemId is { } id && manual.Contains(id))
             ? PurchaseSources.UserEntered
             : PurchaseSources.Confirmed;
+
+    /// <summary>
+    /// Phase 109 (R3): ngân sách để so một món mua — của chính danh mục, không có thì của danh mục cha (<paramref name="categoryIds"/> theo thứ tự
+    /// <see cref="ICategoryScope.WithParentAsync"/>), cuối cùng là ngân sách tổng. Một id (cờ tắt) = như cũ.
+    /// </summary>
+    internal static T? MatchBudget<T>(IReadOnlyList<T> budgets, IReadOnlyList<Guid> categoryIds, Func<T, Guid?> categoryOf)
+        where T : class
+        => categoryIds.Select(id => budgets.FirstOrDefault(b => categoryOf(b) == id)).FirstOrDefault(b => b is not null)
+            ?? budgets.FirstOrDefault(b => categoryOf(b) is null);
 }

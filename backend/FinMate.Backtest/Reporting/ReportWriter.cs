@@ -16,7 +16,15 @@ public sealed record RunInfo(
     string ConfigSha256,
     string ModelMethod,
     int Worlds,
-    int Rows);
+    int Rows)
+{
+    /// <summary>Phase 113: kịch bản đã chạy và tham số khảo sát giả (đặc tả 2.0 §10).</summary>
+    public IReadOnlyList<string> Scenarios { get; init; } = [];
+
+    public SurveyOptions Survey { get; init; } = SurveyOptions.Base;
+
+    public double ManualLinkP { get; init; } = PaymentLinks.BaseManualP;
+}
 
 /// <summary>Sinh <c>forecast-backtest.md</c> và các CSV từ kết quả chỉ số. Toàn bộ do chương trình viết; không sửa tay (D13).</summary>
 public static partial class ReportWriter
@@ -34,6 +42,11 @@ public static partial class ReportWriter
         [ScenarioCodes.K5] = "K5 Tết, chưa khai ngày lễ",
         [ScenarioCodes.K5h] = "K5h Tết, đã khai ngày lễ 150%",
         [ScenarioCodes.K6] = "K6 người dùng mới",
+        [ScenarioCodes.K10] = "K10 người mới theo tuổi dữ liệu",
+        [ScenarioCodes.K11] = "K11 khoản cố định không ghi người nhận",
+        [ScenarioCodes.K12] = "K12 K11 + liên kết trả",
+        [ScenarioCodes.K13] = "K13 khoản không người nhận đổi giá",
+        [ScenarioCodes.K14] = "K14 khoản không người nhận trùng chi linh hoạt",
     };
 
     private static readonly Dictionary<string, string> MethodNames = new()
@@ -60,6 +73,7 @@ public static partial class ReportWriter
         BandTable(md, metrics);
         FlexTable(md, metrics);
         IncomeTable(md, metrics);
+        CohortTable(md, metrics);
         Assumptions(md, info);
         return md.ToString();
     }
@@ -77,6 +91,9 @@ public static partial class ReportWriter
         md.Append($"| Tham số `forecast` | phiên bản {info.ConfigVersion}, SHA-256 `{info.ConfigSha256}` |\n");
         md.Append($"| Phương pháp mô hình | `{info.ModelMethod}` (cấu hình `forecast.method`) |\n");
         md.Append($"| Thế giới / dòng kết quả | {info.Worlds} / {info.Rows} |\n");
+        md.Append($"| Kịch bản | {string.Join(", ", info.Scenarios)} |\n");
+        md.Append($"| Khảo sát giả (đặc tả §10, giả định) | b = {Num(info.Survey.Bias)}, σ = {Num(info.Survey.Sigma)}, bảng quy đổi ×{Num(info.Survey.MapFactor)} |\n");
+        md.Append($"| Liên kết trả đánh dấu tay (đặc tả §11, giả định) | p = {Num(info.ManualLinkP)} |\n");
         md.Append("\nCùng image SDK, cùng hạt, cùng tham số → cùng tệp này từng byte (S4).\n\n");
     }
 
@@ -93,4 +110,6 @@ public static partial class ReportWriter
             && f.Key.Persona == All && f.Key.Confidence == All && f.Key.Window == ScoreWindows.All);
 
     private static string Name(string scenario) => ScenarioNames.GetValueOrDefault(scenario, scenario);
+
+    private static string Num(double value) => value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
 }
