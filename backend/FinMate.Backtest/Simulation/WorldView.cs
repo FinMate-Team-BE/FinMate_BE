@@ -27,6 +27,7 @@ public sealed class WorldView
     private readonly Dictionary<Guid, long[]> _prefixByAccount = new();
     private readonly HashSet<Guid> _linkedLoanTransactions;
     private readonly Dictionary<Guid, SynthTransaction> _byId;
+    private readonly Dictionary<Guid, (Guid ItemId, DateTimeOffset CreatedAt)> _links;
 
     public WorldView(SynthWorld world, BacktestClock clock)
     {
@@ -48,6 +49,7 @@ public sealed class WorldView
 
         _linkedLoanTransactions = world.Loans.SelectMany(l => l.Repayments.Select(r => r.TransactionId).Append(l.OpeningTransactionId)).ToHashSet();
         _byId = world.Transactions.ToDictionary(t => t.Id);
+        _links = world.PaymentLinks.ToDictionary(l => l.TransactionId, l => (OracleRecurring.ItemId(world.UserId, l.ItemName), l.CreatedAt));
     }
 
     public SynthWorld World { get; }
@@ -79,7 +81,10 @@ public sealed class WorldView
     public long BalanceOf(Guid accountId)
         => World.Accounts.Single(a => a.Id == accountId).OpeningBalanceCents + _prefixByAccount[accountId][VisibleCount];
 
-    /// <summary>Như <c>GetRawTransactionsAsync</c>: đã xác nhận, không phải Transfer, ngày trong [from, to], và đã xảy ra trước <c>Now</c>.</summary>
+    /// <summary>
+    /// Như <c>GetRawTransactionsAsync</c>: đã xác nhận, không phải Transfer, ngày trong [from, to], và đã xảy ra trước <c>Now</c>.
+    /// Đặc tả 2.0 §11: <c>PaidRecurringItemId</c> chỉ có khi liên kết trả đã được tạo trước <c>Now</c>.
+    /// </summary>
     public IReadOnlyList<ForecastTransaction> Raw(DateOnly from, DateOnly to)
     {
         var visible = VisibleCount;
@@ -88,7 +93,7 @@ public sealed class WorldView
         {
             if (_raw[i] is { } row)
             {
-                result.Add(row);
+                result.Add(_links.TryGetValue(row.Id, out var link) && link.CreatedAt < Clock.Now ? row with { PaidRecurringItemId = link.ItemId } : row);
             }
         }
 

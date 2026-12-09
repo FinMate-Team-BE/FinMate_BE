@@ -15,24 +15,33 @@ public sealed class ForecastHarness
     private readonly WorldView _truth;
     private readonly HashSet<Guid> _counted;
 
-    public ForecastHarness(SynthWorld world, ForecastSettings settings, int configVersion = 0)
-        : this(world, settings, configVersion, OracleItems)
+    public ForecastHarness(SynthWorld world, ForecastSettings settings, int configVersion = 0, SurveyOptions? survey = null)
+        : this(world, settings, configVersion, OracleItems, survey)
     {
     }
 
-    public ForecastHarness(SynthWorld world, ForecastSettings settings, int configVersion, Func<WorldView, Func<IReadOnlyList<RecurringItem>>> items)
+    /// <param name="survey">Đặc tả 2.0 §10: sai số khai và bảng quy đổi của khảo sát giả; null = phương án gốc. Chỉ v6 đọc khảo sát.</param>
+    public ForecastHarness(
+        SynthWorld world, ForecastSettings settings, int configVersion, Func<WorldView, Func<IReadOnlyList<RecurringItem>>> items, SurveyOptions? survey = null)
     {
+        Survey = survey ?? SurveyOptions.Base;
         Clock = new BacktestClock();
         View = new WorldView(world, Clock);
         _truth = new WorldView(world, new BacktestClock { Now = GeneratorSpec.At(GeneratorSpec.DataEnd.AddDays(1), 0) });
         _counted = world.Accounts.Where(a => a.IncludeInForecast).Select(a => a.Id).ToHashSet();
         Settings = settings;
         ConfigVersion = configVersion;
-        var config = new FakeConfig(new SystemConfigSnapshot(configVersion, new SystemConfigDocument { Forecast = settings }, null));
+        var document = new SystemConfigDocument { Forecast = settings, Agent = new AgentSettings { SurveySpendEstimate = SurveyModel.Estimate(Survey) } };
+        var config = new FakeConfig(new SystemConfigSnapshot(configVersion, document, null));
         _service = new ForecastService(
             new FakeAccounts(View), new FakeRecurringItems(items(View)), new FakeForecastData(View), new FakeBudgets(View), new UnusedUsers(), new UnusedGoals(),
-            config, new NoCache(), () => Clock.Now, new FakeLoans(View));
+            config, new NoCache(), () => Clock.Now, new FakeLoans(View), new FakeSurveys(world.UserId, SurveyAnswer));
     }
+
+    public SurveyOptions Survey { get; }
+
+    /// <summary>Đáp án câu <c>avg_monthly_spend</c> của người gốc (§10). Người dùng trả lời lúc bắt đầu, nên thấy được ở mọi mốc.</summary>
+    public string SurveyAnswer => SurveyModel.Answer(View.World.SurveyTruthMonthlyCents, View.World.SurveyZ, Survey);
 
     public BacktestClock Clock { get; }
 

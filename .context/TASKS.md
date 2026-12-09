@@ -2362,3 +2362,48 @@ Quyết định của chủ sản phẩm ngày 2026-12-02; Q1–Q7 chốt 2026-1
   - Runbook: điều kiện dừng 2 thành mọi yêu cầu xuất dữ liệu `pending`/`running`; chạy lại SQL với `ON_ERROR_STOP` trên Postgres tạm. Câu chữ bit 14–15 thống nhất ở `ops-api`, comment `OpsCapability`, `OpsPermissionsTests`, ARCHITECTURE, `CLAUDE.md`.
   - Test: các lớp `Consent*`, `DataExport*`, `SystemConfig*`, `RolePermission*`, `OpsPermissions*`, `RemoveCommunityMigrationTests` và toàn bộ Unit: **3854/3854, 0 đỏ** (Unit 3777 + 77 ca tích hợp, trong đó 4 test mới). Không chạy lại full suite: không đổi migration hay code sản phẩm.
 - [ ] **Web dashboard** (Tuấn, sau khi merge): gỡ `CommunityPage`, route `/ops/community`, nhãn quyền, icon chuông, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`, script kiểm hợp đồng API.
+
+## Phase 113 — Backtest dự báo v6 so với v3 (2026-12-09, nhánh `feat/forecast-backtest-v6`, chưa push)
+
+Mười một quyết định chốt trước khi viết code: K10–K14, mô hình khai sai lệch, bảng A–E, tiêu chí C1–C4, tách nhóm theo `activeDays < 30`, bản đặc tả 2.0. Kết luận: **v6 (`mean_dow_income_sumband_survey_v6`) không đạt trên cả tập phát triển (20261127) và tập kiểm tra (20261128)**. Giữ v3 mặc định; không bật v6, không nhập `agent.surveySpendEstimate`. Số liệu, nguyên nhân và hạn chế ở `docs/evaluation/phase113/notes.md`.
+
+- [x] **Đặc tả bộ sinh 2.0** (`9aed87ec`).
+  - K10: người mới, tuổi dữ liệu 0–60 ngày.
+  - K11: khoản cố định không ghi người nhận. K12: K11 có liên kết trả. K13: K11 tăng giá +25%. K14: lần mua trùng đúng số tiền.
+  - Khảo sát giả: R = T·exp(b + σZ).
+  - Tiêu chí C1–C4 chốt trước khi có số.
+  - Runbook mang bảng A–E làm tham chiếu.
+- [x] **Backtest** (một commit cho mỗi việc, TDD):
+  - Test vàng ghim CSV v1.2 (`a8a7ee14`).
+  - `--method`, `--scenarios`.
+  - Khảo sát giả: `--survey-bias`, `--survey-sigma`, `--survey-map-factor`.
+  - Liên kết trả đến dự báo qua `PaidRecurringItemId` (`--manual-link-p`).
+  - K10–K14.
+  - Tách nhóm thiếu / đủ lịch sử, và K10 theo tuổi × ngân sách (`cohort.csv`, `peruser.csv`).
+  - `--compare-pair`: bootstrap theo người, chấm C1–C4.
+  - Không đổi code sản phẩm.
+- [x] **Tất định.**
+  - Lượt v3, bỏ K10–K14, giống từng byte Phase 97 trên cả `dev-after-review` và `test-after-review` (`cmp`, 5 CSV).
+  - v6 = v3 từng dòng trên K0–K5h. Trên K6, v6 chỉ khác v3 ở mốc thiếu lịch sử không ngân sách.
+- [x] **Dev rồi test, chạy một lần.** Kết luận hai tập giống nhau ở mọi tiêu chí.
+
+  | Tiêu chí | Dev | Test |
+  |---|---|---|
+  | C1, số ô trượt | 45/234 | 53/234 |
+  | C3 K6, tầm 14 | +9,9% | +6,6% |
+  | C3 K10, tầm 14 | +8,5% | +5,0% |
+
+  - C2, tầm 14: K10 kém hơn; K11–K14 tốt hơn.
+  - C3 trượt ở mọi phương án nhạy S1–S5.
+  - S6 (p = 0) giống hệt v6.
+  - Không có lỗi bộ sinh, không chỉnh tham số.
+- [x] **Kiểm kê `surveySpendEstimate`** (chỉ đọc, `notes.md` mục cuối). Ngoài v6, cấu hình này còn thổi phồng khả năng góp cho mục tiêu, dưới **mọi** phương pháp:
+  - qua `expectedSavingCents` của chi an toàn, ở `/saving-goals/feasibility` và `/saving-goals/{id}/progress`;
+  - qua sơ khảo của trợ lý, ở `goal_plan` và `forecast_goal`.
+
+  Runbook: không bật v6, không nhập cấu hình này.
+- [x] **Test.** Forecast*, Backtest* và toàn bộ Unit: 4003/4003, 0 đỏ. Không chạy full suite vì không đổi code sản phẩm.
+- [ ] **Hướng tiếp theo (đề xuất, chưa làm):**
+  - Mô hình v7 = v3 + luật nhận lần trả BR-SAFE-26, không dùng khảo sát. v7 giữ phần thắng ở K11–K13 mà không có phần thua ở người mới. Cần dev và test riêng, tiêu chí chốt trước, và một `ForecastMethods` mới.
+  - Thêm kịch bản đổi giá có liên kết trả (K13 + liên kết), để đo được giá trị riêng của liên kết. Hiện K12 = K11 nên chưa đo được.
+  - Freelancer ở K11–K13 kém hơn ở tầm 7 và 14 (+2% đến +4%). Cần xem lại trước khi chốt v7.

@@ -43,6 +43,21 @@ public sealed record ScenarioPlan(string Code)
 
     public DateOnly? StartDay { get; init; }
 
+    /// <summary>K10: chỉ số thế giới j (tháng bắt đầu 2025-07 + j); 0 ở mọi kịch bản khác.</summary>
+    public int Variant { get; init; }
+
+    /// <summary>K11–K14: khoản định kỳ không ghi người nhận (merchant null, khoản đáp án không có người nhận).</summary>
+    public string? KeylessItem { get; init; }
+
+    /// <summary>K14: khoản định kỳ thêm vào hồ sơ (§6.5).</summary>
+    public RecurringDef? ExtraRecurring { get; init; }
+
+    /// <summary>K14: xác suất mỗi tháng có một lần mua linh hoạt trùng số tiền, cùng danh mục, trong cửa sổ trả.</summary>
+    public double CollisionChance { get; init; }
+
+    /// <summary>K12: thế giới có liên kết trả (§11).</summary>
+    public bool PaymentLinks { get; init; }
+
     public static readonly DateOnly TetSpendStart = GeneratorSpec.Tet2026.AddDays(-14);
     public static readonly DateOnly TetSpendEnd = GeneratorSpec.Tet2026.AddDays(7);
 
@@ -75,7 +90,28 @@ public static class ScenarioPlans
         ScenarioCodes.K4 => K4(profile, s),
         ScenarioCodes.K5 or ScenarioCodes.K5h => K5(code, profile, s),
         ScenarioCodes.K6 => new ScenarioPlan(code) { StartDay = DayIn(s, new DateOnly(2025, 7, 15), new DateOnly(2026, 4, 15)) },
+        ScenarioCodes.K11 => new ScenarioPlan(code) { KeylessItem = KeylessFixedItem(profile.Persona) },
+        ScenarioCodes.K12 => new ScenarioPlan(code) { KeylessItem = KeylessFixedItem(profile.Persona), PaymentLinks = true },
+        ScenarioCodes.K13 => K13(profile, s),
+        ScenarioCodes.K14 => K14(s),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, null),
+    };
+
+    /// <summary>K10 (§6.1): thế giới j bắt đầu một ngày rút đều trong tháng 2025-07 + j, luồng <c>scenario.K10.{j}</c>.</summary>
+    public static ScenarioPlan DrawK10(int variant, Rng s)
+    {
+        var month = GeneratorSpec.EvaluationStart.AddMonths(variant);
+        return new ScenarioPlan(ScenarioCodes.K10) { Variant = variant, StartDay = DayIn(s, month, month.AddMonths(1).AddDays(-1)) };
+    }
+
+    /// <summary>K11–K13 (§6.2): khoản cố định lớn của hồ sơ, không ghi người nhận.</summary>
+    public static string KeylessFixedItem(string persona) => persona switch
+    {
+        Persona.StableWorker or Persona.Freelancer => "Tiền nhà",
+        Persona.Student => "Phòng trọ",
+        Persona.Family => "Trả góp nhà",
+        Persona.SmallTrader => "Thuê sạp",
+        _ => throw new ArgumentOutOfRangeException(nameof(persona), persona, null),
     };
 
     /// <summary>Tên luồng của kịch bản: K5h dùng luồng của K5 để có cùng dữ liệu.</summary>
@@ -146,6 +182,26 @@ public static class ScenarioPlans
             ],
         };
     }
+
+    /// <summary>K13 (§6.4): K11 + khoản không ghi người nhận tăng 25% từ tháng M ∈ 2025-08 → 2026-04.</summary>
+    private static ScenarioPlan K13(PersonaProfile profile, Rng s)
+    {
+        var item = KeylessFixedItem(profile.Persona);
+        return new ScenarioPlan(ScenarioCodes.K13) { KeylessItem = item, PriceChanges = [new PriceChangePlan(item, WindowFirstMonth.AddMonths(s.Int(0, 8)), 1.25)] };
+    }
+
+    /// <summary>K14 (§6.5): khoản <c>Gửi xe tháng</c> không ghi người nhận ở danh mục transport; rút số tiền rồi ngày gốc.</summary>
+    private static ScenarioPlan K14(Rng s)
+    {
+        var amount = s.Money(100_000, 300_000, 10_000);
+        var anchor = s.Int(1, 28);
+        var def = new RecurringDef(
+            K14Item, RecurringDirection.Outflow, Slugs.Transport, AccountKeys.Bank, RecurringCadence.Monthly, anchor, default, amount, AmountModel.Fixed,
+            JitterModel.Bill, TxLabel.Recurring);
+        return new ScenarioPlan(ScenarioCodes.K14) { KeylessItem = K14Item, ExtraRecurring = def, CollisionChance = 0.30 };
+    }
+
+    public const string K14Item = "Gửi xe tháng";
 
     private static ScenarioPlan K5(string code, PersonaProfile profile, Rng s)
     {

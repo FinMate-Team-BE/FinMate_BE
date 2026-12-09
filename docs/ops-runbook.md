@@ -306,6 +306,19 @@ Phase 111 (2026-12-09): năm cách tỷ lệ cứng (`category_budget` 50/30/20,
   Có dòng nào thì một admin đã lưu form cũ và đè mất signal. Thêm lại `occasional_shortfall` vào `excludes` của cách đó qua `PATCH /api/v1/admin/finance-methods/{id}`.
 - **Người dùng đang dùng 80/20 (hay cách tỷ lệ cứng khác) giữ nguyên cách đã chọn.** Chỉ các lần gợi ý mới (làm lại khảo sát) bị ảnh hưởng.
 
+## Phương pháp dự báo v6 và bảng mức chi theo khảo sát
+
+**KHÔNG bật v6 và KHÔNG nhập `agent.surveySpendEstimate`.** `forecast.method` giữ `mean_dow_income_sumband_v3` (mặc định).
+
+Lý do: Phase 113 đã backtest `mean_dow_income_sumband_survey_v6` trên tập phát triển và tập kiểm tra. Kết quả là không đạt: nhánh khảo sát làm dự báo số dư của người dùng mới (thiếu lịch sử, chưa đặt ngân sách) **kém hơn v3**, ở mọi phương án nhạy. Chi tiết và nguyên nhân ở `docs/evaluation/phase113/notes.md`. Tóm tắt nguyên nhân: khoảng trả lời rất thô, và mức khai bị trừ chi cố định, nên chi sinh hoạt ước ra thấp hơn chi thật nhiều.
+
+`agent.surveySpendEstimate` để rỗng còn vì nó **không chỉ** dùng cho v6. Khi có giá trị, nó còn làm lệch hai chỗ sau, kể cả khi dự báo vẫn chạy v3:
+
+- **Mục tiêu tiết kiệm:** với người thiếu lịch sử, `expectedSavingCents` của chi an toàn được tính từ khảo sát. Số này bị **thổi phồng** (thu nhập − nợ − mức khai), và nó là khả năng góp mà `/saving-goals/feasibility` và `/saving-goals/{id}/progress` dùng, nên mục tiêu được báo khả thi hơn thật.
+- **Trợ lý:** khả năng góp sơ khảo của `goal_plan` và `forecast_goal` (căn cứ `survey_spend`) bị **thổi phồng**, nên một mục tiêu không với tới có thể được nói là `tight` thay vì `infeasible`.
+
+Bảng A–E trong `docs/evaluation/forecast-backtest-generator-spec.md` §10 chỉ là tham chiếu của backtest, **không** phải giá trị để nhập. Muốn đổi bất kỳ điều nào ở trên thì cần một backtest mới (dev rồi test) cho đúng phương pháp đó.
+
 ## Nhịp vận hành
 
 - **Mỗi ca:** bàn giao ca đang mở, ca sắp trễ hạn, sự cố đang diễn ra.

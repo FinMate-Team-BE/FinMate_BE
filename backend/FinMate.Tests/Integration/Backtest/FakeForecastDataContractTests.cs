@@ -4,6 +4,7 @@ using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FinMate.Infrastructure.Persistence;
 using FinMate.Infrastructure.Persistence.Repositories;
+using FinMate.Tests.Unit.Backtest;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,8 @@ namespace FinMate.Tests.Integration.Backtest;
 /// <summary>
 /// Phase 96, D7: repository giả của backtest phải trả đúng những gì <see cref="ForecastDataRepository"/> trả trên Postgres thật, nếu không số đo
 /// không phản ánh production. Gieo một người tổng hợp có vay, quỹ nhóm, ví bị loại khỏi dự báo, chuyển ví và hoàn tiền, rồi so ba hàm ở 5 mốc.
+/// Phase 113 (đặc tả 2.0 §11): thêm liên kết trả <c>matched</c> và <c>manual</c>; repository thật không biết thời điểm tạo liên kết, nên dòng chưa tạo
+/// ở mốc đang xét nằm ở trạng thái đã xóa và được mở dần theo đồng hồ. Thêm một mốc rơi giữa giao dịch và lúc người dùng đánh dấu nó.
 /// </summary>
 public class FakeForecastDataContractTests : IClassFixture<ReceiptScanDbFixture>
 {
@@ -29,6 +32,11 @@ public class FakeForecastDataContractTests : IClassFixture<ReceiptScanDbFixture>
     public async Task TheFakeReturnsExactlyWhatTheRealRepositoryReturns()
     {
         var world = FamilyWithRefunds();
+        world = PaymentLinksTests.Keyless(world, "Internet");
+        world = world with { PaymentLinks = PaymentLinks.Effective(PaymentLinks.Build(world, GeneratorSpec.DefaultRootSeed), PaymentLinks.BaseManualP) };
+        var byId = world.Transactions.ToDictionary(t => t.Id);
+        var late = world.PaymentLinks.First(l => l.Manual && l.Due >= GeneratorSpec.EvaluationStart && VnDate(l.CreatedAt) > VnDate(byId[l.TransactionId].At));
+        var origins = Origins.Append(VnDate(late.CreatedAt)).Order().ToList();
         await using var db = _fixture.NewContext(_fixture.ConnectionStringFor($"backtest_{Guid.NewGuid():N}"));
         await db.Database.MigrateAsync();
         await SeedAsync(db, world);
@@ -37,21 +45,31 @@ public class FakeForecastDataContractTests : IClassFixture<ReceiptScanDbFixture>
         var fake = new FakeForecastData(new WorldView(world, clock));
         var counted = world.Accounts.Where(a => a.IncludeInForecast).Select(a => a.Id).ToHashSet();
 
-        foreach (var origin in Origins)
+        var linked = 0;
+        foreach (var origin in origins)
         {
             clock.SetOrigin(origin);
+            await db.RecurringItemPayments.IgnoreQueryFilters().Where(p => p.CreatedAt < clock.Now && p.DeletedAt != null)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.DeletedAt, (DateTimeOffset?)null));
             var (from, to) = (origin.AddDays(-Window), origin);
             var yesterday = origin.AddDays(-1);   // repository thật không cắt theo giờ; "ngày < T" = tới hết hôm qua
 
             var raw = Sorted(await real.GetRawTransactionsAsync(world.UserId, from, yesterday));
             raw.Should().HaveCountGreaterThan(100, "phép so phải có dữ liệu thật ở mỗi mốc");
             Sorted(await fake.GetRawTransactionsAsync(world.UserId, from, to)).Should().Equal(raw);
+            linked += raw.Count(t => t.PaidRecurringItemId is not null);
+            if (origin == VnDate(late.CreatedAt))
+            {
+                raw.Single(t => t.Id == late.TransactionId).PaidRecurringItemId.Should().BeNull("người dùng đánh dấu sau mốc này");
+            }
+
             Sorted(await fake.GetTransactionsAsync(world.UserId, from, to)).Should().Equal(Sorted(await real.GetTransactionsAsync(world.UserId, from, yesterday)));
             var boundary = Sorted(await real.GetBoundaryTransfersAsync(world.UserId, counted, from, yesterday));
             boundary.Should().NotBeEmpty();
             Sorted(await fake.GetBoundaryTransfersAsync(world.UserId, counted, from, to)).Should().Equal(boundary);
         }
 
+        linked.Should().BeGreaterThan(50, "phép so phải có liên kết trả ở các mốc");
         (await real.GetRawTransactionsAsync(world.UserId, GeneratorSpec.DataStart, GeneratorSpec.DataEnd)).Should().Contain(t => t.IsLoan);
         (await real.GetBoundaryTransfersAsync(world.UserId, counted, GeneratorSpec.DataStart, GeneratorSpec.DataEnd)).Should().Contain(t => t.MerchantName == "Quỹ gia đình");
     }
@@ -71,6 +89,8 @@ public class FakeForecastDataContractTests : IClassFixture<ReceiptScanDbFixture>
 
         throw new InvalidOperationException("Không có người gia đình nào có cả hoàn đủ và hoàn một phần.");
     }
+
+    private static DateOnly VnDate(DateTimeOffset at) => DateOnly.FromDateTime(at.ToOffset(TimeSpan.FromHours(7)).DateTime);
 
     private static List<Application.Forecasting.ForecastTransaction> Sorted(IEnumerable<Application.Forecasting.ForecastTransaction> rows)
         => rows.OrderBy(r => r.Id).ThenBy(r => r.AccountId).ToList();
@@ -104,6 +124,33 @@ public class FakeForecastDataContractTests : IClassFixture<ReceiptScanDbFixture>
         }
 
         await db.SaveChangesAsync();
+        SeedPaymentLinks(db, world, now);
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Khoản đáp án (id như <see cref="OracleRecurring.ItemId"/>) và dòng liên kết của nó. Mọi dòng bắt đầu ở trạng thái đã xóa, vì repository thật
+    /// không lọc theo thời điểm tạo: vòng so mở dòng nào có <c>created_at</c> trước đồng hồ.
+    /// </summary>
+    private static void SeedPaymentLinks(FinMateDbContext db, SynthWorld world, DateTimeOffset now)
+    {
+        var linkedNames = world.PaymentLinks.Select(l => l.ItemName).ToHashSet();
+        foreach (var truth in world.Recurring.Where(r => linkedNames.Contains(r.Name)))
+        {
+            db.RecurringItems.Add(new RecurringItem
+            {
+                Id = OracleRecurring.ItemId(world.UserId, truth.Name), UserId = world.UserId, Direction = truth.Direction, Name = truth.Name,
+                CounterpartyKey = truth.Keyless ? null : Application.Forecasting.CounterpartyKey.From(truth.Name), CategoryId = GeneratorSpec.CategoryId(truth.CategorySlug),
+                FinancialAccountId = truth.AccountId, AmountCents = truth.Occurrences[0].NominalCents, Cadence = truth.Cadence, NextDueDate = truth.Occurrences[^1].Due,
+                Status = RecurringStatus.Active, Source = RecurringSource.Manual, CreatedAt = now, UpdatedAt = now,
+            });
+        }
+
+        db.RecurringItemPayments.AddRange(world.PaymentLinks.Select(l => new RecurringItemPayment
+        {
+            Id = Guid.NewGuid(), UserId = world.UserId, RecurringItemId = OracleRecurring.ItemId(world.UserId, l.ItemName), TransactionId = l.TransactionId,
+            DueDate = l.Due, Kind = l.Manual ? RecurringPaymentKind.Manual : RecurringPaymentKind.Matched, CreatedAt = l.CreatedAt, DeletedAt = now,
+        }));
     }
 
     /// <summary>Mỗi giao dịch góp quỹ cần một dòng quỹ riêng (<c>group_fund_entry_id</c> là duy nhất).</summary>
