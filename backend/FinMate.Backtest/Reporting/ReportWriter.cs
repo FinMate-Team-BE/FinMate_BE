@@ -22,6 +22,8 @@ public sealed record RunInfo(
     public IReadOnlyList<string> Scenarios { get; init; } = [];
 
     public SurveyOptions Survey { get; init; } = SurveyOptions.Base;
+
+    public double ManualLinkP { get; init; } = PaymentLinks.BaseManualP;
 }
 
 /// <summary>Sinh <c>forecast-backtest.md</c> và các CSV từ kết quả chỉ số. Toàn bộ do chương trình viết; không sửa tay (D13).</summary>
@@ -85,6 +87,7 @@ public static partial class ReportWriter
         md.Append($"| Thế giới / dòng kết quả | {info.Worlds} / {info.Rows} |\n");
         md.Append($"| Kịch bản | {string.Join(", ", info.Scenarios)} |\n");
         md.Append($"| Khảo sát giả (đặc tả §10, giả định) | b = {Num(info.Survey.Bias)}, σ = {Num(info.Survey.Sigma)}, bảng quy đổi ×{Num(info.Survey.MapFactor)} |\n");
+        md.Append($"| Liên kết trả đánh dấu tay (đặc tả §11, giả định) | p = {Num(info.ManualLinkP)} |\n");
         md.Append("\nCùng image SDK, cùng hạt, cùng tham số → cùng tệp này từng byte (S4).\n\n");
     }
 

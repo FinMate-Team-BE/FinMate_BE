@@ -67,7 +67,7 @@ public sealed class OracleRecurring
         var created = GeneratorSpec.At(world.FirstDay, 0);
         return new RecurringItem
         {
-            Id = DeterministicGuid.V5(GeneratorSpec.IdNamespace, $"{world.UserId}|oracle:{truth.Name}"),
+            Id = ItemId(world.UserId, truth.Name),
             UserId = world.UserId,
             Direction = truth.Direction,
             Name = truth.Name,
@@ -84,6 +84,9 @@ public sealed class OracleRecurring
             UpdatedAt = created,
         };
     }
+
+    /// <summary>Id của khoản đáp án; liên kết trả (§11) trỏ tới id này.</summary>
+    public static Guid ItemId(Guid userId, string name) => DeterministicGuid.V5(GeneratorSpec.IdNamespace, $"{userId}|oracle:{name}");
 
     private static int FirstIndexFrom(IReadOnlyList<TruthOccurrence> occurrences, DateOnly from)
     {

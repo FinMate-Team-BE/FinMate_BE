@@ -21,6 +21,9 @@ public sealed record RunOptions(
 
     /// <summary>Đặc tả 2.0 §10: sai số khai và bảng quy đổi của khảo sát giả (chỉ v6 đọc).</summary>
     public SurveyOptions Survey { get; init; } = SurveyOptions.Base;
+
+    /// <summary>Đặc tả 2.0 §11: xác suất người dùng tự đánh dấu lần trả của khoản không ghi người nhận (gốc 0,5; S6 = 0).</summary>
+    public double ManualLinkP { get; init; } = PaymentLinks.BaseManualP;
 }
 
 /// <summary>
@@ -43,6 +46,7 @@ public static class BacktestRunner
                 foreach (var scenario in options.Scenarios)
                 {
                     var world = WorldBuilder.Build(options.Personas[p], seed, scenario, options.RootSeed);
+                    world = world with { PaymentLinks = PaymentLinks.Effective(world.PaymentLinks, options.ManualLinkP) };
                     rows.AddRange(RunWorld(world, (p * 1000) + seed, options));
                 }
 

@@ -21,6 +21,7 @@ public static class RunInfoFactory
         {
             Scenarios = options.Scenarios,
             Survey = options.Survey,
+            ManualLinkP = options.ManualLinkP,
         };
 
     public static string ConfigHash(RunOptions options)

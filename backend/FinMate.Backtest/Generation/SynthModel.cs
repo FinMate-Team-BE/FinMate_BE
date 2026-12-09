@@ -55,7 +55,17 @@ public sealed record TruthRecurring(
     RecurringCadence Cadence,
     int? AnchorDay,
     bool Volatile,
-    IReadOnlyList<TruthOccurrence> Occurrences);
+    IReadOnlyList<TruthOccurrence> Occurrences)
+{
+    /// <summary>Đặc tả 2.0 §6.2: khoản không ghi người nhận (giao dịch trả có merchant null, khoản đáp án có <c>CounterpartyKey = null</c>).</summary>
+    public bool Keyless { get; init; }
+}
+
+/// <summary>
+/// Đặc tả 2.0 §11: một dòng <c>recurring_item_payments</c> giả. <see cref="Manual"/> = người dùng tự đánh dấu, chỉ có khi <see cref="Draw"/> &lt; p;
+/// liên kết <c>matched</c> có <see cref="Draw"/> = 0. Production chỉ thấy liên kết khi <see cref="CreatedAt"/> &lt; đồng hồ.
+/// </summary>
+public sealed record SynthPaymentLink(Guid TransactionId, string ItemName, DateOnly Due, DateTimeOffset CreatedAt, bool Manual, double Draw);
 
 public sealed record SynthLoanRepayment(Guid TransactionId, DateTimeOffset At, long AmountCents);
 
@@ -90,4 +100,8 @@ public sealed record SynthWorld(
     long LowBalanceThresholdCents,
     IReadOnlyList<DateOnly> EventDays,
     long SurveyTruthMonthlyCents = 0,
-    double SurveyZ = 0);
+    double SurveyZ = 0)
+{
+    /// <summary>Đặc tả 2.0 §11: liên kết trả (chỉ K12 có); rỗng ở mọi kịch bản khác.</summary>
+    public IReadOnlyList<SynthPaymentLink> PaymentLinks { get; init; } = [];
+}

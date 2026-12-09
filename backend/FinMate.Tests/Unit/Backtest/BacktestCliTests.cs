@@ -46,6 +46,14 @@ public class BacktestCliTests
         FluentActions.Invoking(() => Program.Parse(["--survey-bias", "x"])).Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    public void ManualLinkP_DefaultsToAHalf_AndMustBeAProbability()
+    {
+        Program.Parse([]).Options.ManualLinkP.Should().Be(0.5);
+        Program.Parse(["--manual-link-p", "0"]).Options.ManualLinkP.Should().Be(0);
+        FluentActions.Invoking(() => Program.Parse(["--manual-link-p", "1.5"])).Should().Throw<ArgumentException>();
+    }
+
     [Theory]
     [InlineData("K0,K99")]
     [InlineData("")]
