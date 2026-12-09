@@ -87,7 +87,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.SurveyAiConsentVersion).HasColumnName("survey_ai_consent_version");
         builder.Property(u => u.SurveyAiConsentAt).HasColumnName("survey_ai_consent_at");
         builder.Ignore(u => u.SurveyAiConsentGranted);
-        builder.Ignore(u => u.CommunityConsentGranted);
         builder.Property(u => u.CommunityProvinceCode).HasColumnName("community_province_code").HasMaxLength(40);
         builder.Property(u => u.CommunityAreaCode).HasColumnName("community_area_code").HasMaxLength(40);
         builder.Property(u => u.CommunityPromptsEnabled).HasColumnName("community_prompts_enabled").HasDefaultValue(true).IsRequired();

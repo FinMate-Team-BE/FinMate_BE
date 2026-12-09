@@ -24,9 +24,8 @@ public enum OpsCapability
     ViewMonitoring = 1 << 12,
     ManageIncidents = 1 << 13,
 
-    /// <summary>Duyệt ảnh, xử lý báo cáo, ẩn nội dung cộng đồng. Không kèm quyền thấy tác giả.</summary>
-    ModerateCommunity = 1 << 14,
-    MuteCommunityAuthors = 1 << 15,
+    // Bit 14 (ModerateCommunity) và 15 (MuteCommunityAuthors) đã dùng cho Cộng đồng, gỡ 2026-12-09. KHÔNG dùng lại: role_permissions
+    // đã lưu vẫn có hai bit này (không gỡ bằng migration), dùng lại thì Staff/OpsManager âm thầm có quyền mới. Đọc thì Clean lọc bỏ.
 
     /// <summary>Thêm, sửa, xóa gói đăng ký, đặt giá và chọn chức năng của gói; xem đơn mua.</summary>
     ManageSubscriptionPlans = 1 << 16,
@@ -67,7 +66,6 @@ public static class OpsPermissions
         | OpsCapability.CreateDraftTransactions
         | OpsCapability.EmergencyLock
         | OpsCapability.ProposeApprovals
-        | OpsCapability.ModerateCommunity
         | OpsCapability.MaintainCatalog
         | OpsCapability.DraftForecastConfig
         | OpsCapability.HandleDataRequests
@@ -83,7 +81,6 @@ public static class OpsPermissions
         | OpsCapability.ViewAiStats
         | OpsCapability.ViewMonitoring
         | OpsCapability.ManageIncidents
-        | OpsCapability.MuteCommunityAuthors
         | OpsCapability.ManageSubscriptionPlans
         | OpsCapability.ManageLegalDocuments
         | OpsCapability.ViewProductKpi

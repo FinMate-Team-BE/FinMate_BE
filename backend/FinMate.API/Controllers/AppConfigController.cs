@@ -53,7 +53,7 @@ public class AppConfigController : ControllerBase
         // dataRequests (Phase 98) không công khai, như monitoring/kpi: thay bằng mặc định; app đọc accountDeletion.
         var erasure = snapshot.Document.DataRequests.Deadlines.Erasure;
         return Ok(ApiResponse<PublicAppConfig>.Ok(new PublicAppConfig(snapshot.Version, DateTimeOffset.UtcNow,
-            snapshot.Document with { Monitoring = new MonitoringSettings(), MarketData = new MarketDataSettings(), Community = CommunitySettings.HiddenFromPublic, Kpi = new KpiSettings(), DataRequests = DataRequestSettings.HiddenFromPublic },
+            snapshot.Document with { Monitoring = new MonitoringSettings(), MarketData = new MarketDataSettings(), Kpi = new KpiSettings(), DataRequests = DataRequestSettings.HiddenFromPublic },
             _exportProtector.Available, new PublicAccountDeletion(erasure.Days, erasure.Unit))));
     }
 }

@@ -21,10 +21,10 @@ public enum OpsNotificationType
     /// <summary>Sự cố hệ thống mức Cao hoặc Nghiêm trọng chưa có người nhận.</summary>
     IncidentOpened,
 
-    /// <summary>Có báo cáo nội dung cộng đồng mới.</summary>
+    /// <summary>Đã ngừng, không tạo mới (Cộng đồng đã gỡ 2026-12-09). Giữ để đọc được dòng cũ và để CHECK, <c>disabledTypes</c> của cấu hình cũ vẫn hợp lệ.</summary>
     CommunityReport,
 
-    /// <summary>Có ảnh cộng đồng chờ duyệt.</summary>
+    /// <summary>Đã ngừng, không tạo mới (Cộng đồng đã gỡ 2026-12-09). Giữ như <see cref="CommunityReport"/>.</summary>
     CommunityImagePending,
 
     /// <summary>Có yêu cầu xóa dữ liệu mới.</summary>

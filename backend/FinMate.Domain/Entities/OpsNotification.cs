@@ -15,7 +15,7 @@ public class OpsNotification
     public string Title { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
 
-    /// <summary>Loại mục liên quan để web dẫn tới: <c>SupportTicket</c>, <c>OpsApproval</c>, <c>OpsIncident</c>, <c>CommunityPost</c>, <c>CommunityComment</c>, <c>CommunityImage</c>, <c>DataDeletionRequest</c>.</summary>
+    /// <summary>Loại mục liên quan để web dẫn tới: <c>SupportTicket</c>, <c>OpsApproval</c>, <c>OpsIncident</c>, <c>DataDeletionRequest</c>, … Dòng cũ có thể còn <c>CommunityPost</c>, <c>CommunityComment</c>, <c>CommunityImage</c> (Cộng đồng đã gỡ).</summary>
     public string? RelatedEntityType { get; set; }
     public Guid? RelatedEntityId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
