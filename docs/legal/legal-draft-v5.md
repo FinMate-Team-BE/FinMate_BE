@@ -104,12 +104,14 @@ Chúng tôi không bán dữ liệu của bạn và không dùng nó để quả
 
 FinMate dùng một số nhà cung cấp để vận hành. Mỗi bên chỉ nhận phần dữ liệu cần cho việc của họ:
 - Google Cloud Vision (đọc chữ trên hóa đơn): ảnh hóa đơn được gửi nguyên bản, chưa che thông tin cá nhân. FinMate không lưu ảnh gốc; chỉ phần chữ đọc được dùng để tạo giao dịch.
-- Dịch vụ AI bên thứ ba (Google Gemini; khi Gemini quá tải có thể dùng OpenRouter và nhà cung cấp mô hình do OpenRouter chọn), cho ba việc:
+- Dịch vụ AI bên thứ ba (Google Gemini; khi Gemini quá tải có thể dùng OpenRouter và nhà cung cấp mô hình do OpenRouter chọn), cho bốn việc:
   (a) Phân loại món chi: tên món và cụm sản phẩm trên hóa đơn, tin nhắn, giọng nói, đã bỏ số tiền. Kết quả phân loại của từng tên món được nhớ trên máy chủ FinMate, không gắn với tài khoản của bạn. Chúng tôi không gửi cho việc này giá tiền, tổng hóa đơn, ảnh, âm thanh, thông tin tài khoản hay danh tính của bạn; khoản thu nhập, chuyển tiền và chi cho người khác cũng không được gửi; thuốc và đồ y tế không bao giờ được gửi.
   Nhận diện người chuyển hoặc người nhận: khi thông báo ngân hàng không ghi riêng tên người chuyển hoặc người nhận, phần nội dung chuyển khoản (do người chuyển gõ, có thể chứa tên của người khác) được gửi để tìm tên đó. Trước khi gửi, FinMate bỏ số tiền và mọi chuỗi có chữ số, che thông tin nhận dạng tìm được, và không gửi nếu nội dung có cụm về sức khỏe; không gửi cả thông báo, số dư hay số tài khoản. Tên do AI trả chỉ được dùng khi có nguyên văn trong nội dung đã gửi. Việc này chỉ diễn ra khi bạn bật AI, và bạn tắt được trong Cá nhân.
   (b) Gợi ý cách quản lý tiền: một bộ nhãn đặc điểm ẩn danh suy ra từ câu trả lời khảo sát (ví dụ "thu nhập không đều"), không kèm email, tên hay số tiền.
   (c) Trợ lý AI: câu hỏi bạn gõ cùng các số liệu tài chính liên quan cần để trả lời (ví dụ số dư, thu nhập, khoản phải trả). Bạn có thể không dùng trợ lý AI.
   [CẦN BỘ PHẬN KỸ THUẬT XÁC NHẬN: trường nào chính xác được gửi ở (c), nhà cung cấp dự phòng, và chế độ không lưu/không huấn luyện của từng nhà cung cấp.]
+  (d) Gợi ý trả lời yêu cầu hỗ trợ: khi bạn đã bật AI, nhân viên đang xử lý yêu cầu hỗ trợ của bạn có thể bấm để AI tóm tắt yêu cầu và gợi ý một câu trả lời. Khi đó FinMate gửi tiêu đề yêu cầu (tối đa 120 ký tự), tin nhắn đầu tiên của bạn và tối đa 10 tin nhắn gần nhất giữa bạn và nhân viên (mỗi tin tối đa 2.000 ký tự). Nội dung được gửi đúng như đã gõ, chưa che thông tin cá nhân, nên có thể có số tiền, số tài khoản hay số điện thoại nếu bạn đã viết vào. Không gửi ghi chú nội bộ của nhân viên, ảnh đính kèm, email, tên hay mã người dùng FinMate của bạn. Gợi ý chỉ dành cho nhân viên: nhân viên tự đọc, sửa và tự gửi câu trả lời; không có gì được gửi cho bạn tự động.
+  [CẦN NGƯỜI PHỤ TRÁCH PHÁP LÝ XÁC NHẬN: câu chữ mục (d) và việc dùng chung công tắc AI ở mục 6 cho gợi ý trả lời hỗ trợ.]
 - Google (đăng nhập bằng Google): cung cấp email và tên cho FinMate.
 - Firebase Cloud Messaging (Google): mã thiết bị để gửi thông báo đẩy.
 - Brevo: gửi email xác thực, đặt lại mật khẩu và thông báo.
@@ -123,7 +125,7 @@ Một số nhà cung cấp ở mục 4 (Google, OpenRouter và các nhà cung c�
 
 ### 6. Lựa chọn của bạn về AI và dữ liệu
 
-Bạn có thể tắt AI trong Cá nhân (một công tắc cho cả phân loại món chi và nhận diện người chuyển hoặc người nhận); khi đó FinMate vẫn dùng bình thường và chỉ dùng quy tắc có sẵn.
+Bạn có thể tắt AI trong Cá nhân (một công tắc cho cả phân loại món chi, nhận diện người chuyển hoặc người nhận, và gợi ý trả lời yêu cầu hỗ trợ ở mục 4(d)); khi đó FinMate vẫn dùng bình thường và chỉ dùng quy tắc có sẵn. Với yêu cầu hỗ trợ, nhân viên tự đọc và tự trả lời; việc xử lý yêu cầu của bạn không bị ảnh hưởng. [CẦN NGƯỜI PHỤ TRÁCH PHÁP LÝ XÁC NHẬN]
 Tùy chọn "Đóng góp dữ liệu ẩn danh để cải thiện mô hình" mặc định tắt. Khi bạn bật, FinMate lưu chữ trên hóa đơn đã ẩn thông tin cá nhân cùng danh mục bạn chọn (không lưu ảnh) để cải thiện mô hình. Bạn tắt lúc nào cũng được; khi rút lại, dữ liệu đã đóng góp được xóa [XÁC NHẬN VỚI BỘ PHẬN KỸ THUẬT].
 
 ### 7. Thời gian lưu dữ liệu
@@ -182,6 +184,7 @@ Tên và địa chỉ đơn vị, đầu mối và email về dữ liệu cá nh
 | 10 | Bản 4 cũ có các câu "tiêu chuẩn quốc tế", "TLS 1.3" không chứng minh được | Đã bỏ ở bản 5; chỉ nêu điều kiểm chứng được |
 | 11 | Tiêu đề và mô tả của công tắc "Đóng góp dữ liệu ẩn danh" vẫn là chữ trong app (mô tả chức năng của công tắc, không phải văn bản chính sách) | Quyết: để trong app hay lấy từ máy chủ |
 | 12 | **Gửi dữ liệu của người thứ ba (tên trong nội dung chuyển khoản) cho AI.** Từ 2026-12-07 lớp nhận diện người chuyển/người nhận đã bật ở mọi môi trường (chủ dự án quyết): nội dung chuyển khoản do người chuyển gõ, có thể chứa họ tên người thứ ba (không phải người dùng FinMate, không đồng ý gì), được gửi cho Gemini khi người dùng đã bật AI. Đã bỏ số tiền, chuỗi có chữ số và cụm sức khỏe. Bản đang công bố (4) chưa nói tới việc này | Pháp lý quyết: căn cứ xử lý dữ liệu của người thứ ba, có cần nêu thêm ở mục 5 (chuyển ra nước ngoài), hay tắt lại cho tới khi xuất bản bản 5 (đổi `NOTIFICATION_AI_COUNTERPARTY_ENABLED` trong `docker-compose.yml`) |
+| 13 | **Trợ lý gợi ý trả lời yêu cầu hỗ trợ gửi nội dung yêu cầu cho AI** (tiêu đề, tin đầu của khách, tối đa 10 tin gần nhất; không ghi chú nội bộ, không ảnh). Trước 2026-12-09 việc này không kiểm đồng ý AI của khách; từ Phase 114 chỉ chạy khi khách đang bật AI, tắt thì nhân viên tự trả lời. Nội dung không được che số tài khoản, số điện thoại khách tự gõ (việc che đang mở, quyết chung với luồng chat) | Đã nêu ở mục 4(d) và 6; pháp lý xác nhận việc dùng chung công tắc AI và câu chữ |
 
 ### D.3 Tính năng đang tắt, văn bản chưa viết
 Gói trả phí (SePay), cảnh báo thị trường đang tắt trong cấu hình. Khi bật phải **bổ sung mục riêng và xuất bản phiên bản mới**: thanh toán gói (SePay là bên nhận dữ liệu), cảnh báo thị trường.
