@@ -138,8 +138,15 @@ Tối đa 5 MB, 3 ảnh mỗi tin nhắn. Định dạng JPEG, PNG, WebP, HEIC, 
 | `PATCH /{id}/assignee` | Phân công | Manager trở lên |
 | `PATCH /{id}/priority` | Đổi mức ưu tiên | Manager trở lên |
 | `GET /{id}/attachments/{attachmentId}` | Tải ảnh, có ghi audit. Phải nhận ca trước | Người phụ trách, Manager trở lên |
+| `POST /{id}/assist` | Gợi ý bằng AI: tóm tắt và nháp câu trả lời. Không đổi ca, không gửi gì cho khách. Chỉ chạy khi khách đang đồng ý AI (xem dưới) | Như `GET /{id}` |
 
 Không ai xử lý được ca do chính mình tạo: ca đó không hiện trong hàng đợi của họ và các API trên trả 403.
+
+**Gợi ý bằng AI (`POST /{id}/assist`).** Backend gửi sang ai-service tiêu đề (tối đa 120 ký tự), tin nhắn đầu của khách và tối đa 10 tin nhắn công khai gần nhất (mỗi tin tối đa 2000 ký tự); ai-service gọi Gemini, và cả OpenRouter nếu có đặt `AGENT_BACKUP_MODEL`. Không gửi ghi chú nội bộ, ảnh đính kèm hay mã người dùng. Không có bước che số tài khoản hay số điện thoại mà khách tự gõ vào ca.
+
+Vì nội dung là do khách viết, backend chỉ gửi khi **người tạo ca đang đồng ý xử lý bằng AI** ở phiên bản câu chữ hiện hành. Đồng ý được đọc từ DB mỗi lần bấm, nên khách rút đồng ý thì có hiệu lực ngay. Quyền xem ca được kiểm trước, nên người không có quyền nhận 403/404 chứ không biết được khách có đồng ý hay không.
+
+Trả về `{ available, summary, suggestedReply, verified, unavailableReason }`. Khi `available` là `false`, `unavailableReason` cho biết lý do: `no_ai_consent` (khách chưa bật hoặc đã tắt AI; nội dung không được gửi đi) hoặc `ai_unavailable` (ai-service hay mô hình không trả lời). `verified: false` nghĩa là nháp bị bỏ vì có số tiền không xuất hiện trong ca. Câu chữ Điều khoản hiện chưa nói nội dung hỗ trợ có thể đi qua Gemini; việc bổ sung câu này vào phiên bản sau đang chờ pháp lý duyệt.
 
 ## Xem dữ liệu khách theo ca
 
