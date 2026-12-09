@@ -43,19 +43,94 @@ Hệ thống **không tự báo được** trong hai trường hợp, nên cần
 
 Admin và OpsManager phải dùng email thật, vì cảnh báo gửi về địa chỉ tài khoản.
 
-## Kiểm duyệt cộng đồng
+## Gỡ Cộng đồng
 
-API ở `docs/ops-api.md`, phần "Kiểm duyệt cộng đồng". Nhân viên xử lý nội dung và không biết ai viết; đừng tìm cách suy ra.
+Chủ sản phẩm quyết bỏ Cộng đồng (2026-12-02). Migration `20261212000000_RemoveCommunity` drop sáu bảng `community_*` (bài, bình luận, ảnh lưu `bytea`, lượt thích, báo cáo, địa điểm) và bốn cột hồ sơ trên `users`. **Không đảo ngược được:** Down chỉ tạo lại bảng rỗng. Ảnh nằm trong DB, không có file nào ngoài DB phải dọn.
 
-**Ảnh chờ duyệt.** Không ai duyệt thì ảnh chờ mãi và tới trần 500 ảnh, người dùng không tải được nữa. Từ chối ảnh đồi trụy, bạo lực, ảnh có giấy tờ tùy thân, thẻ ngân hàng, số tài khoản hoặc hóa đơn còn thông tin cá nhân, ảnh trẻ em hoặc người khác không liên quan tới nội dung, và quảng cáo. Ảnh trông như nội dung xâm hại trẻ em thì chuyển ngay cho Manager, không tải về và không chia sẻ lại.
+Migration cố ý giữ: `users.community_consent_version`, `community_consent_at` (bằng chứng đồng ý, chỉ đọc, vẫn có trong `consents.json` của gói dữ liệu cá nhân); bit 14–15 trong `role_permissions`; dòng `ops_notifications` loại `community_report`, `community_image_pending`; audit `Ops.Community.*` và `User.ConsentChanged`.
 
-**Báo cáo.** Xử lý theo thứ tự hàng đợi. Giữ báo cáo thì nội dung bị gỡ, bỏ báo cáo thì nội dung hiện lại.
+**Trước khi deploy, chạy câu dưới trên đúng môi trường đó** (chỉ đọc, trong transaction `READ ONLY`). Lưu kết quả vào ghi chú deploy.
 
-- `scam`: quảng cáo cho vay, kêu gọi đầu tư, đa cấp. Gỡ, nếu tái phạm thì nhờ Manager cấm đăng.
-- `personal_info`: nêu tên, số điện thoại, số tài khoản của người khác hoặc của chính họ. Gỡ.
-- `self_harm`: xem ngay. Bài không tự ẩn; đừng gỡ chỉ vì bài buồn. **Hệ thống hiện chưa có cách liên hệ với tác giả ẩn danh**, và chưa có đường dây hỗ trợ được kiểm chứng trong tài liệu này. Trước khi bật cờ `features.community`, chủ sản phẩm phải chốt hai việc đó; trong lúc chưa có, báo ngay cho Manager.
+```sql
+BEGIN TRANSACTION READ ONLY;
 
-**Cấm đăng.** Chỉ Manager, theo nội dung vi phạm, tối đa 365 ngày. Người bị cấm vẫn đọc được.
+-- ĐIỀU KIỆN DỪNG 1: báo cáo self_harm còn mở. Phải > 0 thì DỪNG: Manager xem từng báo cáo và xử lý như ca khẩn
+-- (chưa có cách liên hệ tác giả ẩn danh) trước khi drop.
+SELECT count(*) AS open_self_harm_reports FROM community_reports WHERE reason = 'self_harm' AND status = 'open';
+
+-- ĐIỀU KIỆN DỪNG 2: yêu cầu dữ liệu đang chờ của người có nội dung Cộng đồng. > 0 thì DỪNG: chờ gói dựng xong
+-- (gói dựng bằng bản cũ còn community.json) hoặc xử lý xong yêu cầu access, rồi mới deploy.
+WITH authors AS (
+    SELECT author_id AS user_id FROM community_posts
+    UNION SELECT author_id FROM community_comments
+    UNION SELECT user_id FROM community_post_votes
+    UNION SELECT reporter_id FROM community_reports)
+SELECT (SELECT count(*) FROM personal_data_exports e JOIN authors a ON a.user_id = e.user_id
+        WHERE e.status IN ('pending', 'running'))                                                   AS pending_exports,
+       (SELECT count(*) FROM data_subject_requests r JOIN authors a ON a.user_id = r.user_id
+        WHERE r.type = 'access' AND r.status = 'open')                                              AS open_access_requests;
+
+-- Kiểm kê (không phải điều kiện dừng)
+SELECT 'community_places' AS tbl, count(*) AS rows, pg_size_pretty(pg_total_relation_size('community_places')) AS size FROM community_places
+UNION ALL SELECT 'community_posts',       count(*), pg_size_pretty(pg_total_relation_size('community_posts'))       FROM community_posts
+UNION ALL SELECT 'community_comments',    count(*), pg_size_pretty(pg_total_relation_size('community_comments'))    FROM community_comments
+UNION ALL SELECT 'community_post_images', count(*), pg_size_pretty(pg_total_relation_size('community_post_images')) FROM community_post_images
+UNION ALL SELECT 'community_post_votes',  count(*), pg_size_pretty(pg_total_relation_size('community_post_votes'))  FROM community_post_votes
+UNION ALL SELECT 'community_reports',     count(*), pg_size_pretty(pg_total_relation_size('community_reports'))     FROM community_reports;
+
+SELECT status, count(*) AS images, coalesce(sum(octet_length(data)), 0) AS stored_bytes
+FROM community_post_images GROUP BY status ORDER BY status;
+
+SELECT reason, status, count(*) FROM community_reports GROUP BY reason, status ORDER BY reason, status;
+
+-- Cột trên users: bốn cột sẽ bị drop; hai cột đồng ý được giữ.
+SELECT count(*) FILTER (WHERE community_consent_version IS NOT NULL) AS consent_any_version,
+       count(*) FILTER (WHERE community_consent_version = 1)          AS consent_granted_v1,
+       min(community_consent_at) AS first_consent_at, max(community_consent_at) AS last_consent_at,
+       count(*) FILTER (WHERE community_province_code IS NOT NULL OR community_area_code IS NOT NULL) AS has_region,
+       count(*) FILTER (WHERE community_prompts_enabled = false)      AS prompts_disabled,
+       count(*) FILTER (WHERE community_muted_until IS NOT NULL)      AS ever_muted
+FROM users;
+
+-- Đồng ý chỉ còn bằng chứng ở cột users (cho trước 2026-11-25, chưa có lịch sử trong audit)
+SELECT count(*) AS consent_without_audit_history FROM users u
+WHERE u.community_consent_version IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM audit_logs a
+                  WHERE a.user_id = u.id AND a.event_type = 'User.ConsentChanged' AND a.metadata->>'type' = 'Community');
+
+SELECT metadata->>'accepted' AS accepted, count(*), min(created_at), max(created_at)
+FROM audit_logs WHERE event_type = 'User.ConsentChanged' AND metadata->>'type' = 'Community' GROUP BY 1;
+
+SELECT event_type, count(*), min(created_at), max(created_at)
+FROM audit_logs WHERE event_type LIKE 'Ops.Community.%' GROUP BY event_type ORDER BY event_type;
+
+SELECT type, related_entity_type, count(*), count(*) FILTER (WHERE read_at IS NULL) AS unread
+FROM ops_notifications
+WHERE type IN ('community_report', 'community_image_pending') OR related_entity_type LIKE 'Community%'
+GROUP BY 1, 2;
+
+-- Bit 14 (ModerateCommunity = 16384), 15 (MuteCommunityAuthors = 32768): giữ nguyên, server lọc bỏ khi đọc
+SELECT role_id, capabilities, (capabilities & 16384) <> 0 AS moderate, (capabilities & 32768) <> 0 AS mute
+FROM role_permissions ORDER BY role_id;
+
+-- Cờ đã từng bật chưa; disabledTypes nhắc loại Cộng đồng (vẫn hợp lệ vì hai loại enum được giữ)
+SELECT version, status, created_at, content->'features'->>'community' AS features_community,
+       content->'opsNotifications'->'disabledTypes' AS disabled_types
+FROM system_config_versions
+WHERE name = 'app' AND version IS NOT NULL
+  AND (content->'features'->>'community' = 'true'
+       OR content->'opsNotifications'->'disabledTypes' ?| array['community_report', 'community_image_pending'])
+ORDER BY version;
+
+-- Văn bản pháp lý đã lưu có nhắc Cộng đồng không (nếu có: báo người phụ trách pháp lý trước bản xuất bản tới)
+SELECT version, status, terms_sections::text ILIKE '%cộng đồng%' AS terms_mentions,
+       privacy_sections::text ILIKE '%cộng đồng%' AS privacy_mentions
+FROM legal_versions ORDER BY version NULLS LAST;
+
+ROLLBACK;
+```
+
+**Sau khi deploy:** sáu bảng không còn (`SELECT to_regclass('community_posts')` trả NULL); `consent_granted_v1` bằng đúng số đã ghi trước deploy. Web dashboard còn trang `/ops/community` và công tắc `features.community`: trang báo 404 hoặc ẩn vì không ai còn quyền `ModerateCommunity`; dọn ở repo dashboard.
 
 ## Lỗi diện rộng
 

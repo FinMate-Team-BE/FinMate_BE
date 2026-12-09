@@ -32,8 +32,6 @@ Bảng dưới là quyền **mặc định** (seed lần đầu vào bảng `rol
 | `ViewMonitoring` | ❌ | ✅ | ✅ |
 | `ManageIncidents` | ❌ | ✅ | ✅ |
 | `ManageSystem` | ❌ | ❌ | ✅ |
-| `ModerateCommunity` | ✅ | ✅ | ✅ |
-| `MuteCommunityAuthors` | ❌ | ✅ | ✅ |
 | `ManageSubscriptionPlans` | ❌ | ✅ | ✅ |
 | `ManageLegalDocuments` (soạn nháp văn bản pháp lý; xuất bản cần `ManageSystem`) | ❌ | ✅ | ✅ |
 | `ViewProductKpi` (dashboard KPI sản phẩm; khác `ViewDashboard` là dashboard ticket) | ❌ | ✅ | ✅ |
@@ -44,6 +42,8 @@ Bảng dưới là quyền **mặc định** (seed lần đầu vào bảng `rol
 | `ManageAgentContent` (bit 25; xem, soạn nháp kho tri thức và giả định kinh tế, xử lý câu hỏi chưa trả lời được) | ✅ | ✅ | ✅ |
 | `HandleDataRequests` (Phase 98: hàng chờ yêu cầu dữ liệu cá nhân, tạo tay, tra khách, nhận, tiếp nhận, đóng `other`, từ chối) | ✅ | ✅ | ✅ |
 | `ViewDataRequestCompliance` (Phase 98: phân công lại yêu cầu dữ liệu cá nhân, nhận email sắp hạn khi chưa ai nhận và email quá hạn) | ❌ | ✅ | ✅ |
+
+Bit 14 và 15 từng là `ModerateCommunity` và `MuteCommunityAuthors` (Cộng đồng, gỡ 2026-12-09). Hai bit còn trong `role_permissions` của DB cũ, server lọc bỏ khi đọc; **không dùng lại** cho quyền mới.
 
 ### Chỉnh quyền của vai trò (chỉ Admin)
 
@@ -327,25 +327,6 @@ Gia hạn bằng `POST /auth/refresh` không phải nhập lại mã trong 12 gi
 
 **Thay đổi phá vỡ:** web admin hiện có phải thêm luồng trên trước khi deploy backend có bật cờ này.
 
-## Kiểm duyệt cộng đồng: `/api/v1/ops/community`
-
-Chạy được cả khi `features.community` tắt. **Không response hay audit nào có người đăng hoặc người báo cáo**; tên chỉ hiện trong `publicAuthorName` khi tác giả đã chọn công khai. Dữ liệu tài chính của khách không liên quan tới các API này.
-
-| API | Việc | Quyền |
-|---|---|---|
-| `GET /reports?offset&limit` | Báo cáo còn mở: `self_harm` trước, rồi cũ trước. Có nội dung bị báo cáo | `ModerateCommunity` |
-| `POST /reports/{id}/resolve` | `{ "decision": "upheld\|dismissed" }`. `upheld` gỡ nội dung; `dismissed` hiện lại. Đóng mọi báo cáo còn mở của nội dung đó. Đã xử lý trả 409 `COMMUNITY_ALREADY_RESOLVED` | `ModerateCommunity` |
-| `GET /images?offset&limit` | Ảnh chờ duyệt, cũ trước, kèm tiêu đề và nội dung bài | `ModerateCommunity` |
-| `GET /images/{id}` | Xem ảnh để quyết định | `ModerateCommunity` |
-| `POST /images/{id}/approve` | Duyệt ảnh đang chờ | `ModerateCommunity` |
-| `POST /images/{id}/reject` | Từ chối ảnh đang chờ hoặc gỡ ảnh đã duyệt. Dữ liệu ảnh bị xóa ngay | `ModerateCommunity` |
-| `POST /posts/{id}/hide`, `/restore` | Gỡ hoặc hiện lại bài, đóng báo cáo còn mở | `ModerateCommunity` |
-| `POST /comments/{id}/hide`, `/restore` | Gỡ hoặc hiện lại bình luận, đóng báo cáo còn mở | `ModerateCommunity` |
-| `POST /places/{id}/hide` | Ẩn quán và mọi bài về quán đó | `ModerateCommunity` |
-| `POST /posts/{id}/mute-author`, `POST /comments/{id}/mute-author` | `{ "days": 1..365 }`. Cấm đăng mà không biết tác giả là ai | `MuteCommunityAuthors` |
-
-Đủ 3 người khác nhau báo cáo thì nội dung tự ẩn (`autoHideReportCount`), trừ lý do `self_harm`: lý do này xếp đầu hàng đợi và không tính vào việc tự ẩn.
-
 ## Thông báo cho đội vận hành: `/api/v1/ops/notifications`
 
 Chuông trong web vận hành, cho Staff, OpsManager và Admin. Mọi vai trò nội bộ đều gọi được, và chỉ thấy thông báo của chính mình (lọc theo người gọi trong token). Người ngoài đội nhận 403, chưa đăng nhập nhận 401. Đây là hộp thư riêng (`ops_notifications`), không dùng chung `user_notifications` của app cá nhân. Email sự cố hệ thống và email OTP giữ nguyên.
@@ -371,8 +352,7 @@ Người nhận chọn theo **quyền** đang có trong DB (`/admin/role-permiss
 | `approval_pending` | Có đề xuất chờ duyệt | `DecideApprovals`, trừ người đề xuất và người mà việc nói tới | `OpsApproval` |
 | `approval_decided` | Đề xuất được duyệt hoặc bị từ chối | Người đề xuất | `OpsApproval` |
 | `incident_opened` | Sự cố mức Cao hoặc Nghiêm trọng chưa có người nhận; nhắc lại cùng nhịp với email | `ViewMonitoring` | `OpsIncident` |
-| `community_report` | Có báo cáo nội dung cộng đồng | `ModerateCommunity`, trừ người báo cáo và tác giả | `CommunityPost` hoặc `CommunityComment` |
-| `community_image_pending` | Có ảnh cộng đồng chờ duyệt | `ModerateCommunity`, trừ người tải lên | `CommunityPost` |
+| `community_report`, `community_image_pending` | **Đã ngừng, không tạo mới** (Cộng đồng đã gỡ 2026-12-09). Dòng cũ vẫn đọc được tới khi hết hạn giữ | — | `CommunityPost`, `CommunityComment`, `CommunityImage` |
 | `data_deletion_requested` | Khách yêu cầu xóa dữ liệu | `ManageSystem` (Admin) | `DataDeletionRequest` |
 | `ticket_customer_reply` | Khách nhắn thêm vào ca (kể cả ca đã giải quyết khách thấy chưa xong) | Người phụ trách; ca chưa ai nhận thì `HandleTickets`; trừ khách | `SupportTicket` |
 | `access_request_decided` | Khách đồng ý, từ chối hoặc thu hồi quyền xem dữ liệu (nội dung chung, không nêu kết quả) | Người phụ trách ca | `SupportTicket` |
@@ -400,7 +380,7 @@ Còn chưa có: hết hạn quyền xem dữ liệu khách, key sắp hết hạ
 
 ### Nội dung và quyền riêng tư
 
-Tiêu đề và nội dung là câu cố định theo loại. Không có tên, email, số tiền, tiêu đề hay nội dung ticket, tên nhóm, nội dung bài cộng đồng, danh tính người báo cáo hay tác giả, cũng không có chi tiết kỹ thuật của sự cố (chỉ tiêu đề và ảnh hưởng, như email). Muốn xem chi tiết thì mở mục liên quan, nơi quyền xem được kiểm tra lại như bình thường.
+Tiêu đề và nội dung là câu cố định theo loại. Không có tên, email, số tiền, tiêu đề hay nội dung ticket, tên nhóm, cũng không có chi tiết kỹ thuật của sự cố (chỉ tiêu đề và ảnh hưởng, như email). Muốn xem chi tiết thì mở mục liên quan, nơi quyền xem được kiểm tra lại như bình thường.
 
 Cùng một mục mà người nhận chưa đọc thông báo trước thì không thêm dòng mới, nên một sự cố kéo dài hay một bài bị báo cáo nhiều lần không thành hàng chục dòng. Đọc rồi mà việc vẫn còn thì lần nhắc kế tiếp tạo dòng mới.
 
@@ -411,7 +391,7 @@ Tạo thông báo không bao giờ làm hỏng thao tác gốc: lỗi khi ghi th
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
 | `enabled` | `true` | Tắt thì không tạo thông báo mới; thông báo cũ vẫn đọc được |
-| `disabledTypes` | `[]` | Tên loại (bảng trên) bị tắt, ví dụ `["community_report"]`. Tên lạ bị từ chối khi lưu |
+| `disabledTypes` | `[]` | Tên loại (bảng trên) bị tắt, ví dụ `["ticket_new"]`. Tên lạ bị từ chối khi lưu |
 | `retentionDays` | `30` | Thông báo cũ hơn bị xóa trong job dọn đêm (cùng job `support-retention`), đã đọc hay chưa |
 
 ## Yêu cầu dữ liệu cá nhân: `/api/v1/ops/data-requests`

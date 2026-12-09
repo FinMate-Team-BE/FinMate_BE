@@ -370,13 +370,12 @@ Xem §2.6. Với ví theo dõi thông báo ngân hàng, số dư ví là số ng
 ### 5.10. Tự ghi giao dịch tắt mặc định
 Trước PR #51, nháp từ thông báo có độ tin cậy cao có thể được tự ghi. Giờ mặc định **không tự ghi**: vẫn là nháp và gửi push `confirm_one_tap`. Chỉ khi admin bật `features.notificationAutoCommit` mới có push `transaction_auto_committed`. App đã xử lý cả hai loại push.
 
-## 6. Sắp bỏ: Cộng đồng
+## 6. Đã bỏ: Cộng đồng
 
-Tính năng Cộng đồng (bài viết, bình luận, địa điểm; `docs/community-api.md`, đang tắt sau cờ `features.community`) dự kiến bị bỏ.
-- App không gọi endpoint nào của Cộng đồng (đã grep `lib/`: không có), nên **không phải làm gì**.
-- Không thêm màn hình nào cho tính năng này.
-
-Quyết định của chủ sản phẩm ngày 2026-12-02, ghi ở `.context/TASKS.md` Phase 104. Phạm vi: gỡ code backend (endpoint, bảng, cờ, trường `communityConsentGranted` của hồ sơ). App và web không làm thêm việc gì; app cũng không đọc `communityConsentGranted`. Trạng thái: chưa gỡ. Khi gỡ, trường đó sẽ biến mất khỏi `GET /users/me`.
+Tính năng Cộng đồng (bài viết, bình luận, địa điểm, đang tắt sau cờ `features.community`) đã gỡ khỏi backend ngày 2026-12-09 (quyết định của chủ sản phẩm ngày 2026-12-02, `.context/TASKS.md` Phase 112).
+- App không gọi endpoint nào của Cộng đồng và không đọc `communityConsentGranted` (đã grep `lib/` trên `dev/tuan`), nên **không phải làm gì**. Fixture test `app_config*.json` và `community_error_consent_required.json` còn khoá `community`: xoá được, không bắt buộc.
+- Đã biến mất: `/api/v1/community/*`, `communityConsentGranted` trong `GET /users/me`, `features.community` và nhóm `community` trong `GET /app-config`, loại đồng ý `community` ở `POST/DELETE /users/me/consents` (gửi lên giờ trả 400 `VALIDATION_ERROR`); `/community/*` trả 404.
+- Web vận hành (repo dashboard) **có** dùng: trang `CommunityPage`, route `/ops/community` theo quyền `ModerateCommunity`, chuông `community_report`/`community_image_pending`, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`. Web không vỡ (server bỏ qua khoá thừa khi lưu cấu hình, quyền lấy từ server), nhưng cần dọn.
 
 ## 7. Checklist theo màn hình
 

@@ -150,7 +150,6 @@ Một phép tính duy nhất (`SafeSpendService`, BR-SAFE-02); không nơi nào 
 | Q3 | Quỹ chỉ lưu trữ khi số dư bằng **0**; nhóm chỉ xóa khi mọi quỹ đã lưu trữ và quyết toán (`GROUP_FUND_NOT_SETTLED`) |
 | Q4 | Dòng quỹ **không là chi/thu cá nhân** ở bất cứ đâu (BR-FUND-08); chi từ quỹ được đếm vào ngân sách nhóm; không ai sửa số tiền dòng của người khác |
 | Q5 | Quỹ âm thì gửi push cảnh báo (BR-FUND-16) |
-| Q6 | Gợi ý chia sẻ lên cộng đồng chỉ khi số tiền `≤ 300.000 đ` *(config, 1 → 100 triệu)* |
 
 ## 12. QR chuyển khoản, khảo sát, gói đăng ký
 
@@ -174,7 +173,6 @@ Một phép tính duy nhất (`SafeSpendService`, BR-SAFE-02); không nơi nào 
 | Dung sai lãi khi trả nợ | 10.000 đ |
 | Dung sai số tiền khoản định kỳ | 10% |
 | Đủ dữ liệu | ≥ 30 ngày có giao dịch / 90 ngày |
-| Chia sẻ cộng đồng | ≤ 300.000 đ |
 | Hạn mức đề xuất | làm tròn lên 10.000 đ |
 
 ---

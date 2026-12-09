@@ -17,7 +17,6 @@ Repo này chứa **phía server**: backend và các dịch vụ AI. App khách h
 | Quản lý tài chính | Ngân sách và cảnh báo vượt ngưỡng, mục tiêu tiết kiệm, báo cáo kèm dòng tiền, sổ vay nợ (`/loans`), khoản định kỳ và trả góp, 13 phương pháp quản lý tài chính gợi ý theo khảo sát |
 | Dự báo | Dòng tiền, số tiền có thể chi, giao dịch bất thường, ngân sách tháng sau, ngày đạt mục tiêu. Cảnh báo khi dữ liệu thiếu vì dịch vụ đọc thông báo trên điện thoại ngừng chạy. Độ chính xác đo bằng backtest trên dữ liệu giả lập (`backend/FinMate.Backtest`) |
 | Tài chính nhóm | Ngân sách, mục tiêu, báo cáo chung và quỹ chung (sổ ảo, FinMate không giữ tiền). Ví vẫn của riêng từng người, thành viên tự chọn khoản muốn chia sẻ. Đang tắt bằng cờ `features.groups` và `features.groupFunds` |
-| Cộng đồng | Bài viết theo chủ đề, ẩn danh mặc định, địa điểm theo vùng. Đang tắt bằng cờ `features.community` |
 | Gói trả phí | Gói và tính năng theo gói, thanh toán qua SePay trên website riêng. Đang tắt bằng cờ `features.subscriptions` |
 | Dữ liệu cá nhân | Xuất CSV giao dịch và gói ZIP toàn bộ dữ liệu (cờ `features.dataExport`, bật mặc định), yêu cầu xoá tài khoản, Điều khoản và Chính sách có phiên bản |
 | Vận hành nội bộ | Ba vai trò `Staff`, `OpsManager`, `Admin`: ca hỗ trợ, xem dữ liệu khách khi khách đồng ý, giao dịch nháp, duyệt hai người, xác thực 2 lớp, Staff soạn và OpsManager duyệt tham số dự báo, dashboard KPI sản phẩm. API khách hàng đang tắt bằng cờ `features.support` |
@@ -159,7 +158,7 @@ Sơ đồ thư mục đầy đủ và contract Backend ↔ AI Service: `.context
 | [forecast-cashflow](docs/forecast-cashflow-api.md), [listener-health](docs/listener-health-api.md), [agent](docs/agent-api.md) | dự báo, sức khoẻ dịch vụ đọc thông báo, trợ lý |
 | [group-api](docs/group-api.md), [group-spending](docs/group-spending-api.md) | API và ma trận quyền của tài chính nhóm, quỹ chung |
 | [ops-api](docs/ops-api.md), [ops-runbook](docs/ops-runbook.md) | API, ma trận quyền và quy trình của vận hành, giám sát, KPI, văn bản pháp lý |
-| [market-data](docs/market-data-api.md), [community](docs/community-api.md), [subscription](docs/subscription-api.md), [data-export](docs/data-export-api.md) | thông tin thị trường, cộng đồng, gói trả phí, xuất dữ liệu |
+| [market-data](docs/market-data-api.md), [subscription](docs/subscription-api.md), [data-export](docs/data-export-api.md) | thông tin thị trường, gói trả phí, xuất dữ liệu |
 | [forecast-backtest](docs/evaluation/forecast-backtest.md), [forecast-model-fixes](docs/evaluation/forecast-model-fixes.md), [evaluation](docs/evaluation.md) | đánh giá dự báo và AI |
 | README của [backend](backend/README.md), [ai-service](ai-service/README.md), [ocr-service](ocr-service/README.md), [stt-service](stt-service/README.md) | chi tiết từng service |
 
@@ -191,8 +190,7 @@ Danh sách đầy đủ ở `AGENTS.md` §3.
 - Điều khoản bản mới (Google Vision, nhóm, hỗ trợ): bản 4 trong bảng `legal_versions` là chữ tạm, bản
   thật cần người phụ trách pháp lý duyệt trước khi Admin xuất bản.
 - Dịch vụ theo dõi bên ngoài cho `/health/ready`.
-- Trước khi bật `features.community`: cách liên hệ tác giả ẩn danh đang gặp nguy hiểm và đường dây hỗ
-  trợ đã kiểm chứng. Trước khi bật `features.subscriptions`: chính sách Google Play và một lần chạy SePay
+- Trước khi bật `features.subscriptions`: chính sách Google Play và một lần chạy SePay
   Sandbox thật. Chi tiết ở `CLAUDE.md` và `docs/ops-runbook.md`.
 
 **Test đỏ đã biết** (backend, cả hai chờ chủ sản phẩm quyết, `REQUIREMENTS.md` §13.4)

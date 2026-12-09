@@ -184,7 +184,7 @@ Tên và địa chỉ đơn vị, đầu mối và email về dữ liệu cá nh
 | 12 | **Gửi dữ liệu của người thứ ba (tên trong nội dung chuyển khoản) cho AI.** Từ 2026-12-07 lớp nhận diện người chuyển/người nhận đã bật ở mọi môi trường (chủ dự án quyết): nội dung chuyển khoản do người chuyển gõ, có thể chứa họ tên người thứ ba (không phải người dùng FinMate, không đồng ý gì), được gửi cho Gemini khi người dùng đã bật AI. Đã bỏ số tiền, chuỗi có chữ số và cụm sức khỏe. Bản đang công bố (4) chưa nói tới việc này | Pháp lý quyết: căn cứ xử lý dữ liệu của người thứ ba, có cần nêu thêm ở mục 5 (chuyển ra nước ngoài), hay tắt lại cho tới khi xuất bản bản 5 (đổi `NOTIFICATION_AI_COUNTERPARTY_ENABLED` trong `docker-compose.yml`) |
 
 ### D.3 Tính năng đang tắt, văn bản chưa viết
-Cộng đồng, gói trả phí (SePay), cảnh báo thị trường đang tắt trong cấu hình. Khi bật phải **bổ sung mục riêng và xuất bản phiên bản mới**: cộng đồng (bài ẩn danh, ảnh, kiểm duyệt), thanh toán gói (SePay là bên nhận dữ liệu), cảnh báo thị trường.
+Gói trả phí (SePay), cảnh báo thị trường đang tắt trong cấu hình. Khi bật phải **bổ sung mục riêng và xuất bản phiên bản mới**: thanh toán gói (SePay là bên nhận dữ liệu), cảnh báo thị trường.
 
 ### D.4 Cách nạp và xuất bản
 1. Điền các chỗ trống; chạy kiểm tra không còn dấu ngoặc vuông.
