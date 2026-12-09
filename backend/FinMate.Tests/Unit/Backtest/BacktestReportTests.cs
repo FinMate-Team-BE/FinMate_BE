@@ -77,4 +77,18 @@ public class BacktestReportTests
         FluentActions.Invoking(() => Program.Parse(["--bogus"])).Should().Throw<ArgumentException>();
         FluentActions.Invoking(() => Program.Parse(["--step", "0"])).Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void TheGeneratorVersion_MatchesTheSpecHeader()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "docs", "evaluation", "forecast-backtest-generator-spec.md")))
+        {
+            dir = dir.Parent;
+        }
+
+        dir.Should().NotBeNull("test chạy trong repo");
+        File.ReadLines(Path.Combine(dir!.FullName, "docs", "evaluation", "forecast-backtest-generator-spec.md"))
+            .Should().Contain(l => l.StartsWith($"> **Phiên bản {GeneratorSpec.Version}** ", StringComparison.Ordinal));
+    }
 }
