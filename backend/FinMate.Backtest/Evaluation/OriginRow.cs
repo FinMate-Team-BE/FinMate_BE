@@ -53,6 +53,15 @@ public sealed record OriginRow(
     /// <summary>K10: tuổi dữ liệu (ngày) của mốc; null ở mọi kịch bản khác.</summary>
     public int? Age { get; init; }
 
+    /// <summary>
+    /// Đặc tả 2.0 §13: <c>activeDays</c> &lt; <c>forecast.minHistoryDays</c>, do harness đếm trên đúng đường engine đọc (<c>GetTransactionsAsync</c>, ví được tính,
+    /// trước T), nên như nhau với mọi mô hình.
+    /// </summary>
+    public bool ShortHistory { get; init; }
+
+    /// <summary>Người gốc có ngân sách (§5.4).</summary>
+    public bool HasBudget { get; init; }
+
     public long Predicted(string method) => method switch
     {
         Methods.Model => Expected,

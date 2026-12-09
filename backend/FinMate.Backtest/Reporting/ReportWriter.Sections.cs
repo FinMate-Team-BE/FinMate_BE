@@ -121,7 +121,7 @@ public static partial class ReportWriter
     {
         md.Append($"## 2. Theo kịch bản ({ModeLabel}, mọi hồ sơ, mô hình)\n\n");
         md.Append("| Kịch bản | Tầm | MAE cả năm (n) | MAE mốc bị ảnh hưởng (n) | So với đối chứng cùng mốc |\n|---|---|---|---|---|\n");
-        foreach (var scenario in m.Balance.Select(b => b.Key.Scenario).Distinct().OrderBy(s => s, StringComparer.Ordinal))
+        foreach (var scenario in m.Balance.Select(b => b.Key.Scenario).Distinct().OrderBy(ScenarioCodes.SortKey, StringComparer.Ordinal))
         {
             foreach (var h in BacktestRunner.Horizons)
             {
@@ -179,7 +179,7 @@ public static partial class ReportWriter
         md.Append("(thu linh hoạt − chi linh hoạt) quanh mức trung bình theo thứ, L = số ngày tính cả hôm nay, n = số ngày lịch sử; khoản cho vay đến hạn chỉ cộng vào đường lạc quan. ");
         md.Append("Dưới `minHistoryDays` engine giữ dải cũ (cộng P75/P25 chi theo từng ngày). Dải P25–P75 đúng nghĩa sẽ chứa khoảng 50%.\n\n");
         md.Append("| Kịch bản | Tầm | n | Tỉ lệ nằm trong dải | Rộng trung bình | Rộng trung vị |\n|---|---|---|---|---|---|\n");
-        foreach (var scenario in m.Band.Select(b => b.Key.Scenario).Distinct().OrderBy(s => s, StringComparer.Ordinal))
+        foreach (var scenario in m.Band.Select(b => b.Key.Scenario).Distinct().OrderBy(ScenarioCodes.SortKey, StringComparer.Ordinal))
         {
             foreach (var h in BacktestRunner.Horizons)
             {
@@ -237,6 +237,43 @@ public static partial class ReportWriter
         md.Append("\nThu không định kỳ = khoản thu không phải khoản thu định kỳ của đáp án, không vay, không hoàn. Thiên lệch âm: mô hình chiếu ít hơn thực tế. "
                   + "Trước Phase 97 mô hình không chiếu khoản nào (thiên lệch −100%).\n\n");
     }
+
+    /// <summary>Đặc tả 2.0 §13: nhóm thiếu / đủ lịch sử theo <c>activeDays</c> do harness đếm, và K10 theo tuổi × ngân sách.</summary>
+    private static void CohortTable(StringBuilder md, MetricsResult m)
+    {
+        var cells = m.Cohort.Where(c => c.Mode == Modes.Oracle && c.Horizon == SummaryHorizon && c.Persona == MetricsBook.AllPersonas).ToList();
+        md.Append($"## 6c. Theo nhóm lịch sử ({ModeLabel}, tầm {SummaryHorizon}, mọi hồ sơ)\n\n");
+        md.Append("Thiếu lịch sử: dưới `forecast.minHistoryDays` ngày có giao dịch trong cửa sổ lịch sử, do harness đếm như nhau cho mọi mô hình (đặc tả 2.0 §13). "
+                  + "Tốt hơn baseline = 1 − ΣMAE mô hình / ΣMAE baseline, CI bootstrap theo người.\n\n");
+        md.Append("| Kịch bản | Nhóm | n | MAE mô hình | Tốt hơn B-hold | Tốt hơn B0 | Trong dải |\n|---|---|---|---|---|---|---|\n");
+        foreach (var c in cells.Where(c => c.Age == CohortNames.AllAges && c.Budget == CohortNames.AllBudgets && c.Cohort != CohortNames.All))
+        {
+            md.Append($"| {Name(c.Scenario)} | {(c.Cohort == CohortNames.Short ? "thiếu" : "đủ")} | {c.N} | {Format.Money(c.MaeModel)} | "
+                      + $"{Format.PctCi(c.SkillHoldPct, c.SkillHoldLow, c.SkillHoldHigh, (int)c.N)} | {Format.PctCi(c.SkillB0Pct, c.SkillB0Low, c.SkillB0High, (int)c.N)} | "
+                      + $"{Format.Pct(c.CoveragePct)} |\n");
+        }
+
+        var k10 = cells.Where(c => c.Scenario == ScenarioCodes.K10 && c.Age != CohortNames.AllAges).ToList();
+        if (k10.Count > 0)
+        {
+            md.Append("\n**K10 theo tuổi dữ liệu × ngân sách.** Tuổi 0 đọc chủ yếu theo cột B-hold và B0 (đặc tả 2.0 §13, C4).\n\n");
+            md.Append("| Tuổi (ngày) | Ngân sách | n | MAE mô hình | MAE B-hold | MAE B0 | Tốt hơn B-hold | Tốt hơn B0 |\n|---|---|---|---|---|---|---|---|\n");
+            foreach (var c in k10)
+            {
+                md.Append($"| {c.Age} | {BudgetLabel(c.Budget)} | {c.N} | {Format.Money(c.MaeModel)} | {Format.Money(c.MaeHold)} | {Format.Money(c.MaeB0)} | "
+                          + $"{Format.PctCi(c.SkillHoldPct, c.SkillHoldLow, c.SkillHoldHigh, (int)c.N)} | {Format.PctCi(c.SkillB0Pct, c.SkillB0Low, c.SkillB0High, (int)c.N)} |\n");
+            }
+        }
+
+        md.Append('\n');
+    }
+
+    private static string BudgetLabel(string budget) => budget switch
+    {
+        CohortNames.WithBudget => "có",
+        CohortNames.NoBudget => "không",
+        _ => "tất cả",
+    };
 
     private static void Assumptions(StringBuilder md, RunInfo info)
     {

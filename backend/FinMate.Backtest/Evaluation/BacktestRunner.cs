@@ -111,9 +111,11 @@ public static class BacktestRunner
         var oracle = new OracleRecurring(world);
         var labels = world.Transactions.ToDictionary(t => t.Id, t => t.Label);
         var horizon = Horizons.Max();
+        var counted = world.Accounts.Where(a => a.IncludeInForecast).Select(a => a.Id).ToHashSet();
         foreach (var origin in Origins(world, options.StepDays))
         {
             var forecast = harness.ForecastAt(origin, horizon);
+            var shortHistory = ActiveDays(harness.View, counted, origin, rules) < rules.MinHistoryDays;
             var items = oracle.ItemsAt(harness.Clock.Now).Select(i => i.ToView()).ToList();
             var habits = RefundNetting.ForHabits(harness.View.Raw(origin.AddDays(-GeneratorSpec.MeanBaselineDays), origin).Where(t => !t.IsLoan).ToList());
             var meanDaily = Baselines.MeanDailyFlexible(habits, items, rules, origin, world.FirstDay, GeneratorSpec.MeanBaselineDays);
@@ -134,11 +136,24 @@ public static class BacktestRunner
                     IncomeActual(harness, labels, origin, origin.AddDays(h)), forecast.Days.Take(h + 1).Sum(d => d.IrregularIncomeCents))
                 {
                     Variant = world.Variant,
+                    ShortHistory = shortHistory,
+                    HasBudget = world.Budgets.Count > 0,
                     Age = world.Scenario == ScenarioCodes.K10 ? origin.DayNumber - world.FirstDay.DayNumber : null,
                 };
             }
         }
     }
+
+    /// <summary>
+    /// Đặc tả 2.0 §13: số ngày khác nhau có giao dịch trong [T − <c>historyWindowDays</c>, T) trên ví được tính, qua đúng đường <c>ForecastService</c> đọc
+    /// (<c>GetTransactionsAsync</c>: bỏ vay, đã trừ hoàn tiền, rồi lọc ví). Đồng hồ của <paramref name="view"/> phải đang ở T.
+    /// </summary>
+    public static int ActiveDays(WorldView view, IReadOnlySet<Guid> counted, DateOnly origin, ForecastRules rules)
+        => RefundNetting.ForHabits(view.Raw(origin.AddDays(-rules.HistoryWindowDays), origin).Where(t => !t.IsLoan).ToList())
+            .Where(t => counted.Contains(t.AccountId) && t.Date < origin)
+            .Select(t => t.Date)
+            .Distinct()
+            .Count();
 
     /// <summary>
     /// Chi linh hoạt thực tế (đặc tả §7): Debit không phải khoản định kỳ của đáp án, không vay, không chuyển ví, không góp quỹ, đã trừ hoàn tiền

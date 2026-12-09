@@ -42,6 +42,11 @@ public static partial class ReportWriter
         [ScenarioCodes.K5] = "K5 Tết, chưa khai ngày lễ",
         [ScenarioCodes.K5h] = "K5h Tết, đã khai ngày lễ 150%",
         [ScenarioCodes.K6] = "K6 người dùng mới",
+        [ScenarioCodes.K10] = "K10 người mới theo tuổi dữ liệu",
+        [ScenarioCodes.K11] = "K11 khoản cố định không ghi người nhận",
+        [ScenarioCodes.K12] = "K12 K11 + liên kết trả",
+        [ScenarioCodes.K13] = "K13 khoản không người nhận đổi giá",
+        [ScenarioCodes.K14] = "K14 khoản không người nhận trùng chi linh hoạt",
     };
 
     private static readonly Dictionary<string, string> MethodNames = new()
@@ -68,6 +73,7 @@ public static partial class ReportWriter
         BandTable(md, metrics);
         FlexTable(md, metrics);
         IncomeTable(md, metrics);
+        CohortTable(md, metrics);
         Assumptions(md, info);
         return md.ToString();
     }
