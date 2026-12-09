@@ -6,6 +6,7 @@ using FinMate.API.Controllers;
 using FinMate.Domain.Entities;
 using FinMate.API.Controllers.Ops;
 using FinMate.Application.Common.Interfaces;
+using FinMate.Application.Agent;
 using FinMate.Application.Support;
 using FinMate.Domain.Enums;
 using FinMate.Infrastructure.Persistence;
@@ -14,6 +15,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
 using Xunit;
 
 namespace FinMate.Tests.Integration.Controllers;
@@ -575,5 +577,53 @@ public class SupportTicketsControllerTests : IClassFixture<AuthApiFactory>, IAsy
         var logs = await (await SendAsync(HttpMethod.Get, "/api/v1/admin/audit-logs?limit=100", _admin)).Content.ReadAsStringAsync();
 
         logs.Should().Contain("Ops.Ticket.Escalated").And.NotContain(SecretPhrase);
+    }
+
+    [Fact]
+    public async Task AssistSendsNothingToTheModelUntilTheCustomerConsentsToAi()
+    {
+        var ai = new Mock<IAgentAiClient>();
+        ai.Setup(a => a.TicketAssistAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<TicketAssistMessage>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAssistResult("Khách không đọc được hóa đơn", "Bạn gửi lại ảnh rõ hơn giúp mình nhé", true, null));
+        var client = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IAgentAiClient>();
+            services.AddSingleton(ai.Object);
+        })).CreateClient();
+        var customer = await CustomerAsync();
+        var staff = await OpsAsync(UserRole.Staff);
+        var (ticketId, _) = await CreateTicketAsync(customer);
+        await DataAsync(await SendAsync(HttpMethod.Post, $"{Ops}/{ticketId}/claim", staff.Token));
+
+        Task<HttpResponseMessage> AssistAsync()
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, $"{Ops}/{ticketId}/assist");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", staff.Token);
+            return client.SendAsync(request);
+        }
+
+        async Task SetAiConsentAsync(int? version)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<FinMateDbContext>();
+            await db.Users.Where(u => u.Id == customer.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.AiConsentVersion, version));
+        }
+
+        // Khách chưa đồng ý AI: không gửi gì, nhân sự được báo đúng lý do.
+        var refused = await DataAsync(await AssistAsync());
+        refused.GetProperty("available").GetBoolean().Should().BeFalse();
+        refused.GetProperty("unavailableReason").GetString().Should().Be(TicketAssistUnavailableReasons.NoAiConsent);
+
+        // Khách bật đồng ý: có gợi ý.
+        await SetAiConsentAsync(ConsentVersions.Ai);
+        var answered = await DataAsync(await AssistAsync());
+        answered.GetProperty("available").GetBoolean().Should().BeTrue();
+        answered.GetProperty("suggestedReply").GetString().Should().Be("Bạn gửi lại ảnh rõ hơn giúp mình nhé");
+
+        // Khách rút đồng ý: chặn ngay ở lần bấm sau.
+        await SetAiConsentAsync(null);
+        (await DataAsync(await AssistAsync())).GetProperty("unavailableReason").GetString().Should().Be(TicketAssistUnavailableReasons.NoAiConsent);
+
+        ai.Verify(a => a.TicketAssistAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<TicketAssistMessage>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -2361,7 +2361,7 @@ Quyết định của chủ sản phẩm ngày 2026-12-02; Q1–Q7 chốt 2026-1
   - `RolePermissionsControllerTests.RetiredCommunityBitsLeftInTheTable_AreNeverShown_AndDisappearOnTheNextSave`: Staff mang sẵn bit 14–15 trong bảng; `/ops/me` và danh sách quyền không trả hai bit đó; lần lưu có thay đổi đầu tiên ghi xuống DB giá trị không còn bit 14–15. Kiểm thử cho thấy gửi lại đúng tập quyền đang có thì `RolePermissionService.SaveAsync` không ghi gì (bit vẫn còn, vô hại), nên câu chữ ở mọi nơi là "lần lưu **có thay đổi** đầu tiên"; không đổi code sản phẩm.
   - Runbook: điều kiện dừng 2 thành mọi yêu cầu xuất dữ liệu `pending`/`running`; chạy lại SQL với `ON_ERROR_STOP` trên Postgres tạm. Câu chữ bit 14–15 thống nhất ở `ops-api`, comment `OpsCapability`, `OpsPermissionsTests`, ARCHITECTURE, `CLAUDE.md`.
   - Test: các lớp `Consent*`, `DataExport*`, `SystemConfig*`, `RolePermission*`, `OpsPermissions*`, `RemoveCommunityMigrationTests` và toàn bộ Unit: **3854/3854, 0 đỏ** (Unit 3777 + 77 ca tích hợp, trong đó 4 test mới). Không chạy lại full suite: không đổi migration hay code sản phẩm.
-- [ ] **Web dashboard** (Tuấn, sau khi merge): gỡ `CommunityPage`, route `/ops/community`, nhãn quyền, icon chuông, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`, script kiểm hợp đồng API.
+- [ ] **Web dashboard** (PR #1 của `FinMate_Dashboard`, đang mở; merge cùng lúc hoặc sau khi backend deploy migration): gỡ `CommunityPage`, route `/ops/community`, nhãn quyền, icon chuông, công tắc `features.community`, nhóm `community` trong `systemConfigSchema.json`, script kiểm hợp đồng API.
 
 ## Phase 113 — Backtest dự báo v6 so với v3 (2026-12-09, nhánh `feat/forecast-backtest-v6`, chưa push)
 
@@ -2407,3 +2407,15 @@ Mười một quyết định chốt trước khi viết code: K10–K14, mô h�
   - Mô hình v7 = v3 + luật nhận lần trả BR-SAFE-26, không dùng khảo sát. v7 giữ phần thắng ở K11–K13 mà không có phần thua ở người mới. Cần dev và test riêng, tiêu chí chốt trước, và một `ForecastMethods` mới.
   - Thêm kịch bản đổi giá có liên kết trả (K13 + liên kết), để đo được giá trị riêng của liên kết. Hiện K12 = K11 nên chưa đo được.
   - Freelancer ở K11–K13 kém hơn ở tầm 7 và 14 (+2% đến +4%). Cần xem lại trước khi chốt v7.
+
+## Phase 114 — Trợ lý ticket chỉ gửi nội dung khách cho AI khi khách đồng ý (2026-12-09, nhánh `fix/ticket-assist-ai-consent`, chưa push)
+
+Rà bảo mật backend ↔ dashboard ngày 2026-12-09: `POST /ops/tickets/{id}/assist` gửi tiêu đề, tin đầu và tối đa 10 tin công khai của ca sang ai-service → Gemini (và OpenRouter nếu đặt `AGENT_BACKUP_MODEL`) mà không xem khách có đồng ý AI không. Chủ sản phẩm chọn chặn theo đồng ý AI. Tách từ `main` tại `bc3fceea`.
+
+- [x] **Chặn.** `TicketAssistService` hỏi `IAiConsentReader.HasAiConsentAsync(RequesterUserId)` sau khi `IOpsTicketService.GetAsync` đã kiểm quyền và trước khi gọi AI. Chưa đồng ý (hoặc đồng ý phiên bản cũ) thì không gọi ai-service. Đọc DB mỗi lần bấm nên rút đồng ý có hiệu lực ngay. Kiểm quyền trước để người không có quyền nhận 403/404 chứ không dò được trạng thái đồng ý của khách.
+- [x] **Lý do.** `TicketAssistDto` thêm `unavailableReason` (`no_ai_consent` | `ai_unavailable`, hằng ở `TicketAssistUnavailableReasons`); chỉ thêm trường, client cũ không vỡ. Dashboard hiện câu riêng cho `no_ai_consent` (PR #1 của `FinMate_Dashboard`).
+- [x] **Test.** `TicketAssistServiceTests` thêm 4 ca: không đồng ý thì AI không bị gọi; đồng ý đọc lại mỗi lần (rút giữa hai lần bấm); không có quyền xem ca thì không đọc đồng ý; AI trả rỗng là `ai_unavailable`. `SupportTicketsControllerTests.AssistSendsNothingToTheModelUntilTheCustomerConsentsToAi` đi qua HTTP thật (DI, tên trường JSON) với `IAgentAiClient` giả: chưa đồng ý → bật → rút, AI chỉ bị gọi một lần. Đã xác nhận đỏ khi tạm bỏ chặn, khi hỏi đồng ý của nhân sự thay vì khách, và khi đọc đồng ý trước bước kiểm quyền.
+- [x] **Tài liệu.** `docs/ops-api.md`: dòng `POST /{id}/assist` và đoạn mô tả dữ liệu gửi đi, nơi nhận, điều kiện đồng ý, các lý do.
+- [x] **Test:** `TicketAssist*`, `AgentAiClientContractTests` và toàn bộ Unit 3909/3909; `SupportTicketsControllerTests` 25/25. Không chạy full suite: không đổi migration, `Program.cs` hay đường tiền.
+- [ ] **Điều khoản v5 (chờ pháp lý).** `docs/legal/legal-draft-v5.md` và `.sections.json` chưa nhắc nội dung hỗ trợ đi qua Gemini: Chính sách §4 liệt kê ba việc (a)–(c) và §6 nói công tắc AI chỉ phủ phân loại món chi và nhận diện người chuyển/nhận. Cần thêm việc (d), ví dụ "Khi bạn bật AI, nội dung bạn gửi cho bộ phận hỗ trợ (không kèm ảnh đính kèm, email hay tên tài khoản của bạn) có thể được AI tóm tắt và gợi ý câu trả lời cho nhân viên; nhân viên luôn tự đọc và tự gửi", và mở rộng câu §6.
+- [ ] **Chưa làm (quyết định chung với luồng chat):** che số tài khoản, số điện thoại khách tự gõ trong ca trước khi gửi; luồng chat cũng đang gửi câu chữ của khách mà không che.
