@@ -13,7 +13,8 @@ namespace FinMate.Tests.Integration.BusinessConfig;
 /// <summary>
 /// Phase 111: <c>FinanceMethodSeeder</c> chỉ thêm cách chưa có, nên DB đang chạy chỉ nhận <c>occasional_shortfall</c> trong <c>excludes</c> của năm
 /// cách tỷ lệ cứng qua migration. Migration chỉ chạm khoá <c>excludes</c> của đúng năm <c>code</c> đó, và với dòng thật sự được thêm signal thì
-/// tăng <c>version</c> (gợi ý lưu version của từng cách để truy ngược) và đặt <c>updated_at</c>. Down giảm lại <c>version</c>, không khôi phục <c>updated_at</c>.
+/// tăng <c>version</c> (gợi ý lưu version của từng cách để truy ngược) và đặt <c>updated_at</c>. Down gỡ signal và cũng TĂNG <c>version</c> của dòng nó
+/// đổi (version chỉ tăng, nên hai bộ điều kiện khác nhau không bao giờ dùng chung một version), không khôi phục <c>updated_at</c>.
 /// </summary>
 public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClassFixture<ReceiptScanDbFixture>
 {
@@ -111,7 +112,7 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
         foreach (var (code, row) in before)
         {
             JsonNode.DeepEquals(afterDown[code].Eligibility, row.Eligibility).Should().BeTrue($"{code}: Down chỉ gỡ {Signal}; có {afterDown[code].Eligibility.ToJsonString()}");
-            afterDown[code].Version.Should().Be(row.Version, $"{code}: Down trả version về như cũ");
+            afterDown[code].Version.Should().Be(row.Version + (FixedRatio.Contains(code) ? 2 : 0), $"{code}: Up rồi Down đều đổi dòng nên version tăng hai lần");
             // Down không khôi phục updated_at: dòng đã đổi giữ thời điểm Up; dòng không đổi giữ nguyên.
             afterDown[code].UpdatedAt.Should().Be(FixedRatio.Contains(code) ? afterUp[code].UpdatedAt : row.UpdatedAt);
         }
@@ -140,12 +141,11 @@ public class ExcludeFixedRatioMethodsOnOccasionalShortfallMigrationTests : IClas
             .Should().BeTrue($"thiếu khoá excludes thì tạo mảng; có {after[FinanceMethodCodes.SixJars].Eligibility.ToJsonString()}");
         after[FinanceMethodCodes.SixJars].Version.Should().Be(before[FinanceMethodCodes.SixJars].Version + 1);
 
-        // Down gỡ cả signal có từ trước Up (không phân biệt được), nhưng không được đưa version dưới 1 (chk_finance_methods_version).
-        before[FinanceMethodCodes.GoalFund].Version.Should().Be(1);
+        // Down gỡ cả signal có từ trước Up (không phân biệt được). Dòng đó Up không đổi, Down đổi, nên version tăng đúng một lần.
         await migrator.MigrateAsync(MigrationBefore);
         var down = await RowsAsync(db);
-        down[FinanceMethodCodes.GoalFund].Version.Should().Be(1, "version không xuống dưới 1");
+        down[FinanceMethodCodes.GoalFund].Version.Should().Be(before[FinanceMethodCodes.GoalFund].Version + 1, "Down đổi dòng có sẵn signal nên version tăng");
         down[FinanceMethodCodes.GoalFund].Eligibility["excludes"]!.AsArray().Select(x => x!.GetValue<string>()).Should().Equal(FinanceSignals.CashShortfall);
-        down[FinanceMethodCodes.SixJars].Version.Should().Be(before[FinanceMethodCodes.SixJars].Version);
+        down[FinanceMethodCodes.SixJars].Version.Should().Be(before[FinanceMethodCodes.SixJars].Version + 2, "Up thêm, Down gỡ: hai lần đổi");
     }
 }

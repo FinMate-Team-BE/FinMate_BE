@@ -2304,14 +2304,14 @@ TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có
 - **Chia Controllers làm 4 phần:** A–D, F–M, N–S, T–W, mỗi phần một container (`--memory=6g`, `--pids-limit=-1`, `MaxParallelThreads=2`). Lọc theo tiền tố tên lớp, ví dụ `FullyQualifiedName~FinMate.Tests.Integration.Controllers.T|…Controllers.U|…Controllers.W`. Unit và Integration ngoài Controllers chạy riêng như trước.
 - **Không chạy hai phiên test cùng lúc trên cùng một podman.** Các factory tranh nhau Postgres: lỗi `53300: sorry, too many clients already` hoặc `57P01: terminating connection due to administrator command`.
 
-## Phase 111 — Cách tỷ lệ cứng bị loại khi thỉnh thoảng thiếu tiền (2026-12-09, nhánh `fix/method-fixed-ratio-shortfall`, chưa push)
+## Phase 111 — Cách tỷ lệ cứng bị loại khi thỉnh thoảng thiếu tiền (2026-12-09, nhánh `fix/method-fixed-ratio-shortfall`, PR #66)
 
 **Quyết định sản phẩm (chốt 2026-12-09):** các cách tỷ lệ cứng bị loại khỏi shortlist khi có `occasional_shortfall`, như đã loại khi có `cash_shortfall`. File .md đặt nguyên tắc người thiếu hụt dòng tiền không bị gợi ý tỷ lệ cứng hay tiết kiệm trước. Loại ở shortlist thì cả đường AI (`FromAiPick` chỉ nhận mã trong shortlist) lẫn đường rule đều không chọn được. Không chỉnh trọng số, không đổi kỳ vọng của test.
 
 - [x] **Năm cách tỷ lệ cứng** (chia thu nhập theo % cố định, hoặc trích % ngay khi nhận): `category_budget` (50/30/20), `rule_70_20_10`, `rule_80_20`, `six_jars`, `goal_fund` (Trả cho mình trước). Cả năm đã loại `cash_shortfall` từ trước. Chủ sản phẩm xác nhận ba cách sau đứng ngoài danh sách: `emergency_buffer` (tiết kiệm nhỏ, và chính file .md chọn nó làm cách hỗ trợ cho hồ sơ mẫu), `zero_based_budget` (không chia theo %), `cash_flow_budget` (`conservative_income_pct` không phải tỷ lệ chia).
 - [x] **Đưa vào DB đang chạy bằng migration** `20261211000000_ExcludeFixedRatioMethodsOnOccasionalShortfall`, vì `FinanceMethodSeeder` chỉ thêm cách chưa có, không ghi đè dòng đã có. Seeder cũng được sửa để DB mới có sẵn quy tắc.
   - Up thêm `occasional_shortfall` vào cuối `eligibility.excludes` của đúng năm `code`, chỉ khi chưa có; thiếu khoá `excludes` thì tạo mảng. Chỉ chạm khoá `excludes`: trọng số, các excludes khác và mọi phần admin đã sửa giữ nguyên.
-  - ~~Không tăng `version`, không đổi `updated_at`.~~ Chủ sản phẩm chốt tăng version (commit riêng): dòng thật sự được thêm signal thì `version + 1` và `updated_at = now()`; dòng đã có signal không đổi gì. Down giảm `version` của dòng được gỡ, không xuống dưới 1 (`chk_finance_methods_version`), và không khôi phục `updated_at`. Bảng không có `xmin` hay token đồng thời; PATCH `/admin/finance-methods/{id}` không kiểm `version` nên form admin mở từ trước không báo xung đột (ghi trong runbook).
+  - ~~Không tăng `version`, không đổi `updated_at`.~~ Chủ sản phẩm chốt tăng version (commit riêng): dòng thật sự được thêm signal thì `version + 1` và `updated_at = now()`; dòng đã có signal không đổi gì. Down gỡ signal và cũng tăng `version` của dòng được gỡ (sau review phiên B; bản đầu giảm version và chặn ở 1), không khôi phục `updated_at`. Bảng không có `xmin` hay token đồng thời; PATCH `/admin/finance-methods/{id}` không kiểm `version` nên form admin mở từ trước không báo xung đột (ghi trong runbook).
   - Down gỡ `occasional_shortfall` khỏi năm cách đó, kể cả khi nó có từ trước Up (không phân biệt được).
   - `has-pending-model-changes`: sạch.
 - [x] **TDD.** Đỏ trước:
@@ -2327,4 +2327,12 @@ TDD: test viết trước, chạy trên mã chỉ có chữ ký mới (chưa có
 - [x] **Người dùng đã nhận gợi ý 80/20 trước đây giữ nguyên cách đã chọn.** Migration chỉ đổi điều kiện chọn, nên chỉ ảnh hưởng các lần gợi ý mới; `user_methods` và `method_recommendations` đã lưu không đổi.
 - [x] **Test.** Lớp liên quan 282/282; cùng toàn bộ unit 3917/3917. Full suite theo shard, tuần tự, không có phiên test nào khác trên podman (`--memory=6g`, `MaxParallelThreads=2`): Unit 3795/3795; Controllers A–D 499/501 (2 skip); F–M 564/564; N–S 529/532 (3 skip); T–W 96/96; Integration ngoài Controllers 344/344. Tổng 5827 qua, 5 skip, **0 đỏ**.
 - [x] **Sau commit tăng version** (chỉ đổi migration và test của nó, không chạy lại full suite). Test migration đỏ trước (version chưa tăng), rồi thêm ca Down trên dòng có sẵn signal ở version 1 (đỏ `23514 chk_finance_methods_version`, sửa bằng `GREATEST(version - 1, 1)`). Lớp liên quan 282/282; liên quan + Unit 3917/3917; Integration ngoài Controllers 344/344.
+- [x] **Review phiên B PR #66: merge được, không P0/P1.** Đã sửa trong một commit:
+  - **P2 version:** Down cũng *tăng* `version` của dòng được gỡ (bỏ `GREATEST(version - 1, 1)`). Version chỉ tăng, nên không bao giờ hai bộ điều kiện khác nhau dùng chung một version; dòng có sẵn signal trước Up cũng đúng (Up không đổi, Down đổi nên tăng). Test migration đỏ trước: sau Down, version của năm dòng phải bằng trước Up + 2, đang ra 1.
+  - **Nit tài liệu:**
+    - Chú thích `FinanceSignals.OccasionalShortfall` khớp seed: `emergency_buffer`, `zero_based_budget` chỉ loại `cash_shortfall`; `debt_repayment` không loại cả hai.
+    - Runbook: bỏ câu "admin cố ý bỏ signal thì PATCH lại", vì trước migration không cách nào có signal này. Thay bằng câu SQL kiểm tra sau triển khai (phải rỗng).
+    - `CLAUDE.md`: thôi nhắc `GetsCashFlowBudget` là test đỏ.
+  - **Nit chấp nhận, không sửa:** `excludes` không phải mảng; thứ tự phần tử trong mảng; `{}` → `[]`; gợi ý dùng lại trong 10 phút (có từ trước).
+  - **Test sau sửa:** migration 2/2; lớp liên quan 282/282; liên quan + Unit 3917/3917.
 
