@@ -284,7 +284,7 @@ v6 đọc **câu trả lời** khảo sát `avg_monthly_spend` qua `ISurveyRepos
 | D | 15–25tr | 20.000.000 |
 | E | từ 25tr | 30.000.000 |
 
-Production mặc định để bảng này **rỗng**; không nhập thì nhánh khảo sát của v6 không có tác dụng. Đây cũng là giá trị đề xuất ghi trong `docs/ops-runbook.md` nếu sau này bật v6.
+Production mặc định để bảng này **rỗng**; không nhập thì nhánh khảo sát của v6 không có tác dụng. Bảng trên chỉ là tham chiếu của backtest, **không** phải giá trị để nhập: Phase 113 cho thấy v6 không đạt (`docs/evaluation/phase113/notes.md`), và `docs/ops-runbook.md` ghi không nhập bảng này.
 
 **Tham số sai số (giả định, không phải số đo).** Dự án không có dữ liệu nào về độ lệch giữa mức chi tự khai và chi thật. Hai nghiên cứu dưới đây chỉ được dùng để chọn **chiều** của lệch hệ thống: hỏi nhớ lại thường cho mức chi thấp hơn ghi chép thật. **Chưa xác minh con số nào** trong hai nghiên cứu, và không lấy độ lớn từ chúng.
 

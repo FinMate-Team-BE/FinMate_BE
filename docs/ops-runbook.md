@@ -308,19 +308,16 @@ Phase 111 (2026-12-09): năm cách tỷ lệ cứng (`category_budget` 50/30/20,
 
 ## Phương pháp dự báo v6 và bảng mức chi theo khảo sát
 
-`forecast.method` mặc định là `mean_dow_income_sumband_v3`. `mean_dow_income_sumband_survey_v6` chưa qua backtest đủ (Phase 113 chỉ chạy tập phát triển); đổi phương pháp đi qua `/api/v1/ops/forecast-config` (Staff soạn, OpsManager duyệt).
+**KHÔNG bật v6 và KHÔNG nhập `agent.surveySpendEstimate`.** `forecast.method` giữ `mean_dow_income_sumband_v3` (mặc định).
 
-Nếu sau này bật v6, nhập `agent.surveySpendEstimate` (đồng, khóa `mãCâuHỏi:mãĐápÁn`) theo bảng đề xuất dưới đây. Đây cũng là bảng dùng trong backtest (`docs/evaluation/forecast-backtest-generator-spec.md` §10). **Không nhập thì nhánh khảo sát của v6 không có tác dụng:** người thiếu lịch sử và chưa đặt ngân sách vẫn được dự báo như v3.
+Lý do: Phase 113 đã backtest `mean_dow_income_sumband_survey_v6` trên tập phát triển và tập kiểm tra. Kết quả là không đạt: nhánh khảo sát làm dự báo số dư của người dùng mới (thiếu lịch sử, chưa đặt ngân sách) **kém hơn v3**, ở mọi phương án nhạy. Chi tiết và nguyên nhân ở `docs/evaluation/phase113/notes.md`. Tóm tắt nguyên nhân: khoảng trả lời rất thô, và mức khai bị trừ chi cố định, nên chi sinh hoạt ước ra thấp hơn chi thật nhiều.
 
-| Khóa | Khoảng trả lời | Giá trị |
-|---|---|---|
-| `avg_monthly_spend:A` | dưới 5 triệu | 3500000 |
-| `avg_monthly_spend:B` | 5 đến dưới 10 triệu | 7500000 |
-| `avg_monthly_spend:C` | 10 đến dưới 15 triệu | 12500000 |
-| `avg_monthly_spend:D` | 15 đến dưới 25 triệu | 20000000 |
-| `avg_monthly_spend:E` | từ 25 triệu | 30000000 |
+`agent.surveySpendEstimate` để rỗng còn vì nó **không chỉ** dùng cho v6. Khi có giá trị, nó còn làm lệch hai chỗ sau, kể cả khi dự báo vẫn chạy v3:
 
-Luật: khoảng đóng lấy điểm giữa; A = 70% cận trên; E = 120% cận dưới. Đổi bảng này cũng đổi dự báo của người mới dưới v6, nên coi như đổi tham số dự báo (có người thứ hai xem qua).
+- **Mục tiêu tiết kiệm:** với người thiếu lịch sử, `expectedSavingCents` của chi an toàn được tính từ khảo sát. Số này bị **thổi phồng** (thu nhập − nợ − mức khai), và nó là khả năng góp mà `/saving-goals/feasibility` và `/saving-goals/{id}/progress` dùng, nên mục tiêu được báo khả thi hơn thật.
+- **Trợ lý:** khả năng góp sơ khảo của `goal_plan` và `forecast_goal` (căn cứ `survey_spend`) bị **thổi phồng**, nên một mục tiêu không với tới có thể được nói là `tight` thay vì `infeasible`.
+
+Bảng A–E trong `docs/evaluation/forecast-backtest-generator-spec.md` §10 chỉ là tham chiếu của backtest, **không** phải giá trị để nhập. Muốn đổi bất kỳ điều nào ở trên thì cần một backtest mới (dev rồi test) cho đúng phương pháp đó.
 
 ## Nhịp vận hành
 
