@@ -30,7 +30,6 @@ public class ForecastAlertCheckUserReportTests(ITestOutputHelper output)
         Mock<IForecastAlertDispatcher> dispatcher = new();
         Mock<ISystemConfigProvider> config = new();
         Mock<IAnomalyService> anomalies = new();
-        Mock<IUserNotificationService> inbox = new();
         config.Setup(c => c.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new SystemConfigSnapshot(0, new SystemConfigDocument(), null));
         users.Setup(u => u.GetByIdAsync(UserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new User { Id = UserId, LowBalanceThresholdCents = d.InputNullableLong("lowBalanceThresholdCents") });
@@ -48,15 +47,13 @@ public class ForecastAlertCheckUserReportTests(ITestOutputHelper output)
             [new DetectedAnomaly(new TransactionAnomaly { Id = Guid.NewGuid(), UserId = UserId, TransactionId = TransactionId, Severity = Enum.Parse<AnomalySeverity>(severity), AmountCents = 700_000, TypicalCents = 100_000, RatioPercent = 700 }, "Quán mới", today)];
         anomalies.Setup(a => a.ScanAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync(found);
         ForecastAlertService service = new(forecast.Object, budgetForecast.Object, Mock.Of<IRecurringItemRepository>(), Mock.Of<IForecastDataRepository>(), users.Object,
-            dispatcher.Object, Mock.Of<IForecastAlertRepository>(), config.Object, Mock.Of<ICacheService>(), anomalies.Object, null, inbox.Object);
+            dispatcher.Object, Mock.Of<IForecastAlertRepository>(), config.Object, Mock.Of<ICacheService>(), anomalies.Object);
 
         await service.CheckUserAsync(UserId);
 
         Verify(dispatcher, ForecastAlertKind.LowBalance, d.Expected.GetProperty("lowBalanceRaised").GetBoolean());
         Verify(dispatcher, ForecastAlertKind.BudgetRisk, d.Expected.GetProperty("budgetRiskRaised").GetBoolean());
         Verify(dispatcher, ForecastAlertKind.Anomaly, d.Expected.GetProperty("anomalyRaised").GetBoolean());
-        inbox.Verify(i => i.CreateAsync(UserId, UserNotificationType.AnomalyDetected, It.IsAny<string>(), It.IsAny<string>(), "Transaction", TransactionId, It.IsAny<CancellationToken>()),
-            d.Expected.GetProperty("anomalyRaised").GetBoolean() ? Times.Once() : Times.Never());
         if (d.InputNullableLong("lowBalanceThresholdCents") is null)
         {
             forecast.Verify(f => f.GetCashflowAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<DateOnly?>(), It.IsAny<CancellationToken>()), Times.Never);

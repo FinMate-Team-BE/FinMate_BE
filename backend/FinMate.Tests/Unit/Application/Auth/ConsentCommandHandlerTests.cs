@@ -113,7 +113,6 @@ public class ConsentCommandHandlerTests
     [InlineData(ConsentKind.Ai)]
     [InlineData(ConsentKind.Training)]
     [InlineData(ConsentKind.SurveyAi)]
-    [InlineData(ConsentKind.Community)]
     public async Task AcceptingAStaleVersion_IsRefused_AndNothingIsSaved(ConsentKind kind)
     {
         // app cũ hiển thị câu chữ cũ: không được "đồng ý" thay cho câu chữ mới
@@ -223,55 +222,29 @@ public class ConsentCommandHandlerTests
         _users.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Theory]
-    [InlineData(ConsentKind.SurveyAi)]
-    [InlineData(ConsentKind.Community)]
-    public async Task Accept_OptionalKind_RecordsItsVersionAndTimestamp(ConsentKind kind)
+    [Fact]
+    public async Task Accept_SurveyAi_RecordsItsVersionAndTimestamp()
     {
-        int version = kind == ConsentKind.SurveyAi ? ConsentVersions.SurveyAi : ConsentVersions.Community;
-        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, kind, version));
+        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.SurveyAi, ConsentVersions.SurveyAi));
 
-        if (kind == ConsentKind.SurveyAi)
-        {
-            _user.SurveyAiConsentVersion.Should().Be(version);
-            _user.SurveyAiConsentAt.Should().NotBeNull();
-            _user.CommunityConsentVersion.Should().BeNull();
-        }
-        else
-        {
-            _user.CommunityConsentVersion.Should().Be(version);
-            _user.CommunityConsentAt.Should().NotBeNull();
-            _user.SurveyAiConsentVersion.Should().BeNull();
-        }
+        _user.SurveyAiConsentVersion.Should().Be(ConsentVersions.SurveyAi);
+        _user.SurveyAiConsentAt.Should().NotBeNull();
         _user.AiConsentGranted.Should().BeFalse();
         _user.TrainingConsentGranted.Should().BeFalse();
         _user.TermsVersion.Should().BeNull();
         _users.Verify(r => r.UpdateAsync(_user, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Theory]
-    [InlineData(ConsentKind.SurveyAi)]
-    [InlineData(ConsentKind.Community)]
-    public async Task Withdraw_OptionalKind_ClearsOnlyThatConsent(ConsentKind kind)
+    [Fact]
+    public async Task Withdraw_SurveyAi_ClearsItsConsent()
     {
         _user.SurveyAiConsentVersion = ConsentVersions.SurveyAi;
-        _user.CommunityConsentVersion = ConsentVersions.Community;
-        _user.SurveyAiConsentAt = _user.CommunityConsentAt = DateTimeOffset.UtcNow;
+        _user.SurveyAiConsentAt = DateTimeOffset.UtcNow;
 
-        await _handler.WithdrawAsync(_user.Id, kind);
+        await _handler.WithdrawAsync(_user.Id, ConsentKind.SurveyAi);
 
-        if (kind == ConsentKind.SurveyAi)
-        {
-            _user.SurveyAiConsentVersion.Should().BeNull();
-            _user.SurveyAiConsentAt.Should().BeNull();
-            _user.CommunityConsentVersion.Should().Be(ConsentVersions.Community);
-        }
-        else
-        {
-            _user.CommunityConsentVersion.Should().BeNull();
-            _user.CommunityConsentAt.Should().BeNull();
-            _user.SurveyAiConsentVersion.Should().Be(ConsentVersions.SurveyAi);
-        }
+        _user.SurveyAiConsentVersion.Should().BeNull();
+        _user.SurveyAiConsentAt.Should().BeNull();
         _users.Verify(r => r.UpdateAsync(_user, It.IsAny<CancellationToken>()), Times.Once);
         _training.VerifyNoOtherCalls();
     }

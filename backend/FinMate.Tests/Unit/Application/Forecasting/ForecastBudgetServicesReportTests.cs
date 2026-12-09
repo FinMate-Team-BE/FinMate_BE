@@ -189,7 +189,7 @@ public class ForecastBudgetServicesReportTests(ITestOutputHelper output)
     }
 
     private CategoryForecastService CategoryService()
-        => new(_data.Object, _anomalies.Object, _budgets.Object, _categories.Object, _transactions.Object, _createBudget.Object, _config.Object, _cache.Object);
+        => new(_data.Object, _anomalies.Object, _budgets.Object, _categories.Object, _transactions.Object, _createBudget.Object, Mock.Of<IUpdateBudgetLimitCommandHandler>(), _config.Object, _cache.Object);
 
     private void ArrangeShared()
     {

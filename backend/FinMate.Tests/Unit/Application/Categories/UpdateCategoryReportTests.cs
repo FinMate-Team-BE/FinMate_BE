@@ -1,3 +1,4 @@
+using FinMate.Application.Admin.SystemConfig;
 using FinMate.Application.Categories.Commands;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
@@ -34,14 +35,17 @@ public class UpdateCategoryReportTests(ITestOutputHelper output)
         bool? favorite = d.Input.GetProperty("isFavorite").ValueKind == System.Text.Json.JsonValueKind.Null ? null : d.InputBool("isFavorite");
         UpdateCategoryCommand command = new(userId, id, d.InputString("name"), d.InputNullableString("iconName"),
             d.InputNullableString("color"), d.InputNullableString("kind"), parentId, d.InputNullableLong("suggestedBudgetCents"), favorite);
-        UpdateCategoryCommandHandler handler = new(repository.Object, new UpdateCategoryCommandValidator());
+        UpdateCategoryCommandHandler handler = new(repository.Object, new UpdateCategoryCommandValidator(),
+            // Phase 109: đặt nhóm cha cần cờ features.categoryHierarchy bật.
+            Mock.Of<ISystemConfigProvider>(c => c.GetAsync(It.IsAny<CancellationToken>()) == Task.FromResult(new SystemConfigSnapshot(
+                0, new SystemConfigDocument { Features = new FeatureSettings { CategoryHierarchy = true } }, null))));
         Func<Task<CategoryDto>> act = () => handler.HandleAsync(command);
         DateTimeOffset before = DateTimeOffset.UtcNow;
         if (d.ExpectedString("outcome") == "Success")
         {
             CategoryDto dto = await act(); AssertUpdated(d, category, dto, before);
             repository.Verify(x => x.GetOwnedByUserAsync(id, userId, It.IsAny<CancellationToken>()), Times.Once);
-            if (parentId is { } parent) repository.Verify(x => x.GetByIdAsync(parent, It.IsAny<CancellationToken>()), Times.Once);
+            if (parentId is { } parent) repository.Verify(x => x.GetByIdAsync(parent, It.IsAny<CancellationToken>()), Times.Exactly(2)); // xác thực cha, rồi kiểm cùng loại
             repository.Verify(x => x.UpdateAsync(category, It.IsAny<CancellationToken>()), Times.Once);
         }
         else

@@ -30,10 +30,10 @@ public class CategoryRulesReportTests(ITestOutputHelper output)
             } : null;
             repository.Setup(x => x.GetByIdAsync(requested, cancellation.Token)).ReturnsAsync(parent);
         }
-        Func<Task<Guid?>> act = () => CategoryRules.ResolveParentAsync(repository.Object, parentId, cancellation.Token);
+        Func<Task<Category?>> act = () => CategoryRules.ResolveParentAsync(repository.Object, parentId, true, cancellation.Token);
         if (d.ExpectedString("outcome") == "Success")
         {
-            Guid? result = await act();
+            Guid? result = (await act())?.Id;
             result.Should().Be(d.Expected.GetProperty("parentId").ValueKind == System.Text.Json.JsonValueKind.Null ? null : Guid.Parse(d.ExpectedString("parentId")));
         }
         else

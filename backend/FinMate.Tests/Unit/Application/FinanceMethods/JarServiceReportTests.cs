@@ -1,3 +1,4 @@
+using FinMate.Application.SafeSpend;
 using System.Text.Json;
 using FinMate.Application.Budgets;
 using FinMate.Application.Common.Exceptions;
@@ -70,7 +71,7 @@ public class JarServiceReportTests(ITestOutputHelper output)
         thresholds.Setup(t => t.ResolveAsync(UserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AlertThresholdResolution(new AlertThresholds(70, 90), AlertThresholdSource.Personal));
 
-        JarService service = new(methods.Object, userMethods.Object, users.Object, reports.Object, categories.Object, thresholds.Object);
+        JarService service = new(methods.Object, userMethods.Object, users.Object, reports.Object, categories.Object, thresholds.Object, SharedIncome(d.InputBool("userExists"), income));
         string outcome = d.ExpectedString("outcome");
         if (outcome == "NotFoundException")
         {
@@ -99,6 +100,15 @@ public class JarServiceReportTests(ITestOutputHelper output)
         jar.RemainingCents.Should().Be(NullableLong(d.Expected.GetProperty("remaining")));
         jar.UsedPct.Should().Be((int?)NullableLong(d.Expected.GetProperty("usedPct")));
         jar.Level.Should().Be(d.Expected.GetProperty("level").GetString());
+    }
+
+    /// <summary>Thu nhập của hũ lấy chung với chi an toàn (<see cref="ISafeSpendService.GetIncomeAsync"/>); người dùng không tồn tại thì nó ném NotFound.</summary>
+    private static ISafeSpendService SharedIncome(bool userExists, long income)
+    {
+        Mock<ISafeSpendService> safeSpend = new();
+        safeSpend.Setup(s => s.GetIncomeAsync(UserId, It.IsAny<CancellationToken>()))
+            .Returns(userExists ? Task.FromResult(income) : Task.FromException<long>(new NotFoundException("User", UserId)));
+        return safeSpend.Object;
     }
 
     private static long? NullableLong(JsonElement value) => value.ValueKind == JsonValueKind.Null ? null : value.GetInt64();
