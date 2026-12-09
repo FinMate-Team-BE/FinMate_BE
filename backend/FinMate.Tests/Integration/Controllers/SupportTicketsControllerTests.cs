@@ -626,4 +626,84 @@ public class SupportTicketsControllerTests : IClassFixture<AuthApiFactory>, IAsy
 
         ai.Verify(a => a.TicketAssistAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<TicketAssistMessage>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    private (HttpClient Client, Mock<IAgentAiClient> Ai) AssistClient()
+    {
+        var ai = new Mock<IAgentAiClient>();
+        ai.Setup(a => a.TicketAssistAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IReadOnlyList<TicketAssistMessage>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAssistResult("tóm tắt", "nháp", true, null));
+        var client = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IAgentAiClient>();
+            services.AddSingleton(ai.Object);
+        })).CreateClient();
+        return (client, ai);
+    }
+
+    private async Task<Guid> ClaimedTicketAsync(Account customer, Account staff)
+    {
+        var (ticketId, _) = await CreateTicketAsync(customer);
+        await DataAsync(await SendAsync(HttpMethod.Post, $"{Ops}/{ticketId}/claim", staff.Token));
+        return ticketId;
+    }
+
+    private static Task<HttpResponseMessage> PostAssistAsync(HttpClient client, Guid ticketId, string token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{Ops}/{ticketId}/assist");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client.SendAsync(request);
+    }
+
+    private async Task InDbAsync(Func<FinMateDbContext, Task> action)
+    {
+        using var scope = _factory.Services.CreateScope();
+        await action(scope.ServiceProvider.GetRequiredService<FinMateDbContext>());
+    }
+
+    [Fact]
+    public async Task AssistTreatsACustomerAwaitingDeletionExactlyLikeOneWithoutConsent()
+    {
+        var (client, ai) = AssistClient();
+        var staff = await OpsAsync(UserRole.Staff);
+        var neverConsented = await CustomerAsync();
+        var leaving = await CustomerAsync();
+        var plainTicket = await ClaimedTicketAsync(neverConsented, staff);
+        var leavingTicket = await ClaimedTicketAsync(leaving, staff);
+
+        // Khách đã đồng ý AI rồi yêu cầu xoá tài khoản: bị xoá mềm ngay, chờ xoá cứng; ticket vẫn còn và nhân sự vẫn mở được.
+        await InDbAsync(db => db.Users.Where(u => u.Id == leaving.Id).ExecuteUpdateAsync(u => u
+            .SetProperty(x => x.AiConsentVersion, ConsentVersions.Ai)
+            .SetProperty(x => x.DeletedAt, DateTimeOffset.UtcNow)));
+
+        var plain = await PostAssistAsync(client, plainTicket, staff.Token);
+        var gone = await PostAssistAsync(client, leavingTicket, staff.Token);
+
+        // Không lộ gì thêm: cùng mã HTTP, cùng nội dung từng byte với khách chưa từng đồng ý.
+        gone.StatusCode.Should().Be(plain.StatusCode);
+        (await DataAsync(gone)).GetRawText().Should().Be((await DataAsync(plain)).GetRawText());
+        (await DataAsync(plain)).GetProperty("unavailableReason").GetString().Should().Be(TicketAssistUnavailableReasons.NoAiConsent);
+        ai.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AssistOnATicketWhoseCustomerWasHardDeleted_FindsNoTicketAndCallsNoAi()
+    {
+        var (client, ai) = AssistClient();
+        var staff = await OpsAsync(UserRole.Staff);
+        var customer = await CustomerAsync();
+        var ticketId = await ClaimedTicketAsync(customer, staff);
+        await InDbAsync(db => db.Users.Where(u => u.Id == customer.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.AiConsentVersion, ConsentVersions.Ai)));
+
+        // Xoá cứng: ticket đi theo khách (FK requester_user_id ON DELETE CASCADE), nên không còn ca nào để gửi.
+        await InDbAsync(db => db.Users.IgnoreQueryFilters().Where(u => u.Id == customer.Id).ExecuteDeleteAsync());
+        await InDbAsync(async db => (await db.SupportTickets.AnyAsync(t => t.Id == ticketId)).Should().BeFalse());
+
+        var response = await PostAssistAsync(client, ticketId, staff.Token);
+        var opened = await SendAsync(HttpMethod.Get, $"{Ops}/{ticketId}", staff.Token);
+
+        // Cùng câu trả lời với việc mở chính ca đó: trợ lý không nói gì hơn GET /{id}.
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ErrorCodeAsync(response)).Should().Be(await ErrorCodeAsync(opened));
+        ai.VerifyNoOtherCalls();
+    }
 }

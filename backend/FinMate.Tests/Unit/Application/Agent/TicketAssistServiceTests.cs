@@ -1,4 +1,5 @@
 using FinMate.Application.Agent;
+using FinMate.Application.Auth.Commands;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Support;
@@ -132,5 +133,21 @@ public class TicketAssistServiceTests
 
         await service.Invoking(s => s.AssistAsync(Actor, TicketId)).Should().ThrowAsync<ForbiddenException>();
         consent.Verify(c => c.HasAiConsentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task a_customer_removed_after_the_ticket_was_opened_is_treated_exactly_like_one_without_consent()
+    {
+        // Xoá cứng dọn luôn ticket (FK cascade) nên ca này chỉ xảy ra khi khách biến mất giữa lúc đọc ticket và lúc đọc đồng ý,
+        // hoặc khi khách đang chờ xoá (bị lọc khỏi GetByIdAsync). Dùng AiConsentReader thật để khoá cả phần "không tìm thấy là không đồng ý".
+        var tickets = new Mock<IOpsTicketService>();
+        tickets.Setup(t => t.GetAsync(Actor, TicketId, It.IsAny<CancellationToken>())).ReturnsAsync(Detail("x", Msg("Customer", "hi", 0)));
+        var users = new Mock<IUserRepository>();
+        users.Setup(u => u.GetByIdAsync(Requester, It.IsAny<CancellationToken>())).ReturnsAsync((FinMate.Domain.Entities.User?)null);
+        var ai = new Mock<IAgentAiClient>();
+        var service = new TicketAssistService(tickets.Object, ai.Object, new AiConsentReader(users.Object));
+
+        (await service.AssistAsync(Actor, TicketId)).Should().Be(new TicketAssistDto(false, null, null, false, TicketAssistUnavailableReasons.NoAiConsent));
+        ai.VerifyNoOtherCalls();
     }
 }
