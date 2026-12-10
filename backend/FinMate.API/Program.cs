@@ -1056,6 +1056,9 @@ public class Program
             });
         }
 
+        // Dashboard không còn là thứ khởi tạo Hangfire: phải dựng JobStorage rõ ràng trước mọi RecurringJob.* (xem HangfireStartup).
+        HangfireStartup.EnsureStorage(app.Services);
+
         // 03:00 giờ VN. Hangfire đọc cron theo UTC.
         RecurringJob.AddOrUpdate<DataDeletionJob>(
             "data-deletion",
