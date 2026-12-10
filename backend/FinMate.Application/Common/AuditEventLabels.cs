@@ -27,6 +27,7 @@ public static class AuditEventLabels
         ["Admin.User.Locked"] = "Khóa tài khoản người dùng",
         ["Admin.User.Unlocked"] = "Mở khóa tài khoản người dùng",
         ["Admin.User.RoleChanged"] = "Đổi vai trò người dùng",
+        ["Admin.User.Created"] = "Tạo tài khoản người dùng",
         ["Admin.RolePermissions.Updated"] = "Cập nhật phân quyền theo vai trò",
         ["Admin.DataDeletionRequest.Cancelled"] = "Hủy yêu cầu xóa dữ liệu",
         ["Admin.ProviderConfig.Created"] = "Thêm ngân hàng hoặc ví",

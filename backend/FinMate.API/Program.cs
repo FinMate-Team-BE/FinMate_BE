@@ -763,6 +763,7 @@ public class Program
         builder.Services.AddScoped<IGetAdminUserDetailQueryHandler, GetAdminUserDetailQueryHandler>();
         builder.Services.AddScoped<ISetUserLockCommandHandler, SetUserLockCommandHandler>();
         builder.Services.AddScoped<ISetUserRoleCommandHandler, SetUserRoleCommandHandler>();
+        builder.Services.AddScoped<ICreateAdminUserCommandHandler, CreateAdminUserCommandHandler>();
         builder.Services.AddScoped<IGetDataDeletionRequestListQueryHandler, GetDataDeletionRequestListQueryHandler>();
         builder.Services.AddScoped<ICancelDataDeletionRequestCommandHandler, CancelDataDeletionRequestCommandHandler>();
         builder.Services.AddScoped<IGetProviderConfigListQueryHandler, GetProviderConfigListQueryHandler>();

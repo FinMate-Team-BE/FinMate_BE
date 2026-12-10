@@ -26,6 +26,19 @@ public static class OtpMessages
         của bạn vẫn còn nguyên.
         """);
 
+    /// <summary>Không chứa mật khẩu hay mã: người được mời tự đặt mật khẩu bằng "Quên mật khẩu" (mã OTP gửi lúc họ bấm).</summary>
+    public static (string Subject, string Body) AccountCreatedByAdmin(string roleLabel) => (
+        "FinMate — Tài khoản của bạn đã được tạo",
+        $"""
+        Chào bạn,
+
+        Quản trị viên đã tạo cho bạn một tài khoản FinMate với vai trò: {roleLabel}.
+
+        Để đặt mật khẩu: mở trang đăng nhập, chọn "Quên mật khẩu", nhập đúng email này
+        và làm theo mã gửi về. Quản trị viên không biết và không cần biết mật khẩu của bạn.
+        Nếu bạn không mong đợi email này, hãy bỏ qua nó.
+        """);
+
     public static (string Subject, string Body) OpsLogin(string code) => (
         "FinMate — Mã đăng nhập trang vận hành",
         $"""

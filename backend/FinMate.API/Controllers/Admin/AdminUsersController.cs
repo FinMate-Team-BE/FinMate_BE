@@ -14,6 +14,7 @@ public class AdminUsersController : AdminControllerBase
     private readonly IGetAdminUserDetailQueryHandler _detailHandler;
     private readonly ISetUserLockCommandHandler _lockHandler;
     private readonly ISetUserRoleCommandHandler _roleHandler;
+    private readonly ICreateAdminUserCommandHandler _createHandler;
     private readonly IOpsAccessService _access;
 
     public AdminUsersController(
@@ -21,6 +22,7 @@ public class AdminUsersController : AdminControllerBase
         IGetAdminUserDetailQueryHandler detailHandler,
         ISetUserLockCommandHandler lockHandler,
         ISetUserRoleCommandHandler roleHandler,
+        ICreateAdminUserCommandHandler createHandler,
         IOpsAccessService access)
     {
         _access = access;
@@ -28,6 +30,7 @@ public class AdminUsersController : AdminControllerBase
         _detailHandler = detailHandler;
         _lockHandler = lockHandler;
         _roleHandler = roleHandler;
+        _createHandler = createHandler;
     }
 
     [HttpGet]
@@ -46,6 +49,18 @@ public class AdminUsersController : AdminControllerBase
 
         return Ok(ApiResponse<IReadOnlyList<AdminUserDto>>.Ok(
             result.Items, new ApiMeta(result.NextCursor)));
+    }
+
+    /// <summary>
+    /// Admin tạo tài khoản, ví dụ cho một Nhân viên hoặc Quản lý. Không nhận mật khẩu: người được mời tự đặt bằng "Quên mật khẩu" (email mời hướng dẫn).
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateAdminUserRequest request, CancellationToken ct)
+    {
+        var result = await _createHandler.HandleAsync(
+            new CreateAdminUserCommand(CurrentAdminId, request.Email, request.DisplayName, request.Role, request.Reason, CurrentIpAddress), ct);
+
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<CreateAdminUserResult>.Ok(result));
     }
 
     [HttpGet("{id:guid}")]
@@ -92,3 +107,4 @@ public class AdminUsersController : AdminControllerBase
 
 public record SetUserLockRequest(bool IsLocked, string? Reason);
 public record SetUserRoleRequest(UserRole Role, string? Reason);
+public record CreateAdminUserRequest(string Email, string DisplayName, UserRole Role, string? Reason);
