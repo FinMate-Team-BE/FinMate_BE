@@ -58,6 +58,16 @@ public class CreateBudgetCommandHandler : ICreateBudgetCommandHandler
                     : "Bạn đã có hạn mức cho danh mục này.");
         }
 
+        var existing = await _budgetRepository.GetListForUserAsync(command.UserId, ct);
+        if (command.CategoryId is null)
+        {
+            BudgetTotalRule.EnsureTotalCovers(existing, command.LimitCents);
+        }
+        else
+        {
+            BudgetTotalRule.EnsureCategoryFits(existing, excludeBudgetId: null, command.LimitCents);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var (periodStart, periodEnd) = VietnamTime.MonthRange(now);
 

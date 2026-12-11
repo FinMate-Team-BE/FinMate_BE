@@ -25,7 +25,7 @@ public class AgentController(IAgentOrchestrator orchestrator, AgentMemoryService
 
     public sealed record AskRequest(string Question);
 
-    public sealed record GoalPlanRequest(long TargetVnd, int Months);
+    public sealed record GoalPlanRequest(long? TargetVnd, int? Months);
 
     public sealed record PutMemoryRequest(string Value);
 
@@ -76,11 +76,13 @@ public class AgentController(IAgentOrchestrator orchestrator, AgentMemoryService
     [EnableRateLimiting(RateLimitingMiddleware.AgentPolicy)]
     public async Task<IActionResult> GoalPlan([FromBody] GoalPlanRequest request, CancellationToken ct)
     {
-        if (request.TargetVnd is < 1_000 or > AgentLimits.MaxPriceVnd || request.Months is < 1 or > AgentLimits.MaxSearchMonths)
+        // Thiếu trường (null) cũng là mục tiêu không hợp lệ, cùng mã lỗi với số ngoài khoảng.
+        if (request.TargetVnd is not (>= 1_000 and <= AgentLimits.MaxPriceVnd and var target)
+            || request.Months is not (>= 1 and <= AgentLimits.MaxSearchMonths and var months))
         {
             throw new BusinessRuleException("invalid_goal", "Số tiền hoặc số tháng của mục tiêu nằm ngoài khoảng cho phép.");
         }
 
-        return Ok(ApiResponse<AgentAnswerDto>.Ok(await orchestrator.AssessGoalAsync(CurrentUserId, request.TargetVnd, request.Months, ct)));
+        return Ok(ApiResponse<AgentAnswerDto>.Ok(await orchestrator.AssessGoalAsync(CurrentUserId, target, months, ct)));
     }
 }

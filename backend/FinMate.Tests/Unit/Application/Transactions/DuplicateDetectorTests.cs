@@ -132,6 +132,22 @@ public class DuplicateDetectorTests
     }
 
     [Fact]
+    public async Task ReadingADraft_TakesItsBankPackageFromItsOwnCandidateRow_SoDifferentBalancesAreNotSuggested()
+    {
+        // Danh sách không nạp NotificationLog: giao dịch đang xét không mang package, chỉ dòng ứng viên của chính nó (join) mới có.
+        var draft = NewTransaction();
+        draft.BalanceAfterCents = 12_000;
+        var earlier = Row(TransactionSource.Notification);
+        earlier = new DuplicateCandidateRow(earlier.Probe with { BalanceAfterCents = 10_000, PackageName = "com.VCB" }, null, null);
+        var self = new DuplicateCandidateRow(
+            earlier.Probe with { Id = draft.Id, TransactedAt = T0, CreatedAt = T0, BalanceAfterCents = 12_000 }, null, null);
+
+        var matches = await Build(earlier, self).FindForManyAsync(_user, [draft]);
+
+        matches.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task AiHint_IsPassedThroughAsATieBreak()
     {
         var aiLog = Guid.NewGuid();

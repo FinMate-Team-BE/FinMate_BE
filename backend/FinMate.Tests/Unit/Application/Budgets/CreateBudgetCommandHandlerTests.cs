@@ -23,6 +23,7 @@ public class CreateBudgetCommandHandlerTests
     public CreateBudgetCommandHandlerTests(ITestOutputHelper output)
     {
         _output = output;
+        _budgetRepository.Setup(r => r.GetListForUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(new List<Budget>());
         _handler = new CreateBudgetCommandHandler(
             _budgetRepository.Object,
             _categoryRepository.Object,
@@ -127,5 +128,20 @@ public class CreateBudgetCommandHandlerTests
         result.CategoryId.Should().BeNull();
         _categoryRepository.Verify(
             r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleAsync_CategoryLimitAboveTotal_ThrowsBusinessRule_AndDoesNotSave()
+    {
+        var userId = Guid.NewGuid();
+        var category = new Category { Id = Guid.NewGuid(), Slug = "education", Name = "Giáo dục" };
+        _categoryRepository.Setup(r => r.GetByIdAsync(category.Id, It.IsAny<CancellationToken>())).ReturnsAsync(category);
+        _budgetRepository.Setup(r => r.GetListForUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Budget> { new() { Id = Guid.NewGuid(), UserId = userId, LimitCents = 7_000_000 } });
+
+        var act = () => _handler.HandleAsync(new CreateBudgetCommand(userId, category.Id, 8_000_000));
+
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(BudgetErrorCodes.CategoryExceedsTotal);
+        _budgetRepository.Verify(r => r.AddAsync(It.IsAny<Budget>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

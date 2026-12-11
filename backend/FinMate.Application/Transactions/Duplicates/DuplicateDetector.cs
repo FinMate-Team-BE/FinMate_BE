@@ -199,8 +199,12 @@ public sealed class DuplicateDetector : IDuplicateDetector
             ct);
         var probes = Probes(rows);
 
+        // Danh sách giao dịch không nạp NotificationLog nên subject không biết package; chính nó có trong ứng viên (cùng số tiền, trong cửa sổ)
+        // với package lấy từ join. Thiếu package thì so số dư (BR-DUP-05) bị bỏ qua và hai thông báo khác số dư vẫn bị nghi trùng.
+        var packages = probes.Where(p => p.PackageName is not null).ToDictionary(p => p.Id, p => p.PackageName);
+
         var result = new Dictionary<Guid, DuplicateMatch>();
-        foreach (var subject in subjects)
+        foreach (var subject in subjects.Select(s => s.PackageName is null && packages.TryGetValue(s.Id, out var package) ? s with { PackageName = package } : s))
         {
             // Lúc đọc chỉ cần danh sách ứng viên; "cùng sự kiện" chỉ có nghĩa khi một thông báo vừa đến (đã bị bỏ trước khi thành dòng).
             var match = DuplicateMatcher.Match(subject, probes, DismissedWith(subject.Id, rows), settings, null, document.Transfers);
