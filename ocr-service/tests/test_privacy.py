@@ -87,3 +87,15 @@ def test_food_lines_with_thit_are_not_mistaken_for_a_person_but_real_names_still
     assert sanitize_lines(food) == food
     for person in ("HO THI HOANG NGA", "Nguyen Thi Hoa", "Tran Thihong Nhung"):  # "Thi" riêng hoặc dính tên đệm: vẫn bị bỏ
         assert sanitize_lines([person]) == [], person
+
+
+def test_card_numbers_written_in_groups_are_masked_but_amount_columns_are_not():
+    for card in ("4111 1111 1111 1111", "4111-1111-1111-1111", "3782 822463 10005"):
+        assert card not in " | ".join(sanitize_lines([f"The: {card}"]))
+    keep = ["1001 2000 3000 4000", "5,000 x 15 75,000"]  # không qua kiểm Luhn: cột số, không phải số thẻ
+    assert sanitize_lines(keep) == keep
+
+
+def test_customer_and_wifi_password_labels_are_dropped():
+    assert sanitize_lines(["KH: Tran Thi Binh", "KH Tran Thi Binh", "Mat khau wifi: abc12345", "Pass wifi: abc12345"]) == []
+    assert sanitize_lines(["Khoai mi nuong", "Kho ga la chanh"]) == ["Khoai mi nuong", "Kho ga la chanh"]

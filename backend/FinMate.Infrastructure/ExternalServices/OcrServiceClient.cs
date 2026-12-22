@@ -17,6 +17,7 @@ namespace FinMate.Infrastructure.ExternalServices;
 public class OcrServiceClient : IOcrServiceClient
 {
     private const string NotAReceiptCode = "not_a_receipt";
+    private const string InvalidImageCode = "invalid_image";
     private const string UserHashHeader = "X-User-Hash";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { NumberHandling = JsonNumberHandling.AllowReadingFromString };
@@ -60,7 +61,7 @@ public class OcrServiceClient : IOcrServiceClient
         [property: JsonPropertyName("parent")] int? Parent,
         [property: JsonPropertyName("is_discount")] bool IsDiscount);
 
-    private record ErrorBody([property: JsonPropertyName("code")] string? Code);
+    private record ErrorBody([property: JsonPropertyName("code")] string? Code, [property: JsonPropertyName("error")] string? Error = null);
 
     public async Task<OcrServiceResponse> AnalyzeAsync(OcrServiceRequest request, CancellationToken ct = default)
     {
@@ -78,6 +79,12 @@ public class OcrServiceClient : IOcrServiceClient
             if (response.StatusCode == HttpStatusCode.UnprocessableEntity && await IsNotAReceiptAsync(response, ct))
             {
                 return Unreadable();
+            }
+
+            if (response.StatusCode == HttpStatusCode.BadRequest
+                && await response.Content.ReadFromJsonAsync<ErrorBody>(JsonOptions, ct) is { Code: InvalidImageCode } invalid)
+            {
+                throw new BusinessRuleException(TransactionErrorCodes.ReceiptImageInvalid, invalid.Error ?? "Ảnh không hợp lệ.");
             }
 
             response.EnsureSuccessStatusCode();

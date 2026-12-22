@@ -113,6 +113,17 @@ public class OcrServiceClientTests
     }
 
     [Fact]
+    public async Task AnImageTheOcrServiceRejectsIsTheUsersErrorNotAnOutage()
+    {
+        var (client, _) = ClientReturning(_ => Task.FromResult(
+            Json(HttpStatusCode.BadRequest, """{"error":"Ảnh có độ phân giải quá lớn","code":"invalid_image"}""")));
+
+        var act = () => client.AnalyzeAsync(Request());
+
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(TransactionErrorCodes.ReceiptImageInvalid);
+    }
+
+    [Fact]
     public async Task NetworkErrorsAndTimeoutsAreReportedAsUnavailable()
     {
         var (down, _) = ClientReturning(_ => throw new HttpRequestException("down"));

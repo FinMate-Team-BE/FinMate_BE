@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 from pydantic import BaseModel
 
+from classification.data_files import threshold
 from parsing import dates
 from parsing import app_screens
 from reading import vietocr_onnx
@@ -36,6 +37,8 @@ from storage.ai_api import api_from_env, current_user
 from storage.storage_api import open_stores
 
 MAX_BYTES = 10 * 1024 * 1024
+_IMAGE_FORMATS = {"JPEG", "MPO", "PNG", "WEBP"}  # MPO: JPEG nhiều khung của camera điện thoại
+_MAX_PIXELS = threshold("main._MAX_PIXELS")  # admin đổi được qua tài liệu "thresholds"
 logging.basicConfig(level=logging.INFO)  # không có dòng này thì log INFO (vd. "Đã áp dụng tài liệu cấu hình") bị nuốt, admin không biết bản mới đã chạy chưa
 
 def warm_up() -> None:
@@ -108,6 +111,10 @@ def _recall_scan(scan_id: str | None) -> list[str] | None:
 
 def _error(status: int, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": message})
+
+
+def _invalid_image(message: str) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"error": message, "code": "invalid_image"})
 
 
 def _not_a_receipt(message: str) -> JSONResponse:
@@ -214,9 +221,15 @@ def analyze_bill(image: UploadFile = File(...), share_data: bool = Form(False)):
     if len(data) > MAX_BYTES:
         return _error(400, "Ảnh quá lớn (tối đa 10 MB)")
     try:
-        Image.open(io.BytesIO(data)).verify()
+        with Image.open(io.BytesIO(data)) as probe:
+            if probe.format not in _IMAGE_FORMATS:  # xét định dạng thật, Content-Type do người gửi khai
+                raise ValueError(probe.format)
+            # File nhỏ vẫn có thể giải nén thành hàng trăm MB và giữ worker OCR hàng chục giây: xét số điểm ảnh trước khi đọc.
+            if probe.width * probe.height > _MAX_PIXELS:
+                return _invalid_image("Ảnh có độ phân giải quá lớn")
+            probe.verify()
     except Exception:
-        return _error(400, "File tải lên không phải ảnh hợp lệ")
+        return _invalid_image("File tải lên không phải ảnh hợp lệ")
     try:
         quality = image_quality(data)
         boxes, shorthand = prepare(read_boxes(data))  # đọc đúng một lần; lines suy từ hộp nên logic cũ giữ nguyên. prepare: sắp theo hàng, nhân số viết tắt theo nghìn

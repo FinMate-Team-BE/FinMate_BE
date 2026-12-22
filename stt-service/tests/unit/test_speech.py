@@ -1,6 +1,7 @@
 """Decode real in-memory WAVs; isolate recognition model calls at the unit boundary."""
 from io import BytesIO
 from types import SimpleNamespace
+import time
 import wave
 
 import numpy as np
@@ -82,3 +83,37 @@ def test_recognize_propagates_model_error(monkeypatch):
     recognizer.decode_streams = fail
     with pytest.raises(RuntimeError, match="unit_model_failure"):
         obj.recognize(b"speech")
+
+
+def encoded(container, codec, rate=16_000):
+    import av
+
+    buffer = BytesIO()
+    with av.open(buffer, "w", format=container) as output:
+        stream = output.add_stream(codec, rate=rate)
+        stream.layout = "mono"
+        frame = av.AudioFrame.from_ndarray(np.full((1, rate), 8192, dtype="<i2"), format="s16", layout="mono")
+        frame.sample_rate = rate
+        for packet in [*stream.encode(frame), *stream.encode(None)]:
+            output.mux(packet)
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("container,codec,rate", [
+    ("mp3", "libmp3lame", 16_000), ("mp4", "aac", 16_000), ("adts", "aac", 16_000), ("flac", "flac", 16_000),
+    ("ogg", "libopus", 48_000), ("webm", "libopus", 48_000),
+])
+def test_decode_accepts_every_supported_container(container, codec, rate):
+    assert len(speech.decode_audio(encoded(container, codec, rate))) > 8_000
+
+
+@pytest.mark.parametrize("data", [
+    b"v=0\no=- 0 0 IN IP4 127.0.0.1\ns=x\nc=IN IP4 127.0.0.1\nt=0 0\nm=audio 5004 RTP/AVP 0\n",
+    b"#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nhttp://127.0.0.1:9/a\n#EXT-X-ENDLIST\n",
+    b"ffconcat version 1.0\nfile http://127.0.0.1:9/a\n",
+])
+def test_decode_rejects_stream_descriptions_immediately(data):
+    started = time.monotonic()
+    with pytest.raises(ValueError, match="invalid_audio"):
+        speech.decode_audio(data)
+    assert time.monotonic() - started < 2  # SDP từng giữ bộ nhận dạng duy nhất ~19 giây

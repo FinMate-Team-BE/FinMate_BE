@@ -44,6 +44,7 @@ services:
     ports: !reset []
     environment:
       DATABASE_URL: "postgresql+asyncpg://finmate:${POSTGRES_PASSWORD}@postgres-ai:5432/finmate_ai"
+      API_DOCS_ENABLED: "false"
 
   ocr-service:
     <<: *prod

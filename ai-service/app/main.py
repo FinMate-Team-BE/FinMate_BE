@@ -36,6 +36,7 @@ from app.api.v1.ocr import router as ocr_router
 from app.api.v1.pipeline import router as pipeline_router
 from app.api.v1.rules_admin import router as rules_admin_router
 from app.api.v1.stats import router as stats_router
+from app.core.body_limit import BodyLimit
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.db.seed_patterns import seed
@@ -124,7 +125,14 @@ async def lifespan(app: FastAPI):
         retention_task.cancel()
 
 
-app = FastAPI(title="FinMate AI Service", lifespan=lifespan)
+app = FastAPI(
+    title="FinMate AI Service",
+    lifespan=lifespan,
+    docs_url="/docs" if settings.api_docs_enabled else None,
+    redoc_url="/redoc" if settings.api_docs_enabled else None,
+    openapi_url="/openapi.json" if settings.api_docs_enabled else None,
+)
+app.add_middleware(BodyLimit, max_bytes=settings.max_request_bytes)
 
 
 @app.get("/swagger/index.html", include_in_schema=False)

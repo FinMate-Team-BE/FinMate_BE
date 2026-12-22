@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str
     internal_api_key: str
+    # Khóa RIÊNG cho ocr-service gọi vào: chỉ mở các đường nó dùng (app/core/security.py). Để trống thì không có khóa phụ.
+    ocr_client_api_key: str | None = None
+    # Trần thân request (ảnh hóa đơn 5MB là lớn nhất đang nhận); production tắt trang /docs và /openapi.json.
+    max_request_bytes: int = 10 * 1024 * 1024
+    api_docs_enabled: bool = True
     model_registry_path: str = "/models"
     log_level: str = "INFO"
 

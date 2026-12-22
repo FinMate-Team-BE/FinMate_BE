@@ -24,6 +24,16 @@ _LONG_RUN = re.compile(r"(?<!\d)\d[\d.\-]{8,}\d(?!\d)")  # số dài có dấu c
 _LONG_DIGITS = re.compile(r"\d{9,}")
 
 
+_CARD = re.compile(r"(?<!\d)(?:(?:\d{4}[ \-]){3}\d{1,7}|\d{4}[ \-]\d{6}[ \-]\d{5})(?!\d)")  # số thẻ in thành nhóm (viết liền đã do _LONG_DIGITS lo)
+
+
+def _mask_card(match: re.Match) -> str:
+    """Chỉ che khi qua kiểm Luhn, để không nuốt các cột số tiền nằm cạnh nhau."""
+    digits = [int(c) for c in match.group(0) if c.isdigit()][::-1]
+    total = sum(digits[0::2]) + sum(sum(divmod(2 * d, 10)) for d in digits[1::2])
+    return "[so-the]" if total % 10 == 0 else match.group(0)
+
+
 _CITY = re.compile(r"\b(?:ho chi minh|tp\.? ?hcm|tphcm|ha noi|da nang|can tho|hai phong|viet nam)\b")
 _CITY_ONLY = re.compile(r"^(?:tp\.? ?hcm|tphcm|ho chi minh|ha noi|da nang|can tho|hai phong|viet nam)[\s.,]*$")
 _CITY_AT_END = re.compile(r"(?:tp\.? ?hcm|tphcm)[\s.,]*$")  # dính liền sau số nhà, mất dấu phẩy: "8TP.HCM"
@@ -105,6 +115,7 @@ def _personal_name_lines(lines: list[str]) -> set[int]:
 
 def _mask(line: str) -> str:
     line = _EMAIL.sub("[email]", line)
+    line = _CARD.sub(_mask_card, line)
     line = _PHONE.sub("[sdt]", line)
     line = _LONG_RUN.sub(lambda m: "[so-dai]" if sum(c.isdigit() for c in m.group(0)) >= 10 else m.group(0), line)
     return _LONG_DIGITS.sub("[so-dai]", line)

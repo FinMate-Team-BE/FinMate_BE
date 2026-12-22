@@ -1,5 +1,11 @@
 {
  "_doc": "Ngưỡng số của lớp đọc hóa đơn. 'samples' là số mẫu đã dùng để chỉnh giá trị (null = chưa ghi nguồn đo). Giá trị chỉnh theo vài mẫu thì CHƯA đáng tin cho ảnh lạ: đổi giá trị phải kiểm trên ảnh chưa dùng để chỉnh, không chỉnh cho qua ca đang đỏ.",
+ "main._MAX_PIXELS": {
+  "value": 40000000,
+  "doc": "số điểm ảnh tối đa của một ảnh hóa đơn; ảnh 9000x9000 từng giữ OCR 24 giây",
+  "samples": null,
+  "source": "chưa ghi nguồn đo"
+ },
  "parsing.extract._MIN_AMOUNT": {
   "value": 1000,
   "doc": "bỏ qua số nhỏ như \"Tổng số lượng 3\"",

@@ -5,6 +5,9 @@ from pathlib import Path
 
 MAX_SECONDS = 60
 SAMPLE_RATE = 16000
+# Bộ tách định dạng FFmpeg ứng với upload_limits.AUDIO_TYPES. Content-Type do người gửi khai, còn FFmpeg tự đoán theo nội dung: không chặn ở đây thì
+# một file mô tả luồng (SDP, m3u8) khai là wav khiến nó đứng chờ mạng trong khi giữ bộ nhận dạng duy nhất.
+AUDIO_FORMATS = "wav,mp3,mov,aac,ogg,matroska,flac"
 SILENCE_RMS = 0.0001  # dưới mức này coi là im lặng và bỏ qua nhận dạng; chỉ là cổng im lặng, không phải điểm tin cậy hay VAD đã hiệu chỉnh
 
 
@@ -20,7 +23,7 @@ def decode_audio(data: bytes):
     chunks = []
     length = 0
     try:
-        with av.open(BytesIO(data)) as container:
+        with av.open(BytesIO(data), options={"format_whitelist": AUDIO_FORMATS}) as container:
             resampler = av.AudioResampler(format="fltp", layout="mono", rate=SAMPLE_RATE)
             for frame in container.decode(audio=0):
                 for output in resampler.resample(frame):
