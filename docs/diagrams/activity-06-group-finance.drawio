@@ -1,0 +1,139 @@
+<mxfile host="Electron" version="26.1.1">
+  <diagram id="activity6-group-finance" name="Activity 6 - Group Finance">
+    <mxGraphModel dx="1418" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="1900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="ACTIVITY DIAGRAM 6: GROUP FINANCE" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=20;" parent="1" vertex="1">
+          <mxGeometry width="1300" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lane0" value="Customer (Owner)" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="0" y="55" width="350" height="1850" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="Customer (Member)" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="350" y="55" width="450" height="1850" as="geometry" />
+        </mxCell>
+        <mxCell id="lane2" value="System" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="800" y="55" width="500" height="1850" as="geometry" />
+        </mxCell>
+
+        <!-- Start / End -->
+        <mxCell id="start" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="30" y="115" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="endRing" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="428" y="1800" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endDot" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="435" y="1807" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Chained decisions choosing 1 of 5 actions -->
+        <mxCell id="d1" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="20" y="180" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="420" y="360" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="420" y="540" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d4" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="420" y="720" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Owner actions -->
+        <mxCell id="creategroup" value="Create or manage group" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="90" y="270" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="approvereject" value="Approve or reject request" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="90" y="1440" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Member actions -->
+        <mxCell id="sharetxn" value="Share personal transaction into group" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="520" y="450" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="recordfund" value="Record fund entry" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="520" y="630" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="createbill" value="Create bill and split among members" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="520" y="810" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="recorddebt" value="Record debt settlement payment" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="520" y="900" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- System actions -->
+        <mxCell id="setupmembership" value="Set up membership" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="360" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="updatebudget" value="Update group budget and report" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="540" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="updateledgerdebt" value="Update debt ledger" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="990" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="checkapproval" value="Check approval requirement" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="1170" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="createpending" value="Create pending approval request" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="1350" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="postentry" value="Post entry and update ledger" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="970" y="1710" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Merge / decision nodes in System lane -->
+        <mxCell id="mergeA" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="870" y="1080" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="requiresapproval" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="870" y="1260" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="approveddecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="870" y="1530" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mergeB" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="870" y="1620" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="start" target="d1" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-group" value="[Manage group]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="creategroup" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="d2" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-creategroup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="creategroup" target="setupmembership" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-setupmembership" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="setupmembership" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d2-share" value="[Share transaction]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="sharetxn" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d2-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="d3" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-sharetxn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="sharetxn" target="updatebudget" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-updatebudget" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="updatebudget" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d3-fund" value="[Contribute to fund]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="recordfund" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d3-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="d4" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-recordfund" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="recordfund" target="mergeA" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d4-bill" value="[Split a bill]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d4" target="createbill" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d4-debt" value="[Settle debt]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d4" target="recorddebt" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-createbill" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="createbill" target="mergeA" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-recorddebt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="recorddebt" target="updateledgerdebt" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-updateledgerdebt" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="updateledgerdebt" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-mergeA" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="mergeA" target="checkapproval" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-checkapproval" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="checkapproval" target="requiresapproval" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-req-yes" value="[Requires approval]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="requiresapproval" target="createpending" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-req-no" value="[No approval needed]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="requiresapproval" target="mergeB" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-createpending" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="createpending" target="approvereject" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-approvereject" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="approvereject" target="approveddecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-app-yes" value="[Approved]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="approveddecision" target="mergeB" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-app-no" value="[Rejected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="approveddecision" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-mergeB" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="mergeB" target="postentry" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-postentry" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="postentry" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
