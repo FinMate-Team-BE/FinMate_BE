@@ -15,6 +15,7 @@ public interface ISavingGoalRepository
     /// DbContext nên 2 bảng đi trong 1 DB transaction ngầm.
     /// </summary>
     Task AddContributionAsync(GoalContribution contribution, CancellationToken ct = default);
+    Task<GoalContribution?> GetContributionAsync(Guid id, CancellationToken ct = default);
 
     Task<List<GoalContribution>> GetContributionsAsync(Guid goalId, Guid userId, int limit, CancellationToken ct = default);
 

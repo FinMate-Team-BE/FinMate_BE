@@ -64,4 +64,5 @@ public interface IGroupFinanceRepository
     Task<GroupContributionPage> ListContributionsAsync(Guid goalId, string? cursor, int limit, CancellationToken ct = default);
     void AddGoal(SavingGoal goal);
     void AddContribution(GoalContribution contribution);
+    Task<GoalContribution?> GetContributionAsync(Guid id, CancellationToken ct = default);
 }

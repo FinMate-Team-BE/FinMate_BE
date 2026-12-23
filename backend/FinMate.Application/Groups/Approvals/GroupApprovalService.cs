@@ -101,8 +101,14 @@ public class GroupApprovalService : IGroupApprovalService
             return null;
         }
 
+        if (command.ClientRequestId is { } requestId
+            && await _approvals.GetByClientRequestAsync(command.GroupId, command.UserId, requestId, ct) is { } existing)
+        {
+            return await ToDtoAsync(existing, ct);
+        }
+
         var title = command.Title.Trim();
-        return await SubmitAsync(access.Group, command.UserId, GroupApprovalKind.Bill, command.AmountCents, title, JsonSerializer.Serialize(command, Json), null, ct);
+        return await SubmitAsync(access.Group, command.UserId, GroupApprovalKind.Bill, command.AmountCents, title, JsonSerializer.Serialize(command, Json), command.ClientRequestId, ct);
     }
 
     public async Task<GroupApprovalDto?> TrySubmitFundEntryAsync(CreateGroupFundEntryCommand command, CancellationToken ct = default)

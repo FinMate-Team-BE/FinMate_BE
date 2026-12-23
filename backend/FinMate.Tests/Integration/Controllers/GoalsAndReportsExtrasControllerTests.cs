@@ -83,6 +83,22 @@ public class GoalsAndReportsExtrasControllerTests : IClassFixture<AuthApiFactory
     }
 
     [Fact]
+    public async Task Resending_a_contribution_with_the_same_request_id_adds_money_once()
+    {
+        var token = await LoginAsync();
+        var goal = (await SendAsync(token, HttpMethod.Post, "/api/v1/saving-goals",
+            new CreateSavingGoalRequest("Gửi lại", 1_000_000, null, null, null, null), HttpStatusCode.Created)).GetProperty("data");
+        var url = $"/api/v1/saving-goals/{goal.GetProperty("id").GetGuid()}/contribute";
+        var requestId = Guid.NewGuid();
+
+        // Góp đủ mục tiêu: lần gửi lại vẫn phải trả 200 dù mục tiêu đã hoàn thành.
+        await SendAsync(token, HttpMethod.Post, url, new ContributeToGoalRequest(1_000_000, null, null, requestId), HttpStatusCode.OK);
+        var again = (await SendAsync(token, HttpMethod.Post, url, new ContributeToGoalRequest(1_000_000, null, null, requestId), HttpStatusCode.OK)).GetProperty("data");
+
+        again.GetProperty("savedCents").GetInt64().Should().Be(1_000_000);
+    }
+
+    [Fact]
     public async Task Draft_goal_cannot_receive_money_until_activated()
     {
         var token = await LoginAsync();

@@ -1,3 +1,4 @@
+using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
@@ -37,6 +38,18 @@ public class ContributeToGoalCommandHandler : IContributeToGoalCommandHandler
         var goal = await _savingGoalRepository.GetByIdAsync(command.GoalId, command.UserId, ct)
             ?? throw new NotFoundException("SavingGoal", command.GoalId);
 
+        // Gửi lại cùng mã (mạng mất phản hồi): id lượt góp suy ra từ mã, đã có thì trả mục tiêu hiện tại, không cộng thêm.
+        var contributionId = command.ClientRequestId is { } requestId
+            ? DeterministicGuid.V5(command.UserId, $"goal:{goal.Id}:{requestId}")
+            : Guid.NewGuid();
+        if (command.ClientRequestId is not null
+            && await _savingGoalRepository.GetContributionAsync(contributionId, ct) is { } existing)
+        {
+            return existing.AmountCents == command.AmountCents
+                ? SavingGoalMapper.ToDto(goal)
+                : throw new BusinessRuleException(SavingGoalErrorCodes.RequestReused, "Mã yêu cầu này đã dùng cho một lần góp khác.");
+        }
+
         if (goal.Status != SavingGoalStatus.Active)
         {
             throw new BusinessRuleException(
@@ -60,7 +73,7 @@ public class ContributeToGoalCommandHandler : IContributeToGoalCommandHandler
         // nên chi tiêu tháng không bị tính trùng vào budget.
         var contribution = new GoalContribution
         {
-            Id = Guid.NewGuid(),
+            Id = contributionId,
             SavingGoalId = goal.Id,
             UserId = command.UserId,
             AmountCents = command.AmountCents,

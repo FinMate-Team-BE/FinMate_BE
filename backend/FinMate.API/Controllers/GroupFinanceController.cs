@@ -145,7 +145,7 @@ public class GroupFinanceController : ControllerBase
 
     [HttpPost("goals/{goalId:guid}/contribute")]
     public async Task<IActionResult> Contribute(Guid groupId, Guid goalId, [FromBody] ContributeGroupGoalRequest request, CancellationToken ct)
-        => Ok(ApiResponse<SavingGoalDto>.Ok(await _goals.ContributeAsync(new ContributeGroupGoalCommand(CurrentUserId, groupId, goalId, request.AmountCents, request.Note), ct)));
+        => Ok(ApiResponse<SavingGoalDto>.Ok(await _goals.ContributeAsync(new ContributeGroupGoalCommand(CurrentUserId, groupId, goalId, request.AmountCents, request.Note, request.ClientRequestId), ct)));
 
     [HttpGet("goals/{goalId:guid}/contributions")]
     public async Task<IActionResult> Contributions(Guid groupId, Guid goalId, [FromQuery] string? cursor, [FromQuery] int limit, CancellationToken ct = default)
@@ -162,4 +162,4 @@ public record CreateGroupBudgetRequest(Guid? CategoryId, Guid? GroupCategoryId, 
 public record UpdateGroupBudgetRequest(long LimitCents);
 public record CreateGroupGoalRequest(string? Name, long TargetCents, DateTimeOffset? Deadline);
 public record UpdateGroupGoalRequest(string? Name, long? TargetCents, DateTimeOffset? Deadline);
-public record ContributeGroupGoalRequest(long AmountCents, string? Note);
+public record ContributeGroupGoalRequest(long AmountCents, string? Note, Guid? ClientRequestId = null);
