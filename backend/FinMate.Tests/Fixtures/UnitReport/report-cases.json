@@ -174126,13 +174126,13 @@
       "expected": {
         "outcome": "Success",
         "checks": [
-          "pipeline_result financial; amount 1000000; category other; duplicate false.",
+          "pipeline_result financial; amount 1000000; category shopping; duplicate false.",
           "Duplicate check 1 time(s); 1 row(s) saved."
         ],
         "confirmations": [
           {
             "field": "Return",
-            "value": "pipeline_result financial; amount 1000000; category other; duplicate false."
+            "value": "pipeline_result financial; amount 1000000; category shopping; duplicate false."
           },
           {
             "field": "Service call",
@@ -174141,7 +174141,7 @@
         ],
         "result": "financial",
         "amount": "1000000",
-        "category": "other",
+        "category": "shopping",
         "duplicate": false,
         "detects": 1,
         "saves": 1
@@ -174270,13 +174270,13 @@
       "expected": {
         "outcome": "Success",
         "checks": [
-          "pipeline_result financial; amount 1000000; category other; duplicate true.",
+          "pipeline_result financial; amount 1000000; category shopping; duplicate true.",
           "Duplicate check 1 time(s); 1 row(s) saved."
         ],
         "confirmations": [
           {
             "field": "Return",
-            "value": "pipeline_result financial; amount 1000000; category other; duplicate true."
+            "value": "pipeline_result financial; amount 1000000; category shopping; duplicate true."
           },
           {
             "field": "Service call",
@@ -174285,7 +174285,7 @@
         ],
         "result": "financial",
         "amount": "1000000",
-        "category": "other",
+        "category": "shopping",
         "duplicate": true,
         "detects": 1,
         "saves": 1

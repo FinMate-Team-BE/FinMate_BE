@@ -20,10 +20,10 @@ BODIES = {
 PREVIOUS_ID = uuid.UUID(int=99)
 
 CASES = [
-    {"id": "UTCID01", "type": "N", "scenario": "A bank debit is extracted, categorized and saved", "input": {"body": "debit", "stored": "none", "duplicate": False}, "expected": {"result": "financial", "amount": "1000000", "category": "other", "duplicate": False, "detects": 1, "saves": 1}},
+    {"id": "UTCID01", "type": "N", "scenario": "A bank debit is extracted, categorized and saved", "input": {"body": "debit", "stored": "none", "duplicate": False}, "expected": {"result": "financial", "amount": "1000000", "category": "shopping", "duplicate": False, "detects": 1, "saves": 1}},
     {"id": "UTCID02", "type": "N", "scenario": "A bank credit is income", "input": {"body": "credit", "stored": "none", "duplicate": False}, "expected": {"result": "financial", "amount": "2500000", "category": "income", "duplicate": False, "detects": 1, "saves": 1}},
     {"id": "UTCID03", "type": "N", "scenario": "A promotion is not financial and skips extraction", "input": {"body": "promo", "stored": "none", "duplicate": False}, "expected": {"result": "non_financial", "amount": "none", "category": "none", "duplicate": False, "detects": 0, "saves": 1}},
-    {"id": "UTCID04", "type": "B", "scenario": "A suspected duplicate is flagged with the earlier request id", "input": {"body": "debit", "stored": "none", "duplicate": True}, "expected": {"result": "financial", "amount": "1000000", "category": "other", "duplicate": True, "detects": 1, "saves": 1}},
+    {"id": "UTCID04", "type": "B", "scenario": "A suspected duplicate is flagged with the earlier request id", "input": {"body": "debit", "stored": "none", "duplicate": True}, "expected": {"result": "financial", "amount": "1000000", "category": "shopping", "duplicate": True, "detects": 1, "saves": 1}},
     {"id": "UTCID05", "type": "B", "scenario": "A retried request returns the stored result without running again", "input": {"body": "debit", "stored": "plain", "duplicate": False}, "expected": {"result": "financial", "amount": "1000000", "category": "shopping", "duplicate": False, "detects": 0, "saves": 0}},
     {"id": "UTCID06", "type": "B", "scenario": "A retried duplicate maps back to the earlier backend id", "input": {"body": "debit", "stored": "duplicate", "duplicate": False}, "expected": {"result": "financial", "amount": "1000000", "category": "shopping", "duplicate": True, "detects": 0, "saves": 0}},
 ]

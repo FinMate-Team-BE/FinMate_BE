@@ -1,0 +1,57 @@
+name: CI/CD
+
+# PR vào main/production: chạy test. Push vào production (merge PR): test rồi deploy lên VM.
+on:
+  pull_request:
+    branches: [main, production]
+  push:
+    branches: [production]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      # Chỉ unit test. Test tích hợp (Testcontainers) lâu, chạy trước khi mở PR.
+      - run: dotnet test backend/FinMate.sln -c Release --filter "FullyQualifiedName~FinMate.Tests.Unit"
+
+  ai-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - run: pip install -r requirements.txt
+        working-directory: ai-service
+      # "python -m" để thư mục ai-service nằm trong sys.path. Không có Postgres nên test tích hợp tự bỏ qua.
+      - run: python -m pytest -q
+        working-directory: ai-service
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/production'
+    needs: [backend, ai-service]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy qua SSH
+        env:
+          SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "$TARGET" 'bash -s' < deploy/deploy.sh
