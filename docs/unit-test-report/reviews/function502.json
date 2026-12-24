@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function502",
+      "caseIds": [
+        "Function502.UTCID01",
+        "Function502.UTCID02",
+        "Function502.UTCID03",
+        "Function502.UTCID04",
+        "Function502.UTCID05",
+        "Function502.UTCID06",
+        "Function502.UTCID07",
+        "Function502.UTCID08",
+        "Function502.UTCID09",
+        "Function502.UTCID10",
+        "Function502.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Chỉ, cây and spelled numbers are N; half, decimal and one phân are B; fractions of a phân, two quantities, no quantity and wrong accents are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_gold_phan.py",
+          "text": "def test_find_gold_phan_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_gold_phan.py",
+          "text": "assert find_gold_phan(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

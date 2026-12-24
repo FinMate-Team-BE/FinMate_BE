@@ -195,6 +195,7 @@ public class ReceiptLearningTests
 
         await handler.HandleAsync(Update(transaction, newCategory));
 
+        _scans.Verify(r => r.IsLinkedToSplitScanAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _ai.Verify(a => a.LearnMerchantAsync(It.IsAny<LearnMerchantRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -240,17 +241,6 @@ public class ReceiptLearningTests
         _ai.Verify(a => a.LearnMerchantAsync(It.IsAny<LearnMerchantRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task CorrectingACategoryOfAnUnsplitScanTransactionStillTeaches()
-    {
-        var newCategory = System("entertainment");
-        var (handler, transaction, _) = UpdateSetup(TransactionSource.Receipt, System("food"), newCategory);
-        _scans.Setup(r => r.IsLinkedToSplitScanAsync(transaction.Id, _userId, It.IsAny<CancellationToken>())).ReturnsAsync(false);
-
-        await handler.HandleAsync(Update(transaction, newCategory));
-
-        _ai.Verify(a => a.LearnMerchantAsync(It.IsAny<LearnMerchantRequest>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
 
     [Fact]
     public async Task WhenTheSplitLookupFailsTheEditSucceedsAndTeachesNothing()
@@ -266,16 +256,6 @@ public class ReceiptLearningTests
         _ai.Verify(a => a.LearnMerchantAsync(It.IsAny<LearnMerchantRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task TheSplitLookupIsSkippedWhenNothingWouldBeLearnedAnyway()
-    {
-        var newCategory = System("entertainment");
-        var (handler, transaction, _) = UpdateSetup(TransactionSource.Manual, System("food"), newCategory);
-
-        await handler.HandleAsync(Update(transaction, newCategory));
-
-        _scans.Verify(r => r.IsLinkedToSplitScanAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     /// <summary>Mọi ví được hỏi đều là của người gọi: handler sửa luôn đọc ví mới (review 2026-12-01, TP1).</summary>
     private static Mock<IFinancialAccountRepository> OwnedAccounts()

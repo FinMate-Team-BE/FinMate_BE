@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function521",
+      "caseIds": [
+        "Function521.UTCID01",
+        "Function521.UTCID02",
+        "Function521.UTCID03",
+        "Function521.UTCID04",
+        "Function521.UTCID05",
+        "Function521.UTCID06",
+        "Function521.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Single screen, remembered shop and order list are N; forced review and empty order list are B; missing total or merchant are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_app_screens_apply.py",
+          "text": "def test_apply_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_app_screens_apply.py",
+          "text": "apply(result, SCREENS[i[\"screen\"]], lookup, lambda name: f\"<{name}>\")"
+        }
+      ]
+    }
+  ]
+}

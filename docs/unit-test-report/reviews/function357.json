@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function357",
+      "caseIds": [
+        "Function357.UTCID01",
+        "Function357.UTCID02",
+        "Function357.UTCID03",
+        "Function357.UTCID04",
+        "Function357.UTCID05",
+        "Function357.UTCID06",
+        "Function357.UTCID07",
+        "Function357.UTCID08",
+        "Function357.UTCID09",
+        "Function357.UTCID10",
+        "Function357.UTCID11",
+        "Function357.UTCID12",
+        "Function357.UTCID13",
+        "Function357.UTCID14",
+        "Function357.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for rename, selling rules, price changes, free-plan protection, limits, missing plan and permission.",
+      "classification": "Rename, start selling and price change are N; price limits and empty name are B; stop selling, price removal and refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/OpsSubscriptionPlanReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function357\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/OpsSubscriptionPlanReportTests.cs",
+          "text": "var act = () => svc.UpdatePlanAsync(UserId, EntityId, input, null);"
+        }
+      ]
+    }
+  ]
+}

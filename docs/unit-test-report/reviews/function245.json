@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function245",
+      "caseIds": [
+        "Function245.UTCID01",
+        "Function245.UTCID02",
+        "Function245.UTCID03",
+        "Function245.UTCID04",
+        "Function245.UTCID05",
+        "Function245.UTCID06",
+        "Function245.UTCID07",
+        "Function245.UTCID08",
+        "Function245.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "InstallmentRules.Apply was only reached through service tests. Add a direct fixture for no fields, period count versus end date, clearing, prepaid 0, explicit and re-derived anchor days and weekly items.",
+      "classification": "Setting, clearing and anchoring are N; prepaid 0 is B; an anchor day on a weekly item is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function245\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "InstallmentRules.Apply(item, Installment(d, today), d.InputBool(\"clearEnd\"), d.InputBool(\"nextDueChanged\"))"
+        }
+      ]
+    }
+  ]
+}

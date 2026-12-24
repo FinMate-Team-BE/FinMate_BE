@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function332",
+      "caseIds": [
+        "Function332.UTCID01",
+        "Function332.UTCID02",
+        "Function332.UTCID03",
+        "Function332.UTCID04",
+        "Function332.UTCID05",
+        "Function332.UTCID06",
+        "Function332.UTCID07",
+        "Function332.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed for ReclassifyAsync. Add fixture rows for moving, clearing, moving with refunds, income, a standalone refund, missing targets and permission.",
+      "classification": "Moving and clearing are N; income, refunds, missing targets and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupTransactionReclassifyReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function332\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupTransactionReclassifyReportTests.cs",
+          "text": "c.Create<GroupTransactionService>().ReclassifyAsync("
+        }
+      ]
+    }
+  ]
+}

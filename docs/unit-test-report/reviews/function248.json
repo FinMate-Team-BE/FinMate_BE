@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function248",
+      "caseIds": [
+        "Function248.UTCID01",
+        "Function248.UTCID02",
+        "Function248.UTCID03",
+        "Function248.UTCID04",
+        "Function248.UTCID05",
+        "Function248.UTCID06",
+        "Function248.UTCID07",
+        "Function248.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the declaration test and the two refusal rows. Add fixture rows for all groups, no group and the 0, 100-billion and above-limit amounts. The fixture stops the read-back with an exception so only the saved declaration is asserted.",
+      "classification": "Replacing and confirming groups are N; no group, 0 and 100 billion are B; unknown groups and amounts out of range are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendServiceTests.cs",
+          "text": "public async Task TheUsersDeclarationReplacesWhatWasConfirmedBefore()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function248\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "saved.SavingAmountCents.Should().Be(amount);"
+        }
+      ]
+    }
+  ]
+}

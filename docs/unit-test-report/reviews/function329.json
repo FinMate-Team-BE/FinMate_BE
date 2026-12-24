@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function329",
+      "caseIds": [
+        "Function329.UTCID01",
+        "Function329.UTCID02",
+        "Function329.UTCID03",
+        "Function329.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a delete, an active fund, a lost ownership race and a non-owner.",
+      "classification": "Deleting is N; one active fund is B; the race and non-owner are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function329\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "var act = () => Service(c).DeleteAsync(EntityId, UserId);"
+        }
+      ]
+    }
+  ]
+}

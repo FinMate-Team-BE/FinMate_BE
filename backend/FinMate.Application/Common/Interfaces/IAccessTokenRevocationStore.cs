@@ -28,6 +28,9 @@ public static class AccessTokenClaims
     public const string IssuedAtMilliseconds = "iat_ms";
 
     public const string IssuedAt = "iat";
+
+    /// <summary>Có claim này = đang dùng mật khẩu tạm, chỉ được đổi mật khẩu (PasswordChangeRequiredMiddleware).</summary>
+    public const string PasswordChangeRequired = "pwd_change";
 }
 
 /// <summary>Thời điểm cấp đọc từ token: mili giây nếu có claim <c>iat_ms</c>, nếu không thì chỉ còn giây của <c>iat</c> (token cấp trước khi có claim mới).</summary>

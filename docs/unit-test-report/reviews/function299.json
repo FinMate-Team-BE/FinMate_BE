@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function299",
+      "caseIds": [
+        "Function299.UTCID01",
+        "Function299.UTCID02",
+        "Function299.UTCID03",
+        "Function299.UTCID04",
+        "Function299.UTCID05",
+        "Function299.UTCID06",
+        "Function299.UTCID07",
+        "Function299.UTCID08",
+        "Function299.UTCID09",
+        "Function299.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct TrySubmitFundEntryAsync test existed. Add fixture rows for expense and withdrawal titles, contributions, the owner, the threshold edge, converted transactions and repeated client requests.",
+      "classification": "Submissions and default titles are N; the threshold edge is B; contributions, owners, source amounts and repeats are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupApprovalServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function299\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupApprovalServiceReportTests.cs",
+          "text": "c.Create<GroupApprovalService>().TrySubmitFundEntryAsync(command)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "functions": [
+    {
+      "functionId": "Function196",
+      "caseIds": [
+        "Function196.UTCID01",
+        "Function196.UTCID02",
+        "Function196.UTCID03",
+        "Function196.UTCID04",
+        "Function196.UTCID05",
+        "Function196.UTCID06",
+        "Function196.UTCID07",
+        "Function196.UTCID08",
+        "Function196.UTCID09",
+        "Function196.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the three original LearnFromCorrection tests (linked group, return to suggested slug, unlinked). Add fixture rows for the shared LearnAsync guards reached from a correction: null, income and loan categories, an unsplit scan, the 60-item cap and a swallowed AI failure. Each row asserts no exception and the exact learn request or its absence.",
+      "classification": "Learning and skip paths are N; 60 and 61 items test the per-call limit (B); an AI failure is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ItemMemoryServiceTests.cs",
+          "text": "r.Items[0].Kind == ItemMemoryKinds.Corrected && r.Items[0].CategoryId == household.Id"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ItemMemoryServiceTests.cs",
+          "text": "VerifyNothingSent();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ItemMemoryCorrectionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function196\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ItemMemoryCorrectionReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ItemMemoryCorrectionReportTests.cs",
+          "text": "i.Kind == ItemMemoryKinds.Corrected"
+        }
+      ]
+    }
+  ]
+}

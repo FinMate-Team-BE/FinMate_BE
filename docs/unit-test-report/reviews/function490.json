@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function490",
+      "caseIds": [
+        "Function490.UTCID01",
+        "Function490.UTCID02",
+        "Function490.UTCID03",
+        "Function490.UTCID04",
+        "Function490.UTCID05",
+        "Function490.UTCID06",
+        "Function490.UTCID07",
+        "Function490.UTCID08",
+        "Function490.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for each transfer kind, the opposite direction, cashback, refund, purchase and empty text.",
+      "classification": "Each kind is N; paying-side top-up and cashback are B; refund, purchase and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_transfer_kind.py",
+          "text": "def test_transfer_kind_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_transfer_kind.py",
+          "text": "result = transfer_kind_for(i[\"text\"], TransactionType(i[\"tx\"]))"
+        }
+      ]
+    }
+  ]
+}

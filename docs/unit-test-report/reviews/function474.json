@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function474",
+      "caseIds": [
+        "Function474.UTCID01",
+        "Function474.UTCID02",
+        "Function474.UTCID03",
+        "Function474.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for found, partly found, not found and empty keys.",
+      "classification": "Lookups with hits are N; no hit is B; an empty key list is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_item_memory.py",
+          "text": "def test_lookup_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_item_memory.py",
+          "text": "hits = await lookup(session, USER, keys)"
+        }
+      ]
+    }
+  ]
+}

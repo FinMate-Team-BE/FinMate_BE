@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function421",
+      "caseIds": [
+        "Function421.UTCID01",
+        "Function421.UTCID02",
+        "Function421.UTCID03",
+        "Function421.UTCID04",
+        "Function421.UTCID05",
+        "Function421.UTCID06",
+        "Function421.UTCID07",
+        "Function421.UTCID08",
+        "Function421.UTCID09",
+        "Function421.UTCID10",
+        "Function421.UTCID11",
+        "Function421.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered staff status changes. Add rows for each allowed target, closing, no-op, escalated rules and handler checks.",
+      "classification": "Allowed changes are N; the same status is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function421\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "c.Create<OpsTicketService>().SetStatusAsync(UserId, TicketId, target, null)"
+        }
+      ]
+    }
+  ]
+}

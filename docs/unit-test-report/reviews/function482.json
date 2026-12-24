@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function482",
+      "caseIds": [
+        "Function482.UTCID01",
+        "Function482.UTCID02",
+        "Function482.UTCID03",
+        "Function482.UTCID04",
+        "Function482.UTCID05",
+        "Function482.UTCID06",
+        "Function482.UTCID07",
+        "Function482.UTCID08",
+        "Function482.UTCID09",
+        "Function482.UTCID10",
+        "Function482.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for accounts, cards, emails, amounts with a currency, the 8 and 19 digit limits and separated amounts.",
+      "classification": "Masked identifiers are N; digit-length limits and currency amounts are B; separated amounts and empty bodies are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_core_anonymizer.py",
+          "text": "def test_anonymize_body_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_core_anonymizer.py",
+          "text": "assert anonymize_body(case[\"input\"][\"body\"]) == case[\"expected\"][\"masked\"]"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function201",
+      "caseIds": [
+        "Function201.UTCID01",
+        "Function201.UTCID02",
+        "Function201.UTCID03",
+        "Function201.UTCID04",
+        "Function201.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test called ShareReceiptAsync. Add fixture rows for debit/credit/transfer labels, optional category, wallet and note lines, the default title, the Vietnam-time date boundary and a missing transaction. Each success row asserts the exact title and text.",
+      "classification": "Normal receipts are N; zero amount with no name at the Vietnam midnight boundary is B; a missing transaction is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function201\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "dto.Title.Should().Be(d.ExpectedString(\"title\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "dto.Text.Should().Be(string.Join(\"\\n\""
+        }
+      ]
+    }
+  ]
+}

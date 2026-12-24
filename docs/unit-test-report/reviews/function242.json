@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function242",
+      "caseIds": [
+        "Function242.UTCID01",
+        "Function242.UTCID02",
+        "Function242.UTCID03",
+        "Function242.UTCID04",
+        "Function242.UTCID05",
+        "Function242.UTCID06",
+        "Function242.UTCID07",
+        "Function242.UTCID08",
+        "Function242.UTCID09",
+        "Function242.UTCID10",
+        "Function242.UTCID11",
+        "Function242.UTCID12",
+        "Function242.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called RecurringItemService.UpdateAsync. Add a fixture for renaming, moving the due date, changing cadence, amount limits, a missing item, reopening rules, the status guard, clearEnd conflicts, end-date order and completion or reopening by period count.",
+      "classification": "Ordinary edits and reopening an early settlement are N; amount 1 and lowering the total to the paid count are B; invalid amounts, missing items, forbidden reopen or status and conflicting installment fields are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function242\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "Service().UpdateAsync(command)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "item.AnchorDay.Should().Be(Anchor(d, item));"
+        }
+      ]
+    }
+  ]
+}

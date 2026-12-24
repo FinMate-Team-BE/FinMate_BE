@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function308",
+      "caseIds": [
+        "Function308.UTCID01",
+        "Function308.UTCID02",
+        "Function308.UTCID03",
+        "Function308.UTCID04",
+        "Function308.UTCID05",
+        "Function308.UTCID06",
+        "Function308.UTCID07",
+        "Function308.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for renaming, note changes and clearing, name limits, permission and a missing fund.",
+      "classification": "Edits are N; name length limits are B; blank names, missing permission and missing funds are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function308\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "c.Create<GroupFundService>().UpdateAsync("
+        }
+      ]
+    }
+  ]
+}

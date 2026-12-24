@@ -1,4 +1,4 @@
-"""Gọi Gemini để phân loại tên món trên hóa đơn khi luật/ML không chắc; mọi model Gemini đều lỗi thì thử nhà cung cấp dự phòng (OpenRouter).
+"""Gọi Gemini để phân loại tên món trên hóa đơn khi luật/ML không chắc.
 
 Chỉ gửi tên món (mảng JSON) + chỉ dẫn; đường chọn trong danh mục riêng của người dùng (``classify_among``, danh sách đánh số) gửi thêm TÊN danh mục do chính người dùng đặt; không giá, không cửa hàng, không user. Tuyệt đối không log tên món hay chỉ dẫn.
 """
@@ -9,7 +9,7 @@ import time
 import unicodedata
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
-from app.bill.provider_health import backup_health, gemini_health
+from app.bill.provider_health import gemini_health
 
 import httpx
 import structlog
@@ -25,36 +25,11 @@ MAX_NAME_LEN = 60
 MAX_LABEL_LEN = 60
 CIRCUIT_SECONDS = 30.0
 # Trần cho cả lần gọi (gồm lần thử lại): timeout của httpx chỉ tính theo từng pha (kết nối, đọc...).
-OVERALL_TIMEOUT = 30.0  # trần cho chuỗi model Gemini; nhà cung cấp dự phòng có trần riêng cùng cỡ. Đo 2026-10-13: model chính ~4 giây
+OVERALL_TIMEOUT = 30.0  # trần cho chuỗi model Gemini. Đo 2026-10-13: model chính ~4 giây
 RETRY_DELAY = 1.5
 CACHE_MAX = 2000
 CACHE_TTL = 24 * 3600
 _URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-_BACKUP_URL = "https://openrouter.ai/api/v1/chat/completions"
-def _backup_schema(enum: list[str]) -> dict:  # OpenRouter bắt gốc là object nên bọc mảng trong "items"
-    return {
-        "type": "json_schema",
-        "json_schema": {
-            "name": "item_categories",
-            "strict": True,
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "items": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {"index": {"type": "integer"}, "category": {"type": "string", "enum": enum}},
-                            "required": ["index", "category"],
-                            "additionalProperties": False,
-                        },
-                    }
-                },
-                "required": ["items"],
-                "additionalProperties": False,
-            },
-        },
-    }
 
 # Phần 0 của bản luật đã duyệt: cố định trong code, không sửa qua DB.
 _SKELETON = (
@@ -119,16 +94,12 @@ class LlmClient:
         clock: Callable[[], float] = time.monotonic,
         overall_timeout: float = OVERALL_TIMEOUT,
         fallback_models: tuple[str, ...] = (),
-        backup_key: str | Callable[[], str | None] | None = None,
-        backup_model: str = "",
         health_channel: str = "default",
     ) -> None:
         self._health_channel = health_channel
         self._overall_timeout = overall_timeout
         self._key_source = api_key
         self._model = model
-        self._backup_key_source = backup_key
-        self._backup_model = backup_model
         self._models = (model, *fallback_models)  # model chính quá tải (503, hết giờ) thì thử model kế
         self._timeout = timeout
         self._transport = transport
@@ -141,20 +112,12 @@ class LlmClient:
         return _resolve(self._key_source)
 
     @property
-    def _backup_key(self) -> str | None:
-        return _resolve(self._backup_key_source) if self._backup_model else None  # thiếu tên model thì coi như chưa cấu hình
-
-    @property
     def primary_configured(self) -> bool:
         return bool(self._key)
 
     @property
-    def backup_configured(self) -> bool:
-        return bool(self._backup_key)
-
-    @property
     def available(self) -> bool:
-        return bool(self._key or self._backup_key) and self._clock() >= self._open_until
+        return bool(self._key) and self._clock() >= self._open_until
 
     def _cache_get(self, key: str) -> str | None:
         hit = self._cache.get(key)
@@ -222,33 +185,20 @@ class LlmClient:
         return [None if answer == "unknown" else int(answer) - 1 for answer in result]
 
     async def _call_chain(self, names: list[str], instruction: str, choices: Sequence[str] | None = None) -> list[str]:
-        """Chuỗi model Gemini trước, rồi nhà cung cấp dự phòng. Mỗi chặng có trần thời gian riêng; chỉ khi cả hai đều lỗi mới ném lỗi."""
-        last: GeminiFailed | None = None
-        if self._key:
-            try:
-                async with asyncio.timeout(self._overall_timeout):
-                    result = await self._call_models(names, instruction, choices)
-                gemini_health.success(self._health_channel)
-                return result
-            except TimeoutError:  # quá trần cả chặng: như mọi lỗi khác
-                last = GeminiFailed("overall_timeout")
-                gemini_health.failure("overall_timeout", self._health_channel)
-            except GeminiFailed as error:
-                last = error
-                gemini_health.failure(error.args[0] if error.args else "unknown", self._health_channel)
-        if self._backup_key:
-            try:
-                async with asyncio.timeout(self._overall_timeout):
-                    result = await self._call_backup(names, instruction, choices)
-                backup_health.success()
-                return result
-            except TimeoutError:
-                last = GeminiFailed("backup_overall_timeout")
-                backup_health.failure("backup_overall_timeout")
-            except GeminiFailed as error:
-                last = error
-                backup_health.failure(error.args[0] if error.args else "unknown")
-        raise last or GeminiFailed("no_provider")
+        """Chuỗi model Gemini trong một trần thời gian chung."""
+        if not self._key:
+            raise GeminiFailed("no_provider")
+        try:
+            async with asyncio.timeout(self._overall_timeout):
+                result = await self._call_models(names, instruction, choices)
+        except TimeoutError as error:  # quá trần cả chặng: như mọi lỗi khác
+            gemini_health.failure("overall_timeout", self._health_channel)
+            raise GeminiFailed("overall_timeout") from error
+        except GeminiFailed as error:
+            gemini_health.failure(error.args[0] if error.args else "unknown", self._health_channel)
+            raise
+        gemini_health.success(self._health_channel)
+        return result
 
     async def _call_models(self, names: list[str], instruction: str, choices: Sequence[str] | None = None) -> list[str]:
         """Thử lần lượt từng model; chỉ khi TẤT CẢ đều lỗi mới ném lỗi (và khi đó cầu dao mới mở). Model còn lại để dành cho lần thử sau cùng
@@ -303,7 +253,7 @@ class LlmClient:
 
     async def generate_text(self, prompt: str, schema: dict) -> str:
         """Lời nhắc tự do → chữ JSON theo ``schema`` (người gọi tự phân tích và kiểm tra). Cùng chuỗi model, lần thử lại, trần thời gian và cầu dao như ``classify``;
-        không cache và KHÔNG đi nhà cung cấp dự phòng. Chỉ lỗi của bên cung cấp (mạng, 5xx, quá hạn) mới là ``GeminiFailed`` và mới mở cầu dao."""
+        không cache. Chỉ lỗi của bên cung cấp (mạng, 5xx, quá hạn) mới là ``GeminiFailed`` và mới mở cầu dao."""
         if not self._key or not self.available:
             raise GeminiFailed("unavailable")
         body = {
@@ -326,32 +276,6 @@ class LlmClient:
         gemini_health.failure(last.args[0] if last and last.args else "unknown", self._health_channel)
         logger.warning("gemini_failed", error=last.args[0] if last and last.args else "unknown", count=1)  # args[0] luôn là mã cố định
         raise last or GeminiFailed("no_model")
-
-    async def _call_backup(self, names: list[str], instruction: str, choices: Sequence[str] | None = None) -> list[str]:
-        enum = _enum(choices)
-        prompt = f'{_prompt(names, instruction, choices)}\n\nTrả đúng một object JSON dạng {{"items": [...]}}.'
-        body = {
-            "model": self._backup_model,
-            "temperature": 0,
-            "messages": [{"role": "user", "content": prompt}],
-            "response_format": _backup_schema(enum),
-            "reasoning": {"effort": "low"},  # model suy nghĩ nhiều thì chậm; việc này chỉ là gắn nhãn
-        }
-        started = self._clock()
-        try:
-            async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport) as client:
-                res = await client.post(_BACKUP_URL, headers={"Authorization": f"Bearer {self._backup_key}"}, json=body)
-            res.raise_for_status()
-            content = res.json()["choices"][0]["message"]["content"]
-            categories = self._validate(json.loads(content)["items"], len(names), enum)
-        except GeminiFailed:
-            raise
-        except httpx.HTTPStatusError as error:
-            raise GeminiFailed(f"backup_http_{error.response.status_code}") from error
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as error:
-            raise GeminiFailed(f"backup_{type(error).__name__}") from error
-        logger.info("backup_ai_ok", count=len(names), latency_ms=round((self._clock() - started) * 1000))
-        return categories
 
     @staticmethod
     def _validate(data: object, n: int, valid: Sequence[str] = CATEGORIES) -> list[str]:

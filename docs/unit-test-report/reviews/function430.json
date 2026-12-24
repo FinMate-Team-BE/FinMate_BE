@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function430",
+      "caseIds": [
+        "Function430.UTCID01",
+        "Function430.UTCID02",
+        "Function430.UTCID03",
+        "Function430.UTCID04",
+        "Function430.UTCID05",
+        "Function430.UTCID06",
+        "Function430.UTCID07",
+        "Function430.UTCID08",
+        "Function430.UTCID09",
+        "Function430.UTCID10",
+        "Function430.UTCID11",
+        "Function430.UTCID12",
+        "Function430.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered customer attachments. Add rows for size and count limits, type detection, encryption availability and message ownership.",
+      "classification": "Valid uploads are N; size and count limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketCustomerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function430\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketCustomerReportTests.cs",
+          "text": "c.Create<SupportTicketService>().AddAttachmentAsync(UserId, TicketId, MessageId, content)"
+        }
+      ]
+    }
+  ]
+}

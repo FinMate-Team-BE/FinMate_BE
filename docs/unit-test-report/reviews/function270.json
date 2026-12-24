@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function270",
+      "caseIds": [
+        "Function270.UTCID01",
+        "Function270.UTCID02",
+        "Function270.UTCID03",
+        "Function270.UTCID04",
+        "Function270.UTCID05",
+        "Function270.UTCID06",
+        "Function270.UTCID07",
+        "Function270.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the FuelTableParser tests: both real page formats, single-price rows and small change amounts. Add fixture rows for a minimal row, prose and empty text.",
+      "classification": "Readable rows are N; a single-price row is B; prose, change amounts and empty text are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelParsingTests.cs",
+          "text": "public void ARowWithOnlyOnePriceIsIgnored()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelParserReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function270\""
+        }
+      ]
+    }
+  ]
+}

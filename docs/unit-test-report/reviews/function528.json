@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function528",
+      "caseIds": [
+        "Function528.UTCID01",
+        "Function528.UTCID02",
+        "Function528.UTCID03",
+        "Function528.UTCID04",
+        "Function528.UTCID05",
+        "Function528.UTCID06",
+        "Function528.UTCID07",
+        "Function528.UTCID08",
+        "Function528.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "NotificationQueueTest covers basic adding and the limit; add a Gradle fixture runner that calls the original add for an empty, partly full, full, over-full, broken and missing file and a repeated id.",
+      "classification": "Adding below the limit is N; the limit edges and an over-full file are B; a broken or missing file is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/NotificationQueueAddReportTest.kt",
+          "text": "fun runSelectedCases()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/NotificationQueueAddReportTest.kt",
+          "text": "NotificationQueue(file, maxItems = input.getInt(\"maxItems\")).add(item)"
+        }
+      ]
+    }
+  ]
+}

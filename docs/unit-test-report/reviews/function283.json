@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function283",
+      "caseIds": [
+        "Function283.UTCID01",
+        "Function283.UTCID02",
+        "Function283.UTCID03",
+        "Function283.UTCID04",
+        "Function283.UTCID05",
+        "Function283.UTCID06",
+        "Function283.UTCID07",
+        "Function283.UTCID08",
+        "Function283.UTCID09",
+        "Function283.UTCID10",
+        "Function283.UTCID11",
+        "Function283.UTCID12",
+        "Function283.UTCID13",
+        "Function283.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for quoted signals, optional percent and date, whitespace normalisation, and every rejection rule including the 9999% cap.",
+      "classification": "Accepted signals are N; the percent cap and negative percent are B; unquoted evidence, unknown values and missing fields are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketSignalReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function283\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketSignalReportTests.cs",
+          "text": "MarketSignalValidator.Validate(Signal(d), Article, Topics)"
+        }
+      ]
+    }
+  ]
+}

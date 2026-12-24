@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function226",
+      "caseIds": [
+        "Function226.UTCID01",
+        "Function226.UTCID02",
+        "Function226.UTCID03",
+        "Function226.UTCID04",
+        "Function226.UTCID05",
+        "Function226.UTCID06",
+        "Function226.UTCID07",
+        "Function226.UTCID08",
+        "Function226.UTCID09",
+        "Function226.UTCID10",
+        "Function226.UTCID11",
+        "Function226.UTCID12",
+        "Function226.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the eleven RaiseAsync tests for switches, dedup, cooldown, inaccuracy and quiet hours. Add fixture rows for a missing user and a lost insert race, which had no test.",
+      "classification": "Sending, kinds with their own switch and user quiet hours are N; the quiet-hours delay is B; switched-off, duplicate, cooldown, inaccurate, missing-user and lost-race paths are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertDispatcherTests.cs",
+          "text": "alert.ScheduledFor.Should().Be(new DateTimeOffset(Today.AddDays(1).ToDateTime(new TimeOnly(7, 0)), VietnamTime.Offset));"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertDispatcherReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function226\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAlertDispatcherReportTests.cs",
+          "text": "push.VerifyNoOtherCalls();"
+        }
+      ]
+    }
+  ]
+}

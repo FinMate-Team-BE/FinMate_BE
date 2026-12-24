@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function323",
+      "caseIds": [
+        "Function323.UTCID01",
+        "Function323.UTCID02",
+        "Function323.UTCID03",
+        "Function323.UTCID04",
+        "Function323.UTCID05",
+        "Function323.UTCID06",
+        "Function323.UTCID07",
+        "Function323.UTCID08",
+        "Function323.UTCID09",
+        "Function323.UTCID10",
+        "Function323.UTCID11",
+        "Function323.UTCID12",
+        "Function323.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed for ApplyAsync. Add fixture rows for adding, undoing, refunds, clamping, alert gating and every skip condition.",
+      "classification": "Charging and undoing shared spending is N; the zero clamp and no matching budget are B; refunds, disabled feature and skipped transactions are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupLedgerApplyReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function323\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupLedgerApplyReportTests.cs",
+          "text": "c.Create<GroupLedger>().ApplyAsync("
+        }
+      ]
+    }
+  ]
+}

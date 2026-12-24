@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function200",
+      "caseIds": [
+        "Function200.UTCID01",
+        "Function200.UTCID02",
+        "Function200.UTCID03",
+        "Function200.UTCID04",
+        "Function200.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test called AttachGoalAsync. Add fixture rows for debit and credit links, the transfer rule, a goal not owned by the caller and a missing transaction. Success asserts the stored goal link, UpdatedAt, DTO and one update; failures assert the exception and no update.",
+      "classification": "Debit/credit links are N; transfer, non-owned goal and missing transaction are A. No numeric limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function200\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "row!.SavingGoalId.Should().Be(GoalId)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionExtrasReportTests.cs",
+          "text": "ErrorCode.Should().Be(TransactionErrorCodes.GoalLinkNotAllowed)"
+        }
+      ]
+    }
+  ]
+}

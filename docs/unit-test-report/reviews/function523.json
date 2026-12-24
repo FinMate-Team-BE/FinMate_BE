@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function523",
+      "caseIds": [
+        "Function523.UTCID01",
+        "Function523.UTCID02",
+        "Function523.UTCID03",
+        "Function523.UTCID04",
+        "Function523.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Receipt and menu are N; total-only is B; ID card and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_extract_receipt_score.py",
+          "text": "def test_receipt_score_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_extract_receipt_score.py",
+          "text": "assert receipt_score(TEXTS[case[\"input\"][\"text\"]])"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function426",
+      "caseIds": [
+        "Function426.UTCID01",
+        "Function426.UTCID02",
+        "Function426.UTCID03",
+        "Function426.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered due dates. Add one fixture row per priority and one for an undefined value.",
+      "classification": "Defined priorities are N; an undefined value is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function426\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketRulesReportTests.cs",
+          "text": "SupportTicketRules.ApplyDueDates(ticket, settings)"
+        }
+      ]
+    }
+  ]
+}

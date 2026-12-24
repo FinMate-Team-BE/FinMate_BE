@@ -161,12 +161,17 @@ public class UserMethodServiceTests
     }
 
     [Fact]
-    public async Task Choose_AnInactiveOrUnknownMethod_IsRefused()
+    public async Task Choose_AnInactiveMethod_IsRefused()
     {
         _cashFlow.IsActive = false;
 
         var inactive = () => _service.ChooseAsync(_userId, "cash_flow", UserMethodRole.Primary, null);
         (await inactive.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(FinanceErrorCodes.MethodInactive);
+    }
+
+    [Fact]
+    public async Task Choose_AnUnknownMethod_IsNotFound()
+    {
 
         _methods.Setup(r => r.GetMethodByCodeAsync("ghost", It.IsAny<CancellationToken>())).ReturnsAsync((FinanceMethod?)null);
         var unknown = () => _service.ChooseAsync(_userId, "ghost", UserMethodRole.Primary, null);
@@ -224,18 +229,29 @@ public class UserMethodServiceTests
         var both = () => _service.UpdateParamsAsync(_userId, mine.Id, new Dictionary<string, long?> { ["t1_pct"] = t1, ["t2_pct"] = t2 });
         await both.Should().ThrowAsync<BusinessRuleException>();
 
-        var onlyT1 = () => _service.UpdateParamsAsync(_userId, mine.Id, new Dictionary<string, long?> { ["t1_pct"] = 95 });
-        await onlyT1.Should().ThrowAsync<BusinessRuleException>("T1 = 95 ≥ T2 mặc định 90");
     }
 
     [Fact]
-    public async Task UpdateParams_OfAnEndedMethodOrSomeoneElses_IsRefused()
+    public async Task UpdateParams_OneThresholdMustRespectTheUnchangedDefault()
+    {
+        var mine = Active(_cashFlow, UserMethodRole.Primary);
+        var act = () => _service.UpdateParamsAsync(_userId, mine.Id, new Dictionary<string, long?> { ["t1_pct"] = 95 });
+        await act.Should().ThrowAsync<BusinessRuleException>();
+    }
+
+    [Fact]
+    public async Task UpdateParams_OfAnEndedMethod_IsRefused()
     {
         var ended = Active(_cashFlow, UserMethodRole.Primary);
         ended.Status = UserMethodStatus.Ended;
 
         var act = () => _service.UpdateParamsAsync(_userId, ended.Id, new Dictionary<string, long?> { ["t1_pct"] = 50 });
         await act.Should().ThrowAsync<ConflictException>();
+    }
+
+    [Fact]
+    public async Task UpdateParams_OfAnUnknownMethod_IsNotFound()
+    {
 
         var other = () => _service.UpdateParamsAsync(_userId, Guid.NewGuid(), new Dictionary<string, long?>());
         await other.Should().ThrowAsync<NotFoundException>();
@@ -254,6 +270,14 @@ public class UserMethodServiceTests
         mine.Status.Should().Be(UserMethodStatus.Ended);
         mine.EndedAt.Should().NotBeNull();
         _userMethods.Verify(r => r.UpdateAsync(mine, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task End_UnknownMethod_IsNotFound()
+    {
+        var act = () => _service.EndAsync(_userId, Guid.NewGuid());
+        await act.Should().ThrowAsync<NotFoundException>();
+        _userMethods.Verify(r => r.UpdateAsync(It.IsAny<UserMethod>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

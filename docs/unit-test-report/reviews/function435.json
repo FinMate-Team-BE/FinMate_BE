@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function435",
+      "caseIds": [
+        "Function435.UTCID01",
+        "Function435.UTCID02",
+        "Function435.UTCID03",
+        "Function435.UTCID04",
+        "Function435.UTCID05",
+        "Function435.UTCID06",
+        "Function435.UTCID07",
+        "Function435.UTCID08",
+        "Function435.UTCID09",
+        "Function435.UTCID10",
+        "Function435.UTCID11",
+        "Function435.UTCID12",
+        "Function435.UTCID13",
+        "Function435.UTCID14",
+        "Function435.UTCID15",
+        "Function435.UTCID16",
+        "Function435.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered staff-created data requests. Add rows for each origin, receive-time window, type and channel parsing, customer checks, duplicates and the rate limit.",
+      "classification": "Valid requests are N; the 30-day window is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function435\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/OpsDataRequestReportTests.cs",
+          "text": "c.Create<OpsDataRequestService>().CreateAsync(UserId, input, null)"
+        }
+      ]
+    }
+  ]
+}

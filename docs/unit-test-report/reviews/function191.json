@@ -1,0 +1,52 @@
+{
+  "functions": [
+    {
+      "functionId": "Function191",
+      "caseIds": [
+        "Function191.UTCID01",
+        "Function191.UTCID02",
+        "Function191.UTCID03",
+        "Function191.UTCID04",
+        "Function191.UTCID05",
+        "Function191.UTCID06",
+        "Function191.UTCID07",
+        "Function191.UTCID08",
+        "Function191.UTCID09",
+        "Function191.UTCID10",
+        "Function191.UTCID11",
+        "Function191.UTCID12",
+        "Function191.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the original legacy-route tests (prefill, user id, case-insensitive type, empty, oversized, non-image types, AI failure) and two OCR-service route tests (success and classification failure). Add a fixture only for the accepted 1-byte and exactly 5 MiB limits. Other OCR-service variants (filtered lines, category source) belong to private helpers and are not separate HandleAsync purposes.",
+      "classification": "Readable receipts on either route are N; 1 byte and 5 MiB are accepted limits (B); empty, >5 MiB, non-image types and AI failure on the legacy route are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptCommandHandlerTests.cs",
+          "text": "TransactionErrorCodes.ReceiptImageTooLarge"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptCommandHandlerTests.cs",
+          "text": "[InlineData(\"application/pdf\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<AIServiceUnavailableException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptViaOcrServiceTests.cs",
+          "text": "scanned.CategorySlug.Should().BeNull();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function191\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ScanReceiptReportTests.cs",
+          "text": "r.UserId == userId && r.Image.Length == size"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function450",
+      "caseIds": [
+        "Function450.UTCID01",
+        "Function450.UTCID02",
+        "Function450.UTCID03",
+        "Function450.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for unread, already read, missing and foreign insights.",
+      "classification": "Marking is N; already read is B; missing or foreign is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/MarkInsightReadReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function450\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/MarkInsightReadReportTests.cs",
+          "text": "c.Create<MarkInsightReadCommandHandler>().HandleAsync(new MarkInsightReadCommand(caller, EntityId))"
+        }
+      ]
+    }
+  ]
+}

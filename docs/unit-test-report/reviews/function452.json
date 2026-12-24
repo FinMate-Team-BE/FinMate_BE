@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function452",
+      "caseIds": [
+        "Function452.UTCID01",
+        "Function452.UTCID02",
+        "Function452.UTCID03",
+        "Function452.UTCID04",
+        "Function452.UTCID05",
+        "Function452.UTCID06",
+        "Function452.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for merging summaries with live days, wallet filter, change percents, saving rate and cross-month refunds.",
+      "classification": "Ordinary summaries are N; zero denominators, negative rates and clamping are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/MonthlySummaryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function452\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/MonthlySummaryReportTests.cs",
+          "text": "c.Create<GetMonthlySummaryQueryHandler>().HandleAsync(new GetMonthlySummaryQuery(UserId, 2026, 11, account))"
+        }
+      ]
+    }
+  ]
+}

@@ -78,7 +78,7 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
 
         await _auditLogService.LogAsync(AuditEvents.GoogleLoginSuccess, user.Id, command.IpAddress, ct: ct);
 
-        return new AuthResultDto(accessToken, refresh.RawToken, refresh.ExpiresAt);
+        return new AuthResultDto(accessToken, refresh.RawToken, refresh.ExpiresAt, user.TemporaryPasswordExpiresAt is not null);
     }
 
     private async Task<User> ResolveUserAsync(GoogleUserInfo googleUser, CancellationToken ct)
@@ -111,6 +111,7 @@ public class GoogleLoginCommandHandler : IGoogleLoginCommandHandler
                 if (unverifiedPasswordRemoved)
                 {
                     byEmail.PasswordHash = null;
+                    byEmail.TemporaryPasswordExpiresAt = null;   // hết mật khẩu thì không còn gì để buộc đổi (người được mời vào bằng Google)
                 }
 
                 // Google đã xác minh quyền sở hữu email (kiểm ở đầu handler), nên bắt người dùng

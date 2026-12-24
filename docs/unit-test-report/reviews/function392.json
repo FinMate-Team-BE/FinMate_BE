@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function392",
+      "caseIds": [
+        "Function392.UTCID01",
+        "Function392.UTCID02",
+        "Function392.UTCID03",
+        "Function392.UTCID04",
+        "Function392.UTCID05",
+        "Function392.UTCID06",
+        "Function392.UTCID07",
+        "Function392.UTCID08",
+        "Function392.UTCID09",
+        "Function392.UTCID10",
+        "Function392.UTCID11",
+        "Function392.UTCID12",
+        "Function392.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for trimming, field length limits, key format, account type and duplicates.",
+      "classification": "Creating providers is N; length limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function392\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/ProviderConfigReportTests.cs",
+          "text": "c.Create<CreateProviderConfigCommandHandler>().HandleAsync(command)"
+        }
+      ]
+    }
+  ]
+}

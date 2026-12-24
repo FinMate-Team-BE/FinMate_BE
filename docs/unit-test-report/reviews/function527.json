@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function527",
+      "caseIds": [
+        "Function527.UTCID01",
+        "Function527.UTCID02",
+        "Function527.UTCID03",
+        "Function527.UTCID04",
+        "Function527.UTCID05",
+        "Function527.UTCID06",
+        "Function527.UTCID07",
+        "Function527.UTCID08",
+        "Function527.UTCID09",
+        "Function527.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "ListenerStatusTest covers the reporter but not every shouldReport branch; add a Gradle fixture runner that calls the original function for force, state changes, the first report, both sides of the 20-hour interval and a clock moving backwards.",
+      "classification": "Forced, changed, first and recent reports are N; the 20-hour edges are B; a clock moving backwards is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/ListenerShouldReportReportTest.kt",
+          "text": "fun runSelectedCases()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/ListenerShouldReportReportTest.kt",
+          "text": "mapOf(\"report\" to shouldReport("
+        }
+      ]
+    }
+  ]
+}

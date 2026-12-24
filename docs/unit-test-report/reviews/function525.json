@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function525",
+      "caseIds": [
+        "Function525.UTCID01",
+        "Function525.UTCID02",
+        "Function525.UTCID03",
+        "Function525.UTCID04",
+        "Function525.UTCID05",
+        "Function525.UTCID06",
+        "Function525.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Known brand, remembered category and known shop are N; forced total and low confidence are B; no total and no lines are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_extract_analyze.py",
+          "text": "def test_analyze_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_extract_analyze.py",
+          "text": "result = analyze(lines, lookup=lookup, find_known=find_known, forced_total=forced)"
+        }
+      ]
+    }
+  ]
+}

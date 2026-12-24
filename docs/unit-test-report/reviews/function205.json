@@ -1,0 +1,39 @@
+{
+  "functions": [
+    {
+      "functionId": "Function205",
+      "caseIds": [
+        "Function205.UTCID01",
+        "Function205.UTCID02",
+        "Function205.UTCID03",
+        "Function205.UTCID04",
+        "Function205.UTCID05",
+        "Function205.UTCID06",
+        "Function205.UTCID07",
+        "Function205.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Only an integration test touched SetPersonalAsync. Add a unit fixture covering 1 <= T1 < T2 <= 99 with its limits, invalid ordering and a missing user. Success rows assert stored preferences, UpdatedAt, one update and the returned DTO; failures assert the exception and no update.",
+      "classification": "A normal pair is N; T1 = 1 and T2 = 99 are accepted limits (B); T1 = 0, T2 = 100, equal or reversed pairs and a missing user are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/AlertThresholdSettingsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function205\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/AlertThresholdSettingsReportTests.cs",
+          "text": "ErrorCode.Should().Be(FinanceErrorCodes.AlertThresholdInvalid)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/AlertThresholdSettingsReportTests.cs",
+          "text": "user!.NotificationPrefs.AlertT1Pct.Should().Be(t1)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/AlertThresholdSettingsReportTests.cs",
+          "text": "users.Verify(u => u.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once)"
+        }
+      ]
+    }
+  ]
+}

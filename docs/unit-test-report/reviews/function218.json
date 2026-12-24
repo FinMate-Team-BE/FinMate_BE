@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function218",
+      "caseIds": [
+        "Function218.UTCID01",
+        "Function218.UTCID02",
+        "Function218.UTCID03",
+        "Function218.UTCID04",
+        "Function218.UTCID05",
+        "Function218.UTCID06",
+        "Function218.UTCID07",
+        "Function218.UTCID08",
+        "Function218.UTCID09",
+        "Function218.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "FinanceMethodLogicTests checks ShowIf with grouped assertions. Add one fixture row per branch: null/blank, all conditions pass, in fails, not_in fails, unanswered in/not_in, and three broken configurations that must keep the question visible.",
+      "classification": "Configured conditions that pass or fail are N; blank text and unanswered questions are B; malformed configurations are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/ShowIfEvaluatorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function218\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/ShowIfEvaluatorReportTests.cs",
+          "text": "ShowIfEvaluator.IsVisible(d.InputNullableString(\"showIf\"), answers)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/ShowIfEvaluatorReportTests.cs",
+          "text": "visible.Should().Be(d.Expected.GetProperty(\"visible\").GetBoolean())"
+        }
+      ]
+    }
+  ]
+}

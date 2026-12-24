@@ -31,13 +31,6 @@ public class ConsentCommandHandlerTests
         _handler = new ConsentCommandHandler(_users.Object, _cache.Object, _legal.Object, _training.Object);
     }
 
-    [Fact]
-    public void NewUser_HasAgreedToNothing()
-    {
-        _user.HasAcceptedTerms(CurrentTerms).Should().BeFalse();
-        _user.AiConsentGranted.Should().BeFalse();
-        _user.TrainingConsentGranted.Should().BeFalse();
-    }
 
     [Fact]
     public async Task AcceptAi_RecordsVersionAndTime_AndLeavesTermsAlone()
@@ -118,8 +111,8 @@ public class ConsentCommandHandlerTests
 
     [Theory]
     [InlineData(ConsentKind.Ai)]
-    [InlineData(ConsentKind.Terms)]
     [InlineData(ConsentKind.Training)]
+    [InlineData(ConsentKind.SurveyAi)]
     public async Task AcceptingAStaleVersion_IsRefused_AndNothingIsSaved(ConsentKind kind)
     {
         // app cũ hiển thị câu chữ cũ: không được "đồng ý" thay cho câu chữ mới
@@ -140,17 +133,6 @@ public class ConsentCommandHandlerTests
         _users.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public void ConsentGivenToAnOlderVersion_NoLongerCounts()
-    {
-        _user.AiConsentVersion = ConsentVersions.Ai - 1;
-        _user.TermsVersion = CurrentTerms - 1;
-        _user.TrainingConsentVersion = ConsentVersions.Training - 1;
-
-        _user.AiConsentGranted.Should().BeFalse();
-        _user.HasAcceptedTerms(CurrentTerms).Should().BeFalse();
-        _user.TrainingConsentGranted.Should().BeFalse();
-    }
 
     [Fact]
     public async Task WithdrawAi_ClearsOnlyTheAiConsent()
@@ -158,9 +140,12 @@ public class ConsentCommandHandlerTests
         await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Terms, CurrentTerms));
         await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Ai, ConsentVersions.Ai));
 
+        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Training, ConsentVersions.Training));
         var dto = await _handler.WithdrawAsync(_user.Id, ConsentKind.Ai);
 
         dto.AiConsentGranted.Should().BeFalse();
+        dto.TrainingConsentGranted.Should().BeTrue();
+        _training.Verify(s => s.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         dto.TermsAccepted.Should().BeTrue();
         _user.AiConsentVersion.Should().Be(ConsentVersions.AiOptedOut, "ghi nhận là chủ động tắt, khác với chưa bao giờ quyết định");
         _user.AiConsentAt.Should().BeNull();
@@ -174,21 +159,13 @@ public class ConsentCommandHandlerTests
 
         var dto = await _handler.WithdrawAsync(_user.Id, ConsentKind.Training);
 
+        _training.Verify(s => s.EraseAsync(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
         dto.TrainingConsentGranted.Should().BeFalse();
         dto.AiConsentGranted.Should().BeTrue();
         _user.TrainingConsentVersion.Should().BeNull();
         _user.TrainingConsentAt.Should().BeNull();
     }
 
-    [Fact]
-    public async Task WithdrawTraining_ErasesWhatTheUserAlreadyContributed()
-    {
-        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Training, ConsentVersions.Training));
-
-        await _handler.WithdrawAsync(_user.Id, ConsentKind.Training);
-
-        _training.Verify(t => t.EraseAsync(_user.Id, It.IsAny<CancellationToken>()), Times.Once);
-    }
 
     [Fact]
     public async Task WithdrawTraining_WhenTheEraseFails_TellsTheCallerAndStillClearsConsent()
@@ -202,26 +179,7 @@ public class ConsentCommandHandlerTests
         _user.TrainingConsentVersion.Should().BeNull();  // thu thêm thì đã dừng; bấm lại sẽ xóa tiếp
     }
 
-    [Fact]
-    public async Task WithdrawingAiOrAcceptingAnythingNeverErasesTrainingSamples()
-    {
-        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Training, ConsentVersions.Training));
-        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.Ai, ConsentVersions.Ai));
-        await _handler.WithdrawAsync(_user.Id, ConsentKind.Ai);
 
-        _training.Verify(t => t.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task AnUndefinedKindIsRefusedNotTreatedAsTraining()
-    {
-        var accept = () => _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, (ConsentKind)7, 1));
-        var withdraw = () => _handler.WithdrawAsync(_user.Id, (ConsentKind)7);
-
-        (await accept.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(AuthErrorCodes.ConsentKindUnknown);
-        (await withdraw.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(AuthErrorCodes.ConsentKindUnknown);
-        _training.Verify(t => t.EraseAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     [Fact]
     public async Task TermsCannotBeWithdrawn()
@@ -237,5 +195,57 @@ public class ConsentCommandHandlerTests
         var act = () => _handler.WithdrawAsync(Guid.NewGuid(), ConsentKind.Ai);
 
         await act.Should().ThrowAsync<NotFoundException>();
+    }
+    [Fact]
+    public async Task Accept_UnknownKind_IsRefused()
+    {
+        var act = () => _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, (ConsentKind)7, 1));
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(AuthErrorCodes.ConsentKindUnknown);
+        _users.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _training.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Withdraw_UnknownKind_IsRefused()
+    {
+        var act = () => _handler.WithdrawAsync(_user.Id, (ConsentKind)7);
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(AuthErrorCodes.ConsentKindUnknown);
+        _users.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _training.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Accept_UnknownUser_IsNotFound()
+    {
+        var act = () => _handler.AcceptAsync(new AcceptConsentCommand(Guid.NewGuid(), ConsentKind.Ai, ConsentVersions.Ai));
+        await act.Should().ThrowAsync<NotFoundException>();
+        _users.Verify(r => r.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Accept_SurveyAi_RecordsItsVersionAndTimestamp()
+    {
+        await _handler.AcceptAsync(new AcceptConsentCommand(_user.Id, ConsentKind.SurveyAi, ConsentVersions.SurveyAi));
+
+        _user.SurveyAiConsentVersion.Should().Be(ConsentVersions.SurveyAi);
+        _user.SurveyAiConsentAt.Should().NotBeNull();
+        _user.AiConsentGranted.Should().BeFalse();
+        _user.TrainingConsentGranted.Should().BeFalse();
+        _user.TermsVersion.Should().BeNull();
+        _users.Verify(r => r.UpdateAsync(_user, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Withdraw_SurveyAi_ClearsItsConsent()
+    {
+        _user.SurveyAiConsentVersion = ConsentVersions.SurveyAi;
+        _user.SurveyAiConsentAt = DateTimeOffset.UtcNow;
+
+        await _handler.WithdrawAsync(_user.Id, ConsentKind.SurveyAi);
+
+        _user.SurveyAiConsentVersion.Should().BeNull();
+        _user.SurveyAiConsentAt.Should().BeNull();
+        _users.Verify(r => r.UpdateAsync(_user, It.IsAny<CancellationToken>()), Times.Once);
+        _training.VerifyNoOtherCalls();
     }
 }

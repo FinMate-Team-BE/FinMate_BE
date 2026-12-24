@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function456",
+      "caseIds": [
+        "Function456.UTCID01",
+        "Function456.UTCID02",
+        "Function456.UTCID03",
+        "Function456.UTCID04",
+        "Function456.UTCID05",
+        "Function456.UTCID06",
+        "Function456.UTCID07",
+        "Function456.UTCID08",
+        "Function456.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for totals, both duplicate-debt matches, settled loans, finished or inflow items, empty data and negative net worth.",
+      "classification": "Totals and duplicate matching are N; exclusions, empty data and negative totals are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/NetWorth/NetWorthReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function456\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/NetWorth/NetWorthReportTests.cs",
+          "text": "c.Create<GetNetWorthQueryHandler>().HandleAsync(new GetNetWorthQuery(UserId))"
+        }
+      ]
+    }
+  ]
+}

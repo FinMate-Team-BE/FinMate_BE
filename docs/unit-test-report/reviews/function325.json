@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function325",
+      "caseIds": [
+        "Function325.UTCID01",
+        "Function325.UTCID02",
+        "Function325.UTCID03",
+        "Function325.UTCID04",
+        "Function325.UTCID05",
+        "Function325.UTCID06",
+        "Function325.UTCID07",
+        "Function325.UTCID08",
+        "Function325.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for successor order, inactive accounts, several groups, no successor and the lock re-checks.",
+      "classification": "Handing over is N; a single candidate and no groups are B; inactive candidates and lost races are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupOwnershipHandoverReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function325\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupOwnershipHandoverReportTests.cs",
+          "text": "c.Create<GroupOwnershipHandover>().HandOverAsync("
+        }
+      ]
+    }
+  ]
+}

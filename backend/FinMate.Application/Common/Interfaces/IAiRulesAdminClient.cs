@@ -26,7 +26,7 @@ public sealed record AiRulesRequest(
     /// <summary>Định dạng thông báo theo nhà cung cấp (regex, trường, mẫu kiểm tra): <c>/admin/provider-formats</c>.</summary>
     public const string FormatsArea = "provider-formats";
 
-    /// <summary>Key của bên thứ ba (Gemini, OpenRouter) lưu mã hóa ở AI Service: <c>/admin/secrets</c>. Thân yêu cầu CÓ giá trị key nên không được log ở bất kỳ đâu.</summary>
+    /// <summary>Key của bên thứ ba (Gemini) lưu mã hóa ở AI Service: <c>/admin/secrets</c>. Thân yêu cầu CÓ giá trị key nên không được log ở bất kỳ đâu.</summary>
     public const string SecretsArea = "secrets";
 
     /// <summary>Tài liệu tri thức của agent (Draft → Approved → Retired) và câu hỏi chưa có tri thức: <c>/admin/knowledge</c>.</summary>

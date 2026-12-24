@@ -1,0 +1,114 @@
+{
+  "functions": [
+    {
+      "functionId": "Function182",
+      "caseIds": [
+        "Function182.UTCID01",
+        "Function182.UTCID02"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Two cases cover the query's only decision: return the stored snapshot or reject a scoped lookup with no record. Assert AccountId, exact precomputed balance and stored AsOf timestamp, exact caller/account/cancellation arguments and no other repository calls. Additional arbitrary balance values would duplicate the same pass-through purpose, so no invented boundary cases are added.",
+      "classification": "N for accepted repository/parent configurations; A for missing or invalid records. No artificial numeric/GUID boundary is claimed.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "Guid.Parse(d.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "Guid.Parse(d.InputString(\"accountId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "d.InputBool(\"accountExists\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "BalanceCents = d.Input.GetProperty(\"storedBalance\").GetInt64()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "UpdatedAt = DateTimeOffset.Parse(d.InputString(\"updatedAt\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "repository.Setup(x => x.GetByIdAsync(accountId, userId, cancellation.Token)).ReturnsAsync(account)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "dto.AccountId.Should().Be(accountId)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "dto.BalanceCents.Should().Be(d.Input.GetProperty(\"storedBalance\").GetInt64())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "dto.AsOf.Should().Be(DateTimeOffset.Parse(d.InputString(\"updatedAt\")))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/GetAccountBalanceQueryHandlerTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function183",
+      "caseIds": [
+        "Function183.UTCID01",
+        "Function183.UTCID02",
+        "Function183.UTCID03",
+        "Function183.UTCID04",
+        "Function183.UTCID05",
+        "Function183.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Six nonduplicate cases cover optional null parent, valid active/unowned system parent, missing record, non-system record, a system record with nonnull UserId, and inactive system record. Each invalid setup isolates one guard. Assert exact nullable returned ID or CATEGORY_PARENT_INVALID and exact/no repository use. These are direct parent-rule tests, distinct from create/update handler persistence tests.",
+      "classification": "N for accepted repository/parent configurations; A for missing or invalid records. No artificial numeric/GUID boundary is claimed.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "d.InputNullableString(\"parentId\") is { } id ? Guid.Parse(id) : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "Category? parent = d.InputBool(\"parentExists\") ? new Category"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "IsSystem = d.InputBool(\"isSystem\"), IsActive = d.InputBool(\"isActive\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "d.InputNullableString(\"parentUserId\") is { } owner ? Guid.Parse(owner) : null"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "CategoryRules.ResolveParentAsync(repository.Object, parentId, cancellation.Token)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "result.Should().Be(d.Expected.GetProperty(\"parentId\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "error.Which.ErrorCode.Should().Be(d.ExpectedString(\"errorCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "if (parentId is { } value) repository.Verify(x => x.GetByIdAsync(value, cancellation.Token), Times.Once)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/CategoryRulesReportTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    }
+  ]
+}

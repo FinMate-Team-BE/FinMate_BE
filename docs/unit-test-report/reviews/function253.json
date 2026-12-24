@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function253",
+      "caseIds": [
+        "Function253.UTCID01",
+        "Function253.UTCID02",
+        "Function253.UTCID03",
+        "Function253.UTCID04",
+        "Function253.UTCID05",
+        "Function253.UTCID06",
+        "Function253.UTCID07",
+        "Function253.UTCID08",
+        "Function253.UTCID09",
+        "Function253.UTCID10",
+        "Function253.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse eleven existing AskAsync tests covering the answered path, gate shortcut, out-of-scope, clarify, refusal, allowlist, AI outage, template fallback, replan limit, step limit and turn limit.",
+      "classification": "Answered paths are N; step, replan and turn limits are B; refusals, out-of-scope and outages are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentOrchestratorTests.cs",
+          "text": "public async Task out_of_scope_stops_before_planning()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentOrchestratorTests.cs",
+          "text": "public async Task the_conversation_starts_over_after_max_turns()"
+        }
+      ]
+    }
+  ]
+}

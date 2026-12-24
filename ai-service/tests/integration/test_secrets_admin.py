@@ -20,7 +20,6 @@ URL = "/api/v1/admin/secrets"
 async def clean(session, monkeypatch):
     monkeypatch.setattr(secret_store.settings, "secrets_master_key", base64.urlsafe_b64encode(os.urandom(32)).decode())
     monkeypatch.setattr(secret_store.settings, "gemini_api_key", None)
-    monkeypatch.setattr(secret_store.settings, "openrouter_api_key", None)
     monkeypatch.setattr(secret_store.settings, "google_vision_api_key", None)
     secret_store._values.clear()
     await session.execute(delete(SecretRow))
@@ -46,7 +45,6 @@ async def test_saving_a_key_stores_only_ciphertext_and_the_api_never_returns_it(
     assert {item["name"]: item["source"] for item in listing.json()["items"]} == {
         "gemini_api_key": "db",
         "gemini_api_key_backup": "none",  # key Gemini dự phòng của agent (47c42abe)
-        "openrouter_api_key": "none",
         "google_vision_api_key": "none",
     }
 
@@ -112,15 +110,15 @@ async def test_an_unknown_name_is_404_and_a_write_without_an_actor_is_422(client
 async def test_reload_reads_every_key_back_and_skips_one_it_cannot_decrypt(client, auth_headers, session, engine):
     headers = {**auth_headers, "X-Actor-Hash": ACTOR}
     await client.put(f"{URL}/gemini_api_key", headers=headers, json={"value": KEY})
-    await client.put(f"{URL}/openrouter_api_key", headers=headers, json={"value": "or-key-0123456789"})
+    await client.put(f"{URL}/google_vision_api_key", headers=headers, json={"value": "vision-key-0123456789"})
     secret_store._values.clear()
 
     factory = async_sessionmaker(engine, expire_on_commit=False)
 
     assert await secret_store.reload(factory) == 2  # một bản chạy khác nạp được cả hai từ DB
-    assert secret_store.current("gemini_api_key") == KEY and secret_store.current("openrouter_api_key") == "or-key-0123456789"
+    assert secret_store.current("gemini_api_key") == KEY and secret_store.current("google_vision_api_key") == "vision-key-0123456789"
 
-    row = await session.get(SecretRow, "openrouter_api_key")
+    row = await session.get(SecretRow, "google_vision_api_key")
     row.ciphertext = row.ciphertext[:-1] + bytes([row.ciphertext[-1] ^ 1])  # hỏng một dòng
     await session.commit()
     assert await secret_store.reload(factory) == 1  # dòng hỏng bị bỏ, dòng còn lại vẫn dùng được

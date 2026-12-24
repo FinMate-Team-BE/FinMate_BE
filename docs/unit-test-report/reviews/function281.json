@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function281",
+      "caseIds": [
+        "Function281.UTCID01",
+        "Function281.UTCID02",
+        "Function281.UTCID03",
+        "Function281.UTCID04",
+        "Function281.UTCID05",
+        "Function281.UTCID06",
+        "Function281.UTCID07",
+        "Function281.UTCID08",
+        "Function281.UTCID09",
+        "Function281.UTCID10",
+        "Function281.UTCID11",
+        "Function281.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for valid corrections, unknown fuel, note length limits, invalid prices, unchanged prices and the 20% change limit.",
+      "classification": "Valid corrections are N; note and change limits are B; unknown fuels, invalid and unchanged prices are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function281\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketDataServiceReportTests.cs",
+          "text": "Service().CorrectFuelPriceAsync(AdminId"
+        }
+      ]
+    }
+  ]
+}

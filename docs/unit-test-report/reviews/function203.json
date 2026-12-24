@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function203",
+      "caseIds": [
+        "Function203.UTCID01",
+        "Function203.UTCID02",
+        "Function203.UTCID03",
+        "Function203.UTCID04",
+        "Function203.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test called BalancePreview directly. Add a fixture covering two non-zero deltas, a zero delta, an account not returned for the caller, all-zero deltas and a negative resulting balance. Each row asserts the exact ordered BalanceChangeDto list and the account lookups.",
+      "classification": "Ordinary previews are N; all-zero deltas and the balance crossing below zero are limit values (B); a non-owned account is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/BalancePreviewReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function203\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/BalancePreviewReportTests.cs",
+          "text": "BalancePreview.ChangesAsync(accounts.Object, userId, deltas, CancellationToken.None)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/BalancePreviewReportTests.cs",
+          "text": "changes.Should().Equal(expected)"
+        }
+      ]
+    }
+  ]
+}

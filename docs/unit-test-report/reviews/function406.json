@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function406",
+      "caseIds": [
+        "Function406.UTCID01",
+        "Function406.UTCID02",
+        "Function406.UTCID03",
+        "Function406.UTCID04",
+        "Function406.UTCID05",
+        "Function406.UTCID06",
+        "Function406.UTCID07",
+        "Function406.UTCID08",
+        "Function406.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "SystemConfigServiceSchedulerTests covers the schedule only. Add fixture rows for note rules, stale versions, invalid documents and the maintenance notice.",
+      "classification": "Valid saves are N; note length limits are B; invalid and stale saves are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/SystemConfigSaveReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function406\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/SystemConfigSaveReportTests.cs",
+          "text": "service.SaveAsync(UserId, null, expected, doc, note)"
+        }
+      ]
+    }
+  ]
+}

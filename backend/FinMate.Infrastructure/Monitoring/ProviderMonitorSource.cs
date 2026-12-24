@@ -30,7 +30,6 @@ public sealed class ProviderMonitorSource : IMonitorSource
 
         await ApplyAsync(MonitoredServices.Vision, Map(ocr?.Vision, threshold), now, ct);
         await ApplyAsync(MonitoredServices.Gemini, Map(ai?.Gemini, threshold), now, ct);
-        await ApplyAsync(MonitoredServices.GeminiBackup, Map(ai?.GeminiBackup, threshold), now, ct);
         await ApplyAsync(MonitoredServices.Brevo, MapLocal(MonitoredServices.Brevo.Key, threshold), now, ct);
         await ApplyAsync(MonitoredServices.Fcm, MapLocal(MonitoredServices.Fcm.Key, threshold), now, ct);
         await ApplyAsync(MonitoredServices.SePay, MapLocal(MonitoredServices.SePay.Key, threshold), now, ct);

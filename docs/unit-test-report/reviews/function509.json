@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function509",
+      "caseIds": [
+        "Function509.UTCID01",
+        "Function509.UTCID02",
+        "Function509.UTCID03",
+        "Function509.UTCID04",
+        "Function509.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Two and one items are N; weight limits and empty instruction are B; injected instruction is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_method_build_prompt.py",
+          "text": "def test_build_prompt_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_method_build_prompt.py",
+          "text": "prompt = build_prompt(i[\"instruction\"], s, m)"
+        }
+      ]
+    }
+  ]
+}

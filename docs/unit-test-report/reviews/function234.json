@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function234",
+      "caseIds": [
+        "Function234.UTCID01",
+        "Function234.UTCID02",
+        "Function234.UTCID03",
+        "Function234.UTCID04",
+        "Function234.UTCID05",
+        "Function234.UTCID06",
+        "Function234.UTCID07",
+        "Function234.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Irregular is touched by AlertRulesTests and RecurringExclusionsTests inside larger scenarios. Add a direct fixture for steady income, the two-month minimum, the window cap, this-month receipts, excluded credits and debits.",
+      "classification": "Steady estimates and this-month receipts are N; exactly two months and the window cap are B; too little history, excluded credits and debits are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeEstimatorIrregularReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function234\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeEstimatorIrregularReportTests.cs",
+          "text": "IncomeEstimator.Irregular(history, [], Today, (int)d.Input.GetProperty(\"windowMonths\").GetInt64(), Rules)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/IncomeEstimatorIrregularReportTests.cs",
+          "text": "result.MonthsUsed.Should().Be(d.Expected.GetProperty(\"monthsUsed\").GetInt32());"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function304",
+      "caseIds": [
+        "Function304.UTCID01",
+        "Function304.UTCID02",
+        "Function304.UTCID03",
+        "Function304.UTCID04",
+        "Function304.UTCID05",
+        "Function304.UTCID06",
+        "Function304.UTCID07",
+        "Function304.UTCID08",
+        "Function304.UTCID09",
+        "Function304.UTCID10",
+        "Function304.UTCID11",
+        "Function304.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for owner and manager edits, adjustments, permission and lock rules, validation, archived funds and missing rows.",
+      "classification": "Allowed edits are N; negative adjustments and zero amounts are B; forbidden, locked, invalid, archived and missing cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function304\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "c.Create<GroupFundEntryService>().UpdateAsync(command)"
+        }
+      ]
+    }
+  ]
+}

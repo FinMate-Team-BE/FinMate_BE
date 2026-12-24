@@ -124,6 +124,25 @@ public class GroupApprovalsControllerTests : IClassFixture<AuthApiFactory>, IAsy
         => new { title, amountCents = amount, paidByUserId = paidBy, splitMode = "Equal", splits = split.Select(s => new { userId = s, shareCents = 0L }).ToArray() };
 
     [Fact]
+    public async Task ResendingABillWithTheSameRequestIdRecordsItOnce()
+    {
+        var (owner, b, _, groupId) = await NewGroupAsync(5_000_000);
+        object Body(long amount) => new
+        {
+            title = "Gửi lại", amountCents = amount, paidByUserId = owner.Id, splitMode = "Equal",
+            splits = new[] { new { userId = b.Id, shareCents = 0L } }, clientRequestId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+        };
+        var url = $"/api/v1/groups/{groupId}/bills";
+
+        var first = await ReadAsync<BillData>(HttpMethod.Post, url, owner.Token, Body(100_000), HttpStatusCode.Created);
+        var again = await ReadAsync<BillData>(HttpMethod.Post, url, owner.Token, Body(100_000), HttpStatusCode.Created);
+
+        again.Id.Should().Be(first.Id);
+        (await ReadAsync<List<BillData>>(HttpMethod.Get, url, owner.Token)).Should().ContainSingle(x => x.Title == "Gửi lại");
+        await ExpectAsync(HttpMethod.Post, url, owner.Token, HttpStatusCode.UnprocessableEntity, Body(200_000), "GROUP_BILL_REQUEST_REUSED");
+    }
+
+    [Fact]
     public async Task BillsFromTheThresholdWaitForTheOwnerAndOnlyCountAfterApproval()
     {
         var (owner, b, c, groupId) = await NewGroupAsync(5_000_000);

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function453",
+      "caseIds": [
+        "Function453.UTCID01",
+        "Function453.UTCID02",
+        "Function453.UTCID03",
+        "Function453.UTCID04",
+        "Function453.UTCID05",
+        "Function453.UTCID06",
+        "Function453.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for previous-period dates, change percents, saving rate, clamping and range limits.",
+      "classification": "Ordinary periods are N; one day, 1100/1101 days are B; reversed range is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/PeriodSummaryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function453\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/PeriodSummaryReportTests.cs",
+          "text": "c.Create<GetPeriodSummaryQueryHandler>().HandleAsync(new GetPeriodSummaryQuery(UserId, from, to))"
+        }
+      ]
+    }
+  ]
+}

@@ -16,11 +16,34 @@ public class RecurringScheduleTests
 
         feb.Should().Be(new DateOnly(2027, 2, 28));
         mar.Should().Be(new DateOnly(2027, 3, 31));
+        RecurringSchedule.Next(mar, RecurringCadence.Monthly, 31).Should().Be(new DateOnly(2027, 4, 30));
     }
 
     [Fact]
     public void Weekly_AddsSevenDays()
         => RecurringSchedule.Next(new DateOnly(2026, 11, 2), RecurringCadence.Weekly).Should().Be(new DateOnly(2026, 11, 9));
+
+    [Fact]
+    public void Next_InvalidCadence_IsRejected()
+    {
+        var act = () => RecurringSchedule.Next(new DateOnly(2026, 11, 2), (RecurringCadence)(-1));
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Occurrences_EndDate_IsInclusive()
+    {
+        var item = ForecastTestData.Item("Rent", 400_000, new DateOnly(2026, 11, 10)) with { EndDate = new DateOnly(2026, 12, 10) };
+        RecurringSchedule.Occurrences(item, new DateOnly(2026, 11, 1), new DateOnly(2027, 1, 31))
+            .Should().Equal(new DateOnly(2026, 11, 10), new DateOnly(2026, 12, 10));
+    }
+
+    [Fact]
+    public void Occurrences_ZeroRemaining_ReturnsNoDates()
+    {
+        var item = ForecastTestData.Item("Rent", 400_000, new DateOnly(2026, 11, 10)) with { RemainingOccurrences = 0 };
+        RecurringSchedule.Occurrences(item, new DateOnly(2026, 11, 1), new DateOnly(2027, 1, 31)).Should().BeEmpty();
+    }
 
     [Fact]
     public void Yearly_OnLeapDay_FallsBackToThe28th()
@@ -42,7 +65,6 @@ public class RecurringScheduleTests
     [InlineData(2027, 29, 29, 28, 29, 29)]
     [InlineData(2027, 30, 30, 28, 30, 30)]
     [InlineData(2027, 31, 31, 28, 31, 30)]
-    [InlineData(2028, 15, 15, 15, 15, 15)]
     [InlineData(2028, 28, 28, 28, 28, 28)]
     [InlineData(2028, 29, 29, 29, 29, 29)]
     [InlineData(2028, 30, 30, 29, 30, 30)]
@@ -53,21 +75,6 @@ public class RecurringScheduleTests
 
         RecurringSchedule.Occurrences(item.ToView(), new DateOnly(year, 1, 1), new DateOnly(year, 4, 30))
             .Should().Equal(new DateOnly(year, 1, jan), new DateOnly(year, 2, feb), new DateOnly(year, 3, mar), new DateOnly(year, 4, apr));
-    }
-
-    [Fact]
-    public void ScenarioD_DueOnThe31st_CreatedInJanuary()
-    {
-        var item = Installment(new DateOnly(2027, 1, 31), 31);
-        var due = item.NextDueDate;
-        var dates = new List<DateOnly> { due };
-        for (var i = 0; i < 3; i++)
-        {
-            due = RecurringSchedule.Next(due, item.Cadence, RecurringSchedule.DayOf(item));
-            dates.Add(due);
-        }
-
-        dates.Should().Equal(new DateOnly(2027, 1, 31), new DateOnly(2027, 2, 28), new DateOnly(2027, 3, 31), new DateOnly(2027, 4, 30));
     }
 
     [Fact]

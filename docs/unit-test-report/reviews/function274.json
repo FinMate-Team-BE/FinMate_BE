@@ -1,0 +1,23 @@
+{
+  "functions": [
+    {
+      "functionId": "Function274",
+      "caseIds": [
+        "Function274.UTCID01",
+        "Function274.UTCID02",
+        "Function274.UTCID03",
+        "Function274.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four cost rows: two chi, half a chi, one tael and upward rounding.",
+      "classification": "Ordinary quantities are N; one tael and rounding are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoldQuoteTests.cs",
+          "text": "public void TheCostIsPerHundredthOfATaelRoundedUp(long sellPerTael, long goldPhan, long expected)"
+        }
+      ]
+    }
+  ]
+}

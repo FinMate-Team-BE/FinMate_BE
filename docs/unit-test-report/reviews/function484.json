@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function484",
+      "caseIds": [
+        "Function484.UTCID01",
+        "Function484.UTCID02",
+        "Function484.UTCID03",
+        "Function484.UTCID04",
+        "Function484.UTCID05",
+        "Function484.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover the AI step wiring. Add one table for debit, credit, non-financial text, duplicates and retried requests.",
+      "classification": "Debit, credit and non-financial flows are N; duplicates and retries are B.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_analyze.py",
+          "text": "def test_analyze_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_analyze.py",
+          "text": "result = await pipeline.analyze(None, make_request(i[\"body\"]))"
+        }
+      ]
+    }
+  ]
+}

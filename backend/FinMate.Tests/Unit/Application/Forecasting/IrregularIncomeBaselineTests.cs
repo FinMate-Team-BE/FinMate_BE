@@ -25,6 +25,11 @@ public class IrregularIncomeBaselineTests
         var baseline = IrregularIncomeBaselineCalculator.Compute(Freelancer(), [], Today, Rules, Monthly);
 
         baseline.Basis.Should().Be(SpendingBaseline.BasisHistory);
+        for (var d = 0; d < 7; d++)
+        {
+            baseline.Conservative[d].Should().Be((long)Math.Round(baseline.Expected[d] * 0.75, MidpointRounding.AwayFromZero));
+            baseline.Optimistic[d].Should().Be(baseline.Expected[d]);
+        }
         var total = Enumerable.Range(0, 7).Sum(d => baseline.Expected[d]);
         total.Should().BeGreaterThan(0, "thu dồn vào vài ngày: trung vị theo thứ là 0 nhưng kỳ vọng thì không");
         var weekdayOfPayments = (int)Today.AddDays(-14).DayOfWeek;
@@ -54,18 +59,6 @@ public class IrregularIncomeBaselineTests
 
         IrregularIncomeBaselineCalculator.Compute(history, [], Today, Rules, Monthly).Expected
             .Should().Equal(IrregularIncomeBaselineCalculator.Compute(Freelancer(), [], Today, Rules, Monthly).Expected);
-    }
-
-    [Fact]
-    public void Conservative_IsScaledByTheMonthlyP25OverMean_AndOptimisticIsTheExpectedLine()
-    {
-        var baseline = IrregularIncomeBaselineCalculator.Compute(Freelancer(), [], Today, Rules, Monthly);
-
-        for (var d = 0; d < 7; d++)
-        {
-            baseline.Conservative[d].Should().Be((long)Math.Round(baseline.Expected[d] * 0.75, MidpointRounding.AwayFromZero));
-            baseline.Optimistic[d].Should().Be(baseline.Expected[d]);
-        }
     }
 
     [Fact]

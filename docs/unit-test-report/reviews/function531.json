@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function531",
+      "caseIds": [
+        "Function531.UTCID01",
+        "Function531.UTCID02",
+        "Function531.UTCID03",
+        "Function531.UTCID04",
+        "Function531.UTCID05",
+        "Function531.UTCID06",
+        "Function531.UTCID07",
+        "Function531.UTCID08",
+        "Function531.UTCID09",
+        "Function531.UTCID10",
+        "Function531.UTCID11",
+        "Function531.UTCID12",
+        "Function531.UTCID13",
+        "Function531.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "The mobile sync_service_test covers success, network loss, five rejections and FIFO order; add a fixture runner that calls the original processQueue for every branch: empty queue, no server row, timeout, partial runs, 500, the retry limit edges and skipping a failed item.",
+      "classification": "Accepted queues are N; the empty queue and the retry-limit edges are B; network loss, timeouts and server rejections are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/sync_queue_report_test.dart",
+          "text": "void main()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/sync_queue_report_test.dart",
+          "text": "await SyncService(db: db, apiClient: testApiClient(adapter)).processQueue()"
+        }
+      ]
+    }
+  ]
+}

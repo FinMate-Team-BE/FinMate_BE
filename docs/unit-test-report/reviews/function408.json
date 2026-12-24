@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function408",
+      "caseIds": [
+        "Function408.UTCID01",
+        "Function408.UTCID02",
+        "Function408.UTCID03",
+        "Function408.UTCID04",
+        "Function408.UTCID05",
+        "Function408.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered RequireAsync. Add rows for granted, missing and empty capabilities and non-internal accounts.",
+      "classification": "Granted capabilities are N; an empty grant is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function408\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsAccessReportTests.cs",
+          "text": "RequireAsync(UserId, Enum.Parse<OpsCapability>"
+        }
+      ]
+    }
+  ]
+}

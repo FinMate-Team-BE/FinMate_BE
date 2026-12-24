@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function374",
+      "caseIds": [
+        "Function374.UTCID01",
+        "Function374.UTCID02",
+        "Function374.UTCID03",
+        "Function374.UTCID04",
+        "Function374.UTCID05",
+        "Function374.UTCID06",
+        "Function374.UTCID07",
+        "Function374.UTCID08",
+        "Function374.UTCID09",
+        "Function374.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for region and prompt updates, kept values and region errors.",
+      "classification": "Setting region and prompts is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function374\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "UpdateProfileAsync(UserId, input)"
+        }
+      ]
+    }
+  ]
+}

@@ -38,7 +38,7 @@ async def summary(session: Session, days: Days = 30) -> dict:
     return {
         "days": days,
         "model": settings.agent_model,
-        "provider": settings.agent_provider,
+        "provider": "gemini",
         "total": {"runs": total[0], "input_tokens": int(total[1]), "output_tokens": int(total[2])},
         "by_step": [{"step": s, "rows": n, "input_tokens": int(i), "output_tokens": int(o)} for s, n, i, o in by_step],
         "by_day": [{"day": d.date().isoformat(), "runs": n, "input_tokens": int(i), "output_tokens": int(o)} for d, n, i, o in by_day],

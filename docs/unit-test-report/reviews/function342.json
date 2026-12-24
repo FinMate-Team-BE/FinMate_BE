@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function342",
+      "caseIds": [
+        "Function342.UTCID01",
+        "Function342.UTCID02",
+        "Function342.UTCID03",
+        "Function342.UTCID04",
+        "Function342.UTCID05",
+        "Function342.UTCID06",
+        "Function342.UTCID07",
+        "Function342.UTCID08",
+        "Function342.UTCID09",
+        "Function342.UTCID10",
+        "Function342.UTCID11",
+        "Function342.UTCID12",
+        "Function342.UTCID13",
+        "Function342.UTCID14",
+        "Function342.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing LoanServiceTests cover a basic repayment; add fixture rows for wallets, directions, the remaining edge, interest splitting and stating, amount and date limits and idempotency.",
+      "classification": "Repayments are N; remaining, tolerance, amount and date edges are B; repeats and missing wallet or loan are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function342\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).RepayAsync(UserId, LoanId, EntryInput(d));"
+        }
+      ]
+    }
+  ]
+}

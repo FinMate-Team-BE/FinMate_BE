@@ -4,6 +4,9 @@ public static class SavingGoalErrorCodes
 {
     public const string NotActive = "SAVING_GOAL_NOT_ACTIVE";
 
+    /// <summary>Mã chống trùng đã dùng cho một lần góp khác số tiền.</summary>
+    public const string RequestReused = "SAVING_GOAL_REQUEST_REUSED";
+
     /// <summary>Chỉ kích hoạt được mục tiêu đang ở trạng thái nháp.</summary>
     public const string NotDraft = "SAVING_GOAL_NOT_DRAFT";
 

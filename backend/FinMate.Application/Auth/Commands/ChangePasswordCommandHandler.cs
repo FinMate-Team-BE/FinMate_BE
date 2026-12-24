@@ -49,6 +49,7 @@ public class ChangePasswordCommandHandler : IChangePasswordCommandHandler
         }
 
         user.PasswordHash = _passwordHasher.Hash(command.NewPassword);
+        user.TemporaryPasswordExpiresAt = null;
         user.UpdatedAt = DateTimeOffset.UtcNow;
         await _userRepository.UpdateAsync(user, ct);
 

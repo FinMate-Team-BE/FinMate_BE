@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function467",
+      "caseIds": [
+        "Function467.UTCID01",
+        "Function467.UTCID02",
+        "Function467.UTCID03",
+        "Function467.UTCID04",
+        "Function467.UTCID05",
+        "Function467.UTCID06",
+        "Function467.UTCID07",
+        "Function467.UTCID08",
+        "Function467.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for single and multiple hits, ties, accents, punctuation, partial words and no match.",
+      "classification": "Plain matches are N; ties, edges, partial words and punctuation are B; no match is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_rag_match_topic.py",
+          "text": "def test_match_topic_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_rag_match_topic.py",
+          "text": "topic = match_topic(case[\"input\"][\"question\"], TOPICS)"
+        }
+      ]
+    }
+  ]
+}

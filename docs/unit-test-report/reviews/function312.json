@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function312",
+      "caseIds": [
+        "Function312.UTCID01",
+        "Function312.UTCID02",
+        "Function312.UTCID03",
+        "Function312.UTCID04",
+        "Function312.UTCID05",
+        "Function312.UTCID06",
+        "Function312.UTCID07",
+        "Function312.UTCID08",
+        "Function312.UTCID09",
+        "Function312.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each level, already-sent flags, threshold fallback, a zero limit and a missing group.",
+      "classification": "Crossing a threshold is N; exact edges and sent flags are B; invalid config, zero limit and missing group are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupAlertNotifierReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function312\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupAlertNotifierReportTests.cs",
+          "text": "c.Create<GroupAlertNotifier>().EvaluateAndMarkAsync("
+        }
+      ]
+    }
+  ]
+}

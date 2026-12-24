@@ -1,0 +1,102 @@
+<mxfile host="Electron" version="26.1.1">
+  <diagram id="activity5-ai-agent" name="Activity 5 - AI Agent">
+    <mxGraphModel dx="1418" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="ACTIVITY DIAGRAM 5: AI AGENT" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=20;" parent="1" vertex="1">
+          <mxGeometry width="850" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lane0" value="Customer" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="0" y="55" width="400" height="1550" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="AI" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="400" y="55" width="450" height="1550" as="geometry" />
+        </mxCell>
+
+        <!-- Start / End -->
+        <mxCell id="start" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="275" y="115" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="endRing" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="273" y="1450" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endDot" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="280" y="1457" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Customer actions -->
+        <mxCell id="ask" value="Ask a financial question" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="190" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="review" value="Review answer and suggested actions" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="1360" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- AI actions -->
+        <mxCell id="gate" value="Gate: check if question is in scope" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="280" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="refuse" value="Refuse the question" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="460" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="plan" value="Plan which tools to call" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="550" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="execute" value="Execute planned tools" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="820" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="replan" value="Replan with feedback" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="1000" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="reportinsufficient" value="Report insufficient data" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="1180" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="compose" value="Compose and verify answer" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="570" y="1270" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Decision / merge nodes -->
+        <mxCell id="outofscope" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="470" y="370" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="needsclarification" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="470" y="640" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="mergeExecute" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="470" y="730" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="rejectedreplan" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="470" y="910" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="evidencecollected" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="470" y="1090" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="start" target="ask" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-ask" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="ask" target="gate" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-gate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="gate" target="outofscope" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-outofscope-yes" value="[Out of scope]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="outofscope" target="refuse" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-refuse" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="refuse" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-outofscope-no" value="[In scope]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="outofscope" target="plan" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-plan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="plan" target="needsclarification" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-clarify-yes" value="[Needs clarification]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="needsclarification" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-clarify-no" value="[Has plan]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="needsclarification" target="mergeExecute" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-mergeExecute" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="mergeExecute" target="execute" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-execute" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="execute" target="rejectedreplan" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-reject-yes" value="[Step rejected, replans remain]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="rejectedreplan" target="replan" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-replan-loop" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="replan" target="mergeExecute" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-reject-no" value="[Otherwise]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="rejectedreplan" target="evidencecollected" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-evidence-no" value="[No evidence collected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="evidencecollected" target="reportinsufficient" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-reportinsufficient" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" parent="1" source="reportinsufficient" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-evidence-yes" value="[Evidence collected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="evidencecollected" target="compose" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-compose" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="compose" target="review" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-review" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="review" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

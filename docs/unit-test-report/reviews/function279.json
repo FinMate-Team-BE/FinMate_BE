@@ -1,0 +1,23 @@
+{
+  "functions": [
+    {
+      "functionId": "Function279",
+      "caseIds": [
+        "Function279.UTCID01",
+        "Function279.UTCID02",
+        "Function279.UTCID03",
+        "Function279.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four BudgetIsTight rows: ok below T1, past T1, at risk and over.",
+      "classification": "Status-driven results are N; crossing T1 is B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketAlertRulesTests.cs",
+          "text": "public void ABudgetIsTightWhenForecastedOverOrPastT1(long spent, string status, bool expected)"
+        }
+      ]
+    }
+  ]
+}

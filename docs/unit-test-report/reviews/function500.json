@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function500",
+      "caseIds": [
+        "Function500.UTCID01",
+        "Function500.UTCID02",
+        "Function500.UTCID03",
+        "Function500.UTCID04",
+        "Function500.UTCID05",
+        "Function500.UTCID06",
+        "Function500.UTCID07",
+        "Function500.UTCID08",
+        "Function500.UTCID09",
+        "Function500.UTCID10",
+        "Function500.UTCID11",
+        "Function500.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for relative days, day parts, numeric dates, today, future dates and false matches.",
+      "classification": "Yesterday, morning and dates are N; today, two days ago and last night are B; pronoun, tonight, future, sale label and impossible date are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_dates_parse_when.py",
+          "text": "def test_parse_when_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_dates_parse_when.py",
+          "text": "result = parse_when(case[\"input\"][\"text\"], NOW)"
+        }
+      ]
+    }
+  ]
+}

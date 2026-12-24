@@ -120,30 +120,6 @@ public class MarketAlertRulesTests
     public void ABudgetIsTightWhenForecastedOverOrPastT1(long spent, string status, bool expected)
         => MarketAlertRules.BudgetIsTight(Budget(spent, status), new AlertThresholds(70, 90)).Should().Be(expected);
 
-    [Theory]
-    [InlineData(1, true)] // 08:00 VN
-    [InlineData(13, true)] // 20:00 VN
-    [InlineData(14, false)] // 21:00 VN
-    [InlineData(17, false)] // 00:00 VN
-    [InlineData(0, false)] // 07:00 VN
-    public void AlertsAtNightWaitForMorning(int utcHour, bool sendsNow)
-    {
-        var now = new DateTimeOffset(2026, 11, 6, utcHour, 0, 0, TimeSpan.Zero);
-
-        var notBefore = MarketAlertRules.NotBefore(now);
-
-        if (sendsNow)
-        {
-            notBefore.Should().BeNull();
-        }
-        else
-        {
-            notBefore.Should().NotBeNull();
-            notBefore!.Value.ToOffset(TimeSpan.FromHours(7)).Hour.Should().Be(8);
-            notBefore.Value.Should().BeAfter(now);
-        }
-    }
-
     [Fact]
     public void TheFuelMessageUsesTheUsersOwnNumbers()
     {

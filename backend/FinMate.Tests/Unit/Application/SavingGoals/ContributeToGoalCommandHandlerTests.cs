@@ -1,6 +1,7 @@
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.SavingGoals.Commands;
+using FinMate.Application.Notifications;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
 using FluentAssertions;
@@ -132,5 +133,35 @@ public class ContributeToGoalCommandHandlerTests
         var act = () => _handler.HandleAsync(new ContributeToGoalCommand(userId, Guid.NewGuid(), 1_000, null, null));
 
         await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Theory]
+    [InlineData(4_000_000, true)]
+    [InlineData(5_000_000, false)]
+    public async Task HandleAsync_Milestone_NotifiesOnlyWhenCrossingHalf(long savedCents, bool notify)
+    {
+        var userId = Guid.NewGuid();
+        var goal = Arrange(userId, 10_000_000, savedCents);
+        var notifications = new Mock<IUserNotificationService>();
+        var handler = new ContributeToGoalCommandHandler(_savingGoalRepository.Object, _push.Object,
+            new ContributeToGoalCommandValidator(), notifications.Object);
+
+        await handler.HandleAsync(new(userId, goal.Id, 1_000_000, null, null));
+
+        goal.SavedCents.Should().Be(savedCents + 1_000_000);
+        goal.Status.Should().Be(SavingGoalStatus.Active);
+        notifications.Verify(n => n.CreateAsync(userId, UserNotificationType.GoalMilestone, It.IsAny<string>(), It.IsAny<string>(),
+            "SavingGoal", goal.Id, It.IsAny<CancellationToken>()), Times.Exactly(notify ? 1 : 0));
+        _push.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task HandleAsync_ZeroContribution_IsRejected()
+    {
+        var userId = Guid.NewGuid();
+        var goal = Arrange(userId, 10_000_000, 0);
+        var act = () => _handler.HandleAsync(new(userId, goal.Id, 0, null, null));
+        await act.Should().ThrowAsync<FluentValidation.ValidationException>();
+        _savingGoalRepository.Verify(r => r.AddContributionAsync(It.IsAny<GoalContribution>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

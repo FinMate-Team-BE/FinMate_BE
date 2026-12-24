@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function328",
+      "caseIds": [
+        "Function328.UTCID01",
+        "Function328.UTCID02",
+        "Function328.UTCID03",
+        "Function328.UTCID04",
+        "Function328.UTCID05",
+        "Function328.UTCID06",
+        "Function328.UTCID07",
+        "Function328.UTCID08",
+        "Function328.UTCID09",
+        "Function328.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each editable field, clearing, unchanged fields, validation edges and the owner check.",
+      "classification": "Field edits are N; closing day and name edges are B; clearing, unchanged fields, blank name and non-owner are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function328\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupServiceReportTests.cs",
+          "text": "var act = () => Service(c).UpdateAsync(cmd);"
+        }
+      ]
+    }
+  ]
+}

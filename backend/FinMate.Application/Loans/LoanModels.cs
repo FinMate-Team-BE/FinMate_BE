@@ -128,7 +128,8 @@ public static class LoanInterest
             return 0;
         }
 
-        var dailyRate = loan.InterestRatePercentYear / 100m / 365m;
+        // Nhân trước, chia sau: chia 365 trước làm tròn số lẻ vô hạn rồi Floor mất 1 đơn vị (gốc 100, 1%/năm, 365 ngày ra 0 thay vì 1).
+        var yearlyRate = loan.InterestRatePercentYear / 100m;
         var hasPrincipalRows = loan.Live(LoanEntryKind.Principal).Any();
         var outstanding = hasPrincipalRows ? 0m : loan.PrincipalCents;
         var cursor = loan.StartDate;
@@ -143,7 +144,7 @@ public static class LoanInterest
 
             if (paidDay > cursor)
             {
-                interest += outstanding * dailyRate * (paidDay.DayNumber - cursor.DayNumber);
+                interest += outstanding * yearlyRate * (paidDay.DayNumber - cursor.DayNumber) / 365m;
                 cursor = paidDay;
             }
 
@@ -152,7 +153,7 @@ public static class LoanInterest
 
         if (today > cursor)
         {
-            interest += outstanding * dailyRate * (today.DayNumber - cursor.DayNumber);
+            interest += outstanding * yearlyRate * (today.DayNumber - cursor.DayNumber) / 365m;
         }
 
         return (long)Math.Floor(interest);

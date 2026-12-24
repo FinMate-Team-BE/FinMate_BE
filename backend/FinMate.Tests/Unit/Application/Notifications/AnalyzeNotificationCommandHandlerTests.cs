@@ -41,7 +41,9 @@ public class AnalyzeNotificationCommandHandlerTests
             .Setup(r => r.GetByUserAndMonitoredPackageAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((FinancialAccount?)null);
 
-        var result = await _handler.HandleAsync(Command());
+        var consent = Consent(true);
+        var result = await HandlerWith(consent.Object).HandleAsync(Command());
+        consent.Verify(c => c.HasAiConsentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
 
         result.Status.Should().Be("Ignored");
         _aiServiceClient.Verify(c => c.AnalyzeAsync(It.IsAny<AnalyzeRequest>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -63,7 +65,9 @@ public class AnalyzeNotificationCommandHandlerTests
             .Setup(r => r.GetProcessedByContentHashAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingLog);
 
-        var result = await _handler.HandleAsync(Command());
+        var consent = Consent(true);
+        var result = await HandlerWith(consent.Object).HandleAsync(Command());
+        consent.Verify(c => c.HasAiConsentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
 
         result.NotificationLogId.Should().Be(existingLog.Id);
         result.Status.Should().Be("Processed");
@@ -240,31 +244,7 @@ public class AnalyzeNotificationCommandHandlerTests
         sent.Should().ContainSingle().Which.AllowAi.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task HandleAsync_IgnoredPackage_NeverReadsConsent()
-    {
-        _financialAccountRepository
-            .Setup(r => r.GetByUserAndMonitoredPackageAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((FinancialAccount?)null);
-        var consent = Consent(true);
 
-        await HandlerWith(consent.Object).HandleAsync(Command());
-
-        consent.Verify(c => c.HasAiConsentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task HandleAsync_DuplicateHash_NeverReadsConsent()
-    {
-        _notificationLogRepository
-            .Setup(r => r.GetProcessedByContentHashAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new NotificationLog { Id = Guid.NewGuid(), Status = NotificationLogStatus.Processed });
-        var consent = Consent(true);
-
-        await HandlerWith(consent.Object).HandleAsync(Command());
-
-        consent.Verify(c => c.HasAiConsentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
 
     // ------------------------------------- Issue B: tên hiển thị người nhận đã lưu, thay vì tên thô
 
@@ -301,7 +281,7 @@ public class AnalyzeNotificationCommandHandlerTests
         var merchantOverrides = new Mock<FinMate.Application.Common.Interfaces.IMerchantCategoryOverrideRepository>();
         merchantOverrides
             .Setup(r => r.GetAsync(It.IsAny<Guid>(), FinMate.Application.Transactions.MerchantCategoryKey.Normalize("CT DEN:0123456789 NGUYEN VAN A"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new MerchantCategoryOverride { DisplayName = "Anh A (tiền nhà)", Category = new Category { Id = Guid.NewGuid(), Slug = "rent" } });
+            .ReturnsAsync(new MerchantCategoryOverride { DisplayName = "Mr A (rent)", Category = new Category { Id = Guid.NewGuid(), Slug = "rent" } });
 
         Transaction? saved = null;
         _transactionRepository
@@ -312,7 +292,7 @@ public class AnalyzeNotificationCommandHandlerTests
         await HandlerWithMerchantOverrides(merchantOverrides.Object).HandleAsync(Command());
 
         saved.Should().NotBeNull();
-        saved!.MerchantName.Should().Be("Anh A (tiền nhà)");
+        saved!.MerchantName.Should().Be("Mr A (rent)");
     }
 
     [Fact]

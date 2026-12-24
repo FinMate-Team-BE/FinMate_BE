@@ -68,6 +68,8 @@ public sealed class AgentOrchestrator(
     /// <summary>Mã cổng khi câu chỉ là xã giao ("ừ", "xin chào", "cảm ơn"): trong phạm vi nhưng không có gì để lập kế hoạch.</summary>
     public const string GateReasonSmallTalk = "smalltalk";
 
+    private const string GoalPlanTool = "goal_plan";
+
     /// <summary>Bằng chứng độ phủ dữ liệu (Phase 84, BR-LH-09).</summary>
     public const string DataCoverageEvidenceId = "data_coverage";
 
@@ -190,7 +192,7 @@ public sealed class AgentOrchestrator(
         trace.Begin(traceId, userId);
         var clock = (now ?? (() => DateTimeOffset.UtcNow))();
         var args = JsonSerializer.SerializeToElement(new { target_vnd = targetVnd, months });
-        var result = await tools.ExecuteAsync(new ToolContext(userId, clock), "goal_plan", args, ct);
+        var result = await tools.ExecuteAsync(new ToolContext(userId, clock), GoalPlanTool, args, ct);
         switch (result.Status)
         {
             case ToolStatus.Ok:
@@ -203,10 +205,10 @@ public sealed class AgentOrchestrator(
 
         var stored = await TryAsync(() => conversations.GetAsync(userId, ct));
         var slots = new Dictionary<string, string>();
-        Remember(slots, new AgentPlanStep("goal_plan", args));
+        Remember(slots, new AgentPlanStep(GoalPlanTool, args));
         await TryAsync(async () =>
         {
-            await conversations.SaveAsync(userId, new ConversationState("goal_plan", slots, (stored?.Turn ?? 0) + 1, clock), ct);
+            await conversations.SaveAsync(userId, new ConversationState(GoalPlanTool, slots, (stored?.Turn ?? 0) + 1, clock), ct);
             return true;
         });
 
@@ -258,7 +260,7 @@ public sealed class AgentOrchestrator(
             AgentBundles.Build(shown, actions, texts));
     }
 
-    private AgentPlanResult? DirectPlan(AgentGateResult gate)
+    private static AgentPlanResult? DirectPlan(AgentGateResult gate)
     {
         if (gate.DirectTool is null)
         {
@@ -349,7 +351,7 @@ public sealed class AgentOrchestrator(
         ["compare_spending"] = ["months"],
         ["plan_budget"] = ["income_vnd", "save_vnd"],
         ["propose_budget_limit"] = ["limit_vnd"],
-        ["goal_plan"] = ["target_vnd", "months"],
+        [GoalPlanTool] = ["target_vnd", "months"],
     };
 
     private static void Remember(Dictionary<string, string> slots, AgentPlanStep step)

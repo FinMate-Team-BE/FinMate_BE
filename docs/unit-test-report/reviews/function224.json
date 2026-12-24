@@ -1,0 +1,39 @@
+{
+  "functions": [
+    {
+      "functionId": "Function224",
+      "caseIds": [
+        "Function224.UTCID01",
+        "Function224.UTCID02",
+        "Function224.UTCID03",
+        "Function224.UTCID04",
+        "Function224.UTCID05",
+        "Function224.UTCID06",
+        "Function224.UTCID07",
+        "Function224.UTCID08",
+        "Function224.UTCID09",
+        "Function224.UTCID10",
+        "Function224.UTCID11",
+        "Function224.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called CategoryForecastService.ApplyAsync. Add a fixture for creating a budget now, scheduling for next period with and without a snapshot, the 1 and 100-billion limits, out-of-range limits, empty, oversized and duplicate lists and foreign or missing categories.",
+      "classification": "Creating and scheduling are N; the limit edges 1 and 100 billion are B; invalid limits, lists and categories are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function224\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "added!.LimitCents.Should().Be(1_000_000);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "applied.Effective.Should().Be(d.ExpectedString(\"effective\"));"
+        }
+      ]
+    }
+  ]
+}

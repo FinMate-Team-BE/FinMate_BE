@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function518",
+      "caseIds": [
+        "Function518.UTCID01",
+        "Function518.UTCID02",
+        "Function518.UTCID03",
+        "Function518.UTCID04",
+        "Function518.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Expense and income groups are N; weak keywords and empty keyword list are B; bad kind and missing label are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_apply.py",
+          "text": "def test_vocab_apply_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_apply.py",
+          "text": "vocab.apply(doc)"
+        }
+      ]
+    }
+  ]
+}

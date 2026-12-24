@@ -7,6 +7,8 @@ using FinMate.Domain.Entities;
 using FluentAssertions;
 using Moq;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Budgets;
 
@@ -16,11 +18,36 @@ public class TransferBudgetLimitCommandHandlerTests
     private readonly Mock<IBudgetRepository> _budgets = new();
     private readonly Mock<IAlertThresholdProvider> _thresholds = new();
     private readonly TransferBudgetLimitCommandHandler _handler;
+    private readonly ITestOutputHelper _output;
 
-    public TransferBudgetLimitCommandHandlerTests()
+    public TransferBudgetLimitCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _thresholds.Setup(t => t.GetAsync(_userId, It.IsAny<CancellationToken>())).ReturnsAsync(new AlertThresholds(70, 90));
         _handler = new TransferBudgetLimitCommandHandler(_budgets.Object, new Mock<ICacheService>().Object, new TransferBudgetLimitCommandValidator(), _thresholds.Object);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function40", typeof(TransferBudgetLimitCommandHandlerTests).FullName!);
+
+    [Theory, MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId); data.Record(_output);
+        var (from, fromPeriod) = Stored(3_000_000, 1_000_000); var (to, toPeriod) = Stored(1_000_000, 0);
+        Guid destination = data.InputBool("sameBudget") ? from.Id : to.Id;
+        long amount = data.Input.GetProperty("amountCents").GetInt64();
+        Func<Task> act = () => _handler.HandleAsync(new TransferBudgetLimitCommand(_userId, from.Id, destination, amount));
+        if (data.ExpectedString("outcome") == "Success")
+        {
+            await act(); from.LimitCents.Should().Be(1_000_000); to.LimitCents.Should().Be(3_000_000);
+            fromPeriod.LimitCents.Should().Be(from.LimitCents); toPeriod.LimitCents.Should().Be(to.LimitCents);
+        }
+        else
+        {
+            await TransactionHandlerReportContext.AssertErrorAsync(act, data);
+            from.LimitCents.Should().Be(3_000_000); to.LimitCents.Should().Be(1_000_000);
+            _budgets.Verify(b => b.UpdateAsync(It.IsAny<Budget>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 
     private (Budget Budget, BudgetPeriod Period) Stored(long limit, long spent, bool total = false)

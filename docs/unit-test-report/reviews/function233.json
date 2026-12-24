@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function233",
+      "caseIds": [
+        "Function233.UTCID01",
+        "Function233.UTCID02",
+        "Function233.UTCID03",
+        "Function233.UTCID04",
+        "Function233.UTCID05",
+        "Function233.UTCID06",
+        "Function233.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "GoalForecastCalculator has its own tests, but nothing called GoalForecastService.ForecastAsync with repository data. Add a fixture covering reached, over-saved, unreachable with and without deadline, no deadline, on track and behind.",
+      "classification": "Unreachable, no-deadline and on-track goals are N; saved equal to the target is B; over-saving and a deadline too close are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/GoalForecastReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function233\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/GoalForecastReportTests.cs",
+          "text": "await service.ForecastAsync(goal, goal.TargetCents)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/GoalForecastReportTests.cs",
+          "text": "forecast.Status.Should().Be(d.ExpectedString(\"status\"));"
+        }
+      ]
+    }
+  ]
+}

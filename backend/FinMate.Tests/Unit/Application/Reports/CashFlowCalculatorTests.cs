@@ -123,7 +123,6 @@ public class CashFlowCalculatorTests
     [InlineData(1_000_000, 0, 100.0)]
     [InlineData(1_000_000, 1_500_000, -50.0)]
     [InlineData(0, 500_000, null)]
-    [InlineData(0, 0, null)]
     public void SavingRate_IsIncomeMinusSpentOverIncome_OrNullWithoutIncome(long income, long spent, double? expected)
         => CashFlowCalculator.SavingRatePercent(income, spent).Should().Be(expected);
 

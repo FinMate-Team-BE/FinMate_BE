@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace FinMate.API.Controllers.Admin;
 
 /// <summary>
-/// Quản trị KEY BÊN THỨ BA (Gemini, OpenRouter) cho màn hình admin trên web. Key nằm ở <c>secret_store</c> của AI Service, mã hóa AES-256-GCM bằng khóa chủ ở biến môi trường;
+/// Quản trị KEY BÊN THỨ BA (Gemini) cho màn hình admin trên web. Key nằm ở <c>secret_store</c> của AI Service, mã hóa AES-256-GCM bằng khóa chủ ở biến môi trường;
 /// controller này chỉ giữ cổng (AdminOnly), chuyển tiếp tới <c>/api/v1/admin/secrets</c> và ghi nhật ký admin (tên key, hành động, lý do).
 ///
 /// KHÔNG endpoint nào trả giá trị key, kể cả cho admin: chỉ trạng thái (nguồn <c>db</c>/<c>env</c>/<c>none</c>, 4 ký tự cuối, lúc đổi). Muốn đổi thì nhập key mới; muốn kiểm tra thì

@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function207",
+      "caseIds": [
+        "Function207.UTCID01",
+        "Function207.UTCID02",
+        "Function207.UTCID03",
+        "Function207.UTCID04",
+        "Function207.UTCID05",
+        "Function207.UTCID06",
+        "Function207.UTCID07",
+        "Function207.UTCID08",
+        "Function207.UTCID09",
+        "Function207.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "GroupFundSpendScopeTests cover the fund scope, not Group. Add a fixture compiling Group for each branch (group category, system category without group category, total), the precedence of the group-category filter, another group and the period edges.",
+      "classification": "Matching rows for each branch are N; rows outside the group/category rules are A; the start and exclusive end are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function207\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "BudgetSpendScope.Group(GroupId, Id(d, \"systemCategoryFilter\"), Id(d, \"groupCategoryFilter\"), From, To).Compile()"
+        }
+      ]
+    }
+  ]
+}

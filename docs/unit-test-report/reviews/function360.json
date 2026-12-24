@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function360",
+      "caseIds": [
+        "Function360.UTCID01",
+        "Function360.UTCID02",
+        "Function360.UTCID03",
+        "Function360.UTCID04",
+        "Function360.UTCID05",
+        "Function360.UTCID06",
+        "Function360.UTCID07",
+        "Function360.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a match, near misses and missing or empty keys.",
+      "classification": "A matching key is N; empty keys are B; other mismatches and missing values are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function360\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "var result = await Build(c).IsValidIpnKeyAsync(Opt(d.InputString(\"providedKey\")));"
+        }
+      ]
+    }
+  ]
+}

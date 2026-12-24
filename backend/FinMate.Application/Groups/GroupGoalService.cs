@@ -1,3 +1,4 @@
+using FinMate.Application.Common;
 using FinMate.Application.Common.Exceptions;
 using FinMate.Application.Common.Interfaces;
 using FinMate.Application.Common.Models;
@@ -17,7 +18,7 @@ public sealed record CreateGroupGoalCommand(Guid UserId, Guid GroupId, string Na
 /// <summary>Trường null = giữ nguyên.</summary>
 public sealed record UpdateGroupGoalCommand(Guid UserId, Guid GroupId, Guid GoalId, string? Name, long? TargetCents, DateTimeOffset? Deadline);
 
-public sealed record ContributeGroupGoalCommand(Guid UserId, Guid GroupId, Guid GoalId, long AmountCents, string? Note);
+public sealed record ContributeGroupGoalCommand(Guid UserId, Guid GroupId, Guid GoalId, long AmountCents, string? Note, Guid? ClientRequestId = null);
 
 public static class GroupGoalLimits
 {
@@ -191,6 +192,16 @@ public class GroupGoalService : IGroupGoalService
     {
         await _access.RequireAsync(command.GroupId, command.UserId, GroupPermission.ContributeGoals, ct);
         var goal = await RequireGoalAsync(command.GroupId, command.GoalId, ct);
+        var contributionId = command.ClientRequestId is { } requestId
+            ? DeterministicGuid.V5(command.UserId, $"goal:{goal.Id}:{requestId}")
+            : Guid.NewGuid();
+        if (command.ClientRequestId is not null && await _finance.GetContributionAsync(contributionId, ct) is { } existing)
+        {
+            return existing.AmountCents == command.AmountCents
+                ? (goal, false)
+                : throw new BusinessRuleException(SavingGoalErrorCodes.RequestReused, "Mã yêu cầu này đã dùng cho một lần góp khác.");
+        }
+
         if (goal.Status != SavingGoalStatus.Active)
         {
             throw new BusinessRuleException(GroupErrorCodes.GoalNotActive, "Chỉ góp được vào mục tiêu đang hoạt động.");
@@ -201,7 +212,7 @@ public class GroupGoalService : IGroupGoalService
         // Ghi sổ, giống mục tiêu cá nhân: không trừ ví và không tạo giao dịch, tiền vẫn nằm ở nơi người góp đang giữ.
         _finance.AddContribution(new GoalContribution
         {
-            Id = Guid.NewGuid(),
+            Id = contributionId,
             SavingGoalId = goal.Id,
             UserId = command.UserId,
             AmountCents = command.AmountCents,

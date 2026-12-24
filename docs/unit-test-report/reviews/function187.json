@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function187",
+      "caseIds": [
+        "Function187.UTCID01",
+        "Function187.UTCID02",
+        "Function187.UTCID03",
+        "Function187.UTCID04",
+        "Function187.UTCID05",
+        "Function187.UTCID06",
+        "Function187.UTCID07",
+        "Function187.UTCID08",
+        "Function187.UTCID09",
+        "Function187.UTCID10",
+        "Function187.UTCID11",
+        "Function187.UTCID12",
+        "Function187.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing ChatItemOperationGuardTests check the table only indirectly through ChatCommandHandler. Add one direct fixture test of IsAllowed covering representative allowed pairs from each group, cross-kind operations, unknown kind/operation, repay, ordinal case sensitivity and null/empty arguments. Each row asserts only the boolean return.",
+      "classification": "Allowed kind/operation pairs are N. Every rejected pair, null, empty or differently cased argument is A. The function has no numeric limits, so there are no B cases.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatItemOperationsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function187\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatItemOperationsReportTests.cs",
+          "text": "ChatItemOperations.IsAllowed(d.InputNullableString(\"kind\"), d.InputNullableString(\"operation\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatItemOperationsReportTests.cs",
+          "text": "allowed.Should().Be(d.Expected.GetProperty(\"allowed\").GetBoolean())"
+        }
+      ]
+    }
+  ]
+}

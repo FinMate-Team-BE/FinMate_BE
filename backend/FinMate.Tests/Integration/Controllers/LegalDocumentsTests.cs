@@ -369,6 +369,21 @@ public class LegalDocumentsTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
+    public async Task Publish_WithAStaleBaseUpdatedAt_Returns409_AndKeepsTheVersion()
+    {
+        await ResetAsync();
+        var manager = await AccountWithRoleAsync(UserRole.OpsManager);
+        var seen = await ReadAsync<DraftBody>(await PutDraftAsync(manager.Token, DraftPayload()));
+        await ReadAsync<DraftBody>(await PutDraftAsync(manager.Token, DraftPayload(seen.UpdatedAt, "B")));
+
+        var response = await _client.SendAsync(Request(HttpMethod.Post, Publish, await AdminTokenAsync(), new { baseUpdatedAt = seen.UpdatedAt }));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ErrorCodeAsync(response)).Should().Be(LegalErrorCodes.DraftStale);
+        (await CurrentVersionAsync()).Should().Be(4);
+    }
+
+    [Fact]
     public async Task Publish_WithoutADraft_Returns422()
     {
         await ResetAsync();

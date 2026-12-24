@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function537",
+      "caseIds": [
+        "Function537.UTCID01",
+        "Function537.UTCID02",
+        "Function537.UTCID03",
+        "Function537.UTCID04",
+        "Function537.UTCID05",
+        "Function537.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing test checks one diff; add a fixture table for single, multi-section, none, array, reverse and same-value changes.",
+      "classification": "Single, multi-section and none are N; array and reverse are B; same value is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigPatchDiffReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function537\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigPatchDiffReportTests.cs",
+          "text": "ForecastConfigDiff.Compute(Sections(d.InputString(\"before\")), Sections(d.InputString(\"after\")))"
+        }
+      ]
+    }
+  ]
+}

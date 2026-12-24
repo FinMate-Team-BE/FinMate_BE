@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function540",
+      "caseIds": [
+        "Function540.UTCID01",
+        "Function540.UTCID02",
+        "Function540.UTCID03",
+        "Function540.UTCID04",
+        "Function540.UTCID05",
+        "Function540.UTCID06",
+        "Function540.UTCID07",
+        "Function540.UTCID08",
+        "Function540.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests cover the rules one by one; add a fixture table for field and array changes, empty patches, out-of-scope, misspelled, null and non-object inputs.",
+      "classification": "Field and array changes are N; empty patches are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigPatchDiffReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function540\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigPatchDiffReportTests.cs",
+          "text": "ForecastConfigPatch.Apply(Defaults, changes)"
+        }
+      ]
+    }
+  ]
+}

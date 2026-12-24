@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function416",
+      "caseIds": [
+        "Function416.UTCID01",
+        "Function416.UTCID02",
+        "Function416.UTCID03",
+        "Function416.UTCID04",
+        "Function416.UTCID05",
+        "Function416.UTCID06",
+        "Function416.UTCID07",
+        "Function416.UTCID08",
+        "Function416.UTCID09",
+        "Function416.UTCID10",
+        "Function416.UTCID11",
+        "Function416.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered verifying the ops login code. Add rows for each OTP result and each refresh-session failure.",
+      "classification": "A correct code is N; an expired session is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsTwoFactorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function416\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsTwoFactorReportTests.cs",
+          "text": "c.Create<OpsTwoFactorService>().VerifyAsync(UserId"
+        }
+      ]
+    }
+  ]
+}

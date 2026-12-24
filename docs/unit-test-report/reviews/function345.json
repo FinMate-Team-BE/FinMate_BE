@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function345",
+      "caseIds": [
+        "Function345.UTCID01",
+        "Function345.UTCID02",
+        "Function345.UTCID03",
+        "Function345.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed for WriteOffAsync. Add fixture rows for each loan status and a missing loan.",
+      "classification": "Writing off is N; repeats, settled and missing loans are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function345\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).WriteOffAsync(UserId, LoanId);"
+        }
+      ]
+    }
+  ]
+}

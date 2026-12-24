@@ -198,6 +198,9 @@ def read_lines_or_none(image_bytes: bytes) -> list[tuple[str, float, Quad]] | No
     try:
         response = _post(build_request(image_bytes))
         error = (response.get("responses") or [{}])[0].get("error")
+        if error and error.get("code") == 3:  # google.rpc.Code.INVALID_ARGUMENT
+            logger.warning("Google Vision không nhận ảnh này: dùng OCR cục bộ cho riêng lượt quét")
+            return None  # lỗi của riêng ảnh: không tạm nghỉ Google và không tính là sự cố
         if error:
             raise GoogleVisionError(error.get("code"))
         lines = parse(response) or None

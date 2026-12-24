@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function309",
+      "caseIds": [
+        "Function309.UTCID01",
+        "Function309.UTCID02",
+        "Function309.UTCID03",
+        "Function309.UTCID04",
+        "Function309.UTCID05",
+        "Function309.UTCID06",
+        "Function309.UTCID07",
+        "Function309.UTCID08",
+        "Function309.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for totals, grouping by member, adjustments, a quiet month, month and year limits and a missing fund.",
+      "classification": "Summaries are N; month and year limits are B; a quiet month and a missing fund are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function309\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundServiceReportTests.cs",
+          "text": "c.Create<GroupFundSummaryService>().GetAsync("
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function305",
+      "caseIds": [
+        "Function305.UTCID01",
+        "Function305.UTCID02",
+        "Function305.UTCID03",
+        "Function305.UTCID04",
+        "Function305.UTCID05",
+        "Function305.UTCID06",
+        "Function305.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for owner and manager deletes, a zero balance, permission rules, archived funds and deleted entries.",
+      "classification": "Allowed deletes are N; reaching zero is B; forbidden, archived and deleted cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function305\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupFundEntryReportTests.cs",
+          "text": "c.Create<GroupFundEntryService>().DeleteAsync(EntityId, UserId, FundId, EntryId)"
+        }
+      ]
+    }
+  ]
+}

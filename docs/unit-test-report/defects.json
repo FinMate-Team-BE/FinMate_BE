@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "defects": [
+    {
+      "id": "UT-LOAN-001",
+      "status": "Open",
+      "functionId": "Function100",
+      "caseId": "Function100.UTCID05",
+      "testName": "FinMate.Tests.Unit.Application.Loans.LoanInterestTests.Accrued_UsesElapsedDaysAndFloorsFractionalCents(elapsedDays: 365, expected: 1)",
+      "sourceFile": "backend/FinMate.Tests/Unit/Application/Loans/LoanInterestTests.cs",
+      "productionSource": "backend/FinMate.Application/Loans/LoanModels.cs",
+      "title": "Whole-year simple interest loses one VND before final floor",
+      "input": {
+        "principalCents": 100,
+        "interestRatePercentYear": 1,
+        "startDate": "2026-01-01",
+        "today": "2027-01-01"
+      },
+      "expected": 1,
+      "actual": 0,
+      "rule": "floor(100 * 1 / 100 * 365 / 365) = 1 VND; no repayments",
+      "reproduction": ".\\runtest -Function 100",
+      "observedEvidence": "D:/Capstone/outputs/unittest_function_support/validation/51-100-expanded.trx",
+      "decision": "Retain the failing assertion and record F. Production monetary edge-case changes require user decision under AGENTS.md section 5."
+    }
+  ]
+}

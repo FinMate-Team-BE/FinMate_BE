@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function221",
+      "caseIds": [
+        "Function221.UTCID01",
+        "Function221.UTCID02",
+        "Function221.UTCID03",
+        "Function221.UTCID04",
+        "Function221.UTCID05",
+        "Function221.UTCID06",
+        "Function221.UTCID07",
+        "Function221.UTCID08",
+        "Function221.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the three ScanAsync tests (new spike, already flagged, already answered). Add fixture rows for ordinary spending, the scan-window edge on both sides, credits, rows excluded from forecasts and a lost insert race.",
+      "classification": "Spikes, flagged and answered anomalies and ordinary spending are N; the first and last day around the 3-day window are B; credits, excluded rows and a lost race are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/AnomalyServiceTests.cs",
+          "text": "found.Should().ContainSingle().Which.Anomaly.Should().BeSameAs(flagged);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/AnomalyScanReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function221\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/AnomalyScanReportTests.cs",
+          "text": "Times.Exactly(d.Expected.GetProperty(\"addAttempts\").GetInt32())"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function397",
+      "caseIds": [
+        "Function397.UTCID01",
+        "Function397.UTCID02",
+        "Function397.UTCID03",
+        "Function397.UTCID04",
+        "Function397.UTCID05",
+        "Function397.UTCID06",
+        "Function397.UTCID07",
+        "Function397.UTCID08",
+        "Function397.UTCID09",
+        "Function397.UTCID10",
+        "Function397.UTCID11",
+        "Function397.UTCID12",
+        "Function397.UTCID13",
+        "Function397.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "SetUserRoleCommandHandlerTests covers races with Facts. Add fixture rows for promotion, demotion and session revocation, the last-admin edge, no-op calls, limits and refusals.",
+      "classification": "Promotions and a manager demotion are N; admin count and reason limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminUserAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function397\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminUserAccessReportTests.cs",
+          "text": "handler.HandleAsync(new SetUserRoleCommand(UserId, target, role, Reason(d), null))"
+        }
+      ]
+    }
+  ]
+}

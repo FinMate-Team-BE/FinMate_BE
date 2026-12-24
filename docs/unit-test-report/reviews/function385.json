@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function385",
+      "caseIds": [
+        "Function385.UTCID01",
+        "Function385.UTCID02",
+        "Function385.UTCID03",
+        "Function385.UTCID04",
+        "Function385.UTCID05",
+        "Function385.UTCID06",
+        "Function385.UTCID07",
+        "Function385.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for four-eyes approval, legacy documents, tracking off, own drafts, decided drafts, missing rows and permission.",
+      "classification": "Approving another author's draft is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminKnowledgeReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function385\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminKnowledgeReportTests.cs",
+          "text": "svc.ApproveAsync(UserId, DocId, null)"
+        }
+      ]
+    }
+  ]
+}

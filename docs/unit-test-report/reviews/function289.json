@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function289",
+      "caseIds": [
+        "Function289.UTCID01",
+        "Function289.UTCID02",
+        "Function289.UTCID03",
+        "Function289.UTCID04",
+        "Function289.UTCID05",
+        "Function289.UTCID06",
+        "Function289.UTCID07",
+        "Function289.UTCID08",
+        "Function289.UTCID09",
+        "Function289.UTCID10",
+        "Function289.UTCID11",
+        "Function289.UTCID12",
+        "Function289.UTCID13",
+        "Function289.UTCID14",
+        "Function289.UTCID15"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the URL refusal theory and the redirect tests that pass each target through IsAllowedUri.",
+      "classification": "A public https page is N; every refused scheme, host or literal form is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SafeWebFetcherTests.cs",
+          "text": "public async Task BadUrlsAreRefusedWithoutAnyRequest(string url)"
+        }
+      ]
+    }
+  ]
+}

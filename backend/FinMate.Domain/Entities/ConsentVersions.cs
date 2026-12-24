@@ -21,7 +21,7 @@ public static class ConsentVersions
     /// </summary>
     public const int AiOptedOut = 0;
 
-    /// <summary>Gửi TÊN MÓN trên hoá đơn và CỤM SẢN PHẨM trong tin nhắn/giọng nói (đã bỏ số tiền) cho dịch vụ AI bên thứ ba (Google Gemini; dự phòng OpenRouter) để phân loại. Bản 2: thêm OpenRouter. Bản 3: thêm chat và giọng nói.</summary>
+    /// <summary>Gửi TÊN MÓN trên hoá đơn và CỤM SẢN PHẨM trong tin nhắn/giọng nói (đã bỏ số tiền) cho dịch vụ AI bên thứ ba (Google Gemini) để phân loại. Bản 3: thêm chat và giọng nói. Gỡ nhà cung cấp dự phòng không tăng số bản vì dữ liệu đi tới ít bên hơn.</summary>
     public const int Ai = 3;
 
     /// <summary>Đóng góp chữ hoá đơn đã ẩn dữ liệu cá nhân + danh mục cuối cùng người dùng chọn để cải thiện phân loại.</summary>
@@ -30,7 +30,7 @@ public static class ConsentVersions
     /// <summary>
     /// Gửi các signal suy ra từ câu trả lời khảo sát đầu vào (không kèm định danh) cho dịch vụ AI bên thứ ba để chọn cách quản lý tài chính phù hợp.
     /// Đồng ý RIÊNG, tách khỏi <see cref="Ai"/> (vốn chỉ nói về tên món): không đồng ý thì gợi ý chạy hoàn toàn bằng rule trong backend, không gọi AI.
-    /// Bản 1 chỉ nêu Google Gemini. Bản 2 (2026-10-27) nêu thêm OpenRouter làm dự phòng khi Gemini lỗi — chỉ model miễn phí của bên cam kết không lưu/huấn luyện trên dữ liệu gửi đi.
+    /// Bản 1 chỉ nêu Google Gemini.
     /// <para>
     /// <b>Từ 2026-11-01 đồng ý này không còn chặn gì:</b> <c>MethodRecommendationService</c> luôn gửi signals ẩn danh cho AI rồi rơi về rule khi AI lỗi,
     /// bất kể <see cref="User.SurveyAiConsentGranted"/>. Giá trị chỉ còn được ghi nhận khi người dùng cấp/rút qua <c>/users/me/consents</c>.

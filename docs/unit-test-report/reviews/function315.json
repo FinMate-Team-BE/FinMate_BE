@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function315",
+      "caseIds": [
+        "Function315.UTCID01",
+        "Function315.UTCID02",
+        "Function315.UTCID03",
+        "Function315.UTCID04",
+        "Function315.UTCID05",
+        "Function315.UTCID06",
+        "Function315.UTCID07",
+        "Function315.UTCID08",
+        "Function315.UTCID09",
+        "Function315.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for trimming, slugs, name and icon limits, duplicates and permission.",
+      "classification": "Creating categories is N; length limits are B; empty names, duplicates and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function315\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "c.Create<GroupCategoryService>().CreateAsync("
+        }
+      ]
+    }
+  ]
+}

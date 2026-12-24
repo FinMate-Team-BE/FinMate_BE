@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function432",
+      "caseIds": [
+        "Function432.UTCID01",
+        "Function432.UTCID02",
+        "Function432.UTCID03",
+        "Function432.UTCID04",
+        "Function432.UTCID05",
+        "Function432.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Ledger tests cover tickets mostly. Add fixture rows for new erasure rows, linking with the one-day notice floor and rows already tied to a deletion.",
+      "classification": "New and linked erasures are N; the notice floor is B; an already tied row is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function432\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataRequests/DataSubjectLedgerReportTests.cs",
+          "text": "ledger.RecordErasureAsync(deletion, Now)"
+        }
+      ]
+    }
+  ]
+}

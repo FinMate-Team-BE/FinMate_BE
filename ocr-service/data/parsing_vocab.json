@@ -467,6 +467,10 @@
    "khachhang",
    "tenkhachhang",
    "tenkh",
+   "matkhau",
+   "passwifi",
+   "passwordwifi",
+   "wifipass",
    "makhachhang",
    "makh",
    "nguoimua",
@@ -497,6 +501,7 @@
    "tel",
    "stk",
    "sdt",
+   "kh",
    "email"
   ]
  },

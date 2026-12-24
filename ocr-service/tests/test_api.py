@@ -1,4 +1,5 @@
 ﻿import io
+import pytest
 import sys
 import pathlib
 
@@ -494,3 +495,18 @@ def test_bill_items_keep_a_name_that_only_looks_like_a_person(monkeypatch):
     from parsing.items import Item, ItemsResult
     monkeypatch.setattr(main, "extract_items", lambda boxes, total: ItemsResult([Item("ý thịt xông", 175000, None, False)], True))
     assert main._bill_items([], 175000) == ([{"name": "ý thịt xông", "amount": 175000, "parent": None, "is_discount": False}], True)
+
+
+def test_a_format_disguised_as_png_is_rejected_before_any_ocr():
+    buf = io.BytesIO()
+    Image.new("RGB", (60, 60), "white").save(buf, format="PPM")
+    r = _post(buf.getvalue())
+    assert r.status_code == 400
+
+
+def test_analyze_bill_rejects_junk_and_too_many_pixels_with_a_code(monkeypatch):
+    assert _post(b"not an image").json()["code"] == "invalid_image"
+    monkeypatch.setattr(main, "_MAX_PIXELS", 3599)  # ảnh thử 60x60 = 3600 điểm
+    monkeypatch.setattr(main, "read_boxes", lambda _: pytest.fail("ảnh quá lớn không được đưa vào OCR"))
+    response = _post(_png_bytes())
+    assert (response.status_code, response.json()["code"]) == (400, "invalid_image")

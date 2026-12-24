@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function524",
+      "caseIds": [
+        "Function524.UTCID01",
+        "Function524.UTCID02",
+        "Function524.UTCID03",
+        "Function524.UTCID04",
+        "Function524.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Shop name is N; address-only is B; venue word, greeting and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_extract_merchant.py",
+          "text": "def test_extract_merchant_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_extract_merchant.py",
+          "text": "assert extract_merchant(TEXTS[case[\"input\"][\"text\"]])"
+        }
+      ]
+    }
+  ]
+}

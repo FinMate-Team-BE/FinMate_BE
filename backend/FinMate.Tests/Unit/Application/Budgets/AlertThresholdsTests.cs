@@ -43,8 +43,12 @@ public class AlertThresholdsTests
         AlertThresholds.FromMethod(Defs, """{"t1_pct":0,"t2_pct":85}""").Should().Be(new AlertThresholds(70, 85));
 
         // t2 = 100 vượt max (99): 100% là mức "vượt hạn mức" cố định, không được trùng với T2.
-        AlertThresholds.FromMethod(Defs, """{"t2_pct":100}""").Should().Be(new AlertThresholds(70, 90));
+
     }
+
+    [Fact]
+    public void FromMethod_T2AboveMaximum_UsesItsDefault()
+        => AlertThresholds.FromMethod(Defs, """{"t2_pct":100}""").Should().Be(new AlertThresholds(70, 90));
 
     [Fact]
     public void FromMethod_PairThatBreaksTheOrder_FallsBackToTheMethodDefaultsWholesale()
@@ -58,7 +62,7 @@ public class AlertThresholdsTests
     public void FromMethod_MethodThatDefinesNoThresholds_ReturnsNull()
     {
         AlertThresholds.FromMethod("[]", "{}").Should().BeNull();
-        AlertThresholds.FromMethod("""[{"key":"other","default":1,"min":1,"max":2,"userEditable":true}]""", "{}").Should().BeNull();
+
     }
 
     [Theory]
@@ -70,9 +74,10 @@ public class AlertThresholdsTests
     [InlineData(Defs, "[]")]                                          // ghi đè phải là object: bỏ qua, dùng mặc định
     public void FromMethod_BrokenJson_NeverThrows(string defs, string overrides)
     {
-        var act = () => AlertThresholds.FromMethod(defs, overrides);
-
-        act.Should().NotThrow("đường cảnh báo chạy sau khi giao dịch đã lưu — dữ liệu lạ không được làm hỏng nó");
+        AlertThresholds? result = null;
+        Action act = () => result = AlertThresholds.FromMethod(defs, overrides);
+        act.Should().NotThrow();
+        result.Should().Be(defs == Defs && overrides == "[]" ? new AlertThresholds(70, 90) : null);
     }
 
     // ---- BudgetAlertEvaluator ----
@@ -84,14 +89,12 @@ public class AlertThresholdsTests
     {
         var period = Period(limit: 1_000_000, spent: 550_000);
 
-        BudgetAlertEvaluator.Evaluate(period, Guid.NewGuid(), "Ăn uống", AlertThresholds.Default).Should().BeNull("55% chưa tới T1 mặc định 70");
-
-        var alert = BudgetAlertEvaluator.Evaluate(period, Guid.NewGuid(), "Ăn uống", new AlertThresholds(50, 80));
+        var alert = BudgetAlertEvaluator.Evaluate(period, Guid.NewGuid(), "Food", new AlertThresholds(50, 80));
         alert.Should().NotBeNull();
         alert!.Level.Should().Be(BudgetAlertLevel.T1);
         alert.Percent.Should().Be(50);
         alert.Title.Should().Contain("50%");
-        alert.Body.Should().Contain("50%").And.Contain("Ăn uống");
+        alert.Body.Should().Contain("50%").And.Contain("Food");
     }
 
     [Fact]

@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function225",
+      "caseIds": [
+        "Function225.UTCID01",
+        "Function225.UTCID02",
+        "Function225.UTCID03",
+        "Function225.UTCID04",
+        "Function225.UTCID05",
+        "Function225.UTCID06",
+        "Function225.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the method-label test. Add fixture rows for a normal capture, no active users, an existing snapshot, an empty forecast, a failing forecast and continuing after a failure.",
+      "classification": "Normal capture, method labelling and existing snapshots are N; no users and an empty forecast are B; failures are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAccuracyCaptureTests.cs",
+          "text": "OnlyContain(s => s.Method == ForecastMethods.MeanDowIncomeSumBandSurveyLinked)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAccuracyCaptureReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function225\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastAccuracyCaptureReportTests.cs",
+          "text": "created.Should().Be(saved.Count);"
+        }
+      ]
+    }
+  ]
+}

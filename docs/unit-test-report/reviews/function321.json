@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function321",
+      "caseIds": [
+        "Function321.UTCID01",
+        "Function321.UTCID02",
+        "Function321.UTCID03",
+        "Function321.UTCID04",
+        "Function321.UTCID05",
+        "Function321.UTCID06",
+        "Function321.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a pending invitation, every finished state, a missing invitation and permission.",
+      "classification": "Revoking a pending invitation is N; expiry is B; finished states, missing invitation and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupInvitationServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function321\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupInvitationServiceReportTests.cs",
+          "text": "c.Create<GroupInvitationService>().RevokeAsync("
+        }
+      ]
+    }
+  ]
+}

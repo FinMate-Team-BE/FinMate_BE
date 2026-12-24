@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function380",
+      "caseIds": [
+        "Function380.UTCID01",
+        "Function380.UTCID02",
+        "Function380.UTCID03",
+        "Function380.UTCID04",
+        "Function380.UTCID05",
+        "Function380.UTCID06",
+        "Function380.UTCID07",
+        "Function380.UTCID08",
+        "Function380.UTCID09",
+        "Function380.UTCID10",
+        "Function380.UTCID11",
+        "Function380.UTCID12",
+        "Function380.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "NotificationHintsDebtTests covers debt strength only. Add fixture rows for every hint, direction rule, transfer kind and missing input.",
+      "classification": "The four valid hints are N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function380\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "NotificationHints.Parse(extraction,"
+        }
+      ]
+    }
+  ]
+}

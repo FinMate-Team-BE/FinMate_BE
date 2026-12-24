@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function230",
+      "caseIds": [
+        "Function230.UTCID01",
+        "Function230.UTCID02",
+        "Function230.UTCID03",
+        "Function230.UTCID04",
+        "Function230.UTCID05",
+        "Function230.UTCID06",
+        "Function230.UTCID07",
+        "Function230.UTCID08",
+        "Function230.UTCID09",
+        "Function230.UTCID10",
+        "Function230.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two scenario tests (balance shift, item outside the period). Add fixture rows for an inflow, the 20-item, 60-character and 1-cent limits and each validation failure.",
+      "classification": "Outflow and inflow scenarios are N; 20 items, 60 characters and an amount of 1 are B; too many or no items, zero amount, blank or long labels and dates outside the period are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastServiceTests.cs",
+          "text": "result.EndBalanceCents.Should().Be(500_000);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastScenarioReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function230\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastScenarioReportTests.cs",
+          "text": "ErrorCode.Should().Be(ForecastErrorCodes.ScenarioInvalid)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function535",
+      "caseIds": [
+        "Function535.UTCID01",
+        "Function535.UTCID02",
+        "Function535.UTCID03",
+        "Function535.UTCID04",
+        "Function535.UTCID05",
+        "Function535.UTCID06",
+        "Function535.UTCID07",
+        "Function535.UTCID08",
+        "Function535.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "The Dashboard has no test runner; add a Node fixture runner that calls the original function for single and overlapping grants, scope filtering, the expiry boundary and each excluded grant.",
+      "classification": "Single, overlapping and other-scope grants are N; the expiry boundary is B; revoked, pending, no-expiry and empty lists are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/DashboardContracts/customer_access_report_test.ts",
+          "text": "function main(args: string[]): void"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/DashboardContracts/customer_access_report_test.ts",
+          "text": "customerReadDeadline(grants(data.input.grants), data.input.scope, now)"
+        }
+      ]
+    }
+  ]
+}

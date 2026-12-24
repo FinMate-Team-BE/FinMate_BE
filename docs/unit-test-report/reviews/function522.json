@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function522",
+      "caseIds": [
+        "Function522.UTCID01",
+        "Function522.UTCID02",
+        "Function522.UTCID03",
+        "Function522.UTCID04",
+        "Function522.UTCID05",
+        "Function522.UTCID06",
+        "Function522.UTCID07",
+        "Function522.UTCID08",
+        "Function522.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Ride, bill payment and order list are N; cinema tickets are B; paper receipt, no order total, parking ticket and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_app_screens_parse.py",
+          "text": "def test_parse_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_app_screens_parse.py",
+          "text": "result = parse(SCREENS[case[\"input\"][\"screen\"]])"
+        }
+      ]
+    }
+  ]
+}

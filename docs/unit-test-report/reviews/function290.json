@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function290",
+      "caseIds": [
+        "Function290.UTCID01",
+        "Function290.UTCID02",
+        "Function290.UTCID03",
+        "Function290.UTCID04",
+        "Function290.UTCID05",
+        "Function290.UTCID06",
+        "Function290.UTCID07",
+        "Function290.UTCID08",
+        "Function290.UTCID09",
+        "Function290.UTCID10",
+        "Function290.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the CPI parser tests: three real releases, decimal formats, declines, unrelated pages, missing phrase and implausible values.",
+      "classification": "Real releases and formats are N; short decimals are B; unrelated, incomplete and implausible pages are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Economics/CpiReleaseParserTests.cs",
+          "text": "public void AcceptsCommaOrDotDecimals(string written, int expectedBps)"
+        }
+      ]
+    }
+  ]
+}

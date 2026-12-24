@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function267",
+      "caseIds": [
+        "Function267.UTCID01",
+        "Function267.UTCID02",
+        "Function267.UTCID03",
+        "Function267.UTCID04",
+        "Function267.UTCID05",
+        "Function267.UTCID06",
+        "Function267.UTCID07",
+        "Function267.UTCID08",
+        "Function267.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Call ChangeIsPlausible directly for a large jump, rises, drops, the exact 20% limits and a zero previous price.",
+      "classification": "Small changes are N; the 20% limits are B; a large jump and a zero previous price are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/FuelValidatorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function267\""
+        }
+      ]
+    }
+  ]
+}

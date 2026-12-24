@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function504",
+      "caseIds": [
+        "Function504.UTCID01",
+        "Function504.UTCID02",
+        "Function504.UTCID03",
+        "Function504.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "One and two subscribers are N; no subscriber is B; a failing subscriber is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_intent_cues_apply.py",
+          "text": "def test_apply_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_intent_cues_apply.py",
+          "text": "intent_cues.apply(new)"
+        }
+      ]
+    }
+  ]
+}

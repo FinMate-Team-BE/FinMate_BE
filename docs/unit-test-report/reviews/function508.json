@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function508",
+      "caseIds": [
+        "Function508.UTCID01",
+        "Function508.UTCID02",
+        "Function508.UTCID03",
+        "Function508.UTCID04",
+        "Function508.UTCID05",
+        "Function508.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Topic and other-topic replies are N; length caps are B; bad reply and failed call are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_market_extract_signals.py",
+          "text": "def test_extract_signals_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_market_extract_signals.py",
+          "text": "signals = await extract_signals(client, title, text, \"2026-12-01\", TOPICS)"
+        }
+      ]
+    }
+  ]
+}

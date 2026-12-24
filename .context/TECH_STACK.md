@@ -228,7 +228,7 @@ khi dùng thật). Mô hình mặc định `gemini-3.5-flash-lite`. Lỗi/quá h
 mỗi pha và 8 giây cho cả lời gọi, khóa mạch 30 giây sau lỗi, không bao giờ làm hỏng việc quét.
 Đây **không** phải "OCR đám mây": nó chỉ nhận văn bản đã lọc, không nhận ảnh.
 **Cập nhật 2026-10-15:** đường AI thứ hai trong ocr-service (`ai_refine.py`, cờ `use_ai`) đã bị xóa vì không bao giờ chạy trong app. Giờ chỉ còn đường
-ai-service `classify-items` gọi Gemini/OpenRouter.
+ai-service `classify-items` gọi Gemini.
 
 **Cập nhật 2026-10-11 — đối chiếu requirements/Dockerfile/compose với code.**
 - `ai-service/requirements.txt` **không đổi** so với danh sách ở trên (vẫn `pytesseract`, `Pillow`, không có `paddleocr`, `torch`);
@@ -342,8 +342,7 @@ của `postgres-ai` (`FINMATE_DATABASE_URL`) và chờ `ai-service` healthy (ai-
 (cùng bản chính 16 và cùng Debian trixie nên volume `postgres-ai-data` dùng lại được; tag `pg16` trần chạy trên bookworm, lệch collation glibc 2.41 vs 2.36
 làm `CREATE DATABASE` bị từ chối; `postgres-main` giữ `postgres:16`). Extension `vector` được bật bằng migration
 `0033` cùng bảng tri thức RAG; migration `0032` chỉ thêm `agent_runs`, `agent_refusal_templates`, `agent_user_memory`. Không thêm package Python
-nào: kiểu cột vector tự định nghĩa bằng SQLAlchemy và truy vấn `<=>` bằng SQL thô. Nhà cung cấp LLM của agent đặt qua `AGENT_PROVIDER`
-(`gemini` hoặc `openrouter`) và `AGENT_MODEL`; dữ liệu người dùng thật chỉ đi qua gói Gemini trả phí. Kế hoạch đầy đủ:
+nào: kiểu cột vector tự định nghĩa bằng SQLAlchemy và truy vấn `<=>` bằng SQL thô. Nhà cung cấp LLM của agent là Gemini, chọn model qua `AGENT_MODEL`; dữ liệu người dùng thật chỉ đi qua gói Gemini trả phí. Kế hoạch đầy đủ:
 `docs/superpowers/plans/2026-11-07-ai-financial-agent.md`.
 
 ### 4.2 Environment Variables

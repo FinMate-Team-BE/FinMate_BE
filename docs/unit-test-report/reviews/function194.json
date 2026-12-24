@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function194",
+      "caseIds": [
+        "Function194.UTCID01",
+        "Function194.UTCID02",
+        "Function194.UTCID03",
+        "Function194.UTCID04",
+        "Function194.UTCID05",
+        "Function194.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing InputDuplicateTests mock IDuplicateDetector, so SuggestForInputAsync had no direct test. Add one fixture test using the real matcher with mocked repository rows: suspected and warn-only suggestions, no candidate, and the positive-amount guard at 1, 0 and -1. Assert the suggestion items, MarksSuspected and both repository calls.",
+      "classification": "Suggestions and no-candidate results are N; amount 1 is the smallest accepted value (B); 0 and negative amounts are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function194\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "suggestion.Should().BeSameAs(DuplicateSuggestion.None)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "suggestion.MarksSuspected.Should().Be(d.Expected.GetProperty(\"marksSuspected\").GetBoolean())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/DuplicateDetectorReportTests.cs",
+          "text": "amount > 0 ? Times.Once() : Times.Never()"
+        }
+      ]
+    }
+  ]
+}

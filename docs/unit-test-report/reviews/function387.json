@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function387",
+      "caseIds": [
+        "Function387.UTCID01",
+        "Function387.UTCID02",
+        "Function387.UTCID03",
+        "Function387.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for backend and AI keys, passing and failing tests and an AI outage.",
+      "classification": "Testing each key owner is N; failures and outages are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function387\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "c.Create<AdminSecretsService>().TestAsync(KeyName(d))"
+        }
+      ]
+    }
+  ]
+}

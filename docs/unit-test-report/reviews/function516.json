@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function516",
+      "caseIds": [
+        "Function516.UTCID01",
+        "Function516.UTCID02",
+        "Function516.UTCID03",
+        "Function516.UTCID04",
+        "Function516.UTCID05",
+        "Function516.UTCID06",
+        "Function516.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Full template and merged patterns are N; amount only and extra group are B; no group, no regex and broken regex are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_format_derive_fields.py",
+          "text": "def test_derive_fields_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_format_derive_fields.py",
+          "text": "fields = derive_fields(regexes)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "functions": [
+    {
+      "functionId": "Function533",
+      "caseIds": [
+        "Function533.UTCID01",
+        "Function533.UTCID02",
+        "Function533.UTCID03",
+        "Function533.UTCID04",
+        "Function533.UTCID05",
+        "Function533.UTCID06",
+        "Function533.UTCID07",
+        "Function533.UTCID08",
+        "Function533.UTCID09",
+        "Function533.UTCID10",
+        "Function533.UTCID11",
+        "Function533.UTCID12",
+        "Function533.UTCID13",
+        "Function533.UTCID14",
+        "Function533.UTCID15",
+        "Function533.UTCID16",
+        "Function533.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No mobile test drives AuthInterceptor.onError; add a fixture runner that sends a request through the original interceptor and covers non-401, public endpoints, both refresh routes and every session-ending and session-keeping branch.",
+      "classification": "Successful refresh and retry on either route are N; an ok native answer with an empty token is B; every passed-on error and ended session is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/auth_interceptor_report_test.dart",
+          "text": "void main()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/MobileContracts/auth_interceptor_report_test.dart",
+          "text": "dio.interceptors.add(AuthInterceptor(dio: dio, tokenStorage: storage, onSessionExpired: () => expired = true))"
+        }
+      ]
+    }
+  ]
+}

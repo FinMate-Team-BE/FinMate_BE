@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function440",
+      "caseIds": [
+        "Function440.UTCID01",
+        "Function440.UTCID02",
+        "Function440.UTCID03",
+        "Function440.UTCID04",
+        "Function440.UTCID05",
+        "Function440.UTCID06",
+        "Function440.UTCID07",
+        "Function440.UTCID08",
+        "Function440.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered package download. Add rows for token checks, expired packages, missing or corrupt archives and the file name.",
+      "classification": "Valid downloads are N; a blank token is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/ExportAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function440\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/ExportAccessReportTests.cs",
+          "text": "c.Create<PersonalDataDownloadService>().DownloadAsync(UserId, EntityId"
+        }
+      ]
+    }
+  ]
+}

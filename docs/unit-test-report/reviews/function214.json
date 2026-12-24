@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "functionId": "Function214",
+      "caseIds": [
+        "Function214.UTCID01",
+        "Function214.UTCID02",
+        "Function214.UTCID03",
+        "Function214.UTCID04",
+        "Function214.UTCID05",
+        "Function214.UTCID06",
+        "Function214.UTCID07",
+        "Function214.UTCID08",
+        "Function214.UTCID09",
+        "Function214.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing tests only call JarService through mocks of IJarService. Add a direct fixture for no method, no jars block, ordinary spending, the T1/T2/allocation limits, overspending, unknown income, a user override and a missing user. Each success row asserts allocation, remaining, used percent, level and unassigned spending.",
+      "classification": "Empty cases, ordinary spending, unknown income and a valid override are N; spending exactly at T1, T2 and the allocation are B; overspending and a missing user are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/JarServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function214\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/JarServiceReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/JarServiceReportTests.cs",
+          "text": "jar.Level.Should().Be(d.Expected.GetProperty(\"level\").GetString())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/JarServiceReportTests.cs",
+          "text": "set.UnassignedSpentCents.Should().Be(d.Expected.GetProperty(\"unassigned\").GetInt64())"
+        }
+      ]
+    }
+  ]
+}

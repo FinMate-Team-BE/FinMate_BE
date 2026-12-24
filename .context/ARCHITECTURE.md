@@ -343,7 +343,7 @@ từ DB mỗi lần (qua `IAiConsentReader`, để handler "chỉ hiểu câu" v
 gửi CỤM SẢN PHẨM (mô tả đã bỏ số tiền, mọi khoản của một câu trong một lời gọi) qua `classify_items`: bộ nhớ, rồi Gemini, luật dự phòng. Thuốc/đồ y tế không bao giờ gửi; thu nhập,
 chuyển tiền và chi cho người khác không phải sản phẩm nên không gửi. AI khác luật thì không bao giờ tự lưu (`auto_save_ok = false`); trùng luật giữ "ghi nhanh". AI lỗi hoặc quá
 6 giây thì giữ kết quả của luật. Không đồng ý thì không gửi gì (chỉ đọc bộ nhớ gợi ý). Câu chữ đồng ý AI phiên bản 3 nêu rõ chat và giọng nói; các đồng ý bản cũ ngừng có hiệu lực.
-**Đồng ý AI gộp vào Điều khoản (2026-10-17).** Không còn màn hỏi riêng: Điều khoản bản 2 (`ConsentVersions.Terms = 2`) nêu rõ việc gửi tên món / cụm sản phẩm cho Google Gemini hoặc OpenRouter, và
+**Đồng ý AI gộp vào Điều khoản (2026-10-17).** Không còn màn hỏi riêng: Điều khoản bản 2 (`ConsentVersions.Terms = 2`) nêu rõ việc gửi tên món / cụm sản phẩm cho Google Gemini, và
 `ConsentCommandHandler` bật luôn đồng ý AI (`AiConsentVersion = Ai`) khi người dùng đồng ý Điều khoản. Người dùng tắt/bật lại bằng công tắc trong Hồ sơ (`DELETE` / `POST /users/me/consents/ai`). Chủ động tắt được ghi là
 `AiConsentVersion = ConsentVersions.AiOptedOut (0)`, khác `null` (chưa bao giờ quyết định): đồng ý một bản Điều khoản mới sau này KHÔNG bật lại AI cho người đã tắt. Đóng góp dữ liệu huấn luyện (`Training`)
 vẫn là lựa chọn riêng, không bao giờ đi kèm điều khoản. Tắt AI thì chat, giọng nói và quét bill vẫn dùng được, chỉ phân loại bằng luật.
@@ -1088,7 +1088,7 @@ AI > tự làm sạch), `total_amount` (đồng), `total_source` (`text` khi đ�
 `needs_review`, `quality`, `receipt_score`, `scan_id`, `items: [{name, amount, parent, is_discount}]`, `items_ok`. Không giống hóa đơn
 hoặc không có chữ → 422 `{"code": "not_a_receipt"}`; ảnh > 10 MB hoặc không phải ảnh → 400; lỗi khác → 500.
 Backend (`OcrServiceClient`) chỉ gửi `image` nên `share_data` (ghi bill lạ vào `bill_unknown_scans`) **không bật** trên đường backend hiện tại.
-ocr-service không gọi AI bên thứ ba nào (đường `use_ai`/`ai_refine.py` đã xóa 2026-10-15); chỉ ai-service `classify-items` gọi Gemini/OpenRouter.
+ocr-service không gọi AI bên thứ ba nào (đường `use_ai`/`ai_refine.py` đã xóa 2026-10-15); chỉ ai-service `classify-items` gọi Gemini.
 
 **Module** (một dòng mỗi file):
 - `reading/ocr.py` — PaddleOCR (đọc chữ + hộp tọa độ), làm thẳng ảnh nghiêng, đọc lại đầu phiếu bằng VietOCR (`FINMATE_VIETOCR=0` để tắt).
@@ -1221,7 +1221,7 @@ bảng DB `bill_brands`/`bill_keywords` (vẫn 9 nhóm), và bản sao bảng t�
 **signals ẩn danh** (≤ 60 khoá, trọng số 1–50) và **danh sách phương pháp được phép** (≤ 20, đã qua bộ lọc `excludes`); không gửi `user_id`, đáp án thô hay số tiền. ai-service
 nhờ Gemini chọn MỘT cách chính + tối đa MỘT cách bổ trợ, **tự kiểm tra** đầu ra (mã phải nằm trong danh sách, cách chính không phải `supporting`, lý do 1–240 ký tự)
 rồi trả `{primary, support, prompt_version}`. Chỉ dẫn nằm ở bảng `kb_method_prompts` (alembic `0030`, dòng `is_active`, cache 60 giây) nên sửa không cần build lại.
-Cầu dao riêng, dùng chung `GEMINI_API_KEY`. Hết cách Gemini thì thử **OpenRouter model `:free`** (`app/services/method_backup.py`, `METHOD_OPENROUTER_MODELS`; luôn gửi `provider.data_collection = "deny"`, trần cả route 24 giây). Backend (`MethodAiClient`, timeout 30 giây) chỉ gọi khi người dùng có `SurveyAiConsentGranted` (bản câu chữ hiện hành `ConsentVersions.SurveyAi = 2`, nêu cả Gemini và OpenRouter);
+Cầu dao riêng, dùng chung `GEMINI_API_KEY`. Hết cách Gemini thì trả 503, không có nhà cung cấp dự phòng. Backend (`MethodAiClient`, timeout 30 giây) chỉ gọi khi người dùng có `SurveyAiConsentGranted` (bản câu chữ hiện hành `ConsentVersions.SurveyAi = 2`);
 lỗi, 502/503, quá hạn hoặc đầu ra backend kiểm lại không đạt → **rule** (`eligibility.weights`, `source = 'rule_fallback'`). Lý do tiếng Việt và `prompt_version` được lưu ở `method_recommendations`.
 
 ---
@@ -1405,6 +1405,8 @@ Hai điểm dễ đọc nhầm thành vi phạm quy tắc:
 | `RecurringDetectionJob` | 01:30 mỗi ngày | Cập nhật khoản định kỳ đã có (thấy thanh toán thì đẩy ngày đến hạn) và đề xuất khoản mới (§2.6). Thay phần `RecurringDetected` của `InsightGeneratorJob` |
 | `ForecastDailyAlertJob` | 08:00 mỗi ngày | Cảnh báo dự báo hằng ngày (§2.6 đợt 2) và quét chi tiêu bất thường (đợt 3) |
 | `ForecastAlertDispatchJob` | Mỗi 15 phút | Gửi cảnh báo đã hẹn giờ (hết giờ yên lặng, đổi giá chờ tới sáng) |
+| `LoanReminderJob` | 08:05 mỗi ngày | Nhắc khoản vay/cho vay sắp đến hoặc quá hạn, qua `forecast_alerts` kind `loan_due` (thay `LoanDueReminderJob` cũ, gỡ ở Phase 90) |
+| `WeeklyDigestJob` | 08:00 Thứ Hai | Bản tin tuần: số ngân sách có nguy cơ vượt (tối đa 3 tên nhóm) + tiến độ % mục tiêu gần hạn nhất; dựng bằng code, không LLM, không số tiền (Phase 92, merge từ `main` 2026-11-25) |
 
 **Không tồn tại (cập nhật 2026-11-02):** `ForecastJob` (dự báo chỉ tính khi client gọi) và `DataCleanupJob` (tên trong tài liệu cũ; việc xóa `notification_body` sau 90 ngày do `NotificationBodyPurgeJob` làm từ 2026-11-12). `StreakCheckJob` và `MissionResetJob` đã gỡ cùng gamification; `Program.cs` gọi `RecurringJob.RemoveIfExists` cho hai id cũ. Giờ trong bảng là giờ VN; Hangfire đọc cron theo UTC nên `Program.cs` quy đổi.
 

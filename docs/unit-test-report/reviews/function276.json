@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function276",
+      "caseIds": [
+        "Function276.UTCID01",
+        "Function276.UTCID02",
+        "Function276.UTCID03",
+        "Function276.UTCID04",
+        "Function276.UTCID05",
+        "Function276.UTCID06",
+        "Function276.UTCID07",
+        "Function276.UTCID08",
+        "Function276.UTCID09",
+        "Function276.UTCID10",
+        "Function276.UTCID11",
+        "Function276.UTCID12",
+        "Function276.UTCID13",
+        "Function276.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the GoldTableParser.Parse tests: real pages, unit conversion, layouts, shared names, duplicates, skipped columns, disabled reading, foreign or nested names, conflicts and decimals.",
+      "classification": "Readable rows are N; decimal units are B; invalid, foreign, conflicting or disabled rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/GoldTableParserTests.cs",
+          "text": "public void DisabledReadsNothing()"
+        }
+      ]
+    }
+  ]
+}

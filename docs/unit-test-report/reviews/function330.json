@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function330",
+      "caseIds": [
+        "Function330.UTCID01",
+        "Function330.UTCID02",
+        "Function330.UTCID03",
+        "Function330.UTCID04",
+        "Function330.UTCID05",
+        "Function330.UTCID06",
+        "Function330.UTCID07",
+        "Function330.UTCID08",
+        "Function330.UTCID09",
+        "Function330.UTCID10",
+        "Function330.UTCID11",
+        "Function330.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for replacing, turning off, the default time, every range edge, bad time formats and the owner check.",
+      "classification": "Replacing settings is N; range edges are B; default time, bad formats and non-owner are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupSettingsServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function330\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupSettingsServiceReportTests.cs",
+          "text": "c.Create<GroupSettingsService>().UpdateAsync("
+        }
+      ]
+    }
+  ]
+}

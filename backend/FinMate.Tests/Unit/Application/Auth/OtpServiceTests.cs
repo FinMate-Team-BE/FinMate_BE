@@ -60,6 +60,11 @@ public class OtpServiceTests
         var code = await IssueAsync();
 
         code.Should().MatchRegex(@"^\d{6}$");
+        var stored = await _cache.GetAsync<object>("otp:VerifyEmail:" + Sha256(Email));
+        stored.Should().NotBeNull();
+        var storedJson = System.Text.Json.JsonSerializer.SerializeToElement(stored);
+        storedJson.GetProperty("CodeHash").GetString().Should().Be(Sha256(code));
+        storedJson.EnumerateObject().Should().NotContain(p => p.Name == "Code");
     }
 
     [Fact]
@@ -82,11 +87,11 @@ public class OtpServiceTests
 
         for (var i = 0; i < 5; i++)
         {
-            (await _service.VerifyAsync(Email, OtpPurpose.VerifyEmail, "000000"))
+            (await _service.VerifyAsync(Email, OtpPurpose.VerifyEmail, WrongGuess(code)))
                 .Should().Be(OtpVerifyResult.Invalid);
         }
 
-        (await _service.VerifyAsync(Email, OtpPurpose.VerifyEmail, "000000"))
+        (await _service.VerifyAsync(Email, OtpPurpose.VerifyEmail, WrongGuess(code)))
             .Should().Be(OtpVerifyResult.TooManyAttempts);
 
         // Và mã thật cũng chết theo — nếu không, kẻ dò chỉ cần xin mã mới rồi dò tiếp trên mã cũ.
@@ -142,18 +147,6 @@ public class OtpServiceTests
         (await _service.IssueAsync(Email, OtpPurpose.ResetPassword)).Issued.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task TheCodeItselfIsNeverStored()
-    {
-        // Băm không cứu được ai đã có dump (10⁶ khả năng dò trong vài giây), nhưng mã nằm
-        // nguyên dạng trong dump hay log thì còn tệ hơn hẳn.
-        var code = await IssueAsync();
-
-        var stored = await _cache.GetAsync<object>("otp:VerifyEmail:" + Sha256(Email));
-
-        stored.Should().NotBeNull();
-        System.Text.Json.JsonSerializer.Serialize(stored).Should().NotContain(code);
-    }
 
     // ------------------------------------------------ review PR #48: G5, G6, G7, TP3
 
@@ -352,9 +345,18 @@ public class OtpServiceTests
         _clock.Now = _clock.Now.AddMinutes(9);
         await _service.VerifyAsync(Email, OtpPurpose.ResetPassword, WrongGuess(code));
 
-        _clock.Now = _clock.Now.AddMinutes(2);
+        _clock.Now = _clock.Now.AddMinutes(1);
 
         (await _service.VerifyAsync(Email, OtpPurpose.ResetPassword, code)).Should().Be(OtpVerifyResult.Invalid);
+    }
+
+    [Fact]
+    public async Task ACodeJustBeforeExpiryIsAccepted()
+    {
+        var code = await IssueAsync();
+        _clock.Now = _clock.Now.AddMinutes(10).AddTicks(-1);
+
+        (await _service.VerifyAsync(Email, OtpPurpose.VerifyEmail, code)).Should().Be(OtpVerifyResult.Valid);
     }
 
     private static string Sha256(string value)

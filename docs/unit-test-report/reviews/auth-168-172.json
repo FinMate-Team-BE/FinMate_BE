@@ -1,0 +1,344 @@
+{
+  "functions": [
+    {
+      "functionId": "Function168",
+      "caseIds": [
+        "Function168.UTCID01",
+        "Function168.UTCID02",
+        "Function168.UTCID03",
+        "Function168.UTCID04",
+        "Function168.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Five distinct paths: send for a passwordless user, missing user, password confirmation required, cooldown, email failure with cooldown release. NotFound and both business error codes are asserted; exact issue/email/clear counts and order are asserted. No account-deletion handler test duplicates this separate OTP issuance operation.",
+      "classification": "N for normal handled/idempotent flows; A for rejected account setup or dependency exceptions. No numeric/string limit is owned by these methods, so B is not invented.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "data.Record(output);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Id = Guid.Parse(data.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email = data.InputString(\"email\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "PasswordHash = data.InputNullableString(\"passwordHash\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "EmailVerifiedAt = data.InputBool(\"emailVerified\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "User? found = data.InputBool(\"userExists\") ? User : null;"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "new OtpIssueResult(data.InputBool(\"otpIssued\"), data.InputString(\"otpCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": ".ReturnsAsync(data.InputBool(\"emailSendSucceeds\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(issueCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(clearCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "_data.ExpectedString(\"emailSubject\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "It.Is<string>(body => body.Contains(_data.InputString(\"otpCode\"))), _ct), Times.Exactly(emailCalls))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Calls.Should().Equal(_data.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email.VerifyNoOtherCalls()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "setup.Users.VerifyNoOtherCalls();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "setup.AssertDelivery();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "error.Which.ErrorCode.Should().Be(data.ExpectedString(\"errorCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/AccountDeletionOtpServiceReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function169",
+      "caseIds": [
+        "Function169.UTCID01",
+        "Function169.UTCID02",
+        "Function169.UTCID03",
+        "Function169.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Four distinct paths: known email delivery, unknown email, cooldown, provider false. Each completes without exposing account or delivery status; the OTP purpose, recipient, subject, code, call counts/order and absence of extra calls are asserted. No password-reset execution case is reused.",
+      "classification": "N for normal handled/idempotent flows; A for rejected account setup or dependency exceptions. No numeric/string limit is owned by these methods, so B is not invented.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/ForgotPasswordCommandHandlerReportTests.cs",
+          "text": "data.Record(output);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Id = Guid.Parse(data.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email = data.InputString(\"email\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "PasswordHash = data.InputNullableString(\"passwordHash\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "EmailVerifiedAt = data.InputBool(\"emailVerified\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "User? found = data.InputBool(\"userExists\") ? User : null;"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "new OtpIssueResult(data.InputBool(\"otpIssued\"), data.InputString(\"otpCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": ".ReturnsAsync(data.InputBool(\"emailSendSucceeds\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(issueCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(clearCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "_data.ExpectedString(\"emailSubject\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "It.Is<string>(body => body.Contains(_data.InputString(\"otpCode\"))), _ct), Times.Exactly(emailCalls))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Calls.Should().Equal(_data.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email.VerifyNoOtherCalls()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/ForgotPasswordCommandHandlerReportTests.cs",
+          "text": "setup.Users.VerifyNoOtherCalls();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/ForgotPasswordCommandHandlerReportTests.cs",
+          "text": "setup.AssertDelivery();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/ForgotPasswordCommandHandlerReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function170",
+      "caseIds": [
+        "Function170.UTCID01",
+        "Function170.UTCID02",
+        "Function170.UTCID03",
+        "Function170.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Optional access store present/absent plus refresh/access revocation failures. Each fixture has a distinct expected call sequence; exact attempt counts and successful-audit absence/presence are asserted. Failure confirmations describe attempts, not successful revocation.",
+      "classification": "N for normal handled/idempotent flows; A for rejected account setup or dependency exceptions. No numeric/string limit is owned by these methods, so B is not invented.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "data.Record(output);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "calls.Should().Equal(data.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "ThrowAsync<InvalidOperationException>().WithMessage(data.ExpectedString(\"exceptionMessage\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "Times.Exactly(data.Expected.GetProperty(\"accessCalls\").GetInt32())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutAllDevicesCommandHandlerReportTests.cs",
+          "text": "Times.Exactly(data.Expected.GetProperty(\"auditCalls\").GetInt32())"
+        }
+      ]
+    },
+    {
+      "functionId": "Function171",
+      "caseIds": [
+        "Function171.UTCID01",
+        "Function171.UTCID02",
+        "Function171.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Three distinct idempotent paths: stored token, missing token, already revoked token. Exact hash and lookup arguments, persistence counts/order and no other calls are asserted. Token expiry is not a decision in this method, so no artificial expiry boundary case is added.",
+      "classification": "N for normal handled/idempotent flows; A for rejected account setup or dependency exceptions. No numeric/string limit is owned by these methods, so B is not invented.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "data.Record(output);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "calls.Should().Equal(data.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "tokens.Verify(x => x.HashToken(raw), Times.Once)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "repository.Verify(x => x.GetByTokenHashAsync(hash, ct), Times.Once)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "repository.Verify(x => x.RevokeAsync(token, null, ct), Times.Exactly(expectedWrites))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/LogoutCommandHandlerReportTests.cs",
+          "text": "repository.Verify(x => x.SaveChangesAsync(ct), Times.Exactly(expectedWrites))"
+        }
+      ]
+    },
+    {
+      "functionId": "Function172",
+      "caseIds": [
+        "Function172.UTCID01",
+        "Function172.UTCID02",
+        "Function172.UTCID03",
+        "Function172.UTCID04",
+        "Function172.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Five distinct paths: unverified email delivery, unknown email, verified email, cooldown, provider false. Each intentionally completes silently. The VerifyEmail purpose and exact email recipient/subject/code, counts, order and no extra calls are asserted.",
+      "classification": "N for normal handled/idempotent flows; A for rejected account setup or dependency exceptions. No numeric/string limit is owned by these methods, so B is not invented.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/SendEmailVerificationCommandHandlerReportTests.cs",
+          "text": "data.Record(output);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Id = Guid.Parse(data.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email = data.InputString(\"email\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "PasswordHash = data.InputNullableString(\"passwordHash\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "EmailVerifiedAt = data.InputBool(\"emailVerified\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "User? found = data.InputBool(\"userExists\") ? User : null;"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "new OtpIssueResult(data.InputBool(\"otpIssued\"), data.InputString(\"otpCode\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": ".ReturnsAsync(data.InputBool(\"emailSendSucceeds\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(issueCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Times.Exactly(clearCalls)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "_data.ExpectedString(\"emailSubject\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "It.Is<string>(body => body.Contains(_data.InputString(\"otpCode\"))), _ct), Times.Exactly(emailCalls))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Calls.Should().Equal(_data.Expected.GetProperty(\"calls\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Fixtures/UnitReport/AuthOtpDeliveryReportSetup.cs",
+          "text": "Email.VerifyNoOtherCalls()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/SendEmailVerificationCommandHandlerReportTests.cs",
+          "text": "setup.Users.VerifyNoOtherCalls();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/SendEmailVerificationCommandHandlerReportTests.cs",
+          "text": "setup.AssertDelivery();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Auth/SendEmailVerificationCommandHandlerReportTests.cs",
+          "text": "await act.Should().NotThrowAsync()"
+        }
+      ]
+    }
+  ]
+}

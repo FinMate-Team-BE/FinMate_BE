@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function250",
+      "caseIds": [
+        "Function250.UTCID01",
+        "Function250.UTCID02",
+        "Function250.UTCID03",
+        "Function250.UTCID04",
+        "Function250.UTCID05",
+        "Function250.UTCID06",
+        "Function250.UTCID07",
+        "Function250.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four theory rows. Add fixture rows for all zeros, 100 percent, integer rounding of the share and goals equal to the share.",
+      "classification": "Ordinary choices and rounding are N; zeros, 100 percent and a tie are B; a declared amount ignored because goals exist is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendComponentsTests.cs",
+          "text": "=> SafeSpendComponents.Saving(goals, income, percent, deposited, declared).Should().Be(expected);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function250\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SafeSpend/SafeSpendPartsReportTests.cs",
+          "text": "saving.Should().Be(d.Expected.GetProperty(\"saving\").GetInt64());"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function438",
+      "caseIds": [
+        "Function438.UTCID01",
+        "Function438.UTCID02",
+        "Function438.UTCID03",
+        "Function438.UTCID04",
+        "Function438.UTCID05",
+        "Function438.UTCID06",
+        "Function438.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered the CSV export limit. Add rows below, at and over the limit, the window edge and the retry time.",
+      "classification": "Allowed exports are N; limit and window edges are B; over the limit is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/ExportAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function438\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/ExportAccessReportTests.cs",
+          "text": "c.Create<CsvExportRateLimiter>().EnsureAllowedAsync(UserId"
+        }
+      ]
+    }
+  ]
+}

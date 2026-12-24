@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function449",
+      "caseIds": [
+        "Function449.UTCID01",
+        "Function449.UTCID02",
+        "Function449.UTCID03",
+        "Function449.UTCID04",
+        "Function449.UTCID05",
+        "Function449.UTCID06",
+        "Function449.UTCID07",
+        "Function449.UTCID08",
+        "Function449.UTCID09",
+        "Function449.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for access, cache hit, granularity, cell masking and range validation.",
+      "classification": "Valid summaries are N; cell-size masking limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Kpi/KpiSummaryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function449\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Kpi/KpiSummaryReportTests.cs",
+          "text": "c.Create<KpiSummaryService>().GetSummaryAsync(UserId, Date(d, \"from\"), Date(d, \"to\"), g)"
+        }
+      ]
+    }
+  ]
+}

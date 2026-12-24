@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function300",
+      "caseIds": [
+        "Function300.UTCID01",
+        "Function300.UTCID02",
+        "Function300.UTCID03",
+        "Function300.UTCID04",
+        "Function300.UTCID05",
+        "Function300.UTCID06",
+        "Function300.UTCID07",
+        "Function300.UTCID08",
+        "Function300.UTCID09",
+        "Function300.UTCID10",
+        "Function300.UTCID11",
+        "Function300.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Only reached through approval tests before. Add fixture rows for equal and custom splits, the remainder, payer and participant checks, share mismatches, blank titles and zero amounts.",
+      "classification": "Valid bills are N; remainder, zero share, tiny amount and zero amount are B; invalid members, duplicates, mismatches and blank titles are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBillCreateReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function300\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupBillCreateReportTests.cs",
+          "text": "c.Create<GroupBillService>().CreateWithIdAsync(command, billId)"
+        }
+      ]
+    }
+  ]
+}

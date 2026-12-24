@@ -1,4 +1,4 @@
-"""Kho key của bên thứ ba (Gemini, OpenRouter, Google Cloud Vision): admin nhập qua trang quản trị, lưu ĐÃ MÃ HÓA trong ``secret_store``, dịch vụ đọc theo lúc gọi nên đổi key không cần khởi động lại.
+"""Kho key của bên thứ ba (Gemini, Google Cloud Vision): admin nhập qua trang quản trị, lưu ĐÃ MÃ HÓA trong ``secret_store``, dịch vụ đọc theo lúc gọi nên đổi key không cần khởi động lại.
 
 Quy tắc giữ an toàn (đừng nới):
 - AES-256-GCM, nonce 12 byte ngẫu nhiên MỖI lần lưu, tên key làm dữ liệu xác thực kèm (AAD): chép một dòng sang tên khác thì không giải mã được.
@@ -65,10 +65,6 @@ SECRETS: dict[str, SecretSpec] = {
         "gemini_api_key_backup", "Gemini API key dự phòng", "gemini_api_key_backup",
         "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", lambda key: {"x-goog-api-key": key},
     ),
-    "openrouter_api_key": SecretSpec(
-        "openrouter_api_key", "OpenRouter API key", "openrouter_api_key",
-        "https://openrouter.ai/api/v1/auth/key", lambda key: {"Authorization": f"Bearer {key}"},
-    ),
     # Vision không có endpoint GET chỉ-đọc: thử bằng một ảnh 1x1 (một lượt tính phí rất nhỏ, nằm trong hạn mức miễn phí hằng tháng).
     "google_vision_api_key": SecretSpec(
         "google_vision_api_key", "Google Cloud Vision API key (OCR hóa đơn)", "google_vision_api_key",
@@ -131,7 +127,7 @@ def getter(name: str) -> Callable[[], str | None]:
 
 
 def shared_value(name: str, consumer: str) -> str | None:
-    """Giá trị rõ của một key cho dịch vụ KHÁC dùng. Chỉ key khai ``shared_with`` mới trả, và chỉ cho đúng dịch vụ đó: key chỉ AI Service dùng (Gemini, OpenRouter) không bao giờ ra khỏi tiến trình."""
+    """Giá trị rõ của một key cho dịch vụ KHÁC dùng. Chỉ key khai ``shared_with`` mới trả, và chỉ cho đúng dịch vụ đó: key chỉ AI Service dùng (Gemini) không bao giờ ra khỏi tiến trình."""
     spec = _spec(name)
     if consumer not in spec.shared_with:
         raise RuleError(403, "forbidden", f"Key '{name}' không chia sẻ cho dịch vụ '{consumer}'.")

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function212",
+      "caseIds": [
+        "Function212.UTCID01",
+        "Function212.UTCID02",
+        "Function212.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the three original suggestion tests: ordering, de-duplication and inactive templates; signal exclusion with fallback to another method; and no active method. They cover every branch of GetSuggestionsAsync, so no new test is needed.",
+      "classification": "Suggestions with or without exclusions are N; no active method is A. No numeric limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "suggestions.Select(s => s.TemplateCode).Should().Equal(\"a\", \"b\");"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "suggestions.Select(s => (s.TemplateCode, s.MethodCode)).Should().Equal((\"a\", \"tool\"), (\"b\", \"tool\"));"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinanceMethods/GoalPlanningServiceTests.cs",
+          "text": "(await _service.GetSuggestionsAsync(_userId)).Should().BeEmpty();"
+        }
+      ]
+    }
+  ]
+}

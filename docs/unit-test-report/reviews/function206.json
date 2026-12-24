@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function206",
+      "caseIds": [
+        "Function206.UTCID01",
+        "Function206.UTCID02",
+        "Function206.UTCID03",
+        "Function206.UTCID04",
+        "Function206.UTCID05",
+        "Function206.UTCID06",
+        "Function206.UTCID07",
+        "Function206.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test evaluated BudgetSpendScope.Personal (integration tests use it through SQL). Add a fixture compiling the expression and applying it to one row: category and total budgets, other category/user, and both period edges.",
+      "classification": "Matching rows are N; other user/category are A; start, one tick before start, one tick before end and the exclusive end are B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function206\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "BudgetSpendScope.Personal(UserId, Id(d, \"categoryFilter\"), From, To).Compile()"
+        }
+      ]
+    }
+  ]
+}

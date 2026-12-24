@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function539",
+      "caseIds": [
+        "Function539.UTCID01",
+        "Function539.UTCID02",
+        "Function539.UTCID03",
+        "Function539.UTCID04",
+        "Function539.UTCID05",
+        "Function539.UTCID06",
+        "Function539.UTCID07",
+        "Function539.UTCID08",
+        "Function539.UTCID09",
+        "Function539.UTCID10",
+        "Function539.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Integration tests cover editing on Postgres; add a unit fixture table for changes, reason, optimistic check, author, status, field names and permission.",
+      "classification": "Changes with and without reason are N; empty change is B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigDraftEditReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function539\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ForecastConfig/ForecastConfigDraftEditReportTests.cs",
+          "text": "c.Create<ForecastConfigDraftService>().UpdateAsync(UserId, EntityId, command, \"127.0.0.1\")"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "functions": [
+    {
+      "functionId": "Function188",
+      "caseIds": [
+        "Function188.UTCID01",
+        "Function188.UTCID02",
+        "Function188.UTCID03",
+        "Function188.UTCID04",
+        "Function188.UTCID05",
+        "Function188.UTCID06",
+        "Function188.UTCID07",
+        "Function188.UTCID08",
+        "Function188.UTCID09",
+        "Function188.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the three original AnalyzeVoiceAsync tests (m4a success, blank transcript, non-audio type). Add fixture rows only for the 1-byte and 10 MiB accepted limits, oversized and empty audio, unconfigured STT, transcript trimming and parameterized content-type normalization. Success rows assert transcript, parse identity and both service calls; rejections assert the exception and that neither service is called.",
+      "classification": "Normal audio is N; accepted size limits 1 byte and 10 MiB are B; empty, oversized, non-audio, unconfigured STT and blank transcript are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeTests.cs",
+          "text": "ErrorCode.Should().Be(TransactionErrorCodes.VoiceNoSpeech)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeTests.cs",
+          "text": "ErrorCode.Should().Be(TransactionErrorCodes.VoiceAudioInvalid)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeTests.cs",
+          "text": "result.Parse.Should().BeSameAs(Parsed)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeVoiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function188\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeVoiceReportTests.cs",
+          "text": "result.Transcript.Should().Be(d.ExpectedString(\"transcript\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/ChatAnalyzeVoiceReportTests.cs",
+          "text": "ai.Verify(a => a.ParseChatAsync(It.IsAny<ChatParseRequest>(), It.IsAny<CancellationToken>()), Times.Never)"
+        }
+      ]
+    }
+  ]
+}

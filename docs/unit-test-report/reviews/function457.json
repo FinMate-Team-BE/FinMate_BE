@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function457",
+      "caseIds": [
+        "Function457.UTCID01",
+        "Function457.UTCID02",
+        "Function457.UTCID03",
+        "Function457.UTCID04",
+        "Function457.UTCID05",
+        "Function457.UTCID06",
+        "Function457.UTCID07",
+        "Function457.UTCID08",
+        "Function457.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for turning categories on and off, protected slugs, user-owned and missing categories, and access.",
+      "classification": "Ordinary changes are N; user-owned or missing categories are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Catalog/OpsCategoryActivationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function457\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Catalog/OpsCategoryActivationReportTests.cs",
+          "text": "c.Create<OpsCatalogService>().SetCategoryActivationAsync(UserId, EntityId, isActive, \"127.0.0.1\")"
+        }
+      ]
+    }
+  ]
+}

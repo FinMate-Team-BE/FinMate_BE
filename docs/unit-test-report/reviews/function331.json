@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function331",
+      "caseIds": [
+        "Function331.UTCID01",
+        "Function331.UTCID02",
+        "Function331.UTCID03",
+        "Function331.UTCID04",
+        "Function331.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a normal swap, direct promotion without an owner, a small group and a missing new owner.",
+      "classification": "Swapping owners is N; a two-person group is B; missing or departed owners and a missing new owner are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupSupportTransferReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function331\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupSupportTransferReportTests.cs",
+          "text": "c.Create<GroupSupportTransfer>().TransferAsync("
+        }
+      ]
+    }
+  ]
+}

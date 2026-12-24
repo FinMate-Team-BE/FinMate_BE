@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function505",
+      "caseIds": [
+        "Function505.UTCID01",
+        "Function505.UTCID02",
+        "Function505.UTCID03",
+        "Function505.UTCID04",
+        "Function505.UTCID05",
+        "Function505.UTCID06",
+        "Function505.UTCID07",
+        "Function505.UTCID08",
+        "Function505.UTCID09",
+        "Function505.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Repaid-to-me, I-repaid and short form are N; no accents and kinship names are B; no person, no amount, no unit, spending and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_item_parse_repay.py",
+          "text": "def test_parse_repay_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_item_parse_repay.py",
+          "text": "draft = parse_repay(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

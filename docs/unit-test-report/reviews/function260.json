@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function260",
+      "caseIds": [
+        "Function260.UTCID01",
+        "Function260.UTCID02",
+        "Function260.UTCID03",
+        "Function260.UTCID04",
+        "Function260.UTCID05",
+        "Function260.UTCID06",
+        "Function260.UTCID07",
+        "Function260.UTCID08",
+        "Function260.UTCID09",
+        "Function260.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse two GoalPlan tests that reach GetAsync through the survey. Add direct fixture rows for every basis in priority order, no income, overspending and a zero share.",
+      "classification": "Each basis is N; overspending and a 0% share are B; no basis and no income are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/ManagementToolsTests.cs",
+          "text": "public async Task TheDeclaredSpendRangeBeatsTheSurveyPercentage()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/PreliminaryCapacityReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function260\""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function353",
+      "caseIds": [
+        "Function353.UTCID01",
+        "Function353.UTCID02",
+        "Function353.UTCID03",
+        "Function353.UTCID04",
+        "Function353.UTCID05",
+        "Function353.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a valid code, reuse, unknown and altered codes and blank input.",
+      "classification": "A valid code is N; second use is B; unknown, altered and blank codes are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/BillingAndTurnReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function353\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/BillingAndTurnReportTests.cs",
+          "text": "var user = await store.ConsumeHandoffAsync(code);"
+        }
+      ]
+    }
+  ]
+}

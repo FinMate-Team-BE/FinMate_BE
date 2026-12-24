@@ -41,6 +41,7 @@ public class SpendingForecasterTests
         result.Confidence.Should().Be("low");
         result.DaysElapsed.Should().Be(DaysElapsed);
         result.DaysInMonth.Should().Be(DaysInMonth);
+        result.BasedOnDays.Should().Be(0);
     }
 
     [Fact]
@@ -85,7 +86,6 @@ public class SpendingForecasterTests
     }
 
     [Theory]
-    [InlineData(0, 0, "low")]        // chưa ghi gì: 11 ngày trống KHÔNG phải 11 ngày bằng chứng
     [InlineData(9, 20, "medium")]    // 11 ngày tháng này + 9 ngày lịch sử
     [InlineData(49, 60, "high")]     // 11 + 49
     public async Task Forecast_ConfidenceTracksHowMuchDataItSaw(

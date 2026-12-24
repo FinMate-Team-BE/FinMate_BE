@@ -1,0 +1,321 @@
+{
+  "functions": [
+    {
+      "functionId": "Function178",
+      "caseIds": [
+        "Function178.UTCID01",
+        "Function178.UTCID02",
+        "Function178.UTCID03",
+        "Function178.UTCID04",
+        "Function178.UTCID05",
+        "Function178.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse four existing invalid-master cases: missing, empty, malformed base64 and decoded wrong length. Encrypt delegates directly to EncryptBytes, whose key guard is exercised; no duplicate tests are added for those inputs. Add only direct arbitrary-binary and empty-array tests, asserting ciphertext/tag length, nonce length and byte-for-byte authenticated round trip. dataHex is the exact byte representation; 76616C7565 is UTF-8(value) in the existing invalid-master tests. The master is a synthetic fixture key, never a production credential.",
+      "classification": "Arbitrary binary data is N; the accepted empty array is the minimum-size B. Unavailable master-key states are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(null)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"not-base64!!\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"c2hvcnQ=\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "var cipher = new SecretCipher(master)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "cipher.Available.Should().BeFalse()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "cipher.Invoking(c => c.Encrypt(\"brevo_api_key\", \"value\")).Should().Throw<InvalidOperationException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "SecretCipher cipher = new(d.InputString(\"masterKey\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "Convert.FromHexString(d.InputString(\"dataHex\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "cipher.EncryptBytes(d.InputString(\"name\"), input)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "bytes.Length.Should().Be(input.Length + 16)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "nonce.Length.Should().Be(12)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "cipher.DecryptBytes(d.InputString(\"name\"), bytes, nonce).Should().Equal(input)"
+        }
+      ]
+    },
+    {
+      "functionId": "Function179",
+      "caseIds": [
+        "Function179.UTCID01",
+        "Function179.UTCID02",
+        "Function179.UTCID03",
+        "Function179.UTCID04",
+        "Function179.UTCID05",
+        "Function179.UTCID06",
+        "Function179.UTCID07",
+        "Function179.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the existing string round trip. Split the former combined wrong-name/wrong-key/tampering fact into a three-row theory; each native test now maps to one UTCID and one altered condition. Add only uncovered key/size guards and authenticated empty-string output. Generated ciphertext/nonce are specified by their exact Encrypt setup rather than invented fixed random bytes. Confirm includes only the asserted returned string/null/empty value; no unsupported expiry, logging or ciphertext bytes are claimed.",
+      "classification": "Valid secret round trip is N. Wrong key/name/tampering and short/unconfigured inputs are A; accepted authenticated empty plaintext is B.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "var (bytes, nonce) = cipher.Encrypt(\"brevo_api_key\", \"xkeysib-secret-value\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "cipher.Decrypt(\"brevo_api_key\", bytes, nonce).Should().Be(\"xkeysib-secret-value\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"name\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"key\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "[InlineData(\"ciphertext\")]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "var (bytes, nonce) = cipher.Encrypt(\"brevo_api_key\", \"value\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "string name = alteration == \"name\" ? \"google_client_secret\" : \"brevo_api_key\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "SecretCipher reader = alteration == \"key\" ? new SecretCipher(Other) : cipher"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "if (alteration == \"ciphertext\") bytes[0] ^= 1"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherTests.cs",
+          "text": "reader.Decrypt(name, bytes, nonce).Should().BeNull()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "SecretCipher cipher = new(d.InputNullableString(\"masterKey\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "if (d.InputBool(\"roundTripEmpty\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "cipher.Encrypt(d.InputString(\"name\"), \"\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "cipher.Decrypt(d.InputString(\"name\"), bytes, nonce).Should().BeEmpty()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "Convert.FromHexString(d.InputString(\"ciphertextHex\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "Convert.FromHexString(d.InputString(\"nonceHex\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Infrastructure/SecretCipherReportTests.cs",
+          "text": "cipher.Decrypt(d.InputString(\"name\"), bytes, nonce).Should().BeNull()"
+        }
+      ]
+    },
+    {
+      "functionId": "Function180",
+      "caseIds": [
+        "Function180.UTCID01",
+        "Function180.UTCID02",
+        "Function180.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the missing-account test and generalize the existing positive test into the two opposite monitoring transitions, keeping a single implementation. Assert the requested stored/returned flag, update timestamp interval and one persistence call. The mock lookup is scoped by caller/user and account IDs; it does not establish a login session. No duplicate unchanged-state case is invented because the handler has no separate idempotency branch.",
+      "classification": "Both valid monitoring transitions are N; a scoped lookup with no account is A. Boolean alternatives are not numeric boundaries.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "GetByIdAsync(accountId, userId, It.IsAny<CancellationToken>())"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "new ToggleAccountMonitoringCommand(userId, accountId, false)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "Times.Never"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "[InlineData(true, false)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "[InlineData(false, true)]"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "IsMonitored = initial"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "new ToggleAccountMonitoringCommand(userId, account.Id, requested)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "updated!.IsMonitored.Should().Be(requested)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "updated.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "dto.IsMonitored.Should().Be(requested)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/ToggleAccountMonitoringCommandHandlerTests.cs",
+          "text": "UpdateAsync(account, It.IsAny<CancellationToken>()), Times.Once"
+        }
+      ]
+    },
+    {
+      "functionId": "Function181",
+      "caseIds": [
+        "Function181.UTCID01",
+        "Function181.UTCID02",
+        "Function181.UTCID03",
+        "Function181.UTCID04",
+        "Function181.UTCID05",
+        "Function181.UTCID06",
+        "Function181.UTCID07",
+        "Function181.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the original missing-account, empty-name and normal-rename tests; replace only synthetic Vietnamese display-name fixtures with English equivalents and strengthen persistence/timestamp assertions. Add five distinct missing partitions: accepted one/100-character names, rejected 101-character/whitespace-only names, and trimming. NamePadded is defined as the exact two-leading/two-trailing-space input; formatting preserves it visibly. Caller-owned scoped repository setup is explicit. No production validation or monetary behavior changes.",
+      "classification": "Accepted name lengths 1 and 100 are B. Missing account and empty/whitespace/101-character names are A; ordinary rename and trimming are N.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "new UpdateFinancialAccountCommand(userId, accountId, \"New account\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "new UpdateFinancialAccountCommand(Guid.NewGuid(), Guid.NewGuid(), \"\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<ValidationException>()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "AccountName = \"Old account\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "updated!.AccountName.Should().Be(\"New account\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "dto.AccountName.Should().Be(\"New account\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "updated.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountCommandHandlerTests.cs",
+          "text": "UpdateAsync(account, It.IsAny<CancellationToken>()), Times.Once"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"userId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "Guid.Parse(d.InputString(\"accountId\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "AccountName = \"Old account\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "new UpdateFinancialAccountCommandValidator()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "new UpdateFinancialAccountCommand(userId, accountId, d.InputString(\"accountName\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "account.AccountName.Should().Be(d.ExpectedString(\"accountName\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "dto.AccountName.Should().Be(d.ExpectedString(\"accountName\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "account.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "error.Which.Errors.Should().Contain(x => x.PropertyName == \"AccountName\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/FinancialAccounts/UpdateFinancialAccountReportTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    }
+  ]
+}

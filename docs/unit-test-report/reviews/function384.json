@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function384",
+      "caseIds": [
+        "Function384.UTCID01",
+        "Function384.UTCID02",
+        "Function384.UTCID03",
+        "Function384.UTCID04",
+        "Function384.UTCID05",
+        "Function384.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for author recording, missing id, tracking off, compensation on failure and an AI outage.",
+      "classification": "A normal submit is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminKnowledgeReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function384\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminKnowledgeReportTests.cs",
+          "text": "svc.SubmitAsync(UserId,"
+        }
+      ]
+    }
+  ]
+}

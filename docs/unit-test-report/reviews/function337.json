@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function337",
+      "caseIds": [
+        "Function337.UTCID01",
+        "Function337.UTCID02",
+        "Function337.UTCID03",
+        "Function337.UTCID04",
+        "Function337.UTCID05",
+        "Function337.UTCID06",
+        "Function337.UTCID07",
+        "Function337.UTCID08",
+        "Function337.UTCID09",
+        "Function337.UTCID10",
+        "Function337.UTCID11",
+        "Function337.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for the before window, every overdue round edge, duplicates and loans that must be skipped.",
+      "classification": "Normal reminders are N; window and round edges are B; duplicates and skipped loans are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanRemindersReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function337\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanRemindersReportTests.cs",
+          "text": "c.Create<LoanReminderService>().RunForUserAsync("
+        }
+      ]
+    }
+  ]
+}

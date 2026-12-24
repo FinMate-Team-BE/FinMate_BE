@@ -22,17 +22,19 @@ public class SecretCipherTests
         cipher.Decrypt("brevo_api_key", bytes, nonce).Should().Be("xkeysib-secret-value");
     }
 
-    [Fact]
-    public void ACiphertextCopiedToAnotherName_OrOpenedWithAnotherKey_OrTampered_IsRejected()
+    [Theory]
+    [InlineData("name")]
+    [InlineData("key")]
+    [InlineData("ciphertext")]
+    public void AlteredCiphertextIsRejected(string alteration)
     {
         var cipher = new SecretCipher(Master);
         var (bytes, nonce) = cipher.Encrypt("brevo_api_key", "value");
 
-        cipher.Decrypt("google_client_secret", bytes, nonce).Should().BeNull();
-        new SecretCipher(Other).Decrypt("brevo_api_key", bytes, nonce).Should().BeNull();
-        var tampered = (byte[])bytes.Clone();
-        tampered[0] ^= 1;
-        cipher.Decrypt("brevo_api_key", tampered, nonce).Should().BeNull();
+        string name = alteration == "name" ? "google_client_secret" : "brevo_api_key";
+        SecretCipher reader = alteration == "key" ? new SecretCipher(Other) : cipher;
+        if (alteration == "ciphertext") bytes[0] ^= 1;
+        reader.Decrypt(name, bytes, nonce).Should().BeNull();
     }
 
     [Theory]

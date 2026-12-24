@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function244",
+      "caseIds": [
+        "Function244.UTCID01",
+        "Function244.UTCID02",
+        "Function244.UTCID03",
+        "Function244.UTCID04",
+        "Function244.UTCID05",
+        "Function244.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test of RecurringItemRules.DueDateInRange. Add a fixture for today, an ordinary date and both sides of the 366-day window.",
+      "classification": "Today and ordinary dates are N; exactly 366 days either way are B; 367 days either way are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function244\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "RecurringItemRules.DueDateInRange(date)"
+        }
+      ]
+    }
+  ]
+}

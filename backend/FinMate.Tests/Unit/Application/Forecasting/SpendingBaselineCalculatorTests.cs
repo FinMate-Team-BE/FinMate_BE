@@ -115,25 +115,11 @@ public class SpendingBaselineCalculatorTests
         {
             var samples = Enumerable.Range(1, 91).Where(i => (int)Today.AddDays(-i).DayOfWeek == d).Select(i => i % 13 == 0 ? 2_000_000.0 : 50_000.0).ToList();
             baseline.Expected[d].Should().Be((long)Math.Round(samples.Average(), MidpointRounding.AwayFromZero));
-        }
-
-        baseline.Expected.Should().OnlyContain(e => e > 50_000, "trung vị của mỗi thứ là 50.000đ; trung bình phải tính cả ngày lớn");
-    }
-
-    [Fact]
-    public void HeavyTailedSpending_TheBandStillSurroundsTheMean_WithTheOldWidth()
-    {
-        // S1: tầng 1 giữ độ rộng cũ (P75 − trung vị, trung vị − P25 trên dữ liệu đã cắt ngoại lai) nhưng dời tâm theo đường dự kiến mới.
-        var baseline = SpendingBaselineCalculator.Compute(HeavyTailed(), [], 0, Today, Rules);
-
-        for (var d = 0; d < 7; d++)
-        {
-            baseline.Low[d].Should().BeLessThanOrEqualTo(baseline.Expected[d]);
-            baseline.High[d].Should().BeGreaterThanOrEqualTo(baseline.Expected[d]);
-            // Mọi thứ đều có trung vị = P25 = P75 = 50.000đ sau khi cắt ngày 2.000.000đ, nên độ rộng cũ là 0: dải trùng đường dự kiến, không dồn về một phía.
             baseline.High[d].Should().Be(baseline.Expected[d]);
             baseline.Low[d].Should().Be(baseline.Expected[d]);
         }
+
+        baseline.Expected.Should().OnlyContain(e => e > 50_000, "trung vị của mỗi thứ là 50.000đ; trung bình phải tính cả ngày lớn");
     }
 
     [Fact]

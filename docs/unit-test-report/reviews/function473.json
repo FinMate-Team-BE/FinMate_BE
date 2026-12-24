@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function473",
+      "caseIds": [
+        "Function473.UTCID01",
+        "Function473.UTCID02",
+        "Function473.UTCID03",
+        "Function473.UTCID04",
+        "Function473.UTCID05",
+        "Function473.UTCID06",
+        "Function473.UTCID07",
+        "Function473.UTCID08",
+        "Function473.UTCID09",
+        "Function473.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing classifier tests cover known bills. Add one table for each priority level, product majority and plurality, the model probability limits and the fallback.",
+      "classification": "Each priority source is N; store-type override, plurality and model limits are B; unknown bills are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_classify_category.py",
+          "text": "def test_classify_category_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_classify_category.py",
+          "text": "category, source, score = classify_category_detailed(merchant, lines, None if i[\"model\"] == \"none\" else predict)"
+        }
+      ]
+    }
+  ]
+}

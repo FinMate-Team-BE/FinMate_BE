@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function210",
+      "caseIds": [
+        "Function210.UTCID01",
+        "Function210.UTCID02",
+        "Function210.UTCID03",
+        "Function210.UTCID04",
+        "Function210.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Goal command tests use the rule indirectly. Add a direct fixture for a null deadline, tomorrow, a past time, the last allowed Vietnam day and the first day beyond the configured 50 years.",
+      "classification": "No deadline and ordinary future dates are N; the last allowed day is B; past and beyond-limit deadlines are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function210\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "SavingGoalDeadlineRule.ErrorAsync(deadline, config.Object, CancellationToken.None)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "error.Should().Be(d.Expected.GetProperty(\"error\").GetString())"
+        }
+      ]
+    }
+  ]
+}

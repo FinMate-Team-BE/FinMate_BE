@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function286",
+      "caseIds": [
+        "Function286.UTCID01",
+        "Function286.UTCID02",
+        "Function286.UTCID03",
+        "Function286.UTCID04",
+        "Function286.UTCID05",
+        "Function286.UTCID06",
+        "Function286.UTCID07",
+        "Function286.UTCID08",
+        "Function286.UTCID09",
+        "Function286.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the custom-category profile test. Add direct fixture rows for accents, case, second keywords, whole-word matching, excludes and empty keyword lists.",
+      "classification": "Matches are N; whole-text and partly excluded matches are B; unrelated text, partial words, excluded phrases and empty lists are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketAlertRulesTests.cs",
+          "text": "public void ACustomCategoryNameCountsAndFoodMatchesItsSystemCategory()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketKeywordsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function286\""
+        }
+      ]
+    }
+  ]
+}

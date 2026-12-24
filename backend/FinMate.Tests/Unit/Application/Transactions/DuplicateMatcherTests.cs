@@ -95,7 +95,7 @@ public class DuplicateMatcherTests
     public void DeletedOrMerged_IsNotACandidate()
     {
         var deleted = Probe(TransactionSource.Manual, deleted: true);
-        var merged = Probe(TransactionSource.Manual, merged: true, deleted: true);
+        var merged = Probe(TransactionSource.Manual, merged: true, deleted: false);
 
         Match(Probe(), [deleted, merged]).Candidates.Should().BeEmpty();
     }
@@ -150,8 +150,7 @@ public class DuplicateMatcherTests
         var earlier = Probe(otherSource, offset: TimeSpan.FromSeconds(-secondsApart));
         var later = Probe(otherSource, offset: TimeSpan.FromSeconds(secondsApart));
 
-        Match(Probe(), [earlier]).Candidates.Any().Should().Be(isCandidate);
-        Match(Probe(), [later]).Candidates.Any().Should().Be(isCandidate);   // cửa sổ đối xứng: khoản nhập tay có thể đến sau thông báo
+        Match(Probe(), [earlier, later]).Candidates.Should().HaveCount(isCandidate ? 2 : 0);
     }
 
     [Fact]
@@ -188,13 +187,6 @@ public class DuplicateMatcherTests
         var match = Match(subject, [nearest, aiHinted, sameMerchant, sameWallet], aiHintLogId: aiLog);
 
         match.Candidates.Select(c => c.Id).Should().Equal(sameWallet.Id, sameMerchant.Id, aiHinted.Id);
-    }
-
-    [Fact]
-    public void OtherWallet_IsStillACandidate()
-    {
-        var cash = Probe(TransactionSource.Manual, account: Cash);
-        Match(Probe(account: Vcb), [cash]).Candidates.Should().ContainSingle();
     }
 
     [Fact]

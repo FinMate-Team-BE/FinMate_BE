@@ -10,7 +10,7 @@ using Xunit;
 namespace FinMate.Tests.Unit.Application.Agent;
 
 /// <summary>Vòng Gate → Plan → Execute → Compose của agent. ai-service giả; công cụ và dữ liệu thật (trong bộ nhớ).</summary>
-public class AgentOrchestratorTests
+public class AgentOrchestratorTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 7, 10, 0, 0, TimeSpan.FromHours(7));
     private static readonly long[] Income = [25_000_000, 25_000_000, 25_000_000, 25_000_000, 25_000_000, 25_000_000];
@@ -169,6 +169,39 @@ public class AgentOrchestratorTests
         answer.Status.Should().Be(AgentStatus.Answered);
         answer.UsedTemplate.Should().BeTrue();
         answer.Evidence.Should().Contain(e => e.Id == "goal_target" && e.ValueVnd == 500_000_000);
+        ai.PlanCalls.Should().BeEmpty();
+    }
+
+    private sealed class StatusGoalPlanTool(string status) : IAgentTool
+    {
+        public ToolSpec Spec { get; } = new("goal_plan", "Đánh giá mục tiêu.", [new ToolArg("target_vnd", "int", true, 1_000, 1_000_000_000_000), new ToolArg("months", "int", true, 1, 600)]);
+
+        public Task<ToolResult> RunAsync(ToolContext context, JsonElement args, CancellationToken ct = default)
+            => Task.FromResult(status switch
+            {
+                "Insufficient" => ToolResult.Insufficient("short_history"),
+                "Rejected" => ToolResult.Rejected("bad_args"),
+                _ => ToolResult.Ok([new Evidence("goal_target", "goal_target", args.GetProperty("target_vnd").GetInt64(), "Số tiền mục tiêu", "VND", EvidenceSource.UserEntered, Now, 0.9)]),
+            });
+    }
+
+    public static IEnumerable<object[]> AssessGoalCases => FinMate.Tests.Fixtures.UnitReport.UnitReportCaseData.Ids("Function254", typeof(AgentOrchestratorTests).FullName!);
+
+    [Theory]
+    [MemberData(nameof(AssessGoalCases))]
+    public async Task AssessGoalAsync_ReportCase(string caseId)
+    {
+        var d = FinMate.Tests.Fixtures.UnitReport.UnitReportCaseData.Load(caseId);
+        d.Record(output);
+        var source = new InMemoryFinancialDataSource(Income, Spend.Take(Income.Length).ToArray(), 100_000_000, null);
+        var ai = new FakeAi();
+        var orchestrator = new AgentOrchestrator(
+            ai, new ToolExecutor(new ToolRegistry([new StatusGoalPlanTool(d.InputString("toolStatus"))])), new IncomeHistory(source), new ConversationStore(new FakeCache()), new AgentTraceContext(), () => Now);
+
+        var answer = await orchestrator.AssessGoalAsync(Guid.NewGuid(), d.Input.GetProperty("targetVnd").GetInt64(), (int)d.Input.GetProperty("months").GetInt64());
+
+        answer.Status.Should().BeEquivalentTo(d.ExpectedString("status").Replace("InsufficientData", "insufficient_data"));
+        answer.Evidence.Any().Should().Be(d.Expected.GetProperty("hasEvidence").GetBoolean());
         ai.PlanCalls.Should().BeEmpty();
     }
 

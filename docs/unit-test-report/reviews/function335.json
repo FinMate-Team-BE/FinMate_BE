@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function335",
+      "caseIds": [
+        "Function335.UTCID01",
+        "Function335.UTCID02",
+        "Function335.UTCID03",
+        "Function335.UTCID04",
+        "Function335.UTCID05",
+        "Function335.UTCID06",
+        "Function335.UTCID07",
+        "Function335.UTCID08",
+        "Function335.UTCID09",
+        "Function335.UTCID10",
+        "Function335.UTCID11",
+        "Function335.UTCID12",
+        "Function335.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for both directions and entry kinds, the remaining-principal edges, interest splitting and each eligibility refusal.",
+      "classification": "Repayments and principal in both directions are N; remaining and tolerance edges are B; ineligible transactions and missing loans are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanLinkSyncAttachReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function335\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanLinkSyncAttachReportTests.cs",
+          "text": "c.Create<LoanLinkSync>().AttachOnConfirmAsync("
+        }
+      ]
+    }
+  ]
+}

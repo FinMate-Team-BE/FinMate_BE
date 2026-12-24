@@ -1,0 +1,23 @@
+{
+  "functions": [
+    {
+      "functionId": "Function239",
+      "caseIds": [
+        "Function239.UTCID01",
+        "Function239.UTCID02",
+        "Function239.UTCID03",
+        "Function239.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four existing ScheduleAsync tests: normal scheduling, dedup by date, today/past rejection and the 365/366-day limit.",
+      "classification": "Scheduling is N; the 365-day limit is B; duplicates and invalid dates are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/PurchaseReminderServiceTests.cs",
+          "text": "public async Task MoreThanAYearAheadIsRejectedButExactlyAYearIsAllowed()"
+        }
+      ]
+    }
+  ]
+}

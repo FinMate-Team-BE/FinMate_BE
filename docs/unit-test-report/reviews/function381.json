@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "functionId": "Function381",
+      "caseIds": [
+        "Function381.UTCID01",
+        "Function381.UTCID02",
+        "Function381.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct unit test existed. Add fixture rows for linked and unlinked notifications.",
+      "classification": "Alerts and milestones are N; the empty body is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function381\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Notifications/UserNotificationReportTests.cs",
+          "text": "c.Create<UserNotificationService>().CreateAsync(UserId,"
+        }
+      ]
+    }
+  ]
+}

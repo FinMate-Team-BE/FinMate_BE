@@ -78,7 +78,8 @@ public class AnalyzeNotificationDuplicateTests
     [Fact]
     public async Task AiFlagAlone_NoLongerDropsTheNotification()
     {
-        AiSays(aiDuplicate: true, aiDuplicateOf: Guid.NewGuid());
+        var aiLog = Guid.NewGuid();
+        AiSays(aiDuplicate: true, aiDuplicateOf: aiLog);
         DetectorReturns(DuplicateMatch.None, marks: false);
 
         var result = await Handler().HandleAsync(Command());
@@ -87,19 +88,9 @@ public class AnalyzeNotificationDuplicateTests
         _saved.Should().ContainSingle().Which.DuplicateStatus.Should().BeNull();
         _pushData!["action"].Should().NotBe(TransactionReviewPushBuilder.ActionReviewDuplicate);
         result.Status.Should().Be("Processed");
-    }
-
-    [Fact]
-    public async Task AiDuplicateRequestId_IsPassedToTheDetectorAsAHint()
-    {
-        var aiLog = Guid.NewGuid();
-        AiSays(aiDuplicate: true, aiDuplicateOf: aiLog);
-        DetectorReturns(DuplicateMatch.None, marks: false);
-
-        await Handler().HandleAsync(Command());
-
         _duplicates.Verify(d => d.MarkSuspectedAsync(It.IsAny<Transaction>(), "com.VCB", aiLog, It.IsAny<CancellationToken>()), Times.Once);
     }
+
 
     [Fact]
     public async Task SameBankEvent_IsLoggedDuplicate_WithoutDraftOrPush()

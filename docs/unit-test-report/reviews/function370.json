@@ -1,0 +1,54 @@
+{
+  "functions": [
+    {
+      "functionId": "Function370",
+      "caseIds": [
+        "Function370.UTCID01",
+        "Function370.UTCID02",
+        "Function370.UTCID03",
+        "Function370.UTCID04",
+        "Function370.UTCID05",
+        "Function370.UTCID06",
+        "Function370.UTCID07",
+        "Function370.UTCID08",
+        "Function370.UTCID09",
+        "Function370.UTCID10",
+        "Function370.UTCID11",
+        "Function370.UTCID12",
+        "Function370.UTCID13",
+        "Function370.UTCID14",
+        "Function370.UTCID15",
+        "Function370.UTCID16",
+        "Function370.UTCID17",
+        "Function370.UTCID18",
+        "Function370.UTCID19",
+        "Function370.UTCID20",
+        "Function370.UTCID21",
+        "Function370.UTCID22",
+        "Function370.UTCID23",
+        "Function370.UTCID24",
+        "Function370.UTCID25",
+        "Function370.UTCID26",
+        "Function370.UTCID27",
+        "Function370.UTCID28",
+        "Function370.UTCID29",
+        "Function370.UTCID30",
+        "Function370.UTCID31"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for stories, place shares, place reuse and update, save races, length, price, daily and tag limits, place fields, regions and user state.",
+      "classification": "Stories and place shares are N; length, price, daily and tag limits are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function370\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityServiceReportTests.cs",
+          "text": "CreatePostAsync(UserId, input)"
+        }
+      ]
+    }
+  ]
+}

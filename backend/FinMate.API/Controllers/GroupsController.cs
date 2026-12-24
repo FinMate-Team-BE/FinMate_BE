@@ -62,7 +62,7 @@ public class GroupsController : ControllerBase
     {
         var command = new CreateGroupBillCommand(
             CurrentUserId, id, r.Title ?? string.Empty, r.AmountCents, r.PaidByUserId, r.OccurredAt ?? DateTimeOffset.UtcNow,
-            r.SplitMode ?? GroupBillSplitMode.Equal, r.Splits ?? [], r.CategoryId, r.GroupCategoryId, r.Note);
+            r.SplitMode ?? GroupBillSplitMode.Equal, r.Splits ?? [], r.CategoryId, r.GroupCategoryId, r.Note, r.ClientRequestId);
 
         // Từ ngưỡng duyệt do người không phải Owner tạo: 202 và body là yêu cầu chờ duyệt, chưa có hóa đơn nào.
         if (command.AmountCents > 0 && await _approvals.TrySubmitBillAsync(command, ct) is { } pending)
@@ -253,7 +253,7 @@ public record CreateGroupInvitationRequest(string? Email, GroupRole? Role, strin
 public record PutGroupSettingsRequest(int? ClosingDay, DebtSettlementMethod? DebtSettlementMethod, long? RequireApprovalAboveCents, bool? NotifyOnNewTransaction, bool? WeeklySummary, int? WeeklySummaryDay, string? WeeklySummaryTime);
 public record CreateBillRequest(
     string? Title, long AmountCents, Guid PaidByUserId, DateTimeOffset? OccurredAt, GroupBillSplitMode? SplitMode,
-    IReadOnlyList<GroupBillSplitInput>? Splits, Guid? CategoryId, Guid? GroupCategoryId, string? Note);
+    IReadOnlyList<GroupBillSplitInput>? Splits, Guid? CategoryId, Guid? GroupCategoryId, string? Note, Guid? ClientRequestId = null);
 
 public record CreateSettlementRequest(Guid FromUserId, Guid ToUserId, long AmountCents, string? Note, Guid? ClientRequestId = null);
 public record RejectApprovalRequest(string? Reason);

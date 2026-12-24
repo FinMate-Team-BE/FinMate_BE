@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function465",
+      "caseIds": [
+        "Function465.UTCID01",
+        "Function465.UTCID02",
+        "Function465.UTCID03",
+        "Function465.UTCID04",
+        "Function465.UTCID05",
+        "Function465.UTCID06",
+        "Function465.UTCID07",
+        "Function465.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing compose tests cover the main flow. Add one table for first-try, retry, verifier off, double rejection, malformed and blank output, no evidence and model failure.",
+      "classification": "Returned answers are N; double failures and malformed output are B; no evidence and model failure are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_agent_compose.py",
+          "text": "def test_compose_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_agent_compose.py",
+          "text": "result = await compose(provider, \"Mua xe 600 triệu được không?\", evidence, max_output_tokens=512, verifier_enabled=i[\"verifier\"])"
+        }
+      ]
+    }
+  ]
+}

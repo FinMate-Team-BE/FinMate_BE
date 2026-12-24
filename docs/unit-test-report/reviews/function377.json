@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function377",
+      "caseIds": [
+        "Function377.UTCID01",
+        "Function377.UTCID02",
+        "Function377.UTCID03",
+        "Function377.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a successful review, an image already handled and missing permission.",
+      "classification": "Rejecting an image is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityImageAndMuteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function377\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/OpsCommunityImageAndMuteReportTests.cs",
+          "text": "svc.RejectImageAsync(UserId, EntityId, \"10.0.0.1\")"
+        }
+      ]
+    }
+  ]
+}

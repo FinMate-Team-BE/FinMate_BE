@@ -28,8 +28,6 @@ public static class MarketAlertRules
 {
     private const long RoundingCents = 1_000;
     private const int DaysPerMonth = 30;
-    private const int MorningHour = 8;
-    private const int EveningHour = 21;
 
     /// <summary>Giá tăng từ ngưỡng trở lên. Làm tính bằng số nguyên để không lệch ở đúng mức ngưỡng.</summary>
     public static bool RoseEnough(long reference, long latest, int thresholdPercent)
@@ -48,13 +46,6 @@ public static class MarketAlertRules
 
     public static int UsedPercent(BudgetForecastDto budget)
         => budget.LimitCents <= 0 ? 0 : (int)(budget.SpentCents * 100 / budget.LimitCents);
-
-    /// <summary>Không đẩy thông báo lúc người ta đang ngủ, vì giá xăng có thể đổi lúc nửa đêm.</summary>
-    public static DateTimeOffset? NotBefore(DateTimeOffset now)
-    {
-        var hour = VietnamTime.ToLocal(now).Hour;
-        return hour is >= MorningHour and < EveningHour ? null : ForecastAlertKinds.NextMorning(now);
-    }
 
     public static string FuelLabel(string fuelKey) => fuelKey switch
     {
@@ -256,7 +247,7 @@ public sealed class MarketAlertService : IMarketAlertService
                     ["shiftDays"] = shift.ToString(CultureInfo.InvariantCulture),
                     ["adjustedTargetCents"] = adjustedTarget.ToString(CultureInfo.InvariantCulture),
                 },
-                NotBefore: MarketAlertRules.NotBefore(now)),
+                HonorQuietHours: true),
             ct);
     }
 
@@ -306,7 +297,7 @@ public sealed class MarketAlertService : IMarketAlertService
                 MarketAlertRules.Title(type),
                 MarketAlertRules.FuelBody(latest.FuelKey, increase, MarketAlertRules.UsedPercent(budget), extra, BudgetName(budget), reference.FirstSeenAt <= now.AddDays(-settings.CompareWindowDays) ? settings.CompareWindowDays : null),
                 Payload(type, budget, profile, extra),
-                NotBefore: MarketAlertRules.NotBefore(now)),
+                HonorQuietHours: true),
             ct);
     }
 
@@ -340,7 +331,7 @@ public sealed class MarketAlertService : IMarketAlertService
                         MarketAlertRules.Title(type),
                         MarketAlertRules.NewsBody(type, MarketAlertRules.UsedPercent(budget), BudgetName(budget), sourceName),
                         Payload(type, budget, profile, null),
-                        NotBefore: MarketAlertRules.NotBefore(now)),
+                        HonorQuietHours: true),
                     ct);
             },
             ct);

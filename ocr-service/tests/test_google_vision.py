@@ -154,3 +154,16 @@ def test_the_admin_key_wins_over_the_environment_and_ai_service_down_falls_back_
     monkeypatch.setattr(google_vision._KEY, "fetched", float("-inf"))
     monkeypatch.delenv("GOOGLE_VISION_API_KEY")
     assert google_vision.api_key() is None and not google_vision.enabled()  # không có ở đâu cả thì tắt
+
+
+def test_an_image_google_rejects_does_not_pause_google_for_everyone(monkeypatch):
+    calls = []
+
+    def bad_image(req):
+        calls.append(1)
+        return {"responses": [{"error": {"code": 3, "message": "Bad image data."}}]}
+
+    monkeypatch.setattr(google_vision, "_post", bad_image)
+    assert google_vision.read_lines_or_none(_png()) is None
+    assert google_vision.read_lines_or_none(_png()) is None
+    assert len(calls) == 2  # ảnh hỏng là lỗi của riêng ảnh đó: lượt sau vẫn gọi Google

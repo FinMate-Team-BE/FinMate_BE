@@ -30,10 +30,13 @@ public class ToggleAccountMonitoringCommandHandlerTests
         var act = () => _handler.HandleAsync(new ToggleAccountMonitoringCommand(userId, accountId, false));
 
         await act.Should().ThrowAsync<NotFoundException>();
+        _financialAccountRepository.Verify(r => r.UpdateAsync(It.IsAny<FinancialAccount>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    [Fact]
-    public async Task HandleAsync_ExistingAccount_TogglesIsMonitoredAndPersists()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task HandleAsync_ExistingAccount_TogglesIsMonitoredAndPersists(bool initial, bool requested)
     {
         var userId = Guid.NewGuid();
         var account = new FinancialAccount
@@ -41,8 +44,8 @@ public class ToggleAccountMonitoringCommandHandlerTests
             Id = Guid.NewGuid(),
             UserId = userId,
             AccountType = AccountType.Cash,
-            AccountName = "Ví tiền mặt",
-            IsMonitored = true,
+            AccountName = "Cash wallet",
+            IsMonitored = initial,
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
             UpdatedAt = DateTimeOffset.UtcNow.AddDays(-1),
         };
@@ -55,10 +58,13 @@ public class ToggleAccountMonitoringCommandHandlerTests
             .Callback<FinancialAccount, CancellationToken>((a, _) => updated = a)
             .Returns(Task.CompletedTask);
 
-        var dto = await _handler.HandleAsync(new ToggleAccountMonitoringCommand(userId, account.Id, false));
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+        var dto = await _handler.HandleAsync(new ToggleAccountMonitoringCommand(userId, account.Id, requested));
 
         updated.Should().NotBeNull();
-        updated!.IsMonitored.Should().BeFalse();
-        dto.IsMonitored.Should().BeFalse();
+        updated!.IsMonitored.Should().Be(requested);
+        updated.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow);
+        dto.IsMonitored.Should().Be(requested);
+        _financialAccountRepository.Verify(r => r.UpdateAsync(account, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function494",
+      "caseIds": [
+        "Function494.UTCID01",
+        "Function494.UTCID02",
+        "Function494.UTCID03",
+        "Function494.UTCID04",
+        "Function494.UTCID05",
+        "Function494.UTCID06",
+        "Function494.UTCID07",
+        "Function494.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing test_chat_goal_ai.py covers single behaviours; add one table for year, span, wrong slot, out-of-range slot, no consent, unavailable, error and bad JSON.",
+      "classification": "Year and span are N; wrong and out-of-range slots are B; no consent, unavailable, error and bad JSON are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_chat_ai_goal.py",
+          "text": "def test_apply_ai_goal_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_chat_ai_goal.py",
+          "text": "out = await apply_ai_goal(text, parse_chat(text, None, now=NOW), reparse, llm, i[\"allowAi\"], NOW)"
+        }
+      ]
+    }
+  ]
+}

@@ -17,26 +17,21 @@ SECRET = "khoa-gemini-bi-mat"
 
 @pytest.fixture(autouse=True)
 def fresh_health(monkeypatch):
-    primary, backup = ProviderHealth(), ProviderHealth()
+    primary = ProviderHealth()
     monkeypatch.setattr(provider_health, "gemini_health", primary)
-    monkeypatch.setattr(provider_health, "backup_health", backup)
     from app.bill import gemini as gemini_module
 
     monkeypatch.setattr(gemini_module, "gemini_health", primary)
-    monkeypatch.setattr(gemini_module, "backup_health", backup)
     monkeypatch.setattr(internal_status, "gemini_health", primary)
-    monkeypatch.setattr(internal_status, "backup_health", backup)
-    return primary, backup
+    return primary
 
 
-def _client(handler, backup=False):
+def _client(handler):
     return LlmClient(
         SECRET,
         "model-a",
         1.0,
         transport=httpx.MockTransport(handler),
-        backup_key="khoa-du-phong" if backup else None,
-        backup_model="model-b" if backup else "",
     )
 
 
@@ -46,7 +41,7 @@ def _ok(names):
 
 
 def test_failures_count_up_then_a_success_resets(fresh_health):
-    primary, _ = fresh_health
+    primary = fresh_health
     status = {"code": 403}
 
     def handler(_request):
@@ -66,24 +61,6 @@ def test_failures_count_up_then_a_success_resets(fresh_health):
     assert primary.last_success_at is not None
 
 
-def test_a_healthy_backup_does_not_hide_a_failing_primary(fresh_health):
-    primary, backup = fresh_health
-
-    def handler(request):
-        if "openrouter" in str(request.url):
-            content = json.dumps([{"index": 0, "category": "unknown"}])
-            return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
-        return httpx.Response(429)
-
-    client = _client(handler, backup=True)
-    try:
-        asyncio.run(client.classify(["a"], "chi dan"))
-    except GeminiFailed:
-        pass
-
-    assert primary.consecutive_failures >= 1
-
-
 def test_one_clients_success_does_not_hide_anothers_failures():
     health = ProviderHealth()
     for _ in range(3):
@@ -97,7 +74,7 @@ def test_one_clients_success_does_not_hide_anothers_failures():
 
 
 def test_generate_text_failures_and_successes_are_counted(fresh_health):
-    primary, _ = fresh_health
+    primary = fresh_health
     with pytest.raises(GeminiFailed):
         asyncio.run(_client(lambda _r: httpx.Response(500)).generate_text("loi nhac", {"type": "OBJECT"}))
     assert primary.consecutive_failures == 1
@@ -130,5 +107,5 @@ def test_status_endpoint_reports_each_provider_without_secrets(monkeypatch):
     body = asyncio.run(internal_status.internal_status())
 
     assert body["gemini"]["state"] == "enabled"
-    assert body["gemini_backup"]["state"] == "disabled"
+    assert list(body) == ["gemini"]
     assert SECRET not in json.dumps(body)

@@ -59,13 +59,6 @@ public class PurchaseVerdictTests
         result.LowestBefore.Should().Be(new PurchasePointDto(new DateOnly(2026, 11, 14), 1_000_000));
         result.LowestAfter.Should().Be(new PurchasePointDto(new DateOnly(2026, 11, 14), -500_000));
         result.ShortfallCents.Should().Be(500_000);
-    }
-
-    [Fact]
-    public void ShortfallResult_OffersTheMostAffordablePriceAndTheFirstSafeDay()
-    {
-        var result = PurchaseVerdict.Evaluate(Input(D10, 1_500_000));
-
         result.MaxAffordableCents.Should().Be(1_000_000);
         result.EarliestSafeDate.Should().Be(Payday);
     }

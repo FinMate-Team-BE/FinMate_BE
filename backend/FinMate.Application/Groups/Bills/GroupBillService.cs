@@ -43,7 +43,8 @@ public sealed record CreateGroupBillCommand(
     IReadOnlyList<GroupBillSplitInput> Splits,
     Guid? CategoryId,
     Guid? GroupCategoryId,
-    string? Note);
+    string? Note,
+    Guid? ClientRequestId = null);
 
 public class CreateGroupBillCommandValidator : AbstractValidator<CreateGroupBillCommand>
 {
@@ -103,8 +104,29 @@ public class GroupBillService : IGroupBillService
         _validator = validator;
     }
 
-    public Task<GroupBillDto> CreateAsync(CreateGroupBillCommand command, CancellationToken ct = default)
-        => CreateWithIdAsync(command, Guid.NewGuid(), ct);
+    public async Task<GroupBillDto> CreateAsync(CreateGroupBillCommand command, CancellationToken ct = default)
+    {
+        if (command.ClientRequestId is not { } requestId)
+        {
+            return await CreateWithIdAsync(command, Guid.NewGuid(), ct);
+        }
+
+        // Gửi lại cùng mã: id hóa đơn suy ra từ mã, đã có thì trả hóa đơn đó.
+        var billId = DeterministicGuid.V5(command.UserId, $"bill:{command.GroupId}:{requestId}");
+        await _access.RequireAsync(command.GroupId, command.UserId, GroupPermission.ShareTransactions, ct);
+        if (await _bills.GetViewAsync(command.GroupId, billId, ct) is not { } view)
+        {
+            return await CreateWithIdAsync(command, billId, ct);
+        }
+
+        if (view.Bill.AmountCents != command.AmountCents)
+        {
+            throw new BusinessRuleException(GroupErrorCodes.BillRequestReused, "Mã yêu cầu này đã dùng cho một hóa đơn khác.");
+        }
+
+        var names = NamesOf((await _groups.ListActiveMembersAsync(command.GroupId, ct)).ToDictionary(m => m.Member.UserId));
+        return ToDto(view.Bill, view.PaidByName, view, names);
+    }
 
     /// <summary>
     /// Tạo với id định trước. Duyệt (Phase 105) đặt id này vào <c>group_approvals.result_id</c> trước khi tạo, để quyết định duyệt và hóa đơn được

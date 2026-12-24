@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function355",
+      "caseIds": [
+        "Function355.UTCID01",
+        "Function355.UTCID02",
+        "Function355.UTCID03",
+        "Function355.UTCID04",
+        "Function355.UTCID05",
+        "Function355.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for an unspent turn, repeated and concurrent calls, a spent turn and the unmetered and none states.",
+      "classification": "Giving back is N; repeated and concurrent calls are B; spent, unmetered and none are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/BillingAndTurnReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function355\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/BillingAndTurnReportTests.cs",
+          "text": "turn.ReleaseUnspentAsync"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function478",
+      "caseIds": [
+        "Function478.UTCID01",
+        "Function478.UTCID02",
+        "Function478.UTCID03",
+        "Function478.UTCID04",
+        "Function478.UTCID05",
+        "Function478.UTCID06",
+        "Function478.UTCID07",
+        "Function478.UTCID08",
+        "Function478.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Integration tests need PostgreSQL. Add one unit table for reverting brands, keywords and remembered items, and for refusals.",
+      "classification": "Brand and keyword reverts are N; remembered-item delete and recreate are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "def test_revert_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "return await revert(session, uuid.uuid4(), actor=ACTOR, reason=\"undo\")"
+        }
+      ]
+    }
+  ]
+}

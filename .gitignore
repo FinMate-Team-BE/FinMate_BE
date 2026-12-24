@@ -1,4 +1,5 @@
 # .NET
+artifacts/unit-test-report/
 backend/**/bin/
 backend/**/obj/
 backend/**/logs/
@@ -59,3 +60,6 @@ backups/
 
 # File tạm draw.io sinh khi mở sơ đồ (.$ten.drawio.bkp / .dtmp): sơ đồ thật vẫn được theo dõi
 docs/diagrams/.$*
+
+# Local interpreter for the existing Python unit-test dependencies.
+/.venv-unit-report/

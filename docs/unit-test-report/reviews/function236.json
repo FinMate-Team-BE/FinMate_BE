@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function236",
+      "caseIds": [
+        "Function236.UTCID01",
+        "Function236.UTCID02",
+        "Function236.UTCID03",
+        "Function236.UTCID04",
+        "Function236.UTCID05",
+        "Function236.UTCID06",
+        "Function236.UTCID07",
+        "Function236.UTCID08",
+        "Function236.UTCID09",
+        "Function236.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the six Apply tests (complete, reopen, settled early, end date, status filter, open-ended). Add fixture rows for one payment short, an idempotent completed item, reopening an early-settled item without an end and overpayment.",
+      "classification": "Reopening, idempotent and open-ended paths are N; exactly reaching the total, the end-date edges and one short are B; wrong statuses, settled-early without an end and overpayment are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/InstallmentProgressTests.cs",
+          "text": "item.CompletedAt.Should().Be(Now);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringCompletionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function236\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringCompletionReportTests.cs",
+          "text": "RecurringCompletion.Apply(item, Today, Now);"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""``secret_store`` — key của bên thứ ba (Gemini, OpenRouter) do admin nhập qua trang quản trị, lưu ĐÃ MÃ HÓA (AES-256-GCM).
+"""``secret_store`` — key của bên thứ ba (Gemini) do admin nhập qua trang quản trị, lưu ĐÃ MÃ HÓA (AES-256-GCM).
 
 Mỗi tên một dòng, sửa tại chỗ: key cũ bị ghi đè vì không có lý do để giữ lại một key đã thay (nó thường đã bị thu hồi). Lịch sử AI ĐỔI key nằm ở ``kb_audit_log``
 (``resource = 'secret'``), chỉ ghi tên, hành động, 4 ký tự cuối và lý do, không bao giờ ghi giá trị. Khóa chủ KHÔNG ở trong DB (biến môi trường ``SECRETS_MASTER_KEY``): lộ DB
@@ -13,7 +13,7 @@ from app.db.base import Base, created_at, timestamptz
 class SecretRow(Base):
     __tablename__ = "secret_store"
 
-    name: Mapped[str] = mapped_column(String(48), primary_key=True)  # gemini_api_key | openrouter_api_key (danh sách do code quy định)
+    name: Mapped[str] = mapped_column(String(48), primary_key=True)  # gemini_api_key | google_vision_api_key (danh sách do code quy định)
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)  # 12 byte ngẫu nhiên MỖI lần lưu
     key_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))  # để dành cho đổi khóa chủ

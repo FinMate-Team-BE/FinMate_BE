@@ -1,0 +1,44 @@
+{
+  "functions": [
+    {
+      "functionId": "Function197",
+      "caseIds": [
+        "Function197.UTCID01",
+        "Function197.UTCID02",
+        "Function197.UTCID03",
+        "Function197.UTCID04",
+        "Function197.UTCID05",
+        "Function197.UTCID06",
+        "Function197.UTCID07",
+        "Function197.UTCID08",
+        "Function197.UTCID09",
+        "Function197.UTCID10",
+        "Function197.UTCID11",
+        "Function197.UTCID12",
+        "Function197.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Handler tests mock IRefundLedger, and RefundPolicyTests cover the static policy only. Add a direct fixture for AttachAsync: confirmed/draft refund and reversal, the exact-original-amount limit, every policy rejection reached through AttachAsync, and side effects (relation, category, reversed flag, follow-up total, recomputed periods and dates).",
+      "classification": "Valid refund and reversal attachments are N; reaching exactly the original amount is B; exceeding it, mismatched reversals, non-credit/self refunds and ineligible originals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundLedgerAttachReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function197\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundLedgerAttachReportTests.cs",
+          "text": "refund.RelatedTransactionId.Should().Be(original.Id)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundLedgerAttachReportTests.cs",
+          "text": "f.OnRefundedAsync(userId, original, already + refund.AmountCents"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/RefundLedgerAttachReportTests.cs",
+          "text": "effects.Should().BeSameAs(RefundEffects.None)"
+        }
+      ]
+    }
+  ]
+}

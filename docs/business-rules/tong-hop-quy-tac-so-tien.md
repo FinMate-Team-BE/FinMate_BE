@@ -35,6 +35,7 @@ Quy ước: tiền là số nguyên đồng (cột `*_cents`, 1 cent = 1 đồng
 | Mã | Quy tắc |
 |---|---|
 | B1 | Có ngân sách tổng (`CategoryId = null`) và ngân sách theo danh mục; hạn mức `0 < limit ≤ 100 tỷ` |
+| B1a | Nếu có ngân sách tổng thì **tổng hạn mức các danh mục ≤ ngân sách tổng** (phần chưa phân bổ là hợp lệ). Tạo/sửa hạn mức danh mục vượt, hoặc đặt/hạ ngân sách tổng xuống dưới tổng các danh mục: 422 `BUDGET_CATEGORY_EXCEEDS_TOTAL` / `BUDGET_TOTAL_BELOW_CATEGORIES`. Giữ nguyên hoặc hạ một hạn mức luôn được phép, để dữ liệu cũ đã vượt vẫn sửa giảm được. Chỉ ngân sách cá nhân theo tháng; ngân sách nhóm không tính. Code: `Budgets/BudgetTotalRule.cs` |
 | B2 | Ngưỡng cảnh báo **T1 = 70%**, **T2 = 90%** *(config)*; người dùng tự chỉnh với `1 ≤ T1 < T2 ≤ 99`. Trạng thái `ok / t1 / t2 / over` (vượt 100%) |
 | B3 | Mỗi mốc **chỉ báo một lần** (`AlertT1SentAt`, `AlertT2SentAt`, `AlertOverSentAt`); cờ này **không bao giờ bị reset**; hoàn tiền chỉ được xét khi số mới lớn hơn số cũ |
 | B4 | Tính lại ngay khi `Confirm` (`BudgetAlertEvaluator`); kỳ ngân sách tạo theo tháng từ `limit_cents` hiện tại |

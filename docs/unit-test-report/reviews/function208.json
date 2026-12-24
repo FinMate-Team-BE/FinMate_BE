@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function208",
+      "caseIds": [
+        "Function208.UTCID01",
+        "Function208.UTCID02"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test called DeleteBudgetCommandHandler. Add the owned soft delete (timestamps, update, cache key of the Vietnam month) and the not-owned rejection.",
+      "classification": "Owned deletion is N; a missing or non-owned budget is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function208\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "budget.UpdatedAt.Should().Be(budget.DeletedAt!.Value)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "CacheKeys.BudgetSummary(UserId, year, month)"
+        }
+      ]
+    }
+  ]
+}

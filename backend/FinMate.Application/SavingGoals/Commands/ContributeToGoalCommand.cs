@@ -5,4 +5,5 @@ public record ContributeToGoalCommand(
     Guid GoalId,
     long AmountCents,
     string? Note,
-    DateTimeOffset? ContributedAt);
+    DateTimeOffset? ContributedAt,
+    Guid? ClientRequestId = null);

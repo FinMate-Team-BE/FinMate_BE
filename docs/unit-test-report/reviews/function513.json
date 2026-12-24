@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function513",
+      "caseIds": [
+        "Function513.UTCID01",
+        "Function513.UTCID02",
+        "Function513.UTCID03",
+        "Function513.UTCID04",
+        "Function513.UTCID05",
+        "Function513.UTCID06",
+        "Function513.UTCID07",
+        "Function513.UTCID08",
+        "Function513.UTCID09",
+        "Function513.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Each transfer kind is N; short phrase and wrong direction are B; exclusion, purchase and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_transfer_kind.py",
+          "text": "def test_transfer_kind_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_transfer_kind.py",
+          "text": "assert transfer_kind(i[\"text\"], i[\"direction\"])"
+        }
+      ]
+    }
+  ]
+}

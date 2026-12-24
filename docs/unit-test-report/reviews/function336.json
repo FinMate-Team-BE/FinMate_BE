@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function336",
+      "caseIds": [
+        "Function336.UTCID01",
+        "Function336.UTCID02",
+        "Function336.UTCID03",
+        "Function336.UTCID04",
+        "Function336.UTCID05",
+        "Function336.UTCID06",
+        "Function336.UTCID07",
+        "Function336.UTCID08",
+        "Function336.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for summing rows, deleted rows, the settle edge, keeping and clearing SettledAt, the stored-principal fallback, zero principal and write-off.",
+      "classification": "Summing rows is N; the settle edge is B; fallbacks, reopening, zero principal and write-off are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTotalsRecomputeReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function336\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTotalsRecomputeReportTests.cs",
+          "text": "LoanTotals.Recompute(loan, Now);"
+        }
+      ]
+    }
+  ]
+}

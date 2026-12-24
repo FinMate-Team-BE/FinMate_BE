@@ -129,4 +129,104 @@ public class RecurringItemServiceTests
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
+
+    [Fact]
+    public Task Reject_Suggested_SavesAndInvalidatesCache() => AssertTransition("reject", RecurringStatus.Suggested, RecurringStatus.Rejected);
+
+    [Fact]
+    public Task Pause_Active_SavesAndInvalidatesCache() => AssertTransition("pause", RecurringStatus.Active, RecurringStatus.Paused);
+
+    [Fact]
+    public Task Resume_Paused_SavesAndInvalidatesCache() => AssertTransition("resume", RecurringStatus.Paused, RecurringStatus.Active);
+
+    private async Task AssertTransition(string action, RecurringStatus from, RecurringStatus to)
+    {
+        var item = Stored(from);
+        var result = await Transition(action, item.Id);
+        item.Status.Should().Be(to);
+        result.Status.Should().Be(to.ToString().ToLowerInvariant());
+        _items.Verify(r => r.UpdateAsync(item, It.IsAny<CancellationToken>()), Times.Once);
+        _cache.Verify(c => c.RemoveAsync(It.Is<string>(k => k.Contains("forecast_baseline")), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public Task Reject_Rejected_IsANoOp() => AssertNoOp("reject", RecurringStatus.Rejected);
+
+    [Fact]
+    public Task Pause_Paused_IsANoOp() => AssertNoOp("pause", RecurringStatus.Paused);
+
+    [Fact]
+    public Task Resume_Active_IsANoOp() => AssertNoOp("resume", RecurringStatus.Active);
+
+    private async Task AssertNoOp(string action, RecurringStatus status)
+    {
+        var item = Stored(status);
+        (await Transition(action, item.Id)).Status.Should().Be(status.ToString().ToLowerInvariant());
+        _items.Verify(r => r.UpdateAsync(It.IsAny<RecurringItem>(), It.IsAny<CancellationToken>()), Times.Never);
+        _cache.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public Task Pause_Completed_IsRejected() => AssertCompletedConflict("pause");
+
+    [Fact]
+    public Task Resume_Completed_IsRejected() => AssertCompletedConflict("resume");
+
+    private async Task AssertCompletedConflict(string action)
+    {
+        var item = Stored(RecurringStatus.Completed);
+        var act = () => Transition(action, item.Id);
+        (await act.Should().ThrowAsync<ConflictException>()).Which.ErrorCode.Should().Be(ForecastErrorCodes.RecurringState);
+        _items.Verify(r => r.UpdateAsync(It.IsAny<RecurringItem>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public Task Reject_UnknownItem_IsNotFound() => AssertUnknown("reject");
+
+    [Fact]
+    public Task Resume_UnknownItem_IsNotFound() => AssertUnknown("resume");
+
+    private async Task AssertUnknown(string action)
+    {
+        var act = () => Transition(action, Guid.NewGuid());
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Theory]
+    [InlineData(RecurringStatus.Cancelled)]
+    [InlineData(RecurringStatus.Rejected)]
+    public async Task Cancel_TerminalState_IsANoOp(RecurringStatus status)
+    {
+        var item = Stored(status);
+        await _service.CancelAsync(_userId, item.Id);
+        item.Status.Should().Be(status);
+        _items.Verify(r => r.UpdateAsync(It.IsAny<RecurringItem>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Cancel_CompletedItem_ClearsCompletionMarkers()
+    {
+        var item = Stored(RecurringStatus.Completed);
+        item.CompletedAt = DateTimeOffset.UtcNow;
+        item.SettledEarly = true;
+        await _service.CancelAsync(_userId, item.Id);
+        item.Status.Should().Be(RecurringStatus.Cancelled);
+        item.CompletedAt.Should().BeNull();
+        item.SettledEarly.Should().BeFalse();
+        _items.Verify(r => r.UpdateAsync(item, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Cancel_UnknownItem_IsNotFound()
+    {
+        var act = () => _service.CancelAsync(_userId, Guid.NewGuid());
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    private Task<RecurringItemDto> Transition(string action, Guid id) => action switch
+    {
+        "reject" => _service.RejectAsync(_userId, id),
+        "pause" => _service.PauseAsync(_userId, id),
+        _ => _service.ResumeAsync(_userId, id),
+    };
 }

@@ -32,6 +32,16 @@ public class UpdateBudgetLimitCommandHandler : IUpdateBudgetLimitCommandHandler
         var budget = await _budgetRepository.GetByIdAsync(command.BudgetId, command.UserId, ct)
             ?? throw new NotFoundException("Budget", command.BudgetId);
 
+        var existing = await _budgetRepository.GetListForUserAsync(command.UserId, ct);
+        if (budget.CategoryId is null)
+        {
+            BudgetTotalRule.EnsureTotalCovers(existing, command.LimitCents, budget.LimitCents);
+        }
+        else
+        {
+            BudgetTotalRule.EnsureCategoryFits(existing, budget.Id, command.LimitCents, budget.LimitCents);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var (periodStart, _) = VietnamTime.MonthRange(now);
 

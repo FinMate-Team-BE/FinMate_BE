@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function257",
+      "caseIds": [
+        "Function257.UTCID01",
+        "Function257.UTCID02",
+        "Function257.UTCID03",
+        "Function257.UTCID04",
+        "Function257.UTCID05",
+        "Function257.UTCID06",
+        "Function257.UTCID07",
+        "Function257.UTCID08",
+        "Function257.UTCID09",
+        "Function257.UTCID10",
+        "Function257.UTCID11",
+        "Function257.UTCID12",
+        "Function257.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the ConfidenceCalculator tests: source caps, staleness, completeness clamping, future asOf and every freshness bucket boundary.",
+      "classification": "Ordinary values are N; bucket boundaries and zero completeness are B; out-of-range completeness and future dates are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/ConfidenceCalculatorTests.cs",
+          "text": "public void freshness_buckets_have_exact_boundaries(int ageDays, double expected)"
+        }
+      ]
+    }
+  ]
+}

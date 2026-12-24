@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function297",
+      "caseIds": [
+        "Function297.UTCID01",
+        "Function297.UTCID02",
+        "Function297.UTCID03",
+        "Function297.UTCID04",
+        "Function297.UTCID05",
+        "Function297.UTCID06",
+        "Function297.UTCID07",
+        "Function297.UTCID08",
+        "Function297.UTCID09",
+        "Function297.UTCID10",
+        "Function297.UTCID11",
+        "Function297.UTCID12",
+        "Function297.UTCID13",
+        "Function297.UTCID14",
+        "Function297.UTCID15",
+        "Function297.UTCID16",
+        "Function297.UTCID17"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the SilenceDetector tests: silence, allowance edge, sparse and empty history, P90, upload gaps, clamping, window and baseline size.",
+      "classification": "Normal detection is N; allowance, baseline size, window and zero gaps are B; sparse data and clamped times are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/SilenceDetectorTests.cs",
+          "text": "public void TheBaselineNeedsEightNotifications(int count, AccountSilenceStatus expected)"
+        }
+      ]
+    }
+  ]
+}

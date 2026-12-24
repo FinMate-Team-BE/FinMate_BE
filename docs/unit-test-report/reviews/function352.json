@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function352",
+      "caseIds": [
+        "Function352.UTCID01",
+        "Function352.UTCID02",
+        "Function352.UTCID03",
+        "Function352.UTCID04",
+        "Function352.UTCID05",
+        "Function352.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for moving a mapping, own categories, the merchant copy, unusable categories and a missing mapping.",
+      "classification": "Moving a mapping is N; missing names, unusable categories and missing mappings are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/QrTransferServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function352\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/QrTransferServiceReportTests.cs",
+          "text": "c.Create<QrTransferService>().UpdateOverrideAsync("
+        }
+      ]
+    }
+  ]
+}

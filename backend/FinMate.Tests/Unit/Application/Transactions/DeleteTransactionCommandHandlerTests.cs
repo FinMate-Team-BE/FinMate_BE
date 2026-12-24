@@ -6,6 +6,8 @@ using FinMate.Domain.Enums;
 using FluentAssertions;
 using Moq;
 using Xunit;
+using FinMate.Tests.Fixtures.UnitReport;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Transactions;
 
@@ -16,9 +18,11 @@ public class DeleteTransactionCommandHandlerTests
     private readonly Mock<IBudgetPeriodService> _budgetPeriodService = new();
     private readonly Mock<ICacheService> _cache = new();
     private readonly DeleteTransactionCommandHandler _handler;
+    private readonly ITestOutputHelper _output;
 
-    public DeleteTransactionCommandHandlerTests()
+    public DeleteTransactionCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         // Phase 82: xoá đọc các bản đang nghi trùng với giao dịch này (BR-DUP-08); repository thật luôn trả danh sách, không bao giờ null.
         _transactionRepository
             .Setup(r => r.ListDuplicateLinksToAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -28,6 +32,20 @@ public class DeleteTransactionCommandHandlerTests
             _financialAccountRepository.Object,
             _budgetPeriodService.Object,
             _cache.Object);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function21", typeof(DeleteTransactionCommandHandlerTests).FullName!);
+
+    [Theory, MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId); data.Record(_output);
+        TransactionHandlerReportContext c = new(); c.ReadA();
+        c.Accounts.Setup(a => a.GetByIdAsync(c.From.Id, c.UserId, It.IsAny<CancellationToken>())).ReturnsAsync((FinancialAccount?)null);
+        DeleteTransactionCommandHandler handler = new(c.Transactions.Object, c.Accounts.Object, new Mock<IBudgetPeriodService>().Object, c.Cache.Object);
+        Func<Task> act = () => handler.HandleAsync(new DeleteTransactionCommand(c.UserId, c.A.Id));
+        await act.Should().ThrowAsync<NotFoundException>();
+        c.AssertNoWrite(); c.A.DeletedAt.Should().BeNull();
     }
 
     [Fact]
@@ -156,40 +174,9 @@ public class DeleteTransactionCommandHandlerTests
         // Tiền quay về ví nguồn VÀ bị lấy khỏi ví đích. Quên vế thứ hai là tự nhân đôi tài sản.
         from.BalanceCents.Should().Be(5_000_000);
         to.BalanceCents.Should().Be(0);
+        _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
+            userId, It.IsAny<Guid?>(), 0, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
         transaction.DeletedAt.Should().NotBeNull();
     }
 
-    [Fact]
-    public async Task HandleAsync_ConfirmedTransfer_DoesNotTouchBudget()
-    {
-        var userId = Guid.NewGuid();
-        var from = new FinancialAccount { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 1_000_000 };
-        var to = new FinancialAccount { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 1_000_000 };
-        var transaction = new FinMate.Domain.Entities.Transaction
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            FinancialAccountId = from.Id,
-            CounterAccountId = to.Id,
-            AmountCents = 500_000,
-            TransactionType = TransactionType.Transfer,
-            Source = TransactionSource.Manual,
-            Status = TransactionStatus.Confirmed,
-            TransactedAt = DateTimeOffset.UtcNow,
-        };
-
-        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(transaction);
-        _financialAccountRepository.Setup(r => r.GetByIdAsync(from.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(from);
-        _financialAccountRepository.Setup(r => r.GetByIdAsync(to.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(to);
-
-        await _handler.HandleAsync(new DeleteTransactionCommand(userId, transaction.Id));
-
-        // Xóa transfer phải hoàn 0 đồng hạn mức — vì lúc tạo nó cũng chưa từng tiêu đồng nào.
-        _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
-            userId, It.IsAny<Guid?>(), 0, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
 }

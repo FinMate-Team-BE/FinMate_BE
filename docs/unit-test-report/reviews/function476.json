@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function476",
+      "caseIds": [
+        "Function476.UTCID01",
+        "Function476.UTCID02",
+        "Function476.UTCID03",
+        "Function476.UTCID04",
+        "Function476.UTCID05",
+        "Function476.UTCID06",
+        "Function476.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Integration tests need PostgreSQL. Add one unit table for create, update, display-name fallback and limit, blank key and unknown category.",
+      "classification": "Create and update are N; display fallback and the 120-character limit are B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "def test_upsert_brand_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_rules_admin.py",
+          "text": "return await upsert_brand(session, i[\"brandKey\"], category_slug=i[\"category\"], display_name=expand(i[\"display\"]), whole_word=True, actor=ACTOR, reason=\"test\")"
+        }
+      ]
+    }
+  ]
+}

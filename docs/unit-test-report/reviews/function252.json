@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function252",
+      "caseIds": [
+        "Function252.UTCID01",
+        "Function252.UTCID02",
+        "Function252.UTCID03",
+        "Function252.UTCID04",
+        "Function252.UTCID05",
+        "Function252.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test of AgentLimits.ConfidenceCap. Add one fixture row per source and two undefined enum values.",
+      "classification": "Each defined source is N; undefined values are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentConfidenceCapReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function252\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentConfidenceCapReportTests.cs",
+          "text": "AgentLimits.ConfidenceCap(source)"
+        }
+      ]
+    }
+  ]
+}

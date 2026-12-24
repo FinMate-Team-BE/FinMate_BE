@@ -27,6 +27,8 @@ public class CashflowEngineTests
         result.Days.Should().HaveCount(10);
         result.Days[0].ExpectedBalanceCents.Should().Be(900_000);
         result.EndBalanceCents.Should().Be(0);
+        result.Days.Should().OnlyContain(d => d.IrregularIncomeCents == 0);
+        result.IncomeBasis.Should().BeNull();
     }
 
     [Fact]
@@ -149,16 +151,6 @@ public class CashflowEngineTests
 
         day.FlexibleSpendCents.Should().Be(200_000);
         day.IrregularIncomeCents.Should().Be(80_000);
-    }
-
-    [Fact]
-    public void WithoutAnIncomeBaseline_TheForecastIsUnchanged()
-    {
-        var plain = CashflowEngine.Project(Input(1_000_000, 100_000));
-
-        plain.Days.Should().OnlyContain(d => d.IrregularIncomeCents == 0);
-        plain.IncomeBasis.Should().BeNull();
-        plain.Days[0].ExpectedBalanceCents.Should().Be(900_000);
     }
 
     // ---- Phase 97 tầng 2: dải của tổng dòng tiền linh hoạt ròng (B2) ----

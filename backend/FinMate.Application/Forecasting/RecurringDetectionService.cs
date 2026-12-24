@@ -147,7 +147,7 @@ public class RecurringDetectionService : IRecurringDetectionService
                     ["oldAmountCents"] = change.OldAmountCents.ToString(),
                     ["newAmountCents"] = change.NewAmountCents.ToString(),
                 },
-                NotBefore: ForecastAlertKinds.NextMorning(now)), ct);
+                HoldUntilMorning: true), ct);
         }
     }
 

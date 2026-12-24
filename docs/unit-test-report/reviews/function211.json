@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "functionId": "Function211",
+      "caseIds": [
+        "Function211.UTCID01",
+        "Function211.UTCID02",
+        "Function211.UTCID03",
+        "Function211.UTCID04",
+        "Function211.UTCID05",
+        "Function211.UTCID06",
+        "Function211.UTCID07",
+        "Function211.UTCID08",
+        "Function211.UTCID09",
+        "Function211.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the nine original progress/feasibility tests (no deadline, on/behind pace, overdue, completed, infeasible, feasible, no income, no deadline feasibility). Add one fixture row for the untested missing-goal guard.",
+      "classification": "Progress and feasibility paths are N; the overdue goal (deadline passed, shortfall collapsed into one day) is B; a missing goal is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SavingGoals/GetGoalProgressQueryHandlerTests.cs",
+          "text": "result.RequiredPerDayCents.Should().Be(2_000_000);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SavingGoals/GetGoalProgressQueryHandlerTests.cs",
+          "text": "progress.Feasibility.AvailablePerMonthCents.Should().Be(2_000_000);"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SavingGoals/GetGoalProgressReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function211\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/SavingGoals/GetGoalProgressReportTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>()"
+        }
+      ]
+    }
+  ]
+}

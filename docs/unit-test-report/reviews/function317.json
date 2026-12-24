@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function317",
+      "caseIds": [
+        "Function317.UTCID01",
+        "Function317.UTCID02",
+        "Function317.UTCID03",
+        "Function317.UTCID04",
+        "Function317.UTCID05",
+        "Function317.UTCID06",
+        "Function317.UTCID07",
+        "Function317.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for wallet and category targets, foreign or missing targets and permission.",
+      "classification": "Valid targets are N; empty targets, foreign or missing targets and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function317\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "c.Create<GroupCategoryService>().CreateRuleAsync("
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 """Đường NỘI BỘ để một dịch vụ khác lấy giá trị key nó phải dùng (OCR Service lấy key Google Cloud Vision). Khác hẳn ``/admin/secrets``: đó là đường cho trang quản trị và KHÔNG BAO GIỜ trả giá trị.
 
-Ba lớp chặn: (1) khóa nội bộ giữa các dịch vụ như mọi route nội bộ; (2) chỉ key khai ``shared_with`` mới trả, key chỉ AI Service dùng (Gemini, OpenRouter) trả 403; (3) ``consumer`` phải khớp
+Ba lớp chặn: (1) khóa nội bộ giữa các dịch vụ như mọi route nội bộ; (2) chỉ key khai ``shared_with`` mới trả, key chỉ AI Service dùng (Gemini) trả 403; (3) ``consumer`` phải khớp
 danh sách của key đó. Phản hồi ``no-store`` và giá trị không bao giờ vào log. Đường này không mở ra ngoài Docker network: backend không có route nào chuyển tiếp tới đây."""
 
 from fastapi import APIRouter, Depends, Response

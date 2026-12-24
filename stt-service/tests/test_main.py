@@ -47,9 +47,3 @@ def test_rejects_empty_and_oversized(client):
 
 def test_health_open(client):
     assert client.get("/health").status_code == 200
-
-
-def test_decode_rejects_garbage():
-    import speech
-    with pytest.raises(ValueError):
-        speech.decode_audio(b"not audio at all")

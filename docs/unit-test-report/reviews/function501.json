@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function501",
+      "caseIds": [
+        "Function501.UTCID01",
+        "Function501.UTCID02",
+        "Function501.UTCID03",
+        "Function501.UTCID04",
+        "Function501.UTCID05",
+        "Function501.UTCID06",
+        "Function501.UTCID07",
+        "Function501.UTCID08",
+        "Function501.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Quantity, buy phrase and plain-typed text are N; quantity after the word and two quantities are B; wine, milk skin, kinship and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_gold_mentions.py",
+          "text": "def test_mentions_gold_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_gold_mentions.py",
+          "text": "assert mentions_gold(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

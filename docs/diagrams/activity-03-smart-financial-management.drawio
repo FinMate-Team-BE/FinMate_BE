@@ -1,0 +1,138 @@
+<mxfile host="Electron" version="26.1.1">
+  <diagram id="activity3-smart-financial-management" name="Activity 3 - Smart Financial Management">
+    <mxGraphModel dx="1418" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1300" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="ACTIVITY DIAGRAM 3: SMART FINANCIAL MANAGEMENT" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=20;" parent="1" vertex="1">
+          <mxGeometry width="1400" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lane0" value="Customer" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="0" y="55" width="450" height="1200" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="System" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="450" y="55" width="450" height="1200" as="geometry" />
+        </mxCell>
+        <mxCell id="lane2" value="AI" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="900" y="55" width="320" height="1200" as="geometry" />
+        </mxCell>
+
+        <!-- Start / End -->
+        <mxCell id="start" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="80" y="115" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="endRing" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="78" y="1150" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endDot" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="85" y="1157" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Chained decisions, one narrow column -->
+        <mxCell id="d1" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="180" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="360" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="540" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Customer-lane actions, single action column -->
+        <mxCell id="setbudget" value="Set budget limit for category" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="270" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="creategoal" value="Create and contribute to savings goal" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="450" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="recordloantxn" value="Record loan transaction" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="630" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="reviewitem" value="Review detected recurring item" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="720" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="recurringdecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="810" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- System-lane actions, single action column -->
+        <mxCell id="applythreshold" value="Apply method's threshold rules and monitor spending" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="270" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="budgetdecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="520" y="360" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="sendalert" value="Send budget alert" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="450" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="updateprogress" value="Update goal progress" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="540" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="goaldecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="520" y="630" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="notifycomplete" value="Notify goal completion" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="720" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="detectitem" value="Detect recurring item" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="810" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="activateitem" value="Activate recurring item" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="900" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="linkupdate" value="Link transaction to loan and update balances" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="990" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="saveplain" value="Save as plain transaction" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1080" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- AI-lane actions -->
+        <mxCell id="aimatch" value="Identify matching loan for repayment" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="940" y="630" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="loandecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="1040" y="720" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="start" target="d1" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-budget" value="[Manage budget]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="setbudget" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="d2" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d2-goal" value="[Manage goal]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="creategoal" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d2-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="d3" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d3-loan" value="[Manage loan]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="recordloantxn" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d3-recurring" value="[Manage recurring item]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="detectitem" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-setbudget" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="setbudget" target="applythreshold" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-applythreshold" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="applythreshold" target="budgetdecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-budget-yes" value="[Threshold crossed]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="budgetdecision" target="sendalert" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-budget-no" value="[Under threshold]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="budgetdecision" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-sendalert" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="sendalert" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-creategoal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="creategoal" target="updateprogress" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-updateprogress" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="updateprogress" target="goaldecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-goal-yes" value="[Reached]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="goaldecision" target="notifycomplete" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-goal-no" value="[Not reached]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="goaldecision" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-notifycomplete" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="notifycomplete" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-detectitem" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="detectitem" target="reviewitem" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-reviewitem" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="reviewitem" target="recurringdecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-recurring-yes" value="[Confirm]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="recurringdecision" target="activateitem" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-recurring-no" value="[Reject]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="recurringdecision" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-activateitem" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="activateitem" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-recordloantxn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="recordloantxn" target="aimatch" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-aimatch" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="aimatch" target="loandecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-loan-yes" value="[Matched]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="loandecision" target="linkupdate" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-loan-no" value="[Not matched]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="loandecision" target="saveplain" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-linkupdate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="linkupdate" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-saveplain" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="saveplain" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

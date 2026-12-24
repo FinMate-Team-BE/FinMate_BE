@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function488",
+      "caseIds": [
+        "Function488.UTCID01",
+        "Function488.UTCID02",
+        "Function488.UTCID03",
+        "Function488.UTCID04",
+        "Function488.UTCID05",
+        "Function488.UTCID06",
+        "Function488.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed. Add one for provider patterns, generic fallback, title direction and non-money text.",
+      "classification": "Pattern and fallback reads are N; salary words and title-only direction are B; non-money text is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_extractor_extract.py",
+          "text": "def test_extract_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_pipeline_extractor_extract.py",
+          "text": "result = Extractor(matcher).extract(i[\"package\"], i[\"body\"], now, title)"
+        }
+      ]
+    }
+  ]
+}

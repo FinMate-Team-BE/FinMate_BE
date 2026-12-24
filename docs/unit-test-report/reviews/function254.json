@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function254",
+      "caseIds": [
+        "Function254.UTCID01",
+        "Function254.UTCID02",
+        "Function254.UTCID03",
+        "Function254.UTCID04",
+        "Function254.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the dead-LLM goal test. Add fixture rows for the Ok, InsufficientData and Rejected tool statuses and a one-month goal.",
+      "classification": "Plannable goals are N; a one-month goal is B; insufficient data and rejected arguments are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentOrchestratorTests.cs",
+          "text": "public async Task assessing_a_goal_needs_no_planner_so_a_dead_llm_still_gets_numbers()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Agent/AgentOrchestratorTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function254\""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function232",
+      "caseIds": [
+        "Function232.UTCID01",
+        "Function232.UTCID02",
+        "Function232.UTCID03",
+        "Function232.UTCID04",
+        "Function232.UTCID05",
+        "Function232.UTCID06",
+        "Function232.UTCID07",
+        "Function232.UTCID08",
+        "Function232.UTCID09",
+        "Function232.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called ForecastSettingsService.SetAsync. Add a fixture for saving and clearing settings, blank quiet hours, 0 and 100-billion amounts, padded times, negative and oversized amounts, a single or malformed quiet time and a missing user.",
+      "classification": "Saving and clearing are N; blank times, 0/100-billion amounts and 00:00/23:59 are B; out-of-range amounts, incomplete or malformed times and a missing user are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastSettingsSetReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function232\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastSettingsSetReportTests.cs",
+          "text": "await act.Should().ThrowAsync<ValidationException>();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastSettingsSetReportTests.cs",
+          "text": "users.Verify(u => u.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);"
+        }
+      ]
+    }
+  ]
+}

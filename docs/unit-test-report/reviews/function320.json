@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function320",
+      "caseIds": [
+        "Function320.UTCID01",
+        "Function320.UTCID02",
+        "Function320.UTCID03",
+        "Function320.UTCID04",
+        "Function320.UTCID05",
+        "Function320.UTCID06",
+        "Function320.UTCID07",
+        "Function320.UTCID08",
+        "Function320.UTCID09",
+        "Function320.UTCID10",
+        "Function320.UTCID11",
+        "Function320.UTCID12",
+        "Function320.UTCID13",
+        "Function320.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for link and email invitations, message handling, the pending limit, role ranking and validation.",
+      "classification": "Link, email and message invitations are N; message length, pending limit and equal rank are B; refusals and invalid input are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupInvitationServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function320\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupInvitationServiceReportTests.cs",
+          "text": "c.Create<GroupInvitationService>().CreateAsync("
+        }
+      ]
+    }
+  ]
+}

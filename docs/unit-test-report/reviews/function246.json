@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function246",
+      "caseIds": [
+        "Function246.UTCID01",
+        "Function246.UTCID02",
+        "Function246.UTCID03",
+        "Function246.UTCID04",
+        "Function246.UTCID05",
+        "Function246.UTCID06",
+        "Function246.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "InstallmentRules.EnsureCreatable had no direct test. Add a fixture for no end, ordinary prepaid, prepaid one short of, equal to and above the total, and an end date on or before the next due date.",
+      "classification": "No end and ordinary prepaid are N; 11 of 12 and an end on the due date are B; prepaid at or above the total and an earlier end date are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function246\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "InstallmentRules.EnsureCreatable(item, fields)"
+        }
+      ]
+    }
+  ]
+}

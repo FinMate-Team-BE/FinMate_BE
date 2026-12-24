@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function526",
+      "caseIds": [
+        "Function526.UTCID01",
+        "Function526.UTCID02",
+        "Function526.UTCID03",
+        "Function526.UTCID04",
+        "Function526.UTCID05",
+        "Function526.UTCID06",
+        "Function526.UTCID07",
+        "Function526.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Payable label, label over subtotal and single Tổng cộng are N; two Tổng cộng and tiny amount are B; goods subtotal, cash given and no boxes are A.",
+      "codeAnchors": [
+        {
+          "file": "ocr-service/tests/test_report_items_payable_total.py",
+          "text": "def test_payable_total_report_case("
+        },
+        {
+          "file": "ocr-service/tests/test_report_items_payable_total.py",
+          "text": "assert payable_total(boxes(case[\"input\"][\"rows\"]))"
+        }
+      ]
+    }
+  ]
+}

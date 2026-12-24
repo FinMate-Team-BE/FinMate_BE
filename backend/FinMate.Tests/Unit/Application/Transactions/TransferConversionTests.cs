@@ -45,7 +45,7 @@ public class TransferConversionTests
     public void BR_TRF_07_EachWalletEndsAsIfBothSidesWereConfirmedAsPlainDebitAndCredit(
         TransactionStatus debitStatus, TransactionStatus creditStatus, long debitAmount, long creditAmount)
     {
-        var debit = Side(TransactionType.Debit, debitStatus, debitAmount, Vcb);
+        var debit = Side(TransactionType.Debit, debitStatus, debitAmount, Vcb, createdMinutes: 5);
         var credit = Side(TransactionType.Credit, creditStatus, creditAmount, Momo, createdMinutes: 1);
         var applied = Applied(debit, credit);
 
@@ -57,36 +57,9 @@ public class TransferConversionTests
         plan.FeeCents.Should().Be(debitAmount - creditAmount);
         plan.FromAccountId.Should().Be(Vcb);
         plan.ToAccountId.Should().Be(Momo);
-    }
-
-    [Fact]
-    public void BR_TRF_08_ExactlyOneConfirmed_IsKept()
-    {
-        var debit = Side(TransactionType.Debit, TransactionStatus.Draft, 500_000, Vcb);
-        var credit = Side(TransactionType.Credit, TransactionStatus.Confirmed, 500_000, Momo, createdMinutes: 1);
-
-        var plan = TransferConversion.Pair(debit, credit);
-
-        plan.SurvivorId.Should().Be(credit.Id);
-        plan.MergedId.Should().Be(debit.Id);
-    }
-
-    [Fact]
-    public void BR_TRF_08_BothConfirmed_KeepsTheEarlierCreated()
-    {
-        var debit = Side(TransactionType.Debit, TransactionStatus.Confirmed, 500_000, Vcb, createdMinutes: 5);
-        var credit = Side(TransactionType.Credit, TransactionStatus.Confirmed, 500_000, Momo, createdMinutes: 1);
-
-        TransferConversion.Pair(debit, credit).SurvivorId.Should().Be(credit.Id);
-    }
-
-    [Fact]
-    public void BR_TRF_08_BothDrafts_KeepsTheDebit()
-    {
-        var debit = Side(TransactionType.Debit, TransactionStatus.Draft, 500_000, Vcb, createdMinutes: 5);
-        var credit = Side(TransactionType.Credit, TransactionStatus.Draft, 500_000, Momo, createdMinutes: 1);
-
-        TransferConversion.Pair(debit, credit).SurvivorId.Should().Be(debit.Id);
+        var expectedSurvivor = creditStatus == TransactionStatus.Confirmed ? credit : debit;
+        plan.SurvivorId.Should().Be(expectedSurvivor.Id);
+        plan.MergedId.Should().Be(expectedSurvivor == debit ? credit.Id : debit.Id);
     }
 
     [Theory]

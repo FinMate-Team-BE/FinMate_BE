@@ -165,11 +165,11 @@ public class AdminSecretsControllerTests : IClassFixture<AuthApiFactory>
         var before = (await SecretAuditLogsAsync(admin)).Count;
         _ai.Calls.Clear();
 
-        var response = await _client.SendAsync(Request(HttpMethod.Delete, "/api/v1/admin/secrets/openrouter_api_key?reason=dung%20lai%20bien%20moi%20truong", admin));
+        var response = await _client.SendAsync(Request(HttpMethod.Delete, "/api/v1/admin/secrets/google_vision_api_key?reason=dung%20lai%20bien%20moi%20truong", admin));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var call = _ai.Calls.Single();
-        (call.Area, call.Method, call.Path).Should().Be((AiRulesRequest.SecretsArea, HttpMethod.Delete, "openrouter_api_key"));
+        (call.Area, call.Method, call.Path).Should().Be((AiRulesRequest.SecretsArea, HttpMethod.Delete, "google_vision_api_key"));
         call.Query.Should().Contain(new KeyValuePair<string, string?>("reason", "dung lai bien moi truong"));
         (await SecretAuditLogsAsync(admin)).Count.Should().Be(before + 1);
     }

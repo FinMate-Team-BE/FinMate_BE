@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function324",
+      "caseIds": [
+        "Function324.UTCID01",
+        "Function324.UTCID02",
+        "Function324.UTCID03",
+        "Function324.UTCID04",
+        "Function324.UTCID05",
+        "Function324.UTCID06",
+        "Function324.UTCID07",
+        "Function324.UTCID08",
+        "Function324.UTCID09",
+        "Function324.UTCID10",
+        "Function324.UTCID11",
+        "Function324.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for role changes, grants and revokes, override reset, self and owner refusals, the lock re-check and a departed target.",
+      "classification": "Role and permission edits are N; same-role and lost-ownership races are B; refusals, clears and departed targets are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupMemberUpdateReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function324\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupMemberUpdateReportTests.cs",
+          "text": "c.Create<GroupMemberService>().UpdateAsync("
+        }
+      ]
+    }
+  ]
+}

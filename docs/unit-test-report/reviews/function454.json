@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function454",
+      "caseIds": [
+        "Function454.UTCID01",
+        "Function454.UTCID02",
+        "Function454.UTCID03",
+        "Function454.UTCID04",
+        "Function454.UTCID05",
+        "Function454.UTCID06",
+        "Function454.UTCID07",
+        "Function454.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Add fixture rows for advice with and without income, overspend cut, rounding, last day and missing user.",
+      "classification": "Ordinary advice is N; zero values and rounding are B; missing user is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/SpendingForecastQueryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function454\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Reports/SpendingForecastQueryReportTests.cs",
+          "text": "c.Create<GetSpendingForecastQueryHandler>().HandleAsync(new GetSpendingForecastQuery(UserId))"
+        }
+      ]
+    }
+  ]
+}

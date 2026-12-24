@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function361",
+      "caseIds": [
+        "Function361.UTCID01",
+        "Function361.UTCID02",
+        "Function361.UTCID03",
+        "Function361.UTCID04",
+        "Function361.UTCID05",
+        "Function361.UTCID06",
+        "Function361.UTCID07",
+        "Function361.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for captured, unpaid, expired, mismatched and final orders, an empty batch and provider failures.",
+      "classification": "Granting and keeping unpaid orders are N; empty batch and the failure limit are B; expiry, mismatch and final orders are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function361\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "var settled = await Build(c).ReconcileAsync(Now);"
+        }
+      ]
+    }
+  ]
+}

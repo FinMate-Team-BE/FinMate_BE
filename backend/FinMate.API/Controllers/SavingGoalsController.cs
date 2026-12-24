@@ -85,7 +85,7 @@ public class SavingGoalsController : ControllerBase
     public async Task<IActionResult> Contribute(Guid id, [FromBody] ContributeToGoalRequest request, CancellationToken ct)
     {
         var goal = await _contributeHandler.HandleAsync(
-            new ContributeToGoalCommand(CurrentUserId, id, request.AmountCents, request.Note, request.ContributedAt), ct);
+            new ContributeToGoalCommand(CurrentUserId, id, request.AmountCents, request.Note, request.ContributedAt, request.ClientRequestId), ct);
         return Ok(ApiResponse<SavingGoalDto>.Ok(goal));
     }
 
@@ -122,4 +122,4 @@ public record UpdateSavingGoalRequest(
 /// <param name="NameKeywords">Tên mục tiêu chứa một trong các từ này thì app gợi ý theo giá; chỉ gợi ý.</param>
 public record GoalMarketTopicDto(string Key, string Label, long PriceCents, DateTimeOffset AsOf, IReadOnlyList<string> NameKeywords);
 
-public record ContributeToGoalRequest(long AmountCents, string? Note, DateTimeOffset? ContributedAt);
+public record ContributeToGoalRequest(long AmountCents, string? Note, DateTimeOffset? ContributedAt, Guid? ClientRequestId = null);

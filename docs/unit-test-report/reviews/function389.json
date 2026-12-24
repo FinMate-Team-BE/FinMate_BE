@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function389",
+      "caseIds": [
+        "Function389.UTCID01",
+        "Function389.UTCID02",
+        "Function389.UTCID03",
+        "Function389.UTCID04",
+        "Function389.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for both owners with and without a reason and an AI outage.",
+      "classification": "Deleting with a reason is N; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function389\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminPromptAndSecretsReportTests.cs",
+          "text": "c.Create<AdminSecretsService>().DeleteAsync(UserId, null, KeyName(d), reason)"
+        }
+      ]
+    }
+  ]
+}

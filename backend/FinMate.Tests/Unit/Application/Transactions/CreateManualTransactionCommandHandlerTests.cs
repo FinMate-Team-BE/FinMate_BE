@@ -4,15 +4,18 @@ using FinMate.Application.Transactions;
 using FinMate.Application.Transactions.Commands;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using FinMate.Tests.Fixtures.UnitReport;
 using FluentAssertions;
 using FluentValidation;
 using Moq;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Transactions;
 
 public class CreateManualTransactionCommandHandlerTests
 {
+    private readonly ITestOutputHelper _output;
     private readonly Mock<ITransactionRepository> _transactionRepository = new();
     private readonly Mock<IFinancialAccountRepository> _financialAccountRepository = new();
     private readonly Mock<ICategoryRepository> _categoryRepository = new();
@@ -23,8 +26,9 @@ public class CreateManualTransactionCommandHandlerTests
     private readonly Mock<ICacheService> _cache = new();
     private readonly CreateManualTransactionCommandHandler _handler;
 
-    public CreateManualTransactionCommandHandlerTests()
+    public CreateManualTransactionCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _handler = new CreateManualTransactionCommandHandler(
             _transactionRepository.Object,
             _financialAccountRepository.Object,
@@ -76,9 +80,9 @@ public class CreateManualTransactionCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_NegativeAmount_ThrowsValidationException()
+    public async Task HandleAsync_ZeroAmount_ThrowsValidationException()
     {
-        var command = new CreateManualTransactionCommand(Guid.NewGuid(), Guid.NewGuid(), null, -1, TransactionType.Debit, DateTimeOffset.UtcNow, null, null);
+        var command = new CreateManualTransactionCommand(Guid.NewGuid(), Guid.NewGuid(), null, 0, TransactionType.Debit, DateTimeOffset.UtcNow, null, null);
 
         var act = () => _handler.HandleAsync(command);
 
@@ -119,7 +123,7 @@ public class CreateManualTransactionCommandHandlerTests
             .Returns(Task.CompletedTask);
 
         var command = new CreateManualTransactionCommand(
-            userId, account.Id, null, 30_000, TransactionType.Debit, DateTimeOffset.UtcNow, "Coffee", "Sáng");
+            userId, account.Id, null, 30_000, TransactionType.Debit, DateTimeOffset.UtcNow, "Coffee", "Morning");
 
         var result = await _handler.HandleAsync(command);
 
@@ -221,5 +225,37 @@ public class CreateManualTransactionCommandHandlerTests
         result.AlreadyExisted.Should().BeFalse();
         result.Transaction.AmountCents.Should().Be(16_000);
         _transactionRepository.Verify(r => r.AddAsync(It.IsAny<FinMate.Domain.Entities.Transaction>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function18", typeof(CreateManualTransactionCommandHandlerTests).FullName!);
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId);
+        data.Record(_output);
+        Guid userId = Guid.NewGuid();
+        FinancialAccount account = new() { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 200_000 };
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+        CreateManualTransactionCommand command = new(userId, account.Id, null, data.InputNullableLong("amountCents")!.Value,
+            TransactionType.Debit, DateTimeOffset.UtcNow, null, null);
+        if (data.ExpectedString("outcome") == "Success")
+        {
+            var result = await _handler.HandleAsync(command);
+            result.Transaction.AmountCents.Should().Be(command.AmountCents);
+            result.Transaction.Status.Should().Be("Confirmed");
+            account.BalanceCents.Should().Be(200_000 - command.AmountCents);
+            _transactionRepository.Verify(r => r.AddAsync(It.IsAny<FinMate.Domain.Entities.Transaction>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            var act = () => _handler.HandleAsync(command);
+            var error = await act.Should().ThrowAsync<ValidationException>();
+            error.Which.Errors.Should().Contain(e => e.PropertyName == nameof(CreateManualTransactionCommand.AmountCents));
+            account.BalanceCents.Should().Be(200_000);
+            _financialAccountRepository.Verify(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+            _transactionRepository.Verify(r => r.AddAsync(It.IsAny<FinMate.Domain.Entities.Transaction>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
     }
 }

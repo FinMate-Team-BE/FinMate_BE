@@ -1,0 +1,37 @@
+{
+  "functions": [
+    {
+      "functionId": "Function356",
+      "caseIds": [
+        "Function356.UTCID01",
+        "Function356.UTCID02",
+        "Function356.UTCID03",
+        "Function356.UTCID04",
+        "Function356.UTCID05",
+        "Function356.UTCID06",
+        "Function356.UTCID07",
+        "Function356.UTCID08",
+        "Function356.UTCID09",
+        "Function356.UTCID10",
+        "Function356.UTCID11",
+        "Function356.UTCID12",
+        "Function356.UTCID13",
+        "Function356.UTCID14"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for code, name and price limits, missing price, taken code and permission.",
+      "classification": "Creating with a monthly or yearly price is N; length and price limits are B; trimming, bad code, no price, taken code and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/OpsSubscriptionPlanReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function356\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/OpsSubscriptionPlanReportTests.cs",
+          "text": "var act = () => svc.CreatePlanAsync(UserId, input, null);"
+        }
+      ]
+    }
+  ]
+}

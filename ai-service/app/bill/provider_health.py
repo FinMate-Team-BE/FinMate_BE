@@ -38,4 +38,3 @@ class ProviderHealth:
 
 
 gemini_health = ProviderHealth()
-backup_health = ProviderHealth()

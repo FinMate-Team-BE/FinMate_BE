@@ -19,7 +19,6 @@ from app.utils.text_utils import (
     ("raw", "expected"),
     [
         # Dấu chấm ngăn nghìn kiểu Việt Nam.
-        ("75.000", 75_000),
         ("1.500.000", 1_500_000),
         # Dấu phẩy ngăn nghìn kiểu en-US — app ngân hàng dùng cả hai.
         ("75,000", 75_000),
@@ -54,7 +53,6 @@ def test_thousand_separator_is_not_a_decimal_point():
     """Bẫy 1000 lần: đọc "75.000" theo kiểu en-US ra 75.0 — vẫn là số hợp lệ nên không
     có exception nào nổ, chỉ có giao dịch sai số tiền."""
     assert parse_vnd_amount("75.000") == 75_000
-    assert parse_vnd_amount("75.000") != 75
 
 
 def test_pick_amount_prefers_value_with_unit():

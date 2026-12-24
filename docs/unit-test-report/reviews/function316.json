@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function316",
+      "caseIds": [
+        "Function316.UTCID01",
+        "Function316.UTCID02",
+        "Function316.UTCID03",
+        "Function316.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a soft delete, a category in use, a missing category and permission.",
+      "classification": "Deleting is N; the active-budget guard is B; missing category and permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function316\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupCategoryServiceReportTests.cs",
+          "text": "c.Create<GroupCategoryService>().DeleteAsync("
+        }
+      ]
+    }
+  ]
+}

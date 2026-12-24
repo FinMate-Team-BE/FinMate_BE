@@ -1,0 +1,41 @@
+{
+  "functions": [
+    {
+      "functionId": "Function351",
+      "caseIds": [
+        "Function351.UTCID01",
+        "Function351.UTCID02",
+        "Function351.UTCID03",
+        "Function351.UTCID04",
+        "Function351.UTCID05",
+        "Function351.UTCID06",
+        "Function351.UTCID07",
+        "Function351.UTCID08",
+        "Function351.UTCID09",
+        "Function351.UTCID10",
+        "Function351.UTCID11",
+        "Function351.UTCID12",
+        "Function351.UTCID13",
+        "Function351.UTCID14",
+        "Function351.UTCID15",
+        "Function351.UTCID16",
+        "Function351.UTCID17",
+        "Function351.UTCID18"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing QR tests cover the happy path; add fixture rows for category choice and memory, saved names, trimming, configured limits, format validation, unsupported banks and unusable categories.",
+      "classification": "Creating and remembering categories is N; configured limits and amount 0 are B; saved names, blanks, bad formats, banks and categories are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/QrTransferServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function351\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/QrTransfers/QrTransferServiceReportTests.cs",
+          "text": "c.Create<QrTransferService>().CreateAsync(cmd)"
+        }
+      ]
+    }
+  ]
+}

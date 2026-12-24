@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function285",
+      "caseIds": [
+        "Function285.UTCID01",
+        "Function285.UTCID02",
+        "Function285.UTCID03",
+        "Function285.UTCID04",
+        "Function285.UTCID05",
+        "Function285.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for approval with and without a note, the note length limit, an already reviewed event and an unknown event.",
+      "classification": "Approvals are N; the note limit is B; reviewed and unknown events are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketSignalReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function285\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/MarketData/MarketSignalReportTests.cs",
+          "text": "new MarketEventService(repository.Object, audit.Object, trigger.Object).ApproveAsync("
+        }
+      ]
+    }
+  ]
+}

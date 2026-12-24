@@ -1,0 +1,25 @@
+{
+  "functions": [
+    {
+      "functionId": "Function293",
+      "caseIds": [
+        "Function293.UTCID01",
+        "Function293.UTCID02",
+        "Function293.UTCID03",
+        "Function293.UTCID04",
+        "Function293.UTCID05",
+        "Function293.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the DeviceHealthEvaluator tests: ok, permission lost, disconnected, the 72-hour edge and stale reports.",
+      "classification": "Healthy states are N; the 72-hour edge is B; lost permission and stale reports are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/DeviceHealthEvaluatorTests.cs",
+          "text": "public void NoReportForMoreThanStaleHours_IsUnknown(double hoursAgo, DeviceHealthState expected)"
+        }
+      ]
+    }
+  ]
+}

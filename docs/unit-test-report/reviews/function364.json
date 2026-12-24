@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function364",
+      "caseIds": [
+        "Function364.UTCID01",
+        "Function364.UTCID02",
+        "Function364.UTCID03",
+        "Function364.UTCID04"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for own, hidden, foreign and missing comments.",
+      "classification": "Deleting an own comment is N; hidden, foreign and missing comments are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityCommentReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function364\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Community/CommunityCommentReportTests.cs",
+          "text": "DeleteAsync(UserId, EntityId)"
+        }
+      ]
+    }
+  ]
+}

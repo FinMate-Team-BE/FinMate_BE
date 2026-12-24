@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function322",
+      "caseIds": [
+        "Function322.UTCID01",
+        "Function322.UTCID02",
+        "Function322.UTCID03",
+        "Function322.UTCID04",
+        "Function322.UTCID05",
+        "Function322.UTCID06",
+        "Function322.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for resetting, re-enabling, a missing code and each role.",
+      "classification": "Owner and manager resets are N; Member is the B rank edge; missing code, viewer and no permission are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupJoinLinkServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function322\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupJoinLinkServiceReportTests.cs",
+          "text": "c.Create<GroupJoinLinkService>().ResetAsync("
+        }
+      ]
+    }
+  ]
+}

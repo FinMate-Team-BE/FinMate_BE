@@ -1,0 +1,86 @@
+{
+  "functions": [
+    {
+      "functionId": "Function186",
+      "caseIds": [
+        "Function186.UTCID01",
+        "Function186.UTCID02",
+        "Function186.UTCID03",
+        "Function186.UTCID04",
+        "Function186.UTCID05",
+        "Function186.UTCID06",
+        "Function186.UTCID07",
+        "Function186.UTCID08",
+        "Function186.UTCID09",
+        "Function186.UTCID10",
+        "Function186.UTCID11",
+        "Function186.UTCID12",
+        "Function186.UTCID13",
+        "Function186.UTCID14",
+        "Function186.UTCID15",
+        "Function186.UTCID16",
+        "Function186.UTCID17",
+        "Function186.UTCID18",
+        "Function186.UTCID19",
+        "Function186.UTCID20",
+        "Function186.UTCID21",
+        "Function186.UTCID22",
+        "Function186.UTCID23"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the six original UpdateCategory tests (not-owned lookup, name/icon update with stable slug, omitted optional fields retained, new values with color normalization, Guid.Empty/0 clearing, non-system parent rejection). Add fixture rows only for validator length/whitespace/empty/kind/color/budget limits, name trimming, system parent resolution and accepted limit values; each asserts every stored/DTO field, UpdatedAt and repository calls, or the ValidationException property and no repository call.",
+      "classification": "Ordinary updates are N. Accepted limit values (length 1/max, budget 0/max) are B. Values beyond limits, empty/whitespace names, invalid kind/color, not-owned and invalid parent are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "await act.Should().ThrowAsync<NotFoundException>();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "dto.Slug.Should().Be(\"cu\");"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "dto.Color.Should().Be(\"#8FB3E0\");"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "dto.Color.Should().Be(\"#D5CBF5\");"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "dto.ParentCategoryId.Should().BeNull();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryCommandHandlerTests.cs",
+          "text": "e.ErrorCode == CategoryErrorCodes.ParentInvalid"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function186\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "new UpdateCategoryCommandValidator()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "error.Which.Errors.Should().Contain(x => x.PropertyName == d.ExpectedString(\"validationField\"))"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "category.Slug.Should().Be(\"stable-slug\")"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "category.UpdatedAt.Should().BeOnOrAfter(before)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Categories/UpdateCategoryReportTests.cs",
+          "text": "repository.VerifyNoOtherCalls()"
+        }
+      ]
+    }
+  ]
+}

@@ -138,7 +138,7 @@ public class InputDuplicateTests
         var (handler, saved) = Manual();
 
         var result = await handler.HandleAsync(new CreateManualTransactionCommand(
-            _userId, _accountId, Guid.NewGuid(), 50_000, TransactionType.Debit, DateTimeOffset.UtcNow, "trà sữa", null));
+            _userId, _accountId, Guid.NewGuid(), 50_000, TransactionType.Debit, DateTimeOffset.UtcNow, "Milk tea", null));
 
         var tx = saved.Should().ContainSingle().Subject;
         tx.Status.Should().Be(TransactionStatus.Confirmed);

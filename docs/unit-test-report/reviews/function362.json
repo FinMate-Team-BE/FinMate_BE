@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function362",
+      "caseIds": [
+        "Function362.UTCID01",
+        "Function362.UTCID02",
+        "Function362.UTCID03",
+        "Function362.UTCID04",
+        "Function362.UTCID05",
+        "Function362.UTCID06",
+        "Function362.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for the two reminder windows, the 24-hour edge, the feature switch and an empty list.",
+      "classification": "Normal reminders are N; the 24/25-hour edge and an empty list are B; earlier marks and the switch are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function362\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionSettlementReportTests.cs",
+          "text": "var sent = await Build(c).SendExpiryRemindersAsync(Now);"
+        }
+      ]
+    }
+  ]
+}

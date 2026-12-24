@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function483",
+      "caseIds": [
+        "Function483.UTCID01",
+        "Function483.UTCID02",
+        "Function483.UTCID03",
+        "Function483.UTCID04",
+        "Function483.UTCID05",
+        "Function483.UTCID06",
+        "Function483.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for the right key, trimming, missing or other schemes, case and wrong or empty keys.",
+      "classification": "The right key is N; trimming is B; refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_core_security.py",
+          "text": "def test_verify_internal_api_key_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_core_security.py",
+          "text": "assert await security.verify_internal_api_key(header) is None"
+        }
+      ]
+    }
+  ]
+}

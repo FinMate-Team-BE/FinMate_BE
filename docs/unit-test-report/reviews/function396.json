@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function396",
+      "caseIds": [
+        "Function396.UTCID01",
+        "Function396.UTCID02",
+        "Function396.UTCID03",
+        "Function396.UTCID04",
+        "Function396.UTCID05",
+        "Function396.UTCID06",
+        "Function396.UTCID07",
+        "Function396.UTCID08",
+        "Function396.UTCID09",
+        "Function396.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "SetUserLockCommandHandlerTests covers locking with Facts. Add fixture rows for unlocks, staff bells, no-op calls, the reason limit, self-lock and a missing account.",
+      "classification": "Locking and unlocking a customer are N; the reason limit is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminUserAccessReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function396\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AdminUserAccessReportTests.cs",
+          "text": "handler.HandleAsync(new SetUserLockCommand(UserId, target, locking, Reason(d), null))"
+        }
+      ]
+    }
+  ]
+}

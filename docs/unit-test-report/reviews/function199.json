@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function199",
+      "caseIds": [
+        "Function199.UTCID01",
+        "Function199.UTCID02",
+        "Function199.UTCID03",
+        "Function199.UTCID04",
+        "Function199.UTCID05",
+        "Function199.UTCID06",
+        "Function199.UTCID07",
+        "Function199.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Original TransactionDateRuleTests call IsValid and the command validators, not Ensure. Add a fixture test of Ensure using the same reviewed date limits, plus the maximum DateTimeOffset year and a UTC value on the same Vietnam day. Valid rows assert no exception; invalid rows assert one TransactedAt ValidationFailure with the exact message.",
+      "classification": "Ordinary dates are N; 2000-01-01 and the end of tomorrow are accepted limits (B); dates before 2000, after tomorrow, year 0001 and year 9999 are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionDateRuleReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function199\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionDateRuleReportTests.cs",
+          "text": "TransactionDateRule.Ensure(value, now)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/TransactionDateRuleReportTests.cs",
+          "text": "e.PropertyName == Field && e.ErrorMessage == TransactionDateRule.Message"
+        }
+      ]
+    }
+  ]
+}

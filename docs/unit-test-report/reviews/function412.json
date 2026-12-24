@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function412",
+      "caseIds": [
+        "Function412.UTCID01",
+        "Function412.UTCID02",
+        "Function412.UTCID03",
+        "Function412.UTCID04",
+        "Function412.UTCID05",
+        "Function412.UTCID06",
+        "Function412.UTCID07",
+        "Function412.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No test covered creating canned replies. Add fixture rows for title and body limits, blank or missing text and permission.",
+      "classification": "A valid reply is N; length limits and blank text are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function412\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Ops/OpsSmallServicesReportTests.cs",
+          "text": "c.Create<OpsManagerService>().CreateCannedReplyAsync(UserId"
+        }
+      ]
+    }
+  ]
+}

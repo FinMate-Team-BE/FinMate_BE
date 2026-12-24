@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function344",
+      "caseIds": [
+        "Function344.UTCID01",
+        "Function344.UTCID02",
+        "Function344.UTCID03",
+        "Function344.UTCID04",
+        "Function344.UTCID05",
+        "Function344.UTCID06",
+        "Function344.UTCID07",
+        "Function344.UTCID08",
+        "Function344.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing LoanServiceTests cover a basic link; add fixture rows for both entry kinds, interest splitting and stating, the remaining edge and each refusal.",
+      "classification": "Links are N; the remaining and tolerance edges are B; direction, interest and eligibility refusals are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function344\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanServiceReportTests.cs",
+          "text": "var act = () => Service(x).LinkAsync(UserId, LoanId, TransactionId,"
+        }
+      ]
+    }
+  ]
+}

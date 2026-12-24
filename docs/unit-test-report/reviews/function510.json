@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function510",
+      "caseIds": [
+        "Function510.UTCID01",
+        "Function510.UTCID02",
+        "Function510.UTCID03",
+        "Function510.UTCID04",
+        "Function510.UTCID05",
+        "Function510.UTCID06",
+        "Function510.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "OTP, promotion and balance text are N; whole-word and accented markers are B; greeting and empty are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_non_financial.py",
+          "text": "def test_has_non_financial_marker_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_vocab_non_financial.py",
+          "text": "assert has_non_financial_marker(case[\"input\"][\"text\"])"
+        }
+      ]
+    }
+  ]
+}

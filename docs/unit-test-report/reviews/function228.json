@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function228",
+      "caseIds": [
+        "Function228.UTCID01",
+        "Function228.UTCID02",
+        "Function228.UTCID03",
+        "Function228.UTCID04",
+        "Function228.UTCID05",
+        "Function228.UTCID06",
+        "Function228.UTCID07",
+        "Function228.UTCID08",
+        "Function228.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called ForecastFeedbackService.SubmitAsync. Add a fixture for linked and unlinked feedback, reuse of open feedback, blank/padded notes, the 300-character limit, and invalid reasons.",
+      "classification": "Ordinary submissions and reuse are N; blank, padded and 300-character notes are B; 301 characters and unknown or empty reasons are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastFeedbackSubmitReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function228\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastFeedbackSubmitReportTests.cs",
+          "text": "ErrorCode.Should().Be(ForecastFeedbackErrorCodes.Invalid)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastFeedbackSubmitReportTests.cs",
+          "text": "added.Note.Should().Be(expectedNote);"
+        }
+      ]
+    }
+  ]
+}

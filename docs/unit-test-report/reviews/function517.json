@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function517",
+      "caseIds": [
+        "Function517.UTCID01",
+        "Function517.UTCID02",
+        "Function517.UTCID03",
+        "Function517.UTCID04",
+        "Function517.UTCID05",
+        "Function517.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Ready format and wrong sample value are N; missing group and unmatched sample are B; nothing configured and broken regex are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_format_check.py",
+          "text": "def test_check_format_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_format_check.py",
+          "text": "problems = await provider_formats.check_format(object(), FORMAT_ID)"
+        }
+      ]
+    }
+  ]
+}

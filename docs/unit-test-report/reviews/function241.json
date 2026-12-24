@@ -1,0 +1,47 @@
+{
+  "functions": [
+    {
+      "functionId": "Function241",
+      "caseIds": [
+        "Function241.UTCID01",
+        "Function241.UTCID02",
+        "Function241.UTCID03",
+        "Function241.UTCID04",
+        "Function241.UTCID05",
+        "Function241.UTCID06",
+        "Function241.UTCID07",
+        "Function241.UTCID08",
+        "Function241.UTCID09",
+        "Function241.UTCID10",
+        "Function241.UTCID11",
+        "Function241.UTCID12",
+        "Function241.UTCID13",
+        "Function241.UTCID14",
+        "Function241.UTCID15",
+        "Function241.UTCID16",
+        "Function241.UTCID17",
+        "Function241.UTCID18",
+        "Function241.UTCID19",
+        "Function241.UTCID20"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the four Create tests (new, duplicate, revive rejected, foreign category). Add fixture rows for amount, name and due-date limits, installment fields and their cross-checks, reusing a cancelled row and a paused duplicate.",
+      "classification": "New and revived rows are N; 1, 100 billion, 100 characters and 366 days are B; values past those limits, bad installment fields and duplicates are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemServiceTests.cs",
+          "text": "public async Task Create_SomeoneElsesCategory_IsRejected()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function241\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "Service().CreateAsync(command)"
+        }
+      ]
+    }
+  ]
+}

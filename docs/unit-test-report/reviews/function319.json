@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function319",
+      "caseIds": [
+        "Function319.UTCID01",
+        "Function319.UTCID02",
+        "Function319.UTCID03",
+        "Function319.UTCID04",
+        "Function319.UTCID05",
+        "Function319.UTCID06",
+        "Function319.UTCID07",
+        "Function319.UTCID08",
+        "Function319.UTCID09",
+        "Function319.UTCID10",
+        "Function319.UTCID11",
+        "Function319.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each editable field, deadline reminder reset, limits, inactive goals, a missing goal and permission.",
+      "classification": "Field edits are N; unchanged deadline and limits are B; inactive, missing, blank and forbidden cases are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupGoalServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function319\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupGoalServiceReportTests.cs",
+          "text": "c.Create<GroupGoalService>().UpdateAsync("
+        }
+      ]
+    }
+  ]
+}

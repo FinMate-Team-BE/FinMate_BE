@@ -43,6 +43,12 @@ public class TokenService : ITokenService
             new(AccessTokenClaims.IssuedAtMilliseconds, now.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         };
 
+        // Thêm ở đây chứ không ở nơi gọi: mọi đường cấp token (đăng nhập, gia hạn, Google, OTP nội bộ) đều phải mang dấu này.
+        if (user.TemporaryPasswordExpiresAt is not null)
+        {
+            claims.Add(new Claim(AccessTokenClaims.PasswordChangeRequired, "1"));
+        }
+
         if (opsVerified)
         {
             claims.Add(new Claim(OpsClaims.Verified, OpsClaims.VerifiedValue));

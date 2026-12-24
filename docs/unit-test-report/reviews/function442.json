@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function442",
+      "caseIds": [
+        "Function442.UTCID01",
+        "Function442.UTCID02",
+        "Function442.UTCID03",
+        "Function442.UTCID04",
+        "Function442.UTCID05",
+        "Function442.UTCID06",
+        "Function442.UTCID07",
+        "Function442.UTCID08",
+        "Function442.UTCID09",
+        "Function442.UTCID10",
+        "Function442.UTCID11",
+        "Function442.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered requesting full packages. Add rows for each code result, the race on add, limits, key and flag.",
+      "classification": "Valid requests are N; blank code and daily limit are B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/PersonalDataExportReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function442\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/DataExport/PersonalDataExportReportTests.cs",
+          "text": "c.Create<PersonalDataExportService>().RequestAsync(UserId"
+        }
+      ]
+    }
+  ]
+}

@@ -64,20 +64,6 @@ public class ConfirmTransactionCommandHandlerTests
         await act.Should().ThrowAsync<NotFoundException>();
     }
 
-    [Fact]
-    public async Task HandleAsync_AlreadyConfirmed_ThrowsBusinessRuleException()
-    {
-        var userId = Guid.NewGuid();
-        var (transaction, _) = DraftDebit(userId);
-        transaction.Status = TransactionStatus.Confirmed;
-        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(transaction);
-
-        var act = () => _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
-
-        await act.Should().ThrowAsync<BusinessRuleException>()
-            .Where(e => e.ErrorCode == TransactionErrorCodes.NotDraft);
-    }
 
     [Fact]
     public async Task HandleAsync_DebitDraft_SubtractsFromBalanceAndConfirms()
@@ -121,21 +107,6 @@ public class ConfirmTransactionCommandHandlerTests
             "Transaction", transaction.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task HandleAsync_CreditDraft_AddsToBalance()
-    {
-        var userId = Guid.NewGuid();
-        var (transaction, account) = DraftDebit(userId, 50_000);
-        transaction.TransactionType = TransactionType.Credit;
-        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(transaction);
-        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(account);
-
-        await _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
-
-        account.BalanceCents.Should().Be(1_050_000);
-    }
 
     private async Task<FinancialAccount> ConfirmNotificationDraftAsync(TransactionType type, long amount, long? bankBalance, bool newerConfirmedExists, TransactionSource source = TransactionSource.Notification)
     {
@@ -212,6 +183,9 @@ public class ConfirmTransactionCommandHandlerTests
     {
         var (account, confirm, older, newer) = TwoBankDrafts();
         older.Source = TransactionSource.Manual;
+        older.BankTransactedAt = null;
+        older.BankReceivedAt = null;
+        older.BankPackageName = null;
 
         await confirm(newer);
         await confirm(older);
@@ -258,6 +232,8 @@ public class ConfirmTransactionCommandHandlerTests
 
         await _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
 
+        account.BalanceCents.Should().Be(950_000);
+        transaction.Status.Should().Be(TransactionStatus.Confirmed);
         _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
             userId, categoryId, 50_000, transaction.TransactedAt, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -277,6 +253,8 @@ public class ConfirmTransactionCommandHandlerTests
 
         await _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
 
+        account.BalanceCents.Should().Be(1_050_000);
+
         // Tiền vào không tiêu hạn mức chi tiêu — delta phải là 0.
         _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
             userId, It.IsAny<Guid?>(), 0, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()),
@@ -294,7 +272,7 @@ public class ConfirmTransactionCommandHandlerTests
 
         var act = () => _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id));
 
-        await act.Should().ThrowAsync<BusinessRuleException>();
+        (await act.Should().ThrowAsync<BusinessRuleException>()).Which.ErrorCode.Should().Be(TransactionErrorCodes.NotDraft);
         _transactionRepository.Verify(
             r => r.UpdateAsync(It.IsAny<FinMate.Domain.Entities.Transaction>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -345,26 +323,11 @@ public class ConfirmTransactionCommandHandlerTests
                 It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()),
             Times.Once);
         transaction.CategoryId.Should().Be(chosen.Id);
+        _aiServiceClient.Verify(c => c.SendFeedbackAsync(
+            It.Is<FeedbackRequest>(f => f.PredictedCategory == "other" && f.CorrectedCategory == "food" && f.FeedbackType == "category_correction"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    [Fact]
-    public async Task CorrectingTheCategoryTeachesTheAi()
-    {
-        // Bảng tình huống biên của docx: "lưu lại lựa chọn của người dùng để cải thiện thuật
-        // toán sau này". Người dùng vừa sửa đúng cái AI đoán sai — tín hiệu quý nhất có được.
-        var userId = Guid.NewGuid();
-        var (transaction, chosen) = ArrangeCategoryChoice(userId, predictedSlug: "other");
-
-        await _handler.HandleAsync(new ConfirmTransactionCommand(userId, transaction.Id, chosen.Id));
-
-        _aiServiceClient.Verify(
-            c => c.SendFeedbackAsync(
-                It.Is<FeedbackRequest>(f => f.PredictedCategory == "other"
-                    && f.CorrectedCategory == "food"
-                    && f.FeedbackType == "category_correction"),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
 
     [Fact]
     public async Task ConfirmingWithoutChoosingKeepsTheAiCategoryAndSendsNoFeedback()

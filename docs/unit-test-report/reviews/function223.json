@@ -1,0 +1,34 @@
+{
+  "functions": [
+    {
+      "functionId": "Function223",
+      "caseIds": [
+        "Function223.UTCID01",
+        "Function223.UTCID02",
+        "Function223.UTCID03",
+        "Function223.UTCID04",
+        "Function223.UTCID05",
+        "Function223.UTCID06",
+        "Function223.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test called CategoryForecastService.GetAsync. Add a fixture for the default month, both selectable months, a blank value, the current month, a month beyond the window and a malformed value. Calculation detail is covered by CategoryForecastCalculator.",
+      "classification": "Default and next month are N; blank input and the last selectable month are B; months outside the window and malformed text are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function223\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "await act.Should().ThrowAsync<ValidationException>();"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/ForecastBudgetServicesReportTests.cs",
+          "text": "result.SeasonalAdjusted.Should().BeFalse();"
+        }
+      ]
+    }
+  ]
+}

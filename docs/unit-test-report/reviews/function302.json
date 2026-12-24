@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function302",
+      "caseIds": [
+        "Function302.UTCID01",
+        "Function302.UTCID02",
+        "Function302.UTCID03",
+        "Function302.UTCID04",
+        "Function302.UTCID05",
+        "Function302.UTCID06",
+        "Function302.UTCID07"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct RemindAsync test existed. Add fixture rows for creditor and manager reminders, the cooldown edge, no debt, non-members and a member who is not owed.",
+      "classification": "Allowed reminders are N; the cooldown edge is B; no debt and non-members are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupDebtQueryReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function302\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupDebtQueryReportTests.cs",
+          "text": "c.Create<GroupDebtService>().RemindAsync(EntityId, UserId, target)"
+        }
+      ]
+    }
+  ]
+}

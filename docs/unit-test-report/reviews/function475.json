@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function475",
+      "caseIds": [
+        "Function475.UTCID01",
+        "Function475.UTCID02",
+        "Function475.UTCID03",
+        "Function475.UTCID04",
+        "Function475.UTCID05",
+        "Function475.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for written items, a non-overriding accepted item, unusable names and no entries.",
+      "classification": "Writes are N; filtered names are B; no entries is A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_bill_item_memory.py",
+          "text": "def test_record_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_bill_item_memory.py",
+          "text": "written = await record(session, USER, entries)"
+        }
+      ]
+    }
+  ]
+}

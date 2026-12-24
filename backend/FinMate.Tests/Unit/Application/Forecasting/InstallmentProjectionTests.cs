@@ -130,11 +130,4 @@ public class InstallmentProjectionTests
         => IncomeEstimator.Late([Installment(Today.AddDays(-10), remaining: 0, direction: RecurringDirection.Inflow)], [], Today, 3, Rules)
             .Should().BeEmpty();
 
-    [Fact]
-    public void SpendablePeriod_IgnoresAnIncomeThatHasEnded()
-    {
-        var finished = Installment(Today.AddDays(5), remaining: 0, direction: RecurringDirection.Inflow);
-
-        RecurringSchedule.Occurrences(finished, Today.AddDays(1), Today.AddDays(40)).Should().BeEmpty();
-    }
 }

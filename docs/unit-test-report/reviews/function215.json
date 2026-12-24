@@ -1,0 +1,31 @@
+{
+  "functions": [
+    {
+      "functionId": "Function215",
+      "caseIds": [
+        "Function215.UTCID01",
+        "Function215.UTCID02",
+        "Function215.UTCID03",
+        "Function215.UTCID04",
+        "Function215.UTCID05",
+        "Function215.UTCID06",
+        "Function215.UTCID07",
+        "Function215.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "FinanceMethodLogicTests has one combined Effective test. Split its purposes into fixture rows (valid, above max, non-editable, unknown key) and add the missing no-override, minimum, maximum and below-minimum rows. Each asserts the full dictionary.",
+      "classification": "Valid overrides and defaults are N; min and max overrides are B; out-of-range and non-editable overrides are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function215\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Budgets/BudgetScopeAndDeleteReportTests.cs",
+          "text": "MethodParams.Effective([editable, locked], overrides)"
+        }
+      ]
+    }
+  ]
+}

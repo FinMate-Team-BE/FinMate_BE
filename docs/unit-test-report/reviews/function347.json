@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function347",
+      "caseIds": [
+        "Function347.UTCID01",
+        "Function347.UTCID02",
+        "Function347.UTCID03",
+        "Function347.UTCID04",
+        "Function347.UTCID05",
+        "Function347.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each direction and kind, a 1-cent entry and the optional duplicate detector.",
+      "classification": "Each direction and kind is N; the 1-cent entry is B; no detector is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTransactionReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function347\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/LoanTransactionReportTests.cs",
+          "text": "await link.NewAsync(UserId, loan,"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function493",
+      "caseIds": [
+        "Function493.UTCID01",
+        "Function493.UTCID02",
+        "Function493.UTCID03",
+        "Function493.UTCID04",
+        "Function493.UTCID05",
+        "Function493.UTCID06",
+        "Function493.UTCID07",
+        "Function493.UTCID08",
+        "Function493.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing test_chat_ai.py covers single behaviours; add one table for agree, disagree, unknown product, cache, medicine, income, no consent, error and timeout.",
+      "classification": "AI decisions are N; cache, medicine and income are B; no consent, error and timeout are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_chat_ai_categories.py",
+          "text": "def test_apply_ai_categories_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_chat_ai_categories.py",
+          "text": "out = await apply_ai_categories(parsed, FakeKnowledge(cache=cache), gemini, \"LUAT\", i[\"allowAi\"], timeout="
+        }
+      ]
+    }
+  ]
+}

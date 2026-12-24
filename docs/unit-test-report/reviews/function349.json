@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function349",
+      "caseIds": [
+        "Function349.UTCID01",
+        "Function349.UTCID02",
+        "Function349.UTCID03",
+        "Function349.UTCID04",
+        "Function349.UTCID05",
+        "Function349.UTCID06",
+        "Function349.UTCID07",
+        "Function349.UTCID08",
+        "Function349.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Existing PersonNameMatchTests cover a few names; add fixture rows for containment, accent rules from the sentence, word order, prefixes and blanks.",
+      "classification": "Containment and equal names are N; a shared prefix is B; accent rules, different names and blanks are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/PersonNameMatchReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function349\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Loans/PersonNameMatchReportTests.cs",
+          "text": "PersonNameMatch.SameName(d.InputString(\"loanName\").Trim()"
+        }
+      ]
+    }
+  ]
+}

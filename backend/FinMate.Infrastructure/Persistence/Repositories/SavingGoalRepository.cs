@@ -41,6 +41,9 @@ public class SavingGoalRepository : ISavingGoalRepository
         await _context.SaveChangesAsync(ct);
     }
 
+    public Task<GoalContribution?> GetContributionAsync(Guid id, CancellationToken ct = default)
+        => _context.GoalContributions.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
+
     public async Task AddContributionAsync(GoalContribution contribution, CancellationToken ct = default)
     {
         _context.GoalContributions.Add(contribution);

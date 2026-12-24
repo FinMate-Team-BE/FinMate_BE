@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function445",
+      "caseIds": [
+        "Function445.UTCID01",
+        "Function445.UTCID02",
+        "Function445.UTCID03",
+        "Function445.UTCID04",
+        "Function445.UTCID05",
+        "Function445.UTCID06",
+        "Function445.UTCID07",
+        "Function445.UTCID08",
+        "Function445.UTCID09",
+        "Function445.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered formula neutralizing. Add rows for each dangerous first character and safe edges.",
+      "classification": "Plain text is N; empty and edge text is B; formula starts are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Exports/TransactionCsvBuilderReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function445\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Exports/TransactionCsvBuilderReportTests.cs",
+          "text": "TransactionCsvBuilder.NeutralizeFormula(value)"
+        }
+      ]
+    }
+  ]
+}

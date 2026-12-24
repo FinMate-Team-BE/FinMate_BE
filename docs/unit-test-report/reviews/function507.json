@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function507",
+      "caseIds": [
+        "Function507.UTCID01",
+        "Function507.UTCID02",
+        "Function507.UTCID03",
+        "Function507.UTCID04",
+        "Function507.UTCID05",
+        "Function507.UTCID06",
+        "Function507.UTCID07",
+        "Function507.UTCID08",
+        "Function507.UTCID09",
+        "Function507.UTCID10",
+        "Function507.UTCID11",
+        "Function507.UTCID12",
+        "Function507.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct table existed for this function. Add one parametrized table covering normal, boundary and abnormal inputs.",
+      "classification": "Valid, mixed and empty arrays are N; evidence length limits, bad types, item cap and non-object items are B; bad direction, status, evidence, object and non-JSON are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_market_parse_signals.py",
+          "text": "def test_parse_signals_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_market_parse_signals.py",
+          "text": "signals = parse_signals(raw, TOPICS)"
+        }
+      ]
+    }
+  ]
+}

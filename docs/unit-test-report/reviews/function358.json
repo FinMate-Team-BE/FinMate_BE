@@ -1,0 +1,29 @@
+{
+  "functions": [
+    {
+      "functionId": "Function358",
+      "caseIds": [
+        "Function358.UTCID01",
+        "Function358.UTCID02",
+        "Function358.UTCID03",
+        "Function358.UTCID04",
+        "Function358.UTCID05",
+        "Function358.UTCID06"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for the feature switch, bad code and each unusable account state.",
+      "classification": "A valid exchange is N; every refusal is A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionCheckoutReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function358\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Subscriptions/SubscriptionCheckoutReportTests.cs",
+          "text": "var act = () => svc.ExchangeCodeAsync(d.InputString(\"code\"));"
+        }
+      ]
+    }
+  ]
+}

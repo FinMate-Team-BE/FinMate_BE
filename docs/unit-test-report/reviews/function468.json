@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function468",
+      "caseIds": [
+        "Function468.UTCID01",
+        "Function468.UTCID02",
+        "Function468.UTCID03",
+        "Function468.UTCID04",
+        "Function468.UTCID05",
+        "Function468.UTCID06",
+        "Function468.UTCID07",
+        "Function468.UTCID08",
+        "Function468.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add one table for RRF merging, top-k, cache hit and miss, text-only hits, empty rankings, vanished chunks, the off switch and blank queries.",
+      "classification": "Searches and cache use are N; edge rankings are B; off switch and blank query are A.",
+      "codeAnchors": [
+        {
+          "file": "ai-service/tests/unit/test_report_rag_retrieve.py",
+          "text": "def test_retrieve_report_case("
+        },
+        {
+          "file": "ai-service/tests/unit/test_report_rag_retrieve.py",
+          "text": "result = await retrieve(session, i[\"query\"], i[\"k\"], NOW, cache=cache, embedder=embedder, enabled=i[\"enabled\"])"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function444",
+      "caseIds": [
+        "Function444.UTCID01",
+        "Function444.UTCID02",
+        "Function444.UTCID03",
+        "Function444.UTCID04",
+        "Function444.UTCID05",
+        "Function444.UTCID06",
+        "Function444.UTCID07",
+        "Function444.UTCID08",
+        "Function444.UTCID09",
+        "Function444.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered the CSV builder. Add rows for each type, delimiter, deleted wallet, formula, quoting and empty input.",
+      "classification": "Normal rows are N; zero and empty input are B; escaping and deleted wallet are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Exports/TransactionCsvBuilderReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function444\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Exports/TransactionCsvBuilderReportTests.cs",
+          "text": "TransactionCsvBuilder.Build(rows"
+        }
+      ]
+    }
+  ]
+}

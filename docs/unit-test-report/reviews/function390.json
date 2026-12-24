@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function390",
+      "caseIds": [
+        "Function390.UTCID01",
+        "Function390.UTCID02",
+        "Function390.UTCID03",
+        "Function390.UTCID04",
+        "Function390.UTCID05",
+        "Function390.UTCID06",
+        "Function390.UTCID07",
+        "Function390.UTCID08",
+        "Function390.UTCID09",
+        "Function390.UTCID10",
+        "Function390.UTCID11",
+        "Function390.UTCID12",
+        "Function390.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "AiCategorySyncServiceTests covers most rules as Facts. Add fixture rows for the same rules plus batch, empty and reason-length edges.",
+      "classification": "A normal sync and income kind are N; batch, empty and reason edges are B; skips, system actor, switch and outage are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AiCategorySyncReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function390\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Admin/AiCategorySyncReportTests.cs",
+          "text": "var act = () => svc.SyncAsync(admin, reason);"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "functions": [
+    {
+      "functionId": "Function334",
+      "caseIds": [
+        "Function334.UTCID01",
+        "Function334.UTCID02",
+        "Function334.UTCID03",
+        "Function334.UTCID04",
+        "Function334.UTCID05"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for a normal address, a one-letter name and malformed addresses.",
+      "classification": "A normal address is N; a one-letter name is B; malformed addresses are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/UserSearchReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function334\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/UserSearchReportTests.cs",
+          "text": "UserSearchService.MaskEmail(d.InputString(\"email\"))"
+        }
+      ]
+    }
+  ]
+}

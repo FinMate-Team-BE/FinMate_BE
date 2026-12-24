@@ -1,0 +1,33 @@
+{
+  "functions": [
+    {
+      "functionId": "Function530",
+      "caseIds": [
+        "Function530.UTCID01",
+        "Function530.UTCID02",
+        "Function530.UTCID03",
+        "Function530.UTCID04",
+        "Function530.UTCID05",
+        "Function530.UTCID06",
+        "Function530.UTCID07",
+        "Function530.UTCID08",
+        "Function530.UTCID09",
+        "Function530.UTCID10"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "TokenRefresherTest covers rotation, rejection and network errors; add a Gradle fixture runner that calls the original refresh for the already-rotated shortcut, a missing refresh token or base URL, and a session switched during the HTTP call.",
+      "classification": "Successful and already-rotated refreshes are N; an empty access token in the store is B; rejection, network, missing session data and a switched session are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/TokenRefresherRefreshReportTest.kt",
+          "text": "fun runSelectedCases()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/AndroidContracts/TokenRefresherRefreshReportTest.kt",
+          "text": "TokenRefresher(store, http).refresh(ReportHarness.nullableString(input, \"stale\"))"
+        }
+      ]
+    }
+  ]
+}

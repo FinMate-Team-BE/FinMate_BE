@@ -1,0 +1,36 @@
+{
+  "functions": [
+    {
+      "functionId": "Function427",
+      "caseIds": [
+        "Function427.UTCID01",
+        "Function427.UTCID02",
+        "Function427.UTCID03",
+        "Function427.UTCID04",
+        "Function427.UTCID05",
+        "Function427.UTCID06",
+        "Function427.UTCID07",
+        "Function427.UTCID08",
+        "Function427.UTCID09",
+        "Function427.UTCID10",
+        "Function427.UTCID11",
+        "Function427.UTCID12",
+        "Function427.UTCID13"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test covered signature detection. Add rows for each supported signature, short data and similar non-image files.",
+      "classification": "Supported images are N; short or empty data is B; other files are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function427\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/SupportTicketRulesReportTests.cs",
+          "text": "SupportTicketRules.DetectImageType(Bytes"
+        }
+      ]
+    }
+  ]
+}

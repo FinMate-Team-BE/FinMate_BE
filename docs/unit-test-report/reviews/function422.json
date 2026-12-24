@@ -1,0 +1,35 @@
+{
+  "functions": [
+    {
+      "functionId": "Function422",
+      "caseIds": [
+        "Function422.UTCID01",
+        "Function422.UTCID02",
+        "Function422.UTCID03",
+        "Function422.UTCID04",
+        "Function422.UTCID05",
+        "Function422.UTCID06",
+        "Function422.UTCID07",
+        "Function422.UTCID08",
+        "Function422.UTCID09",
+        "Function422.UTCID10",
+        "Function422.UTCID11",
+        "Function422.UTCID12"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No fixture test covered ticket assignment. Add rows for new, re- and same assignment, grant ending and assignee checks.",
+      "classification": "Assignments are N; the same assignee is B; other rows are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function422\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Support/OpsTicketActionsReportTests.cs",
+          "text": "c.Create<OpsTicketService>().AssignAsync(UserId, TicketId, assigneeId, null)"
+        }
+      ]
+    }
+  ]
+}

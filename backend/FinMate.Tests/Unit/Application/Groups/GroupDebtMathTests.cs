@@ -30,7 +30,7 @@ public class GroupDebtMathTests
     }
 
     [Fact]
-    public void NetAndMinimalTransfersSettleEveryone()
+    public void NetAccountsForBillsAndRecordedSettlements()
     {
         // A trả 300k chia đều cho A, B, C; B trả 90k chia cho B, C.
         var bills = new[]
@@ -45,15 +45,12 @@ public class GroupDebtMathTests
         net[B].Should().Be(-55_000);
         net[C].Should().Be(-145_000);
 
-        var transfers = GroupDebtMath.MinimalTransfers(net);
-        transfers.Should().BeEquivalentTo([new DebtTransfer(C, A, 145_000), new DebtTransfer(B, A, 55_000)]);
-
         settlements.Add(new GroupSettlement { FromUserId = B, ToUserId = A, AmountCents = 55_000 });
         GroupDebtMath.Net(bills, settlements)[B].Should().Be(0);
     }
 
     [Fact]
-    public void FormerMembersAreKeptApartAndNeverTransferred()
+    public void NetKeepsFormerMembersSeparate()
     {
         var bill = Bill(null, 100, (A, 100));
 
@@ -61,8 +58,20 @@ public class GroupDebtMathTests
 
         net[GroupDebtMath.Former].Should().Be(100);
         net[A].Should().Be(-100);
-        GroupDebtMath.MinimalTransfers(net).Should().BeEmpty();
     }
+
+    [Fact]
+    public void MinimalTransfersSettlesTheNetWithTwoPayments()
+        => GroupDebtMath.MinimalTransfers(new Dictionary<Guid, long> { [A] = 200_000, [B] = -55_000, [C] = -145_000 })
+            .Should().BeEquivalentTo([new DebtTransfer(C, A, 145_000), new DebtTransfer(B, A, 55_000)]);
+
+    [Fact]
+    public void MinimalTransfersNeverPaysAFormerMember()
+        => GroupDebtMath.MinimalTransfers(new Dictionary<Guid, long> { [GroupDebtMath.Former] = 100, [A] = -100 }).Should().BeEmpty();
+
+    [Fact]
+    public void MinimalTransfersWithZeroDebtsReturnsNoPayments()
+        => GroupDebtMath.MinimalTransfers(new Dictionary<Guid, long> { [A] = 0, [B] = 0 }).Should().BeEmpty();
 
     private static GroupBill Bill(Guid? paidBy, long amount, params (Guid UserId, long Share)[] splits)
         => new() { PaidByUserId = paidBy, AmountCents = amount, Splits = splits.Select(s => new GroupBillSplit { UserId = s.UserId, ShareCents = s.Share }).ToList() };

@@ -1,0 +1,38 @@
+{
+  "functions": [
+    {
+      "functionId": "Function243",
+      "caseIds": [
+        "Function243.UTCID01",
+        "Function243.UTCID02",
+        "Function243.UTCID03",
+        "Function243.UTCID04",
+        "Function243.UTCID05",
+        "Function243.UTCID06",
+        "Function243.UTCID07",
+        "Function243.UTCID08",
+        "Function243.UTCID09",
+        "Function243.UTCID10",
+        "Function243.UTCID11"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the two Confirm tests without installment fields. Add fixture rows for confirming with installment fields: suggested and active items, completion on confirm, the 1-600 period range, a cancelled or unknown item and an end date before the next due date.",
+      "classification": "Confirming suggestions and adding a count are N; 600 periods and completion on confirm are B; 0 or 601 periods, wrong state, unknown item and bad end date are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemServiceTests.cs",
+          "text": "public async Task Confirm_AnActiveItemAgain_IsIdempotent()"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function243\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Forecasting/RecurringItemRulesReportTests.cs",
+          "text": "Service().ConfirmAsync(UserId, ItemId, Installment(d, today))"
+        }
+      ]
+    }
+  ]
+}

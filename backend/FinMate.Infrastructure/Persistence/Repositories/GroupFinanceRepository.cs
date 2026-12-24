@@ -198,5 +198,8 @@ public class GroupFinanceRepository : IGroupFinanceRepository
 
     public void AddGoal(SavingGoal goal) => _context.SavingGoals.Add(goal);
 
+    public Task<GoalContribution?> GetContributionAsync(Guid id, CancellationToken ct = default)
+        => _context.GoalContributions.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct);
+
     public void AddContribution(GoalContribution contribution) => _context.GoalContributions.Add(contribution);
 }

@@ -1,3 +1,8 @@
+using FinMate.Application.Common;
+using FinMate.Application.Common.Models;
+using FinMate.Tests.Fixtures.UnitReport;
+using FluentValidation;
+using Xunit.Abstractions;
 using FinMate.Application.Auth;
 using FinMate.Application.Auth.Commands;
 using FinMate.Application.Common.Exceptions;
@@ -17,9 +22,11 @@ public class LoginCommandHandlerTests
     private readonly Mock<ITokenService> _tokenService = new();
     private readonly Mock<IAuditLogService> _auditLogService = new();
     private readonly LoginCommandHandler _handler;
+    private readonly ITestOutputHelper _output;
 
-    public LoginCommandHandlerTests()
+    public LoginCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _handler = new LoginCommandHandler(
             _userRepository.Object,
             _refreshTokenRepository.Object,
@@ -124,5 +131,72 @@ public class LoginCommandHandlerTests
         // Hash giả hỏng thì BCrypt ném lỗi (500 thay vì 401); work factor khác thì thời gian lại lệch.
         LoginCommandHandler.DummyHash.Should().StartWith("$2a$12$");
         new FinMate.Infrastructure.ExternalServices.BCryptPasswordHasher().Verify("bat-ky", LoginCommandHandler.DummyHash).Should().BeFalse();
+    }
+
+
+    private User _user = null!;
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function2", typeof(LoginCommandHandlerTests).FullName!);
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId);
+        data.Record(_output);
+        LoginCommandHandler handler = Prepare(data);
+        LoginCommand command = new(data.InputString("email"), data.InputString("password"));
+        Func<Task<AuthResultDto>> act = () => handler.HandleAsync(command);
+        switch (data.ExpectedString("outcome"))
+        {
+            case "ValidationException": await AssertValidationAsync(act, data.ExpectedString("validationField")); break;
+            case "AuthenticationException": await AssertAuthenticationAsync(act, data.ExpectedString("errorCode")); break;
+            case "Success": await AssertSuccessAsync(act, data); break;
+            default: throw new InvalidOperationException("Unsupported report expectation.");
+        }
+    }
+
+    private LoginCommandHandler Prepare(UnitReportCaseData data)
+    {
+        string email = data.InputString("email");
+        _user = new User { Id = Guid.NewGuid(), Email = email, PasswordHash = data.InputString("passwordHash"), DisplayName = "Test User", IsLocked = data.InputBool("isLocked"), EmailVerifiedAt = data.InputBool("emailVerified") ? DateTimeOffset.UtcNow.AddDays(-1) : null };
+        _userRepository.Setup(r => r.GetByEmailAsync(email, It.IsAny<CancellationToken>())).ReturnsAsync(data.InputBool("userExists") ? _user : null);
+        _passwordHasher.Setup(h => h.Verify(data.InputString("password"), _user.PasswordHash!)).Returns(data.InputBool("passwordMatches"));
+        _tokenService.Setup(t => t.GenerateAccessToken(_user)).Returns(data.ExpectedString("accessToken"));
+        _tokenService.Setup(t => t.GenerateRefreshToken()).Returns(new GeneratedRefreshToken(data.ExpectedString("refreshToken"), data.ExpectedString("refreshTokenHash"), DateTimeOffset.UtcNow.AddDays(30)));
+        return new LoginCommandHandler(_userRepository.Object, _refreshTokenRepository.Object, _passwordHasher.Object, _tokenService.Object, _auditLogService.Object,
+            new AuthOptions(data.InputBool("requireEmailVerification")), new LoginCommandValidator());
+    }
+
+    private async Task AssertValidationAsync(Func<Task<AuthResultDto>> act, string field)
+    {
+        var error = await act.Should().ThrowAsync<ValidationException>();
+        error.Which.Errors.Should().Contain(e => e.PropertyName == field);
+        _userRepository.Verify(r => r.GetByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _passwordHasher.Verify(h => h.Verify(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        AssertNoTokens();
+    }
+
+    private async Task AssertAuthenticationAsync(Func<Task<AuthResultDto>> act, string code)
+    {
+        var error = await act.Should().ThrowAsync<AuthenticationException>();
+        error.Which.ErrorCode.Should().Be(code);
+        _auditLogService.Verify(a => a.LogAsync(AuditEvents.LoginFailed, _user.Id, null, It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Once);
+        AssertNoTokens();
+    }
+
+    private async Task AssertSuccessAsync(Func<Task<AuthResultDto>> act, UnitReportCaseData data)
+    {
+        AuthResultDto result = await act();
+        result.AccessToken.Should().Be(data.ExpectedString("accessToken"));
+        result.RefreshToken.Should().Be(data.ExpectedString("refreshToken"));
+        _refreshTokenRepository.Verify(r => r.AddAsync(It.Is<RefreshToken>(t => t.UserId == _user.Id && t.TokenHash == data.ExpectedString("refreshTokenHash")), It.IsAny<CancellationToken>()), Times.Once);
+        _auditLogService.Verify(a => a.LogAsync(AuditEvents.LoginSuccess, _user.Id, null, null, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private void AssertNoTokens()
+    {
+        _tokenService.Verify(t => t.GenerateAccessToken(It.IsAny<User>()), Times.Never);
+        _refreshTokenRepository.Verify(r => r.AddAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -1,0 +1,136 @@
+<mxfile host="Electron" version="26.1.1">
+  <diagram id="activity4-financial-forecasting" name="Activity 4 - Financial Forecasting">
+    <mxGraphModel dx="1418" dy="820" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="2100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="ACTIVITY DIAGRAM 4: FINANCIAL FORECASTING" style="text;html=1;align=center;verticalAlign=middle;fontStyle=1;fontSize=20;" parent="1" vertex="1">
+          <mxGeometry width="900" height="50" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lane0" value="Customer" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="0" y="55" width="450" height="2050" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="System" style="swimlane;html=1;startSize=40;horizontal=1;container=0;collapsible=0;fillColor=#fafafa;swimlaneFillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=15;" parent="1" vertex="1">
+          <mxGeometry x="450" y="55" width="450" height="2050" as="geometry" />
+        </mxCell>
+
+        <!-- Start / End -->
+        <mxCell id="start" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="80" y="115" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="endRing" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="78" y="1980" width="34" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="endDot" value="" style="ellipse;shape=ellipse;perimeter=ellipsePerimeter;html=1;fillColor=#000000;strokeColor=#000000;strokeWidth=1;" parent="1" vertex="1">
+          <mxGeometry x="85" y="1987" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Chained decisions, single narrow column -->
+        <mxCell id="d1" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="180" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="360" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="540" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="applydecision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="720" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d4" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="900" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d5" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="1080" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d6" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="1350" width="50" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="d7" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="70" y="1530" width="50" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Customer-lane actions -->
+        <mxCell id="cashflowview" value="View cash flow and spendable forecast" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="270" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="incomeview" value="View income forecast" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="450" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="categoryview" value="View category spend forecast" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="630" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="goaldate" value="Check savings goal reach date" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="990" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="describepurchase" value="Describe planned purchase" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="1170" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="feedback" value="Give feedback on anomaly" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="170" y="1800" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- System-lane actions -->
+        <mxCell id="updatebudget" value="Update next month's budget limit" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="810" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="evaluateshow" value="Evaluate purchase against forecast and show verdict" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1260" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="lowbalance" value="Detect low balance risk and send alert" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1440" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="overspend" value="Detect budget overspend risk and send alert" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1620" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="anomalydetect" value="Detect spending anomaly and send alert" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1710" width="240" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="updateanomaly" value="Update anomaly status" style="rounded=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="1890" width="240" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e-start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="start" target="d1" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-cashflow" value="[View cash flow &amp; spendable]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="cashflowview" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-cashflowview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="cashflowview" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d1-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d1" target="d2" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d2-income" value="[View income forecast]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="incomeview" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-incomeview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="incomeview" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d2-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d2" target="d3" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d3-category" value="[View category forecast]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="categoryview" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-categoryview" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="categoryview" target="applydecision" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-apply-yes" value="[Apply to next month's budget]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="applydecision" target="updatebudget" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-apply-no" value="[No change]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="applydecision" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-updatebudget" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="updatebudget" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d3-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d3" target="d4" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d4-goal" value="[Check goal reach date]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d4" target="goaldate" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-goaldate" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="goaldate" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d4-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d4" target="d5" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d5-purchase" value="[Ask about a purchase]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d5" target="describepurchase" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-describepurchase" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="describepurchase" target="evaluateshow" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-evaluateshow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="evaluateshow" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d5-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d5" target="d6" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d6-lowbalance" value="[Low balance detected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d6" target="lowbalance" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-lowbalance" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="lowbalance" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d6-other" value="[Other]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d6" target="d7" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <mxCell id="e-d7-overspend" value="[Budget overspend risk detected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d7" target="overspend" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-overspend" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="overspend" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-d7-anomaly" value="[Spending anomaly detected]" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="d7" target="anomalydetect" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-anomalydetect" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="anomalydetect" target="feedback" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-feedback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="feedback" target="updateanomaly" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e-updateanomaly" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;endFill=1;endSize=8;strokeColor=#000000;strokeWidth=1.5;" parent="1" source="updateanomaly" target="endRing" edge="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

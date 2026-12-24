@@ -1,0 +1,27 @@
+{
+  "functions": [
+    {
+      "functionId": "Function296",
+      "caseIds": [
+        "Function296.UTCID01",
+        "Function296.UTCID02",
+        "Function296.UTCID03",
+        "Function296.UTCID04",
+        "Function296.UTCID05",
+        "Function296.UTCID06",
+        "Function296.UTCID07",
+        "Function296.UTCID08"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "Reuse the HandleAsync tests: package filtering, duplicates, trimming, cache clearing, the device limit and future-time clamping.",
+      "classification": "Normal reports are N; device limit and skew are B; unknown packages and far-future times are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/ListenerHealth/ReportListenerStatusCommandHandlerTests.cs",
+          "text": "public async Task ANewDeviceBeyondTheLimit_Is422()"
+        }
+      ]
+    }
+  ]
+}

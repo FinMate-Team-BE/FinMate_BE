@@ -1,0 +1,32 @@
+{
+  "functions": [
+    {
+      "functionId": "Function310",
+      "caseIds": [
+        "Function310.UTCID01",
+        "Function310.UTCID02",
+        "Function310.UTCID03",
+        "Function310.UTCID04",
+        "Function310.UTCID05",
+        "Function310.UTCID06",
+        "Function310.UTCID07",
+        "Function310.UTCID08",
+        "Function310.UTCID09"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No unit test existed. Add fixture rows for each role, granted and revoked permissions, the owner override and the two not-found paths.",
+      "classification": "Owner and member access is N; overrides are B; viewers, missing groups and non-members are A.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupAccessServiceReportTests.cs",
+          "text": "UnitReportCaseData.Ids(\"Function310\""
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Groups/GroupAccessServiceReportTests.cs",
+          "text": "s.RequireMemberAsync(EntityId, UserId)"
+        }
+      ]
+    }
+  ]
+}

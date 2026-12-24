@@ -4,14 +4,18 @@ using FinMate.Application.Transactions;
 using FinMate.Application.Transactions.Commands;
 using FinMate.Domain.Entities;
 using FinMate.Domain.Enums;
+using FinMate.Tests.Fixtures.UnitReport;
 using FluentAssertions;
+using FluentValidation;
 using Moq;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace FinMate.Tests.Unit.Application.Transactions;
 
 public class UpdateTransactionCommandHandlerTests
 {
+    private readonly ITestOutputHelper _output;
     private readonly Mock<ITransactionRepository> _transactionRepository = new();
     private readonly Mock<IFinancialAccountRepository> _financialAccountRepository = new();
     private readonly Mock<ICategoryRepository> _categoryRepository = new();
@@ -21,8 +25,9 @@ public class UpdateTransactionCommandHandlerTests
     private readonly Mock<ICacheService> _cache = new();
     private readonly UpdateTransactionCommandHandler _handler;
 
-    public UpdateTransactionCommandHandlerTests()
+    public UpdateTransactionCommandHandlerTests(ITestOutputHelper output)
     {
+        _output = output;
         _handler = new UpdateTransactionCommandHandler(
             _transactionRepository.Object,
             _financialAccountRepository.Object,
@@ -127,12 +132,15 @@ public class UpdateTransactionCommandHandlerTests
         _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(transaction);
 
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(account.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(account);
+
         var command = new UpdateTransactionCommand(
             userId, transaction.Id, account.Id, null, null, 999_000, TransactionType.Debit, DateTimeOffset.UtcNow, null, null);
 
         await _handler.HandleAsync(command);
 
         account.BalanceCents.Should().Be(500_000);
+        _budgetPeriodService.VerifyNoOtherCalls();
         _transactionRepository.Verify(r => r.UpdateAsync(It.Is<FinMate.Domain.Entities.Transaction>(t => t.BalanceAfterCents == null), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -215,30 +223,6 @@ public class UpdateTransactionCommandHandlerTests
             Times.Once);
     }
 
-    [Fact]
-    public async Task HandleAsync_DraftTransaction_DoesNotTouchBudget()
-    {
-        var userId = Guid.NewGuid();
-        var account = new FinancialAccount { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 500_000 };
-        var transaction = new FinMate.Domain.Entities.Transaction
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            FinancialAccountId = account.Id,
-            AmountCents = 50_000,
-            TransactionType = TransactionType.Debit,
-            Status = TransactionStatus.Draft,
-            Source = TransactionSource.Notification,
-        };
-
-        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(transaction);
-
-        await _handler.HandleAsync(new UpdateTransactionCommand(
-            userId, transaction.Id, account.Id, null, null, 999_000, TransactionType.Debit, DateTimeOffset.UtcNow, null, null));
-
-        _budgetPeriodService.VerifyNoOtherCalls();
-    }
 
     [Fact]
     public async Task HandleAsync_UpdatingTransferAmount_RebalancesBothAccounts()
@@ -274,6 +258,9 @@ public class UpdateTransactionCommandHandlerTests
         from.BalanceCents.Should().Be(3_500_000);
         to.BalanceCents.Should().Be(1_500_000);
         (from.BalanceCents + to.BalanceCents).Should().Be(5_000_000);
+        _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
+            userId, It.IsAny<Guid?>(), It.Is<long>(d => d != 0),
+            It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -310,42 +297,6 @@ public class UpdateTransactionCommandHandlerTests
         to.BalanceCents.Should().Be(1_000_000);
     }
 
-    [Fact]
-    public async Task HandleAsync_UpdatingTransfer_NeverConsumesBudget()
-    {
-        var userId = Guid.NewGuid();
-        var from = new FinancialAccount { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 4_000_000 };
-        var to = new FinancialAccount { Id = Guid.NewGuid(), UserId = userId, BalanceCents = 0 };
-        var transaction = new FinMate.Domain.Entities.Transaction
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            FinancialAccountId = from.Id,
-            CounterAccountId = to.Id,
-            AmountCents = 1_000_000,
-            TransactionType = TransactionType.Transfer,
-            Source = TransactionSource.Manual,
-            Status = TransactionStatus.Confirmed,
-            TransactedAt = DateTimeOffset.UtcNow,
-        };
-
-        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(transaction);
-        _financialAccountRepository.Setup(r => r.GetByIdAsync(from.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(from);
-        _financialAccountRepository.Setup(r => r.GetByIdAsync(to.Id, userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(to);
-
-        await _handler.HandleAsync(new UpdateTransactionCommand(
-            userId, transaction.Id, from.Id, to.Id, null, 2_000_000,
-            TransactionType.Transfer, DateTimeOffset.UtcNow, null, null));
-
-        // Cả revert lẫn apply đều phải là 0 đồng — transfer không tiêu hạn mức ở bất kỳ chiều nào.
-        _budgetPeriodService.Verify(s => s.ApplyDeltaAsync(
-            userId, It.IsAny<Guid?>(), It.Is<long>(d => d != 0),
-            It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
 
     // ------------------------------------------------------------ bộ nhớ món theo người dùng
 
@@ -409,5 +360,47 @@ public class UpdateTransactionCommandHandlerTests
 
         result.CategoryId.Should().Be(newCategory.Id);
         _transactionRepository.Verify(r => r.UpdateAsync(transaction, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    public static IEnumerable<object[]> Cases => UnitReportCaseData.Ids("Function20", typeof(UpdateTransactionCommandHandlerTests).FullName!);
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task HandleAsync_ReportCase(string caseId)
+    {
+        UnitReportCaseData data = UnitReportCaseData.Load(caseId);
+        data.Record(_output);
+        Guid userId = Guid.NewGuid();
+        Guid accountId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        Guid requestedAccountId = Guid.Parse(data.InputString("financialAccountId"));
+        FinancialAccount account = new() { Id = accountId, UserId = userId, BalanceCents = 500_000 };
+        FinMate.Domain.Entities.Transaction transaction = new() { Id = Guid.NewGuid(), UserId = userId, FinancialAccountId = accountId,
+            AmountCents = 50_000, TransactionType = TransactionType.Debit, Source = TransactionSource.Manual, Status = TransactionStatus.Draft };
+        _transactionRepository.Setup(r => r.GetByIdAsync(transaction.Id, userId, It.IsAny<CancellationToken>())).ReturnsAsync(data.InputBool("transactionExists") ? transaction : null);
+        _financialAccountRepository.Setup(r => r.GetByIdAsync(requestedAccountId, userId, It.IsAny<CancellationToken>())).ReturnsAsync(data.InputBool("accountExists") ? account : null);
+        UpdateTransactionCommand command = new(userId, transaction.Id, requestedAccountId, null, null, data.InputNullableLong("amountCents")!.Value,
+            TransactionType.Debit, DateTimeOffset.UtcNow, null, null);
+        if (data.ExpectedString("outcome") == "Success")
+        {
+            var dto = await _handler.HandleAsync(command);
+            dto.AmountCents.Should().Be(command.AmountCents);
+            transaction.AmountCents.Should().Be(command.AmountCents);
+            transaction.Status.Should().Be(TransactionStatus.Draft);
+            _transactionRepository.Verify(r => r.UpdateAsync(transaction, It.IsAny<CancellationToken>()), Times.Once);
+        }
+        else
+        {
+            var act = () => _handler.HandleAsync(command);
+            if (data.ExpectedString("outcome") == "NotFoundException") await act.Should().ThrowAsync<NotFoundException>();
+            else
+            {
+                var error = await act.Should().ThrowAsync<ValidationException>();
+                error.Which.Errors.Should().Contain(e => e.PropertyName == data.ExpectedString("validationField"));
+            }
+            transaction.AmountCents.Should().Be(50_000);
+            _transactionRepository.Verify(r => r.UpdateAsync(It.IsAny<FinMate.Domain.Entities.Transaction>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+        account.BalanceCents.Should().Be(500_000);
+        _budgetPeriodService.VerifyNoOtherCalls();
     }
 }

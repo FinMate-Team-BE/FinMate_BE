@@ -26,7 +26,7 @@ public class UpdateFinancialAccountCommandHandlerTests
         Id = Guid.NewGuid(),
         UserId = userId,
         AccountType = AccountType.Cash,
-        AccountName = "Tên cũ",
+        AccountName = "Old account",
         IsMonitored = true,
         CreatedAt = DateTimeOffset.UtcNow.AddDays(-1),
         UpdatedAt = DateTimeOffset.UtcNow.AddDays(-1),
@@ -40,9 +40,10 @@ public class UpdateFinancialAccountCommandHandlerTests
         _financialAccountRepository.Setup(r => r.GetByIdAsync(accountId, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((FinancialAccount?)null);
 
-        var act = () => _handler.HandleAsync(new UpdateFinancialAccountCommand(userId, accountId, "Tên mới"));
+        var act = () => _handler.HandleAsync(new UpdateFinancialAccountCommand(userId, accountId, "New account"));
 
         await act.Should().ThrowAsync<NotFoundException>();
+        _financialAccountRepository.Verify(r => r.UpdateAsync(It.IsAny<FinancialAccount>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -70,10 +71,13 @@ public class UpdateFinancialAccountCommandHandlerTests
             .Callback<FinancialAccount, CancellationToken>((a, _) => updated = a)
             .Returns(Task.CompletedTask);
 
-        var dto = await _handler.HandleAsync(new UpdateFinancialAccountCommand(userId, account.Id, "Tên mới"));
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+        var dto = await _handler.HandleAsync(new UpdateFinancialAccountCommand(userId, account.Id, "New account"));
 
         updated.Should().NotBeNull();
-        updated!.AccountName.Should().Be("Tên mới");
-        dto.AccountName.Should().Be("Tên mới");
+        updated!.AccountName.Should().Be("New account");
+        updated.UpdatedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow);
+        dto.AccountName.Should().Be("New account");
+        _financialAccountRepository.Verify(r => r.UpdateAsync(account, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

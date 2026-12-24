@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "functionId": "Function195",
+      "caseIds": [
+        "Function195.UTCID01",
+        "Function195.UTCID02",
+        "Function195.UTCID03"
+      ],
+      "duplicatePurposeReview": true,
+      "inputAndAssertionReview": true,
+      "review": "No direct test existed. Add a fixture test for the three distinct inputs: null transaction, unlinked transaction and linked transaction. Success rows assert no exception; the linked row asserts BusinessRuleException with GroupFundLinked.",
+      "classification": "Unlinked and null transactions are N; a linked fund entry is A. No numeric limits.",
+      "codeAnchors": [
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/GroupFundGuardReportTests.cs",
+          "text": "GroupFundGuard.EnsureNotLinked(transaction)"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/GroupFundGuardReportTests.cs",
+          "text": "e.ErrorCode == TransactionErrorCodes.GroupFundLinked"
+        },
+        {
+          "file": "backend/FinMate.Tests/Unit/Application/Transactions/GroupFundGuardReportTests.cs",
+          "text": "act.Should().NotThrow()"
+        }
+      ]
+    }
+  ]
+}
