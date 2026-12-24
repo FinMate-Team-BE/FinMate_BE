@@ -24,6 +24,9 @@ main() {
   git fetch origin production
   git checkout production
   git merge --ff-only origin/production
+  # /version trả mã này.
+  APP_COMMIT=$(git rev-parse --short HEAD)
+  export APP_COMMIT
 
   echo "== Build và chạy =="
   docker compose config -q
