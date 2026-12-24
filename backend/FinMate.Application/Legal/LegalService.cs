@@ -91,7 +91,7 @@ public interface ILegalAdminService
     /// 422 <c>legal_no_draft</c> nếu không có nháp, 422 <c>legal_draft_unchanged</c> nếu nháp giống hệt bản hiện hành,
     /// 409 <c>legal_draft_stale</c> nếu người khác vừa xuất bản hoặc sửa nháp.
     /// </summary>
-    Task<PublishedLegalVersionDto> PublishAsync(Guid actorId, string? ip, CancellationToken ct = default);
+    Task<PublishedLegalVersionDto> PublishAsync(Guid actorId, DateTimeOffset? baseUpdatedAt, string? ip, CancellationToken ct = default);
 }
 
 public sealed class LegalAdminService : ILegalAdminService
@@ -171,12 +171,18 @@ public sealed class LegalAdminService : ILegalAdminService
         return ToDto(draft, isDraft: true);
     }
 
-    public async Task<PublishedLegalVersionDto> PublishAsync(Guid actorId, string? ip, CancellationToken ct = default)
+    public async Task<PublishedLegalVersionDto> PublishAsync(Guid actorId, DateTimeOffset? baseUpdatedAt, string? ip, CancellationToken ct = default)
     {
         await _access.RequireAsync(actorId, OpsCapability.ManageSystem, ct);
 
         var draft = await _repository.GetDraftAsync(ct)
             ?? throw new BusinessRuleException(LegalErrorCodes.NoDraft, "Chưa có bản nháp để xuất bản.");
+        // Người xuất bản gửi mốc của bản đã đọc: nháp đổi sau đó thì không xuất bản thứ chưa ai xem.
+        if (baseUpdatedAt is { } seen && seen != draft.UpdatedAt)
+        {
+            throw new ConflictException(LegalErrorCodes.DraftStale, "Bản nháp vừa được người khác thay đổi. Hãy tải lại, đọc lại rồi xuất bản.");
+        }
+
         var current = await _repository.GetCurrentPublishedAsync(ct);
         if (current is not null
             && current.TermsSections.SequenceEqual(draft.TermsSections)

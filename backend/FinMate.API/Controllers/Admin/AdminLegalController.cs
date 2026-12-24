@@ -19,6 +19,9 @@ public class AdminLegalController : AdminControllerBase
     }
 
     [HttpPost("draft/publish")]
-    public async Task<IActionResult> Publish(CancellationToken ct)
-        => Ok(ApiResponse<PublishedLegalVersionDto>.Ok(await _legal.PublishAsync(CurrentAdminId, CurrentIpAddress, ct)));
+    public async Task<IActionResult> Publish([FromBody] PublishLegalRequest? request, CancellationToken ct)
+        => Ok(ApiResponse<PublishedLegalVersionDto>.Ok(await _legal.PublishAsync(CurrentAdminId, request?.BaseUpdatedAt, CurrentIpAddress, ct)));
 }
+
+/// <param name="BaseUpdatedAt">Mốc <c>UpdatedAt</c> của bản nháp người xuất bản đang xem; khác bản hiện tại thì 409.</param>
+public sealed record PublishLegalRequest(DateTimeOffset? BaseUpdatedAt);

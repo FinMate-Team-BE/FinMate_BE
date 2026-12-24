@@ -35,7 +35,7 @@ public class LegalPublishReportTests(ITestOutputHelper output)
         c.M<ILegalRepository>().Setup(r => r.GetCurrentPublishedAsync(It.IsAny<CancellationToken>())).ReturnsAsync(currentVersion == 0 ? null
             : new LegalVersion { Version = (int)currentVersion, Status = LegalVersionStatus.Published, TermsSections = S("terms"), PrivacySections = S("privacy") });
 
-        var act = () => c.Create<LegalAdminService>().PublishAsync(UserId, "127.0.0.1");
+        var act = () => c.Create<LegalAdminService>().PublishAsync(UserId, null, "127.0.0.1");
 
         if (d.ExpectedString("outcome") == "Success")
         {
