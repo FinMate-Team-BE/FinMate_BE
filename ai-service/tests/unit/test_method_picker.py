@@ -132,31 +132,6 @@ def test_schema_restricts_codes_to_the_received_list_by_role():
     assert schema["properties"]["support"]["nullable"] is True and schema["required"] == ["primary"]
 
 
-def test_schema_drops_support_when_no_method_can_support():
-    only_primary = [m for m in METHODS if m.role == "primary"]
-    assert "support" not in method_picker.build_schema(only_primary)["properties"]
-    backup = method_picker.build_backup_schema(only_primary)["json_schema"]["schema"]
-    assert backup["properties"]["support"] == {"type": "null"} and backup["required"] == ["primary", "support"]
-
-
-def test_backup_schema_is_strict_json_schema_with_role_enums_and_nullable_support():
-    response_format = method_picker.build_backup_schema(METHODS)
-    assert response_format["type"] == "json_schema" and response_format["json_schema"]["strict"] is True
-    schema = response_format["json_schema"]["schema"]
-    assert schema["additionalProperties"] is False and schema["required"] == ["primary", "support"]
-    assert schema["properties"]["primary"]["properties"]["code"]["enum"] == ["category_budget", "available_to_spend"]
-    support_options = schema["properties"]["support"]["anyOf"]
-    assert {"type": "null"} in support_options
-    assert next(o for o in support_options if o.get("type") == "object")["properties"]["code"]["enum"] == ["available_to_spend", "goal_fund"]
-
-
-def test_backup_prompt_is_the_normal_prompt_plus_the_json_shape():
-    signals = [SignalIn(key="income_variable", weight=3)]
-    normal = method_picker.build_prompt("CHI-DAN-DB", signals, METHODS)
-    backup = method_picker.build_backup_prompt("CHI-DAN-DB", signals, METHODS)
-    assert backup.startswith(normal) and '"primary"' in backup[len(normal):] and "null" in backup[len(normal):]
-
-
 def request(**override):
     body = {"signals": [{"key": "income_variable", "weight": 3}], "methods": [m.model_dump() for m in METHODS]}
     return {**body, **override}

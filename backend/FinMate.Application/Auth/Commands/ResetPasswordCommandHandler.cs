@@ -58,6 +58,7 @@ public class ResetPasswordCommandHandler : IResetPasswordCommandHandler
 
         var now = DateTimeOffset.UtcNow;
         user.PasswordHash = _passwordHasher.Hash(command.NewPassword);
+        user.TemporaryPasswordExpiresAt = null;
         user.UpdatedAt = now;
 
         // Đặt lại mật khẩu cũng xác minh luôn quyền sở hữu email — họ vừa đọc được mã gửi tới

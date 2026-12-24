@@ -47,17 +47,17 @@ public class CreateAdminUserCommandHandlerTests
         saved.Should().NotBeNull();
         saved!.Role.Should().Be(role);
         saved.RoleAssignment!.AssignedByUserId.Should().Be(_adminId);
-        saved.EmailVerifiedAt.Should().BeNull("email chỉ được xác minh khi chủ tài khoản đặt mật khẩu bằng OTP");
+        saved.EmailVerifiedAt.Should().BeNull("email chỉ được xác minh khi chủ tài khoản dùng mật khẩu tạm hoặc đặt lại bằng OTP");
         result.User.Email.Should().Be("staff@finmate.vn");
         result.InvitationEmailSent.Should().BeTrue();
     }
 
     [Fact]
-    public async Task TheAdminNeverChoosesThePassword_AndTheRandomOneIsNotTheEmail()
+    public async Task TheAdminNeverChoosesThePassword_ItIsGeneratedAndTemporary()
     {
         await ActAsync();
 
-        _hasher.Verify(h => h.Hash(It.Is<string>(p => p.Length >= 32 && p != "staff@finmate.vn")), Times.Once);
+        _hasher.Verify(h => h.Hash(It.Is<string>(p => p.Length == 14)), Times.Once);
     }
 
     [Fact]

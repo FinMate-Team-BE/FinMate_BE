@@ -68,34 +68,6 @@ def build_schema(methods: list[MethodIn]) -> dict:
     return {"type": "OBJECT", "properties": properties, "required": ["primary"]}
 
 
-def build_backup_prompt(instruction: str, signals: list[SignalIn], methods: list[MethodIn]) -> str:
-    """Như ``build_prompt`` nhưng nhắc thêm dạng JSON: nhà cung cấp dự phòng không có ``responseSchema`` kiểu Gemini."""
-    return f'{build_prompt(instruction, signals, methods)}\n\nTrả đúng một object JSON {{"primary": {{...}}, "support": {{...}} hoặc null}}.'
-
-
-def build_backup_schema(methods: list[MethodIn]) -> dict:
-    """``response_format`` json_schema (strict) cho OpenRouter, enum theo vai trò như ``build_schema``. Strict bắt mọi khóa phải nằm trong ``required`` nên ``support``
-    luôn có mặt (có thể null; không có cách bổ trợ nào thì chỉ được null)."""
-
-    def pick(codes: list[str]) -> dict:
-        return {
-            "type": "object",
-            "properties": {"code": {"type": "string", "enum": codes}, "reason": {"type": "string"}},
-            "required": ["code", "reason"],
-            "additionalProperties": False,
-        }
-
-    support_codes = _codes(methods, SUPPORT_ROLES)
-    support = {"anyOf": [pick(support_codes), {"type": "null"}]} if support_codes else {"type": "null"}
-    schema = {
-        "type": "object",
-        "properties": {"primary": pick(_codes(methods, PRIMARY_ROLES)), "support": support},
-        "required": ["primary", "support"],
-        "additionalProperties": False,
-    }
-    return {"type": "json_schema", "json_schema": {"name": "method_pick", "strict": True, "schema": schema}}
-
-
 def _entry(value: object) -> tuple[str, str]:
     if not isinstance(value, dict) or set(value) != {"code", "reason"} or not all(isinstance(v, str) for v in value.values()):
         raise InvalidOutput("bad_shape")  # gồm cả "support" là mảng: tối đa MỘT bổ trợ

@@ -72,8 +72,6 @@ _gemini = LlmClient(
     settings.gemini_model,
     settings.gemini_timeout_seconds,
     fallback_models=tuple(m.strip() for m in settings.gemini_fallback_models.split(",") if m.strip()),
-    backup_key=secret_store.getter("openrouter_api_key"),
-    backup_model=settings.openrouter_model,
     health_channel="bill",
 )
 
@@ -86,7 +84,7 @@ def get_classify_stats() -> ClassifyStatsRecorder:
     return _classify_stats
 
 
-# Chat có client riêng: chuỗi model nhanh hơn, trần thời gian chặt hơn, không đi nhà cung cấp dự phòng (OpenRouter), và cầu dao tách biệt với luồng hóa đơn
+# Chat có client riêng: chuỗi model nhanh hơn, trần thời gian chặt hơn, cầu dao tách biệt với luồng hóa đơn
 # (hóa đơn tải nặng không làm chat mất AI, và ngược lại).
 _chat_gemini = LlmClient(
     secret_store.getter("gemini_api_key"),

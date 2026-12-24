@@ -92,6 +92,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Ignore(u => u.TrainingConsentGranted);
         builder.Ignore(u => u.AiConsentGranted);
         builder.Property(u => u.EmailVerifiedAt).HasColumnName("email_verified_at");
+        builder.Property(u => u.TemporaryPasswordExpiresAt).HasColumnName("temporary_password_expires_at");
 
         builder.Property(u => u.OnboardingStatus)
             .HasColumnName("onboarding_status")

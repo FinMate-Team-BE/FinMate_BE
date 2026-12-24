@@ -76,6 +76,12 @@ public class User
     /// </summary>
     public DateTimeOffset? EmailVerifiedAt { get; set; }
 
+    /// <summary>
+    /// Khác NULL = mật khẩu hiện tại là mật khẩu tạm gửi qua email khi Admin tạo tài khoản: hết hạn vào lúc này, và phải đổi trước khi dùng
+    /// bất cứ thứ gì khác. Đổi, đặt lại hoặc xoá mật khẩu thì về NULL.
+    /// </summary>
+    public DateTimeOffset? TemporaryPasswordExpiresAt { get; set; }
+
     /// <summary>Phiên bản Điều khoản + Chính sách quyền riêng tư mà người dùng đã đồng ý, và lúc đồng ý. NULL = chưa đồng ý.</summary>
     public int? TermsVersion { get; set; }
     public DateTimeOffset? TermsAcceptedAt { get; set; }

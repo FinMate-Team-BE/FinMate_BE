@@ -6,13 +6,11 @@ import httpx
 import pytest
 import structlog
 
-from app.api.v1.finance_methods import get_method_backup_picker, get_method_gemini_client, get_method_prompt
+from app.api.v1.finance_methods import get_method_gemini_client, get_method_prompt
 from app.bill import gemini as gemini_module
 from app.bill.gemini import LlmClient, GeminiFailed
 from app.core.config import settings
 from app.main import app
-from app.services import method_backup
-from app.services.method_backup import OpenRouterPicker
 from app.services.method_picker import MethodPromptRow
 
 URL = "/api/v1/finance-methods/recommend"
@@ -43,9 +41,8 @@ class FakeGemini:
 @pytest.fixture(autouse=True)
 def prompt_row():
     app.dependency_overrides[get_method_prompt] = lambda: MethodPromptRow("test-v7", "CHI-DAN-TU-DB")
-    app.dependency_overrides[get_method_backup_picker] = lambda: OpenRouterPicker(None, (), 5.0)  # mặc định TẮT; test dự phòng tự bật bằng use_backup
     yield
-    for dep in (get_method_prompt, get_method_gemini_client, get_method_backup_picker):
+    for dep in (get_method_prompt, get_method_gemini_client):
         app.dependency_overrides.pop(dep, None)
 
 
@@ -150,7 +147,7 @@ async def test_logs_never_contain_signals_methods_codes_or_reasons():
         assert secret not in dumped
 
 
-# ---- LlmClient thật trên MockTransport: chuỗi model, thử lại, cầu dao, không đi nhà cung cấp dự phòng ----
+# ---- LlmClient thật trên MockTransport: chuỗi model, thử lại, cầu dao ----
 
 
 @pytest.fixture
@@ -170,7 +167,7 @@ class Clock:
 
 
 def real(handler, clock=None, key="key"):
-    return use(LlmClient(key, "m1", 5.0, transport=httpx.MockTransport(handler), clock=clock or Clock(), fallback_models=("m2",), backup_key="openrouter-key", backup_model="x/y"))
+    return use(LlmClient(key, "m1", 5.0, transport=httpx.MockTransport(handler), clock=clock or Clock(), fallback_models=("m2",)))
 
 
 def reply(payload):
@@ -189,8 +186,6 @@ async def test_real_client_falls_back_to_next_model(no_sleep):
     res = await post()
     assert res.status_code == 200
     assert [("m1:" in u, "m2:" in u) for u in seen] == [(True, False), (False, True)]
-    sent = [u for u in seen if "openrouter" in u]
-    assert sent == []  # dự phòng thứ hai (dù có cấu hình khóa) KHÔNG dùng cho route này
 
 
 async def test_real_client_asks_for_json_and_schema_and_nothing_identifying():
@@ -255,143 +250,3 @@ async def test_missing_api_key_is_ai_unavailable():
     real(lambda request: reply(GOOD), key=None)
     res = await post()
     assert res.status_code == 503 and error_of(res)["details"] == ["unavailable"]
-
-
-# ---- dự phòng thứ hai: OpenRouter (chỉ khi Gemini hết cách) ----
-
-OR_MODELS = ("free/model-a:free", "free/model-b:free")
-
-
-def use_backup(handler, models=OR_MODELS, clock=None):
-    picker = OpenRouterPicker("or-key", models, 5.0, transport=httpx.MockTransport(handler), clock=clock or Clock())
-    app.dependency_overrides[get_method_backup_picker] = lambda: picker
-    return picker
-
-
-def or_reply(payload):
-    text = payload if isinstance(payload, str) else json.dumps(payload)
-    return httpx.Response(200, json={"choices": [{"message": {"content": text}}]})
-
-
-async def test_backup_answers_when_gemini_is_out_of_options():
-    bodies = []
-
-    def handler(request):
-        assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions" and request.headers["authorization"] == "Bearer or-key"
-        bodies.append(json.loads(request.content))
-        return or_reply(GOOD)
-
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    use_backup(handler)
-    res = await post()
-    assert res.status_code == 200 and res.json()["primary"] == GOOD["primary"] and res.json()["prompt_version"] == "test-v7"
-    body = bodies[0]
-    assert body["model"] == "free/model-a:free" and body["temperature"] == 0
-    assert body["provider"] == {"data_collection": "deny"}, "model miễn phí chỉ được dùng khi bên cung cấp cam kết không lưu/huấn luyện"
-    assert body["reasoning"] == {"enabled": False}
-    schema = body["response_format"]["json_schema"]
-    assert body["response_format"]["type"] == "json_schema" and schema["strict"] is True
-    assert schema["schema"]["properties"]["primary"]["properties"]["code"]["enum"] == ["category_budget", "available_to_spend"]
-    assert schema["schema"]["required"] == ["primary", "support"]
-    prompt = body["messages"][0]["content"]
-    assert "CHI-DAN-TU-DB" in prompt and SECRET_SIGNAL in prompt and "user_id" not in prompt  # cùng dữ liệu ẩn danh như gửi Gemini
-
-
-async def test_backup_is_never_called_when_gemini_answers():
-    calls = []
-    use(FakeGemini(GOOD))
-    use_backup(lambda request: calls.append(1) or or_reply(GOOD))
-    assert (await post()).status_code == 200 and calls == []
-
-
-async def test_backup_tries_next_model_when_a_model_has_no_endpoint_under_the_data_policy():
-    seen = []
-
-    def handler(request):
-        model = json.loads(request.content)["model"]
-        seen.append(model)
-        if model == "free/model-a:free":
-            return httpx.Response(404, json={"error": {"message": "No endpoints found matching your data policy"}})
-        return or_reply(GOOD)
-
-    use(FakeGemini(error=GeminiFailed("overall_timeout")))
-    use_backup(handler)
-    res = await post()
-    assert res.status_code == 200 and seen == ["free/model-a:free", "free/model-b:free"]
-
-
-async def test_both_providers_failing_is_503_with_both_reasons_and_opens_the_backup_circuit():
-    calls = []
-
-    def handler(request):
-        calls.append(1)
-        return httpx.Response(429)
-
-    clock = Clock()
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    use_backup(handler, clock=clock)
-    first = await post()
-    assert first.status_code == 503 and error_of(first) == {
-        "code": "ai_unavailable", "message": "Mô hình AI không phản hồi được.", "details": ["http_503", "backup_http_429"]}
-    assert len(calls) == 2  # hai model đều bị thử
-    second = await post()
-    assert second.status_code == 503 and error_of(second)["details"] == ["http_503", "backup_unavailable"] and len(calls) == 2  # cầu dao 30 giây
-    clock.now += method_backup.CIRCUIT_SECONDS + 1
-    await post()
-    assert len(calls) > 2
-
-
-async def test_invalid_backup_output_is_502_and_never_repaired():
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    use_backup(lambda request: or_reply({"primary": {"code": "tiet_kiem_vang", "reason": "x"}, "support": None}))
-    res = await post()
-    assert res.status_code == 502 and error_of(res)["details"] == ["unknown_code"]
-
-
-async def test_backup_accepts_support_null_as_the_strict_schema_requires():
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    use_backup(lambda request: or_reply({"primary": GOOD["primary"], "support": None}))
-    res = await post()
-    assert res.status_code == 200 and res.json()["support"] is None
-
-
-async def test_backup_is_off_without_key_or_models():
-    assert OpenRouterPicker(None, OR_MODELS, 5.0).enabled is False
-    assert OpenRouterPicker("k", (), 5.0).enabled is False
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    res = await post()  # fixture: dự phòng tắt → giữ nguyên hành vi cũ
-    assert res.status_code == 503 and error_of(res)["details"] == ["http_503"]
-
-
-async def test_backup_respects_the_remaining_time_budget():
-    calls = []
-    clock = Clock()
-    picker = OpenRouterPicker("k", OR_MODELS, 5.0, transport=httpx.MockTransport(lambda r: calls.append(1) or or_reply(GOOD)), clock=clock)
-    with pytest.raises(method_backup.BackupFailed) as info:
-        await picker.generate("p", {}, budget_seconds=method_backup.MIN_BUDGET_SECONDS - 0.1)
-    assert info.value.args[0] == "backup_no_budget" and calls == []  # còn quá ít thời gian thì không bắt đầu một lần gọi mới
-
-
-async def test_backup_timeout_is_a_fixed_code():
-    import asyncio
-
-    async def slow(request):
-        await asyncio.sleep(1)
-        return or_reply(GOOD)
-
-    picker = OpenRouterPicker("k", ("free/model-a:free",), 0.05, transport=httpx.MockTransport(slow))
-    with pytest.raises(method_backup.BackupFailed) as info:
-        await picker.generate("p", {}, budget_seconds=10)
-    assert info.value.args[0] == "backup_timeout"
-
-
-async def test_backup_path_logs_nothing_sensitive():
-    reason = "ly-do-rieng-tu-khong-duoc-log"
-    use(FakeGemini(error=GeminiFailed("http_503")))
-    use_backup(lambda request: or_reply({"primary": {"code": "available_to_spend", "reason": reason}, "support": None}))
-    with structlog.testing.capture_logs() as logs:
-        assert (await post()).status_code == 200
-    dumped = json.dumps(logs, ensure_ascii=False)
-    assert logs and "openrouter" in dumped
-    for secret in (SECRET_SIGNAL, SECRET_SUMMARY, reason, "available_to_spend", "CHI-DAN-TU-DB", "or-key"):
-        assert secret not in dumped

@@ -7,7 +7,6 @@ import pytest
 import structlog
 
 from app.agent.llm.gemini_provider import GeminiProvider
-from app.agent.llm.openrouter_provider import OpenRouterProvider
 from app.agent.llm.provider import ChainProvider, LlmFailed, LlmResult, build_provider
 from app.core.config import Settings
 
@@ -30,19 +29,8 @@ def gemini_ok(payload, prompt_tokens=120, output_tokens=30) -> httpx.Response:
     )
 
 
-def openrouter_ok(payload, prompt_tokens=90, output_tokens=20) -> httpx.Response:
-    return httpx.Response(
-        200,
-        json={"choices": [{"message": {"content": json.dumps(payload)}}], "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": output_tokens}},
-    )
-
-
 def gemini(transport, **overrides) -> GeminiProvider:
     return GeminiProvider(api_key=overrides.pop("api_key", "g-key"), model="gemini-test", timeout=5.0, transport=transport, retry_delay=0.0, **overrides)
-
-
-def openrouter(transport, model="deepseek/deepseek-v3.2") -> OpenRouterProvider:
-    return OpenRouterProvider(api_key="o-key", model=model, timeout=5.0, transport=transport)
 
 
 async def test_gemini_returns_parsed_json_and_usage():
@@ -119,39 +107,18 @@ async def test_gemini_without_a_key_is_unavailable_and_makes_no_call():
     assert error.value.args[0] == "unavailable"
 
 
-async def test_openrouter_parses_content_usage_and_denies_data_collection():
-    seen = {}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen["auth"] = request.headers["authorization"]
-        seen["body"] = json.loads(request.content)
-        return openrouter_ok({"intent": "forecast_goal"})
-
-    result = await openrouter(httpx.MockTransport(handler)).generate_json("SYSTEM", "USER", SCHEMA, max_output_tokens=300)
-
-    assert result == LlmResult(data={"intent": "forecast_goal"}, input_tokens=90, output_tokens=20, provider="openrouter", model="deepseek/deepseek-v3.2")
-    body = seen["body"]
-    assert seen["auth"] == "Bearer o-key"
-    assert body["max_tokens"] == 300
-    assert body["messages"][0] == {"role": "system", "content": "SYSTEM"}
-    assert body["messages"][1] == {"role": "user", "content": "USER"}
-    assert body["response_format"]["json_schema"]["schema"] == SCHEMA  # JSON Schema nguyên bản, không đổi kiểu
-    assert body["provider"]["data_collection"] == "deny"  # dữ liệu người dùng không được phép bị bên cung cấp lưu hay dùng huấn luyện
-
-
 async def test_chain_falls_back_to_backup_provider_on_503():
     primary = gemini(httpx.MockTransport(lambda r: httpx.Response(503)))
-    backup = openrouter(httpx.MockTransport(lambda r: openrouter_ok({"intent": "other"})))
+    backup = gemini(httpx.MockTransport(lambda r: gemini_ok({"intent": "other"})), api_key="backup-key")
 
     result = await ChainProvider([primary, backup]).generate_json("s", "u", SCHEMA, 64)
 
-    assert result.provider == "openrouter"
     assert result.data == {"intent": "other"}
 
 
 async def test_chain_raises_the_last_error_when_every_provider_fails():
     primary = gemini(httpx.MockTransport(lambda r: httpx.Response(503)))
-    backup = openrouter(httpx.MockTransport(lambda r: httpx.Response(429)))
+    backup = gemini(httpx.MockTransport(lambda r: httpx.Response(429)), api_key="backup-key")
 
     with pytest.raises(LlmFailed) as error:
         await ChainProvider([primary, backup]).generate_json("s", "u", SCHEMA, 64)
@@ -169,29 +136,19 @@ async def test_never_logs_prompt_text():
 
 
 def _settings(**overrides) -> Settings:
-    base = {"database_url": "postgresql+asyncpg://u:p@h/d", "redis_url": "redis://h", "internal_api_key": "k", "gemini_api_key": "g", "openrouter_api_key": "o"}
+    base = {"database_url": "postgresql+asyncpg://u:p@h/d", "redis_url": "redis://h", "internal_api_key": "k", "gemini_api_key": "g"}
     return Settings(_env_file=None, **{**base, **overrides})
 
 
-def test_build_provider_follows_the_setting():
-    getter = lambda name: (lambda: {"gemini_api_key": "g", "openrouter_api_key": "o"}[name])  # noqa: E731
+def test_build_provider_chains_the_two_gemini_keys():
+    getter = lambda name: (lambda: {"gemini_api_key": "g"}[name])  # noqa: E731
 
     # Gemini chính luôn kèm một khóa Gemini dự phòng (không có khóa thì bị bỏ qua, không gọi gì).
     assert [type(p) for p in build_provider(_settings(), getter).providers] == [GeminiProvider, GeminiProvider]
-    assert isinstance(build_provider(_settings(agent_provider="openrouter", agent_model="deepseek/deepseek-v3.2"), getter), OpenRouterProvider)
-
-
-def test_build_provider_adds_a_backup_only_when_one_is_configured():
-    getter = lambda name: (lambda: "k")  # noqa: E731
-
-    chain = build_provider(_settings(agent_backup_model="deepseek/deepseek-v3.2"), getter)
-
-    assert isinstance(chain, ChainProvider)
-    assert [type(p) for p in chain.providers] == [GeminiProvider, GeminiProvider, OpenRouterProvider]
 
 
 def test_the_backup_gemini_provider_reads_its_own_secret():
-    getter = lambda name: (lambda: {"gemini_api_key": "primary-key", "gemini_api_key_backup": "backup-key", "openrouter_api_key": "o"}[name])  # noqa: E731
+    getter = lambda name: (lambda: {"gemini_api_key": "primary-key", "gemini_api_key_backup": "backup-key"}[name])  # noqa: E731
 
     primary, backup = build_provider(_settings(), getter).providers
 

@@ -19,7 +19,7 @@ KEY = "AIzaSyD-example-key-0123456789abcdefXYZ9"
 def isolated(monkeypatch):
     monkeypatch.setattr(secret_store.settings, "secrets_master_key", MASTER)
     monkeypatch.setattr(secret_store.settings, "gemini_api_key", None)
-    monkeypatch.setattr(secret_store.settings, "openrouter_api_key", None)
+    monkeypatch.setattr(secret_store.settings, "google_vision_api_key", None)
     secret_store._values.clear()
     yield
     secret_store._values.clear()
@@ -39,7 +39,7 @@ def test_each_save_uses_a_fresh_nonce():
 def test_a_row_copied_to_another_name_cannot_be_decrypted():
     ciphertext, nonce = secret_store.encrypt("gemini_api_key", KEY)
     with pytest.raises(InvalidTag):
-        secret_store.decrypt("openrouter_api_key", ciphertext, nonce)  # tên là dữ liệu xác thực kèm
+        secret_store.decrypt("google_vision_api_key", ciphertext, nonce)  # tên là dữ liệu xác thực kèm
 
 
 def test_without_a_master_key_saving_is_refused_instead_of_stored_in_plaintext(monkeypatch):
@@ -81,15 +81,12 @@ def test_an_unknown_secret_name_is_a_404():
 
 
 def test_the_gemini_client_picks_up_a_changed_key_without_a_restart():
-    client = LlmClient(secret_store.getter("gemini_api_key"), "model", 5.0, backup_key=secret_store.getter("openrouter_api_key"), backup_model="m")
+    client = LlmClient(secret_store.getter("gemini_api_key"), "model", 5.0)
     assert not client.available  # chưa có key nào
     secret_store._values["gemini_api_key"] = KEY
     assert client.available and client._key == KEY
     secret_store._values["gemini_api_key"] = "rotated-key-123456"
     assert client._key == "rotated-key-123456"
-    secret_store._values.clear()
-    secret_store._values["openrouter_api_key"] = "or-key-123456"
-    assert client._backup_key == "or-key-123456" and client.available  # chỉ còn dự phòng vẫn dùng được
 
 
 def test_a_plain_string_key_still_works_for_existing_callers():
@@ -116,8 +113,8 @@ def test_testing_a_key_sends_it_in_a_header_never_in_the_url(monkeypatch):
 @pytest.mark.parametrize("status,ok", [(200, True), (400, False), (401, False), (403, False), (500, False)])
 def test_the_test_result_only_says_whether_the_provider_accepted_the_key(monkeypatch, status, ok):
     _use_transport(monkeypatch, lambda request: httpx.Response(status, text="body that must not be echoed " + KEY))
-    secret_store._values["openrouter_api_key"] = KEY
-    result = asyncio.run(secret_store.test("openrouter_api_key"))
+    secret_store._values["google_vision_api_key"] = KEY
+    result = asyncio.run(secret_store.test("google_vision_api_key"))
     assert result["ok"] is ok and KEY not in result["detail"] and "echoed" not in result["detail"]
 
 

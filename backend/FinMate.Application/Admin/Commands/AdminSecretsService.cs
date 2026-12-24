@@ -42,7 +42,7 @@ public class AdminSecretsService : IAdminSecretsService
     }
 
     /// <summary>
-    /// Gộp hai kho vào một danh sách: key của AI Service (Gemini, OpenRouter, Google Vision) hỏi qua AI Service, key của backend (Brevo, Google OAuth, FCM) đọc ở kho của chính backend. Mỗi mục có
+    /// Gộp hai kho vào một danh sách: key của AI Service (Gemini, Google Vision) hỏi qua AI Service, key của backend (Brevo, Google OAuth, FCM) đọc ở kho của chính backend. Mỗi mục có
     /// <c>owner</c> (<c>ai</c> hoặc <c>backend</c>) và <c>can_store</c> (kho đó đã có khóa chủ chưa). AI Service ngừng thì vẫn hiện key của backend kèm <c>ai_unavailable</c>: đăng nhập và email
     /// không được mất đường quản trị chỉ vì dịch vụ AI gặp sự cố.
     /// </summary>

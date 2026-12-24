@@ -100,6 +100,6 @@ public sealed class OpsTwoFactorService : IOpsTwoFactorService
         await _refreshTokens.MarkOpsVerifiedAsync(session, DateTimeOffset.UtcNow, ct);
         await _audit.LogAsync(AuditEvents.OpsTwoFactorVerified, user.Id, ip, ct: ct);
 
-        return new AuthResultDto(_tokens.GenerateAccessToken(user, opsVerified: true), refreshToken!, session.ExpiresAt);
+        return new AuthResultDto(_tokens.GenerateAccessToken(user, opsVerified: true), refreshToken!, session.ExpiresAt, user.TemporaryPasswordExpiresAt is not null);
     }
 }

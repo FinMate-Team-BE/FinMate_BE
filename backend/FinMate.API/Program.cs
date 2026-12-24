@@ -316,7 +316,7 @@ public class Program
             client.Timeout = TimeSpan.FromSeconds(15);
         });
 
-        // Chọn cách quản lý tài chính qua AI (docs/ai-finance-method-recommend-api.md). Timeout 30 giây = trần cả route của ai-service (24 giây: Gemini tối đa 14 giây rồi tới OpenRouter) cộng vài giây dư;
+        // Chọn cách quản lý tài chính qua AI (docs/ai-finance-method-recommend-api.md). Timeout 30 giây = trần cả route của ai-service (Gemini tối đa 14 giây) cộng vài giây dư;
         // quá hạn hay lỗi thì MethodRecommendationService dùng rule. Thường chỉ mất vài giây; 30 giây là trường hợp xấu nhất khi cả hai nhà cung cấp đều chậm.
         builder.Services.AddHttpClient<IMethodAiClient, MethodAiClient>(client =>
         {
@@ -1034,6 +1034,7 @@ public class Program
         app.UseAuthentication();
         // SAU xác thực (cần biết người gọi có phải Admin không), TRƯỚC phân quyền: bảo trì chặn cả request chưa đăng nhập.
         app.UseMiddleware<MaintenanceMiddleware>();
+        app.UseMiddleware<PasswordChangeRequiredMiddleware>();
         app.UseAuthorization();
 
         // SAU UseAuthentication có chủ ý: rate limiter phân vùng theo user id khi đã đăng nhập

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using FinMate.Application.Auth;
 using FinMate.Application.Auth.Otp;
 using FinMate.Application.Common;
@@ -12,8 +11,8 @@ using FluentValidation;
 namespace FinMate.Application.Admin.Commands;
 
 /// <summary>
-/// Admin tạo tài khoản cho nhân viên, quản lý hoặc người dùng. Mật khẩu KHÔNG do admin đặt: tài khoản sinh ra với mật khẩu ngẫu nhiên không ai biết,
-/// rồi email mời hướng dẫn người đó bấm "Quên mật khẩu" để tự đặt (mã OTP gửi lúc họ bấm, nên không có mã hay mật khẩu nào nằm trong email mời).
+/// Admin tạo tài khoản cho nhân viên, quản lý hoặc người dùng. Mật khẩu KHÔNG do admin đặt và admin không nhìn thấy: hệ thống sinh mật khẩu tạm,
+/// chỉ gửi vào email của người được mời, hết hạn sau <see cref="TemporaryPassword.Lifetime"/> và buộc đổi ở lần đăng nhập đầu.
 /// </summary>
 public class CreateAdminUserCommandHandler : ICreateAdminUserCommandHandler
 {
@@ -54,12 +53,13 @@ public class CreateAdminUserCommandHandler : ICreateAdminUserCommandHandler
         }
 
         var now = DateTimeOffset.UtcNow;
+        var password = TemporaryPassword.New();
         var user = new User
         {
             Email = email,
             DisplayName = command.DisplayName.Trim(),
-            // Mật khẩu ngẫu nhiên vứt đi: chưa ai đăng nhập được bằng mật khẩu cho tới khi chủ tài khoản đặt lại qua OTP. Đặt lại cũng xác minh email.
-            PasswordHash = _passwordHasher.Hash(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))),
+            PasswordHash = _passwordHasher.Hash(password),
+            TemporaryPasswordExpiresAt = now.Add(TemporaryPassword.Lifetime),
             CreatedAt = now,
             UpdatedAt = now,
         };
@@ -74,7 +74,7 @@ public class CreateAdminUserCommandHandler : ICreateAdminUserCommandHandler
             new { targetUserId = user.Id, role = user.Role.ToString(), reason = command.Reason?.Trim() },
             ct);
 
-        var (subject, body) = OtpMessages.AccountCreatedByAdmin(RoleLabel(user.Role));
+        var (subject, body) = OtpMessages.AccountCreatedByAdmin(RoleLabel(user.Role), password);
         var sent = await _emailSender.SendAsync(user.Email, subject, body, ct);
 
         return new CreateAdminUserResult(AdminMapper.ToDto(user), sent);

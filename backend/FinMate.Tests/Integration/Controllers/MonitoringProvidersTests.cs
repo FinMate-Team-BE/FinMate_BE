@@ -222,15 +222,14 @@ public class MonitoringProvidersTests : IClassFixture<AuthApiFactory>
     }
 
     [Fact]
-    public async Task GeminiFailuresAreHigh_BackupIsNormal()
+    public async Task GeminiFailuresAreHigh()
     {
         await ResetAsync();
-        _status.Ai = new AiStatusBody(Enabled(4, "http_500"), Enabled(4, "http_500"));
+        _status.Ai = new AiStatusBody(Enabled(4, "http_500"));
 
         await RunAsync(_start);
 
         (await IncidentAsync("gemini"))!.Severity.Should().Be(IncidentSeverity.High);
-        (await IncidentAsync("gemini_backup"))!.Severity.Should().Be(IncidentSeverity.Normal);
     }
 
     [Fact]

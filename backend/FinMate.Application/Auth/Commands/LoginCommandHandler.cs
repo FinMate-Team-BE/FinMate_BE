@@ -67,6 +67,25 @@ public class LoginCommandHandler : ILoginCommandHandler
             throw new AuthenticationException(AuthErrorCodes.InvalidCredentials, "Email hoặc mật khẩu không đúng.");
         }
 
+        // Chỉ kiểm sau khi mật khẩu đã khớp, để không lộ email nào đang chờ mật khẩu tạm.
+        if (user.TemporaryPasswordExpiresAt is { } temporaryUntil)
+        {
+            if (temporaryUntil <= DateTimeOffset.UtcNow)
+            {
+                await _auditLogService.LogAsync(
+                    AuditEvents.LoginFailed, user.Id, command.IpAddress, new { reason = "temporary_password_expired" }, ct);
+                throw new AuthenticationException(
+                    AuthErrorCodes.TemporaryPasswordExpired, "Mật khẩu tạm đã hết hạn. Hãy chọn \"Quên mật khẩu\" để đặt mật khẩu mới.");
+            }
+
+            // Mật khẩu tạm chỉ nằm trong email gửi tới địa chỉ này, nên dùng được nó là đã chứng minh sở hữu email.
+            if (user.EmailVerifiedAt is null)
+            {
+                user.EmailVerifiedAt = user.UpdatedAt = DateTimeOffset.UtcNow;
+                await _userRepository.UpdateAsync(user, ct);
+            }
+        }
+
         if (_requireEmailVerification && user.EmailVerifiedAt is null)
         {
             await _auditLogService.LogAsync(
@@ -95,6 +114,6 @@ public class LoginCommandHandler : ILoginCommandHandler
 
         await _auditLogService.LogAsync(AuditEvents.LoginSuccess, user.Id, command.IpAddress, ct: ct);
 
-        return new AuthResultDto(accessToken, refresh.RawToken, refresh.ExpiresAt);
+        return new AuthResultDto(accessToken, refresh.RawToken, refresh.ExpiresAt, user.TemporaryPasswordExpiresAt is not null);
     }
 }

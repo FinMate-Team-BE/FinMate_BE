@@ -154,7 +154,6 @@ def test_the_chat_client_is_built_for_speed_and_its_budgets_nest():
     models = client._models
     assert models[0] == settings.chat_gemini_model == "gemini-3.1-flash-lite"  # model nhanh đứng đầu
     assert "gemini-3-flash-preview" in models[1:]  # model chính để dự phòng
-    assert client._backup_key is None  # chat không đi OpenRouter: model miễn phí chậm và không có chỗ trong 9 giây
     # Mỗi model có trần riêng < trần cả chuỗi < trần ngoài cùng: chuỗi tự thất bại (mở cầu dao 30 giây) TRƯỚC khi bị hủy từ ngoài,
     # nếu không thì lúc Gemini chậm mọi tin nhắn đều phải chờ đủ trần ngoài.
     assert client._timeout < client._overall_timeout < settings.chat_ai_timeout_seconds

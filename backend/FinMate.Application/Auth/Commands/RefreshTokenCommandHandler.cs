@@ -95,7 +95,7 @@ public class RefreshTokenCommandHandler : IRefreshTokenCommandHandler
             throw new AuthenticationException(AuthErrorCodes.TokenReuseDetected, "Refresh token đã bị sử dụng lại.");
         }
 
-        return new AuthResultDto(accessToken, newRefresh.RawToken, newRefresh.ExpiresAt);
+        return new AuthResultDto(accessToken, newRefresh.RawToken, newRefresh.ExpiresAt, user.TemporaryPasswordExpiresAt is not null);
     }
 
     /// <summary>Token bị lộ: kẻ cầm bản sao có thể đã đổi được access token, nên thu hồi cả access token đang sống, không chỉ refresh token.</summary>
