@@ -123,11 +123,12 @@ public class OpsErrorPipelineTests
     [Fact]
     public void AJobFailureStoresTheTypeButNotTheMessage()
     {
-        var error = OpsErrorFactory.Create("job:ThuJob", IncidentSource.Job, new InvalidOperationException("trừ 123 của a@b.c"), "ThuJob", null, null, null, DateTimeOffset.UtcNow);
+        var error = OpsErrorFactory.Create("job:ThuJob", IncidentSource.Job, new InvalidOperationException("trừ SOTIEN của a@b.c"), "ThuJob", null, null, null, DateTimeOffset.UtcNow);
 
         error.ExceptionType.Should().Be("System.InvalidOperationException");
         error.Service.Should().Be("job:ThuJob");
-        System.Text.Json.JsonSerializer.Serialize(error).Should().NotContain("a@b.c").And.NotContain("123");
+        // Dấu nhận biết không phải số: Id, giờ và fingerprint là ngẫu nhiên, có thể tự chứa "123".
+        System.Text.Json.JsonSerializer.Serialize(error).Should().NotContain("a@b.c").And.NotContain("SOTIEN");
     }
 
     [Fact]
