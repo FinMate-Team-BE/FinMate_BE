@@ -37,6 +37,10 @@ WORKDIR /app
 
 COPY --from=build /app .
 
+# Đặt sau COPY để đổi mã commit không làm mất cache của các tầng trên.
+ARG APP_COMMIT=unknown
+ENV APP_COMMIT=$APP_COMMIT
+
 # Chạy bằng user không đặc quyền. APP_UID (1654) do chính ảnh .NET 8+ định nghĩa sẵn.
 # Kèm theo: Serilog chỉ ghi file ở Development, vì /app không cho user này ghi — và ghi log
 # vào bên trong container thì cũng chẳng ai đọc được.

@@ -18,6 +18,14 @@ public class HealthCheckControllerTests : IClassFixture<AuthApiFactory>
         _client = factory.CreateClient();
     }
 
+    [Fact]
+    public async Task VersionAnswersWithoutATokenAndSaysUnknownOutsideADeploy()
+    {
+        var body = await _client.GetStringAsync("/version");
+
+        body.Should().Be("{\"commit\":\"unknown\"}");
+    }
+
     [Theory]
     [InlineData("/health")]
     [InlineData("/health/live")]

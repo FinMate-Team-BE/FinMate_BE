@@ -50,6 +50,8 @@ services:
       # Từ vựng hóa đơn dùng chung (ocr-service/data/shared_words.json) được nhúng vào backend lúc build (COPY --from=lexicon trong Dockerfile).
       additional_contexts:
         lexicon: ./ocr-service/data
+      args:
+        APP_COMMIT: ${APP_COMMIT:-unknown}
     env_file:
       - ./backend/.env
     environment:

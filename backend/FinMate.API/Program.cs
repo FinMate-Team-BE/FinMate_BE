@@ -1261,6 +1261,9 @@ public class Program
         // Giữ /health cho thứ đang gọi nó; nay nó nói thật thay vì luôn trả "healthy".
         app.MapHealthChecks("/health").AllowAnonymous();
 
+        // Mã commit đang chạy (deploy/deploy.sh truyền vào lúc build), để kiểm tra CI/CD đã đưa đúng bản lên server.
+        app.MapGet("/version", () => Results.Ok(new { commit = app.Configuration["APP_COMMIT"] ?? "unknown" })).AllowAnonymous();
+
         app.Run();
     }
 }
